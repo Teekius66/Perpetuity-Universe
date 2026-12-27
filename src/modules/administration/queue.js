@@ -6,7 +6,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { extendedNow, extensionShare, debateLength, questionScope, durationOf, assemblyOf, regionOf } from './step.js'
 export { regionOf }
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
-const TIER = { existential: 0, structural: 1, routine: 2 }
+const TIER = { existential: 0, structural: 1, routine: 2, request: 3 }
 /** 'region:r1' -> {kind: 'region', id: 'r1'};  'empire:A' -> {kind: 'empire', country: 'A'} */
 export const parseAssembly = asm => { const i = asm.indexOf(':'), kind = asm.slice(0, i), id = asm.slice(i + 1); return kind === 'empire' ? { kind, country: id } : { kind, id } }
 
@@ -42,16 +42,17 @@ export const agenda = (ctx, region) => agendaOf(ctx, { kind: 'region', id: regio
  *  an expired or a decided one frees it); the others are taken in order (tier, priority, key) and either start a debate (`since` = next turn: the turn polity first sees it; its length and assembly follow the scope
  *  of the Question's faction) or wait; an existential Question with no free slot is debated anyway, outside the cap (`bypass`). The holder is the biggest contributor of the faction with a free agenda slot, else the Government. Returns the keys that wait. */
 export function openDebates(ctx) {
-  const P = ctx.state.polity, D = (P.debate ??= {}), turn = ctx.state.meta.turn, waiting = (P.waiting = {}), live = ctx.derive.polity.factionQuestions(), byKey = Object.fromEntries(live.map(q => [q.key, q]))
-  const agendas = {}, used = {}
+  const P = ctx.state.polity, D = (P.debate ??= {}), turn = ctx.state.meta.turn, waiting = (P.waiting = {}), live = ctx.derive.polity.topics(), byKey = Object.fromEntries(live.map(q => [q.key, q]))
+  const agendas = {}, used = {}, asked = {}
   for (const [key, d] of Object.entries(D)) { const q = byKey[key]
     if (!q || !d.assembly || d.bypass || d.expired || d.decided || !(turn + 1 - d.since < debateLength(ctx, d) || extendedNow(ctx, q))) continue
+    if (q.tier === 'request') { (asked[d.assembly] ??= {})[d.holder] = (asked[d.assembly][d.holder] ?? 0) + 1; continue }      // the debate of a Request goes on, but holds no slot against a Question
     const u = (used[d.assembly] ??= {}); u[d.holder] = (u[d.holder] ?? 0) + 1 }
   for (const [country, g] of Object.entries(ctx.state.admin.governments)) {
     const listed = new Set((g.attention ?? []).map(a => a.questionKey))
     const cands = live.filter(q => listed.has(q.key) && !D[q.key] && q.country === country).sort((a, b) => TIER[a.tier] - TIER[b.tier] || b.priority - a.priority || (a.key < b.key ? -1 : 1))
-    for (const q of cands) { const scope = questionScope(ctx, q), asm = assemblyOf(ctx, q, scope), a = (agendas[asm] ??= agendaOf(ctx, parseAssembly(asm))), u = (used[asm] ??= {}), holder = q.cells.find(k => (a.slots[k] ?? 0) > (u[k] ?? 0)) ?? 'government'      // the biggest contributor with a free agenda slot, else the Government
-      if ((u[holder] ?? 0) < a.slots[holder]) { D[q.key] = { since: turn + 1, duration: durationOf(ctx, scope), assembly: asm, holder, scope }; u[holder] = (u[holder] ?? 0) + 1 }
+    for (const q of cands) { const scope = questionScope(ctx, q), asm = assemblyOf(ctx, q, scope), a = (agendas[asm] ??= agendaOf(ctx, parseAssembly(asm))), request = q.tier === 'request', u = ((request ? asked : used)[asm] ??= {}), taken = k => (u[k] ?? 0) + (request ? used[asm]?.[k] ?? 0 : 0), holder = q.cells.find(k => (a.slots[k] ?? 0) > taken(k)) ?? 'government'      // the biggest contributor with a free agenda slot, else the Government
+      if (taken(holder) < a.slots[holder]) { D[q.key] = { since: turn + 1, duration: durationOf(ctx, scope), assembly: asm, holder, scope }; u[holder] = (u[holder] ?? 0) + 1 }
       else if (q.tier === 'existential') D[q.key] = { since: turn + 1, duration: durationOf(ctx, scope), assembly: asm, holder: 'government', scope, bypass: true }     // existential Questions are never held back by the cap (kb rev 9, proposed): a debate outside the slots
       else waiting[q.key] = true } }
   return Object.keys(waiting).sort() }

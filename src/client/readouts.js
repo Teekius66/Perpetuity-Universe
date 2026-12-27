@@ -62,8 +62,9 @@ export const readouts = {
       const worst = seen.reduce((a, b) => ((b.rung ?? -1) > (a.rung ?? -1) || (b.rung === a.rung && (b.momentum ?? -1) > (a.momentum ?? -1)) ? b : a))
       return { key: q.key, name: q.name, need: q.need, tier: q.tier, gap: q.gap, priority: q.priority, cells: q.cells, members: q.members.map(m => ({ cell: m.cell, gap: r2(m.gap), population: Math.round(P.cells[m.cell].population), share: q.priority > 0 ? r2(m.share / q.priority) : 0 })),
         population: Math.round(sum(q.cells.map(k => P.cells[k].population))), stamp: worst.stamp, asOfTurn: worst.asOfTurn, rung: worst.rung, momentum: worst.momentum === null ? null : r2(worst.momentum) } })
+    const wishes = ctx.derive.polity.requests().filter(q => q.country === country).sort((a, b) => b.priority - a.priority).map(q => ({ key: q.key, name: q.name, need: q.need, cells: q.cells, grievance: q.gap, population: Math.round(sum(q.cells.map(k => P.cells[k].population))) }))
     const order = { existential: 0, structural: 1, routine: 2 }; qs.sort((a, b) => order[a.tier] - order[b.tier] || b.priority - a.priority)
-    return { questions: qs, routine: qs.filter(q => q.tier === 'routine').length, note: 'One Question per issue: its faction is every cell of yours that presses it.' } },
+    return { questions: qs, requests: wishes, routine: qs.filter(q => q.tier === 'routine').length, note: 'One Question per issue: its faction is every cell of yours that presses it.' } },
   /** Rights/Duties entries (rows) x Scope columns (Empire, Estates, Nations): effective value, inherited vs overridden; silence shown as the default. */
   laws(client, ctx, { country }) {
     const cells = cellsOf(ctx, country), law = ctx.state.polity.law[country] ?? { rights: {}, duties: {} }, sc = scopeCtx(ctx, country)

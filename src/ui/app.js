@@ -15,6 +15,7 @@ import * as economyView from './views/economy.js'
 import * as militaryView from './views/military.js'
 import * as worldView from './views/world.js'
 import { pick, TIPS } from './pickers.js'
+import { formHints } from '../client/formHints.js'
 import * as X from './extras.js'
 import { dockContent } from './views/dock.js'
 
@@ -133,6 +134,12 @@ function wall(vals, o, on) {
     h('div', { class: 'row' }, edges.length ? edges.map(e => h('span', { class: 'chip' }, `${e[0]} / ${e[1]}`)) : h('span', { class: 'muted' }, 'No border picked.'),
       edges.length ? h('button', { onclick: ev => { ev.preventDefault(); vals.edges = []; draw() } }, 'Clear') : null)) }
   draw(); return box }
+/** A share: a slider and an exact field in per cent; the value kept is the fraction. */
+function share(fd, vals, on) {
+  const top = (fd.max ?? 1) * 100, low = (fd.min ?? 0) * 100, now = () => +((vals[fd.name] ?? 0) * 100).toFixed(2)
+  const range = h('input', { type: 'range', min: low, max: top, step: 1, value: now(), oninput: e => { exact.value = e.target.value; on(String(e.target.value / 100)) } })
+  const exact = h('input', { type: 'number', name: fd.name, min: low, max: top, step: 1, value: now(), onchange: e => { range.value = e.target.value; on(e.target.value === '' ? '' : String(e.target.value / 100)) } })
+  return h('span', { class: 'fld-slide' }, range, exact, ' %') }
 // The six borders of a province as a compass rose (odd-r hexes); the pick is the neighbouring province.
 function rose(vals, o, on, chosen = to => vals.b === to, blocked = () => false) {
   const [x, y] = String(vals.a).slice(2).split(',').map(Number), odd = y & 1
@@ -147,7 +154,7 @@ async function draftOptions() {
   const world2 = await app.q('map'), owners = Object.fromEntries(Object.entries(world2.regions).map(([p, r]) => [r, world2.provinces[p]?.owner])), held = await app.q('commitments', { country: me })
   const openNeg = neg.filter(n => n.state === 'open'), otherOf = n => (n.a === me ? n.b : n.a)
   const all = await app.q('estates', {}), me2 = neg.filter(n => n.state === 'open')
-  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(all.map(e => e.nation))].sort(), provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
+  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(all.map(e => e.nation))].sort(), provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, owner: p.owner ?? null, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
     optTerms: me2.flatMap(n => n.terms.filter(t => t.by !== me && t.spec.class === 'optional').map(t => ({ v: t.id, l: `${n.id}: ${t.spec.kind} ${t.spec.province ?? ''}` }))), regionOwner: owners, foreignRegions: Object.entries(owners).filter(([, c]) => c && c !== me).map(([r, c]) => ({ v: r, l: `${r} (${c})` })), units: mil.mine.flatMap(a => (a.units ?? []).map(u => ({ v: u.id, l: `${a.id}: ${u.pool} ${u.n}` }))), covert: held.filter(c => c.kind === 'covert' || c.kind === 'counterIntel').map(c => ({ v: c.id, l: c.text })),
     me, scope: sc.scope, scopeError: sc.error, filter: app.ui.filter, gov, rights: rules.rights, duties: rules.duties, goods: rules.goods, armyPools: rules.armyPools, axes: rules.axes, axisNames: rules.axisNames,
     estates: [...new Set(est.flatMap(e => e.estate.split('+')))].sort(), myCells: est.map(e => e.key), armies: mil.mine.map(a => a.id), wars: mil.wars.filter(w => w.active && !w.ended).map(w => ({ v: w.id, l: `${w.a} vs ${w.b}${w.internal ? ' (internal)' : ''}` })),
@@ -164,15 +171,16 @@ async function draftOptions() {
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+  const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
   const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o).map(x => pick(x, o, vals)).filter(Boolean).map(field))
   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
-    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } }
+    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise() }
     const input = fd.type === 'wall' ? wall(vals, o) : fd.type === 'rose' ? rose(vals, o, v => on(fd.name, v)) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
-      : fd.pct ? h('span', null, h('input', { type: 'number', name: fd.name, min: 0, max: 100, step: 1, value: +((vals[fd.name] ?? 0) * 100).toFixed(2), onchange: e => on(fd.name, e.target.value === '' ? '' : String(e.target.value / 100)) }), ' %')
+      : fd.pct ? share(fd, vals, v => on(fd.name, v))
       : h('input', { type: fd.type === 'number' ? 'number' : 'text', name: fd.name, value: vals[fd.name] ?? '', min: fd.min, max: fd.max, step: fd.step, onchange: e => on(fd.name, e.target.value) })
     return h(fd.type === 'wall' ? 'div' : 'label', { class: 'fld' }, h('span', null, fd.label), input) }
   const build = () => buildOrder(type, vals, o)
@@ -190,7 +198,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf 
     if (after === before) return renderAll()                                   // a dial: already in force
     app.ui.trayOpen = true; await renderTray() }
   sheet.replaceChildren(h('div', { class: 'sheet', id: 'draftSheet' }, h('h3', null, f.title, ' ', f.scoped && !top ? h('span', { class: 'chip' }, 'scope: ' + (o.scopeError ? '⚠' : scopeLabel(o.scope))) : null), f.help ? h('p', { class: 'muted' }, f.help) : null, top ?? null,
-    (redraw(), fields), result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'primary', onclick: queue }, take ? 'Add to package' : dial ? 'Apply' : 'Queue order'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'primary', onclick: queue }, take ? 'Add to package' : dial ? 'Apply' : 'Queue order'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
 
 /** Merge order (ui__kb): the meeting province, then drag armies into the merge list. */
 export async function openMerge(at) {

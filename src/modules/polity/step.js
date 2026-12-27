@@ -85,6 +85,12 @@ export function updateMomentum(ctx, q) {      // q = one cell's claim; its debat
   const rise = ctx.T('mom.rise') * q.gap * (on ? ctx.T('slate.addressedRise') : 1)
   const m = m0 * (1 - ctx.T('mom.decay')) + rise
   P.momentum[q.key] = m; P.rung[q.key] = rungOf(ctx, m, P.rung[q.key] ?? 0) }
+/** The debate of a Request ends quietly: nobody takes a grievance; measures that were only drafted are kept for later packages, also when the matter has become a Question or is gone. */
+function settleRequests(ctx, wishes) {
+  const P = ctx.state.polity, live = new Map(wishes.map(q => [q.key, q]))
+  for (const [key, d] of Object.entries(P.debate ?? {})) { if (!key.endsWith('|request') || d.expired) continue
+    const q = live.get(key); if (q && addressed(ctx, q, ctx.state.admin?.governments?.[q.country])) continue
+    d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) shelve(ctx, key, d) } }
 export const QUESTION_REOPEN = 5      // turns after a debate ended before the same faction Question can be taken up again (tuning `question.reopen`; proposed)
 export function step5(ctx) {
   const P = ctx.state.polity; P.rung ??= {}
@@ -102,7 +108,9 @@ export function step5(ctx) {
   ctx.bump()
   const qs = ctx.derive.polity.questions(), live = new Set(qs.map(q => q.key))
   for (const q of qs) updateMomentum(ctx, q)
-  const asked = new Set(qs.map(q => questionKeyOf(ctx, q))), reopen = ctx.ruleset.tuning?.['question.reopen']?.value ?? QUESTION_REOPEN
+  const wishes = ctx.derive.polity.requests()
+  settleRequests(ctx, wishes)
+  const asked = new Set([...qs.map(q => questionKeyOf(ctx, q)), ...wishes.map(q => q.key)]), reopen = ctx.ruleset.tuning?.['question.reopen']?.value ?? QUESTION_REOPEN
   for (const [key, d] of Object.entries(P.debate ?? {})) if (!asked.has(key) || (d.expired && ctx.state.meta.turn - (d.ended ?? d.since) >= reopen)) delete P.debate[key]      // no longer live (no modifier), or over long enough to be raised again ...
   for (const key of Object.keys(P.petitionClock ?? {})) if (!live.has(key)) delete P.petitionClock[key]      // ... and its petition clock
   ctx.state.commitments = ctx.state.commitments.filter(c => c.type !== 'extendDebates' || asked.has(c.params.questionKey))      // ... and its extension lapses

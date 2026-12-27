@@ -3,6 +3,8 @@
 // Which listed Questions are actually DEBATED is decided by the assembly queue (queue.js) right after the slate.
 import { parseCellKey } from '../../kernel/ids.js'
 const TIER = { existential: 0, structural: 1, routine: 2 }
+/** An urgent matter (kb Requests): a Question above routine that can still be answered, i.e. whose debate is open, waiting or not begun. While one is live no Request is taken up. */
+export const urgent = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return q.tier === 'existential' || q.tier === 'structural' ? !d?.decided && !d?.expired : false }
 // = polity propaganda.propagandaDraw(country); not imported because propaganda.js imports this module (scopeCtx)
 const propagandaDraw = (ctx, country) => ctx.state.commitments.filter(c => c.type === 'propaganda' && c.actor.kind === 'government' && c.actor.country === country).reduce((a, c) => a + c.params.amount, 0)
 // Two objects: a CLAIM is one cell's grievance above its compliance (`polity.questions`, key `cell|need`; momentum and rung live there); a QUESTION is the claims of one Country on one issue, raised by that faction
@@ -13,7 +15,7 @@ export const countryOf = (ctx, q) => q.country ?? ctx.derive.worldmap.regionOwne
 export const questionKeyOf = (ctx, q) => (q.country ? q.key : `${countryOf(ctx, q)}|${q.need}`)
 /** The faction that raised a Question (kb 2026-11-22): the cells of the Country that hold a live claim on the same issue, and the Regions they sit in. */
 export function factionOf(ctx, q) {
-  const owner = countryOf(ctx, q), key = questionKeyOf(ctx, q), found = q.cells ? q : ctx.derive.polity.factionQuestions().find(x => x.key === key)
+  const owner = countryOf(ctx, q), key = questionKeyOf(ctx, q), found = q.cells ? q : ctx.derive.polity.topics().find(x => x.key === key)
   const list = [...(found?.cells ?? [q.cell])].sort(); return { owner, cells: list, regions: new Set(list.map(k => parseCellKey(k).region)) } }
 /** The scope of a Question is the scope of its faction (designer 2026-11-22): all its cells in one Region = 'region'; cells from more than half of the Country's Regions = 'empire' (country-wide); otherwise 'multi'. */
 export function questionScope(ctx, q) {
@@ -57,7 +59,7 @@ export function addressed(ctx, q, g) {
 export function step6(ctx) {
   const byCountry = {}
   for (const q of ctx.derive.polity.factionQuestions()) (byCountry[q.country] ??= []).push(q)
-  const overhead = ctx.T('admin.routineOverhead')
+  const overhead = ctx.T('admin.routineOverhead'), requests = [...ctx.derive.polity.requests()].sort((a, b) => b.priority - a.priority || (a.key < b.key ? -1 : 1))
   for (const [country, g] of Object.entries(ctx.state.admin.governments)) {
     const qs = (byCountry[country] ?? []).sort((a, b) => TIER[a.tier] - TIER[b.tier] || b.priority - a.priority || a.key.localeCompare(b.key))
     let coord = ctx.derive.administration.coordinationSupply(country)
@@ -68,4 +70,7 @@ export function step6(ctx) {
     g.attention = []
     for (const q of qs) { if (q.tier === 'routine') continue
       const th = ctx.T(`slate.${q.tier}`)                                                    // fixed Coordination threshold per tier: breadth, not depth
+      if (coord >= th) { g.attention.push({ questionKey: q.key, coordinationCommitted: th }); coord -= th } }
+    if (qs.some(q => urgent(ctx, q))) continue
+    for (const q of requests.filter(x => x.country === country)) { const th = ctx.T('slate.routine')      // Requests: only with nothing urgent to answer, from the Coordination left
       if (coord >= th) { g.attention.push({ questionKey: q.key, coordinationCommitted: th }); coord -= th } } } }

@@ -61,7 +61,7 @@ export function votersOf(ctx, d, act) {
 
 /** Step 6 (before the queue opens new debates, so a freed slot is used at once). Debates of one Country with the same deadline and the same measures are ONE package with ONE vote. Returns the keys decided this turn. */
 export function decideDebates(ctx) {
-  const P = ctx.state.polity, byKey = Object.fromEntries(ctx.derive.polity.factionQuestions().map(q => [q.key, q])), packages = new Map(), decided = []
+  const P = ctx.state.polity, byKey = Object.fromEntries(ctx.derive.polity.topics().map(q => [q.key, q])), packages = new Map(), decided = []
   for (const [key, d] of Object.entries(P.debate ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
     const q = byKey[key]; if (!q || !d.proposal || d.proposal.draft || !d.assembly || d.decided || d.expired) continue
     const country = countryOf(ctx, q), id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(actsOf(d.proposal))}`
@@ -79,12 +79,12 @@ export function decideDebates(ctx) {
   return decided }
 
 /** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key, needed for a package that was voted on.
- *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again. */
-export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false }) {
+ *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again; they run in the same step 2, under the ids `<id of the order>.<index>`. */
+export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, id: order }) {
   const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : {}) }))
-  const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
+  let n = 0; const ids = acts.map(act => { const id = accepted ? `${order}.${n++}` : ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
   for (const { key, d } of debates) {
-    const q = byKey?.[key], missed = !accepted && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+    const q = byKey?.[key], missed = !accepted && q.tier !== 'request' && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
     if (missed) expiryModifier(ctx, key, q.cells, d)
     d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing

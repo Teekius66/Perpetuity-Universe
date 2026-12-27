@@ -254,6 +254,8 @@ questions = for each cell and need with grievance > compliance.total: {key: `${c
 - `derive.polity.pressure(country) = {total, mean}` (2026-12-23): total = Σ over the Country's cells of (Σ grievance buckets) × population × weight; mean = total / Σ (population × weight), 0 with no cells. Shown in the Apparatus slate card (query `govCard`, field `pressure`).
 - **Not in code**: `queue_priority = f(severity, Weight) × Petition_multiplier` (the slate lives in Administration, `administration__spec.md`; its `priority = gap × Weight × (Petition ? queue.petitionMult : 1)` is the instantiation), routine-tier minor-issue handling cost, Observation-gated visibility of off-slate escalation (Administration side).
 
+**Requests (2026-12-27)**: `derive.polity.requests()` = one per (Country, need), key `country|need|request`, tier `request`, the shape of a faction Question with `gap` = the grievance. Members: cells with `request.min` (`REQUEST_MIN` 0.1) ≤ grievance ≤ compliance; none while `factionQuestions` holds the need. `derive.polity.topics()` = Questions, then Requests: what the slate, the queue, the debate and the screen read. `polity/step.js` `settleRequests` ends their debates without a modifier and shelves the draft.
+
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
 Code: cell action `petition` (`polity/actions.js`); **handling, the petition clock and the expiry modifiers (2026-11-22, confirmed 2026-11-24): `polity/step.js` (`updateMomentum`, `petitionRefusal`, `expiryModifier`) and the readout `derive.administration.slate`; not yet run**
 ```js
@@ -397,7 +399,7 @@ Code: per-rule notes
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
   - Data Structures > Compliance (per Actor cell, per need) = 3 / 3
-  - Data Structures > Pressure and Question queue = 3 / 3
+  - Data Structures > Pressure and Question queue = 4 / 4
   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3 / 2
   - Data Structures > Government Portrait (Country-level root trait bundle) = 4 / 4
   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4 / 4

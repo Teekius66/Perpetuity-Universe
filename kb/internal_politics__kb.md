@@ -553,6 +553,15 @@ Council/Parliament seat or Veto covering the act's domain forces approval
 regardless of attention. **Veto strength is not a separate parameter (settled 2026-11-02)**: it is defined by the cell's privileges — the Rights it holds (Veto domain, Council seat, Petition) together with its existing Weight/Control/Pressure state. Nobles holding a Veto can block; a cell with consultation-type rights only, or none (e.g. peasants in a strongly feudal state), can be almost freely ignored, the Government paying only the existing Outcome Asymmetry costs. "Developed institutions" is a Rights
 configuration, not a Country type (derived; no new flag).
 
+**Requests — people who comply and want a better life (designer 2026-12-27).** A grievance above compliance raises a Question. A grievance **under** compliance can raise a **Request**: these people do not contest the order of things, they ask for an improvement. (Not the Petition Right, which is a claim to be heard on a Question.)
+```
+Request, one per (Country, need) without a live Question on that need:
+  request.min <= grievance_bucket_severity(need) <= compliance(cell, need)      // request.min = 0.1, placeholder
+```
+- A Request has no momentum and no rung: it never escalates. Ignored, refused or debated to no result, it leaves **no grievance**.
+- When any group's grievance on the need passes its compliance, the need is a Question and the Request is gone; one matter is never both.
+- When it may be debated: `administration__kb.md`, Question Active Slate. An AI Government does not take up Requests yet.
+
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
 ```
 handling ∈ ignored | consulted | debated
@@ -777,6 +786,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
 - **2026-11-22 — designer input (settled as answered)**: the length (1 / 3 / 5 turns) and the assembly of a debate follow the scope of the faction that raised the Question — one Region; cells from several Regions; cells from more than half of the Country's Regions (Grouping / Faction computation rev 2, Question handling rev 2, Rule 39); Question handling is the next slice. The alpha shape of Question handling and Persuasion proposed that day (handling derived as debated / consulted / ignored; the petition refusal clock and its large slow modifier; the moderate expiry modifier for petitioners; Persuasion as a Ledger-paid concession; no modifier when the concession reaches the comparable size) (Rule 40, Compliance rev 2) was **confirmed 2026-11-24** (below).
 - **2026-11-24 — designer input (settled as answered)**: **confirmed** the alpha shape of Question handling and Persuasion above (Question handling rev 3, Compliance rev 3, Rules 37 and 40); **confirmed** that a Right granted during a debate counts as a concession and that `entitlement_loss_size` gets defined (Entitlement loss rev 2); **decided** — early resolution of a debate: any turn, two thirds of the voting Weight in favour, no refusing Veto holder (owner: `administration__kb.md`, Assembly Queue rev 5). **Proposed (awaiting OK)**: the definition of the size measure as the act's `impact` on the cell (`cost` = loss, `relief` = gain, one scale), the concession of a Right = `concession.rightK × mean gain` over the faction's cells with no subtraction of loss; a debate resolved by an adopted answer leaves no expiry modifier. **Open**: sizes and decays (numbers pass), including `concession.rightK`; standing Persuasion.
 - **2026-12-27 — designer input**: no linked-issue packages (replaces the 2026-12-26 proposal).
+- **2026-12-27 — designer input**: consultative petitions for grievances under compliance, no penalty if ignored or refused. Built as **Requests**. **Proposed**: the name, the limit of 0.1, one Request per Country and need.
 - **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Confirmed 2026-12-27** (proposed the day before): linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order, the appetite cap on Superiority attitudes, services used the same turn. **Open**: sizes, caps, decay and memory rates (numbers pass).
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
   - Data Structures > Actor (base unit) = 1
@@ -806,7 +816,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2
   - Data Structures > Compliance (per Actor cell, per need) = 4
-  - Data Structures > Pressure and Question queue = 3
+  - Data Structures > Pressure and Question queue = 4
   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3
   - Data Structures > Government Portrait (Country-level root trait bundle) = 4
   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4

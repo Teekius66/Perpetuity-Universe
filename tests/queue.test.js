@@ -82,7 +82,7 @@ test('economics.produceCCOByRegion: the Regions of a Country add up to the Count
 test('the slate query: plain JSON, with statuses, assemblies, extensions and colonization; a real run keeps the books', async () => {
   const c = await boot(); await c.runTurns(6); const r = await c.query('slate', { country: 'vantiria' })
   assert.deepEqual(JSON.parse(JSON.stringify(r)), r); for (const k of ['attention', 'standing', 'questions', 'unaddressed', 'waiting', 'assemblies', 'extensions', 'colonization', 'heldShare', 'turn', 'coordinationSupply']) assert.ok(k in r, k)
-  for (const q of r.questions) { assert.ok(['slate', 'standing', 'debate', 'waiting', 'unaddressed'].includes(q.status), q.status); assert.ok(['region', 'multi', 'empire'].includes(q.scope), q.scope); assert.ok(['ignored', 'consulted', 'debated'].includes(q.handling), q.handling) }
+  for (const q of r.questions) { assert.ok(['slate', 'standing', 'debate', 'waiting', 'unaddressed', 'request'].includes(q.status), q.status); assert.ok(['region', 'multi', 'empire'].includes(q.scope), q.scope); assert.ok(['ignored', 'consulted', 'debated'].includes(q.handling), q.handling) }
   for (const a of r.assemblies) { assert.ok(a.cap >= 1); assert.ok(a.open <= a.cap + Object.keys(a.slots).length, 'open debates stay within the agenda (a Petition holder may round up)') }
   const q = await c.query('questions', { country: 'vantiria' }); assert.match(q.note, /slate/)
 })

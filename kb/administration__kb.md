@@ -142,6 +142,11 @@ Standing administration holds **no debate** for them (2026-12-27): no record, no
 - **Not solved in an accepted way** (an **expired debate**): the Question becomes a **pressing issue again**; tension and grievance build again under the usual mechanics, and the **estates that asked and were not satisfied take a minor, decaying grievance modifier** — a Fairness-type modifier on every cell of the **faction that raised the Question** (the cells of the Country holding a live Question on the same issue; size at the numbers pass), applied once when the debate ends. After that nothing is special: the usual escalation mechanics continue, and it is not addressed again until it has stopped being live (a Question that has stopped being live and later returns starts afresh).
 The rule is read by Internal Politics' escalation momentum (`internal_politics__kb.md`, Faction escalation state); the slate and the debate are this module's.
 
+**Requests (designer 2026-12-27; `internal_politics__kb.md`, Pressure and Question queue).** A Request comes on the slate only when nothing urgent is live: no existential or structural Question of the Country that is still to be decided.
+- It costs the Coordination of a routine matter, from what the Questions left.
+- It is debated in a free slot of the same assemblies, for the same length, and holds no slot against a Question. A debate that has begun goes on when something urgent appears.
+- It ends without a penalty, decided or not, and can be raised again after the same pause as a Question. Measures drafted for it are kept like those of any lapsed debate.
+
 ### Assembly Queue and Question Resolution Time (2026-11-10)
 The slate is the Government's **attention**; the assembly queue is **debating capacity**. A Question exists whenever its grievance trigger holds; it occupies a queue slot only while it is **debated** (Internal Politics, handling `ignored | consulted | debated`).
 ```
@@ -186,7 +191,7 @@ on decided       = the act is queued and executes as a Government action at the 
   - One invalid or Veto-refused measure holds back the whole package.
   - A stored proposal can be replaced, or withdrawn by proposing an empty package (2026-12-27).
   - **Accept, draft, discard (designer 2026-12-27)**: the Government decides the debates of a package itself.
-    - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run in the next turn. The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
+    - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run at once when the turn is ended, after the Government's other orders (2026-12-27; before, a turn later). The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
     - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept. The two-thirds vote above stays for answers of AI Governments.
     - **Save draft** keeps the measures between turns and decides nothing. A debate that ends with only a draft is unaddressed.
     - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted.
@@ -314,12 +319,13 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
 - **2026-12-09 — built, awaiting OK (proposed)**: the slate's consumer 6 in its alpha shape: an AI Government attaches one answer to each debated Question of its Country (a tax cut for a material need, none otherwise), voted like a player's. Opt-in. Spec: administration__spec.md.
 - **2026-12-12 — built, awaiting OK (proposed)**: leaderless defection in its alpha shape: above the unmet threshold a pool returns the matching share of its labour to its origin cells (proportional, none at the threshold). Joining the rebels is not built.
 - **2026-12-16 — built; confirmed by the designer 2026-12-17**: observation stamps on off-slate escalation and Region audits (Observation Allocation). With the current placeholder keys the demo's Observation is far above the threshold, so everything reads live until the numbers pass.
+- **2026-12-27 — designer input**: Requests are debated only when nothing urgent is open. Built. **Proposed**: accepted measures run in the turn that is ended, because the prognosis covers the next turn only.
 - **2026-12-26 — designer input**: Control split into order and administration (Control Allocation). Not built. **Open**: conversion of order into Security (numbers pass).
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 2
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2
-  - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 7
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 9
+  - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 10
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6

@@ -84,10 +84,11 @@ export function questions(ctx) {                                   // recomputed
   return out }
 /** The Questions the Government sees (kb Grouping / Faction computation): ONE per (Country, issue), raised by the faction of all the Country's cells with a live claim on that issue (`questions`), which may be one cell.
  *  `cells` is ordered by contribution = gap x Weight (x the Petition multiplier); the name is the issue and the three biggest contributors. Derived, never stored. */
-const TIER_RANK = { existential: 0, structural: 1, routine: 2 }
-export function factionQuestions(ctx) {
+const TIER_RANK = { existential: 0, structural: 1, routine: 2, request: 3 }
+export const factionQuestions = ctx => factionsOf(ctx, ctx.derive.polity.questions(), (country, need) => `${country}|${need}`)
+function factionsOf(ctx, claims, keyOf) {
   const by = new Map()
-  for (const q of ctx.derive.polity.questions()) { const country = countryOf(ctx, q.cell), key = `${country}|${q.need}`
+  for (const q of claims) { const country = countryOf(ctx, q.cell), key = keyOf(country, q.need)
     let f = by.get(key); if (!f) by.set(key, f = { key, country, need: q.need, members: [] })
     const weight = ctx.derive.polity.weight(q.cell), petition = !!ctx.derive.polity.right(q.cell, 'Petition')
     f.members.push({ cell: q.cell, gap: q.gap, weight, petition, tier: q.tier, share: q.gap * weight * (petition ? ctx.ruleset.tuning?.['queue.petitionMult']?.value ?? 1 : 1) }) }
@@ -96,7 +97,18 @@ export function factionQuestions(ctx) {
     const weight = sum(members.map(m => m.weight)), cells = members.map(m => m.cell)
     return { key, country, need, cells, members, weight, priority: sum(members.map(m => m.share)), petition: members.some(m => m.petition),
       gap: weight > 0 ? sum(members.map(m => m.gap * m.weight)) / weight : Math.max(...members.map(m => m.gap)),
-      tier: members.reduce((t, m) => (TIER_RANK[m.tier] < TIER_RANK[t] ? m.tier : t), 'routine'), name: factionName(need, cells) } }) }
+      tier: members.reduce((t, m) => (TIER_RANK[m.tier] < TIER_RANK[t] ? m.tier : t), members[0].tier), name: factionName(need, cells) } }) }
+/** REQUESTS (kb Requests, designer 2026-12-27): what people would like better although they comply. ONE per (Country, need) without a live Question on that need, raised by the cells whose grievance is at least `request.min` but not above
+ *  their compliance. Shaped like a Question (tier 'request', key `country|need|request`, `gap` = the grievance itself), but it has no momentum, no rung and no penalty: only a debate may take it up. Derived, never stored. */
+export const REQUEST_MIN = 0.1      // placeholder; tuning `request.min`
+export function requests(ctx) {
+  const min = ctx.ruleset.tuning?.['request.min']?.value ?? REQUEST_MIN, pressed = new Set(ctx.derive.polity.factionQuestions().map(q => q.key)), claims = []
+  for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const country = countryOf(ctx, k), asks = Object.keys(ctx.ruleset.needs).filter(id => (c.grievance?.[id] ?? 0) >= min && !pressed.has(`${country}|${id}`)); if (!asks.length) continue
+    const comp = ctx.derive.polity.compliance(k).total
+    for (const id of asks) if (c.grievance[id] <= comp) claims.push({ cell: k, need: id, gap: c.grievance[id], tier: 'request' }) }
+  return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
+/** Everything that can be put on the slate and debated: the Questions, then the Requests. */
+export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests()]
 export const cellLabel = k => k.split('|').join(' ')
 export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
-export const politySvc = { factionQuestions, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }
+export const politySvc = { factionQuestions, requests, topics, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }

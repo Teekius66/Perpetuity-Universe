@@ -3,6 +3,8 @@ import { stance, approves } from '../kernel/stance.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
 import { votersOf, entitlementSize, actsOf, addresses, debateAct, vetoOf } from '../modules/administration/decision.js'
+import { targetCells } from '../modules/polity/reforms.js'
+import { acceptance } from '../modules/polity/behaviour.js'
 import { answerFor } from '../modules/ai/aiAnswer.js'
 
 const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 0)
@@ -12,19 +14,19 @@ export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'p
 
 const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
 const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
-const openOf = (ctx, country) => ctx.derive.polity.factionQuestions().filter(q => q.country === country && isOpen(ctx, q))
+const openOf = (ctx, country) => ctx.derive.polity.topics().filter(q => q.country === country && isOpen(ctx, q))
 
 /** Open debates of a Country grouped by deadline, earliest first: each group is one package. */
 export function debateGroups(client, country) {
   const ctx = client.viewCtx(), out = new Map()
   for (const q of openOf(ctx, country)) { const due = dueOf(ctx, ctx.state.polity.debate[q.key])
     if (!out.has(due)) out.set(due, { due, turnsLeft: Math.max(0, due - ctx.state.meta.turn), issues: [] })
-    out.get(due).issues.push({ key: q.key, need: q.need, tier: q.tier, name: q.name }) }
+    out.get(due).issues.push({ key: q.key, need: q.need, tier: q.tier, request: q.tier === 'request', name: q.name }) }
   return [...out.values()].sort((a, b) => a.due - b.due) }
 
 /** The package of one deadline, seen from the debate `key`. Returns null when the Question is gone. */
 export function debateScreen(client, { key, country }) {
-  const ctx = client.viewCtx(), S = ctx.state, all = ctx.derive.polity.factionQuestions(), q = all.find(x => x.key === key && x.country === country)
+  const ctx = client.viewCtx(), S = ctx.state, all = ctx.derive.polity.topics(), q = all.find(x => x.key === key && x.country === country)
   if (!q) return null
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
   const group = open ? openOf(ctx, country).filter(o => dueOf(ctx, S.polity.debate[o.key]) === dueOf(ctx, d)) : [q]
@@ -60,8 +62,8 @@ function issueOf(ctx, q) {
   const why = [...new Set(members.map(m => m.region))].map(region => { const list = members.filter(m => m.region === region).sort((a, b) => b.gap * b.population - a.gap * a.population)
     return { region, ...roll(list), cells: list.map(m => ({ cell: m.cell, nation: m.nation, estate: m.estate, gap: r2(m.gap), population: Math.round(m.population) })) } }).sort((a, b) => b.gap * b.population - a.gap * a.population)
   const petition = q.cells.some(k => ctx.derive.polity.right(k, 'Petition'))
-  const inaction = (d?.conceded ?? 0) >= ctx.T('petition.comparable') ? 0 : r2(ctx.T('debate.expiryGrievance') * (petition ? ctx.T('petition.expiryMult') : 1))
-  const header = { key: q.key, name: q.name, need: q.need, tier: q.tier, raisers: q.cells, assembly: d?.assembly ?? null, since: d?.since ?? null, petition,
+  const request = q.tier === 'request', inaction = request || (d?.conceded ?? 0) >= ctx.T('petition.comparable') ? 0 : r2(ctx.T('debate.expiryGrievance') * (petition ? ctx.T('petition.expiryMult') : 1))
+  const header = { key: q.key, name: q.name, need: q.need, tier: q.tier, request, raisers: q.cells, assembly: d?.assembly ?? null, since: d?.since ?? null, petition,
     turnsLeft: d ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, inaction, conceded: r2(d?.conceded ?? 0) }
   return { key: q.key, need: q.need, header, why, overall: roll(members) }
 }
@@ -90,6 +92,20 @@ function suggestions(ctx, group, country) {
 }
 const blank = country => ({ actor: { kind: 'government', country }, type: 'reformRightsDuties', params: { entries: [] } })
 
+const FELT = 0.005      // a smaller change is not noticed
+/** How the people of each Region take the package: {region: {score, population, forIt, against}}; score in [-1, 1], population-weighted, relative to the strongest feeling of any Region; 0 = the measures leave them as they are.
+ *  Per cell: the stance the vote is read from, less the general goodwill it would show an act that costs and gives nothing, plus what a grant or debt relief hands to it or takes from it as a share of its Wealth (those acts have no `impact` to read). */
+function approval(ctx, list, keys, feltBy) {
+  const cells = ctx.state.polity.cells, gift = Object.fromEntries(keys.map(k => [k, 0])), give = (k, v) => { if (k in gift && v) gift[k] += Math.sign(v) * Math.abs(v) / (Math.max(0, cells[k].wealth) + Math.abs(v)) }
+  for (const a of list) { const p = a.params, spec = ctx.registry.get(a.type).obligation
+    if (a.type === 'forgiveDebts') { const freed = new Set(targetCells(ctx, a.actor.country, p)); for (const o of ctx.state.economy.obligations ?? []) if (freed.has(o.debtor)) { give(o.debtor, o.principal + (o.arrears ?? 0)); give(o.creditor, -o.principal - (o.arrears ?? 0)) } }
+    else if (spec) { const to = spec.targets(ctx, a.actor.country, p), pop = sum(to.map(k => cells[k].population)), unit = spec.unit(p), worth = spec.total(p) * (unit === 'wealth' ? 1 : ctx.ruleset.goods[unit].baseValue); for (const k of to) give(k, worth * cells[k].population / (pop || 1)) } }
+  const out = {}
+  for (const k of keys) { const c = cells[k], s = feltBy(k) + gift[k], r = (out[c.region] ??= { score: 0, population: 0, forIt: 0, against: 0 }); r.population += c.population; r.score += s * c.population; if (s > FELT) r.forIt += c.population; else if (s < -FELT) r.against += c.population }
+  for (const r of Object.values(out)) r.score /= r.population || 1
+  const top = Math.max(1e-9, ...Object.values(out).map(r => Math.abs(r.score))); for (const r of Object.values(out)) r.score = r2(r.score / top)
+  return out }
+
 /** The vote and the effects of the package as the state stands: the same checks as administration/decision.js, so stances and shares are exact today. */
 function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   const list = acts.map(x => debateAct(country, group[0].key, x)), refused = [...new Set(vetoes.flat())]
@@ -106,5 +122,5 @@ function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   const losers = new Set(effects.pay.map(x => x.cell)), inGroup = new Set(group.map(q => q.key))
   const harm = openOf(ctx, country).filter(o => !inGroup.has(o.key)).map(o => ({ key: o.key, name: o.name, cells: o.cells.filter(k => losers.has(k)) })).filter(o => o.cells.length)
   const entries = sizes.map((s, i) => ({ act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length }))
-  return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused : null, effects, entries, harm }
+  return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused : null, effects, entries, harm, regions: approval(ctx, list, mine, k => sum(list.map((a, i) => stance(k, a, ctx, fns[i]) - acceptance(ctx, k, a, 0) * fns[i].modifier(k, a)))) }
 }

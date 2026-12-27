@@ -7,6 +7,7 @@ export function pick(fd, o, v) {
     return !t || t === 'bool' || t === 'bitmask' ? sel([{ v: 'true', l: 'Granted' }, { v: 'false', l: 'Forbidden' }, { v: 'remove', l: 'Inherit' }]) : { ...fd, type: 'number', label: 'Value (blank: inherit)', step: 'any' } }
   if (fd.type !== 'text') return fd
   if (n.startsWith('ideal_') || n === 'floor' || n === 'ceiling') return { ...fd, type: 'number', step: 0.1 }
+  if (fd.mine !== undefined && o.me) return sel((o.provinces ?? []).filter(p => (fd.mine ? p.owner === o.me : p.owner && p.owner !== o.me)), 'choose a province')      // only the provinces the act can name
   if (['province', 'at', 'from', 'to', 'a', 'b'].includes(n)) return sel(o.provinces, 'choose a province')
   if (n === 'good') return sel(o.goods)
   if (n === 'goods') return multi(o.goods)

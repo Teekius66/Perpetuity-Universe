@@ -8,7 +8,7 @@ import { NOT_ANSWERS, actsOf, adoptPackage, debateAct, vetoOf } from './decision
 import { registerEmergencyActions } from './emergency.js'
 import { registerObservationActions } from './observation.js'
 const no = m => ({ ok: false, reasons: [m] })
-const liveQuestion = (ctx, key) => ctx.derive.polity.factionQuestions().find(x => x.key === key)
+export const liveQuestion = (ctx, key) => ctx.derive.polity.topics().find(x => x.key === key)
 /** What Question-time Persuasion costs the Ledger: persuade.costK × amount × the population of the faction that raised the Question / persuade.popUnit. */
 export function persuasionCost(ctx, q, amount) {
   return ctx.T('persuade.costK') * amount * factionOf(ctx, q).cells.reduce((s, k) => s + (ctx.state.polity.cells[k]?.population ?? 0), 0) / ctx.T('persuade.popUnit') }
@@ -73,7 +73,7 @@ export function registerAdministrationActions(reg) {
       if (a.params.accept) { const by = verdicts(ctx, a, acts).flat(); if (by.length) return no(`veto by ${[...new Set(by)].join(', ')}`) }
       return { ok: true } },
     apply: (ctx, a) => { const acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
-      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
+      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
         if (!acts.length) { delete d.proposal; continue }
         d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },

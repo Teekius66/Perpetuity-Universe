@@ -1,4 +1,4 @@
-// client/packageForecast.js — the forecast of the Debate Screen (ui__kb): the real turn engine plays the coming turns with the drafted package accepted, or with nothing decided when it is empty.
+// client/packageForecast.js — the forecast of the Debate Screen (ui__kb): the real turn engine plays the next turn with the drafted package accepted, or with nothing decided when it is empty.
 // `forecastJob` is the pure job (page thread or client/turnWorker.js); `PackageForecast` keeps the results of one state version on the page.
 import { makeCtx } from '../engine/engine.js'
 import { cloneState } from '../kernel/clone.js'
@@ -6,8 +6,8 @@ import { runTurn } from './turnJob.js'
 import { TurnStream } from './turnStream.js'
 import { debateAct } from '../modules/administration/decision.js'
 
-/** Turns played after the last debate of the package would have ended. */
-export const FORECAST_TURNS = 5
+/** The prognosis looks at the next turn only (designer 2026-12-27); the measures of an accepted package already run in it. */
+export const FORECAST_TURNS = 1
 const level = () => ({ groups: 0, people: 0 }), add = (b, c) => { b.groups++; b.people += c.population }
 const cellsOf = (ctx, country) => Object.values(ctx.state.polity.cells).filter(c => ctx.derive.worldmap.regionOwner(c.region) === country)
 
@@ -22,7 +22,7 @@ export function unrest(ctx, country) {
   return { factions: factions.sort((a, b) => b.people - a.people), forms } }
 
 /** Whose grievance and satisfaction differ between two states, per need, by at least `CHANGE`: [{need, what: 'grievance' | 'satisfaction', up, down}], needs with no change left out. Cells that exist in both only. */
-export const CHANGE = 0.02
+export const CHANGE = 0.01
 export function moodChange(from, to, country) {
   const was = from.state.polity.cells, now = cellsOf(to, country), out = []
   for (const need of Object.keys(to.ruleset.needs)) for (const what of ['grievance', 'satisfaction']) { const up = level(), down = level()
@@ -31,7 +31,7 @@ export function moodChange(from, to, country) {
     if (up.groups || down.groups) out.push({ need, what, up, down }) }
   return out }
 
-/** job = {state, ruleset, orders, turns, forecast: {country, keys, acts}}. The coming turn is resolved with the other queued orders and the package accepted (its measures run from the turn after); with no measures
+/** job = {state, ruleset, orders, turns, forecast: {country, keys, acts}}. The coming turn is resolved with the other queued orders and the package accepted, so its measures run in it; with no measures
  *  nothing is decided. Later turns have no orders of the player. Yields `{turn, ...unrest, mood, dropped}` once per turn; `mood` = the change since today, `dropped` = measures the engine refuses, with the reason. */
 export function* forecastTurns(job, deps) {
   const { country, keys, acts } = job.forecast, ruleset = job.ruleset, start = cloneState(job.state), D = start.polity.debate ?? {}
@@ -39,12 +39,11 @@ export function* forecastTurns(job, deps) {
   for (const k of keys) if (D[k]) delete D[k].proposal                       // the draft stands in for whatever was proposed before
   const dropped = [], sent = []
   acts.forEach((x, act) => { const v = deps.registry.get(x.type).validate?.(before, debateAct(country, keys[0], x)); if (v?.ok === false) dropped.push({ act, reason: (v.reasons ?? ['invalid']).join('; ') }); else sent.push(act) })
-  let state = start, ids = [], orders = job.orders.filter(o => !mine(o))
+  let state = start, orders = job.orders.filter(o => !mine(o))
   if (sent.length) orders.push({ id: 'forecast', actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts: sent.map(i => acts[i]), accept: true, vetoes: sent.map(() => []) } })
   for (let i = 0; i < job.turns; i++) {
     const r = runTurn({ state, ruleset, orders }, deps); state = r.state; orders = []
-    for (const x of r.report.rejected) if (ids.includes(x.id)) dropped.push({ act: sent[ids.indexOf(x.id)], reason: x.reasons.join('; ') })
-    if (i === 0) ids = (state.admin.answers ?? []).filter(a => a.vetoSettled && keys.includes(a.answerOf)).map(a => a.id)
+    for (const x of r.report.rejected) if (x.id.startsWith('forecast.')) dropped.push({ act: sent[Number(x.id.slice(9))], reason: x.reasons.join('; ') })
     const ctx = make(state); yield { turn: state.meta.turn, ...unrest(ctx, country), mood: moodChange(before, ctx, country), dropped: [...dropped] } } }
 
 /** The worker's side: one `{id, turn}` per turn, like a run of turns (client/turnStream.js). */
@@ -76,5 +75,3 @@ export class PackageForecast {
   stop() { const r = this.running; this.running = null; if (!r) return
     r.closed = true; r.stream?.close(); for (const [k, v] of this.seen) if (v === r) this.seen.delete(k) }
 }
-/** Turns to play for a package whose debates end in `turnsLeft` turns: both an accepted package and an ignored one are seen `FORECAST_TURNS` turns past the deadline. */
-export const forecastLength = turnsLeft => Math.max(1, turnsLeft) + FORECAST_TURNS

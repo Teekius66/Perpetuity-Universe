@@ -175,9 +175,16 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
   - `shortages(ctx, keys)`: per consumption item `{tier, goods, known, need, missing, toAll, short: [{cell, missing, why}]}`, from `economy.lastConsumption`; missing = need × (1 − bought / needed last turn) − what is left of a grant (`cell.provision`).
   - `wealthNeed(ctx, keys)`: Σ missing subsistence short for `money` × the cheapest alternative's price in the cell's zone, ÷ `cash.wealthFraction`; `stock` and `barred` go to `blocked`.
   - `debtsOf(ctx, keys)`: obligations whose debtor is in `keys`; `incomeOf` = `economy.lastIncome[cell].total`, else `cell.salesValue`; for `gov:<country>` `lastRevenue`.
+  - `goodsFacts(ctx, keys)`: per good `{price: {min, max}, made, need}`; `need` = the first consumption item that takes the good: `{tier, known, goods, need, missing, groups, money, soldOut, barred, fair, gap}`; over the groups short of money, `fair` = Σ bought × price / Σ need, `gap` = mean price − `fair`.
+  - `borderFacts(ctx, country)`: per good `{in, out: {qty, value}}` from `economy.currentFlow` and `lastTrade.value` between zones of different owners.
+  - `measureFacts` adds: taxes `base` (sales, wealth, paid, poor groups), tariffs `goods, border`, subsidies `goods, ledger, cap, capShare`, priceBands `goods, market, stock, step, cap`, requisition `goods, stock`, duties `people, men`.
+  - A slider takes `note(value, changed)` → lines under it, redrawn as it moves.
+- Hints of the ordinary forms: `client/formHints.js`, `formHints(client, {country, type, values, scope}) → [{text, tone?: 'bad' | 'ok'}]`, one entry per order type; `openDraft` redraws them on every change. A `pct` field is a slider and an exact field in per cent; a field with `mine` lists only the own (true) or only foreign (false) provinces.
+- Opinion map: `vote.regions[region]` = `{score, population, forIt, against}`. Per cell: stance − the stance toward an act that costs and gives nothing, plus the gift or freed debt over Wealth; population-weighted, divided by the largest absolute score. Drawn with `minimap(…, {tint, label})` and `moodColour`.
+- Requests: topics of tier `request` on the same screen; `inaction` 0. The `questions` query returns `requests: [{key, name, need, cells, grievance, population}]`.
 - Forecast: `client/packageForecast.js`.
-  - `forecastTurns({state, ruleset, orders, turns, forecast: {country, keys, acts}}, deps)` yields per turn `{turn, factions: [{need, groups, people}], forms: {petition, refusal, armed}, mood, dropped}` (`unrest`, `moodChange`). It drops the package's own orders and stored proposals, leaves out invalid measures (`dropped`), and sends the rest with `accept`. Length `forecastLength(turnsLeft)` = max(1, turnsLeft) + 5.
-  - `moodChange(from, to, country)` → `[{need, what: 'grievance' | 'satisfaction', up, down}]`; a cell counts from a change of `CHANGE` (0.02).
+  - `forecastTurns({state, ruleset, orders, turns, forecast: {country, keys, acts}}, deps)` yields per turn `{turn, factions: [{need, groups, people}], forms: {petition, refusal, armed}, mood, dropped}` (`unrest`, `moodChange`). It drops the package's own orders and stored proposals, leaves out invalid measures (`dropped`), and sends the rest with `accept`. The screen asks for `FORECAST_TURNS` = 1. A dropped measure is found by its order id `forecast.<index>`.
+  - `moodChange(from, to, country)` → `[{need, what: 'grievance' | 'satisfaction', up, down}]`; a cell counts from a change of `CHANGE` (0.01).
   - `PackageForecast.get(request, onChange)` runs it in the turn worker (`handleForecast`, dispatched by `turnWorker.js` on `job.forecast`), or on the page without one; results are kept until the state or the other orders change.
 - Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`.
 - Engine: `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
@@ -320,7 +327,7 @@ Code: per-rule notes
   - Data Structures > Analysis Widgets = 3 / -
   - Data Structures > Scope Breakdown (2026-12-27) = 2 / 2
   - Data Structures > Negotiation Screen (2026-12-25) = 1 / -
-  - Data Structures > Debate Screen (2026-12-26) = 3 / 3
+  - Data Structures > Debate Screen (2026-12-26) = 4 / 4
   - Data Structures > Workspace Specs = 7 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
   - Data Structures > Debug Mode = 1 / -

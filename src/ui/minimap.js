@@ -1,17 +1,19 @@
-// ui/minimap.js — a small map of one Country with some of its Regions highlighted (the same hex geometry as the game map). Clicking a hex reports its Region.
+// ui/minimap.js — a small map of one Country with some of its Regions highlighted, or each Region in a colour of its own (`tint(region)`, named on hover by `label(region)`) (the same hex geometry as the game map). Clicking a hex reports its Region.
 import { h } from './dom.js'
 import { geometry, hexPath } from './hexmap.js'
 const PICKED = 'rgb(224,110,20)', OTHER = '#c9c4b8'
 /** `map` = the `map` query; `picked` = Set of Region ids; the map is cropped to the Country and fits in `width` x `height` CSS pixels. */
-export function minimap(map, country, picked, { width = 240, height = 150, onRegion } = {}) {
+export function minimap(map, country, picked, { width = 240, height = 150, onRegion, tint, label } = {}) {
   const hexes = Object.values(map.hexes).map(x => ({ ...x, id: `p:${x.x},${x.y}` })).filter(x => map.provinces[x.id]?.owner === country), canvas = h('canvas', { title: onRegion ? 'Click a Region to tick or untick it' : null })
   if (!hexes.length) return canvas
   const g = geometry(map.grid), at = hexes.map(x => g.ctr(x.x, x.y)), xs = at.map(p => p[0]), ys = at.map(p => p[1]), x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, t = Math.max(...ys) + g.s - y0
   const k = Math.min(width / w, height / t), dpr = globalThis.devicePixelRatio || 1, c = canvas.getContext('2d')
   canvas.width = Math.ceil(w * k * dpr); canvas.height = Math.ceil(t * k * dpr); Object.assign(canvas.style, { width: `${w * k}px`, height: `${t * k}px`, cursor: onRegion ? 'pointer' : '' })
   c.setTransform(k * dpr, 0, 0, k * dpr, -x0 * k * dpr, -y0 * k * dpr)
-  hexes.forEach((x, i) => { hexPath(c, ...at[i], g.s); c.fillStyle = picked.has(map.regions[x.id]) ? PICKED : OTHER; c.fill(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 0.5 / k; c.stroke() })
-  if (onRegion) canvas.onclick = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
+  hexes.forEach((x, i) => { hexPath(c, ...at[i], g.s); c.fillStyle = tint?.(map.regions[x.id]) ?? (picked.has(map.regions[x.id]) ? PICKED : OTHER); c.fill(); c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 0.5 / k; c.stroke() })
+  const regionAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
     let best = -1, near = g.s * g.s; at.forEach(([x, y], i) => { const d = (x - mx) ** 2 + (y - my) ** 2; if (d < near) { near = d; best = i } })
-    const region = best < 0 ? null : map.regions[hexes[best].id]; if (region) onRegion(region) }
+    return best < 0 ? null : map.regions[hexes[best].id] }
+  if (onRegion) canvas.onclick = e => { const region = regionAt(e); if (region) onRegion(region) }
+  if (label) canvas.onmousemove = e => { const region = regionAt(e); canvas.title = region ? label(region) : '' }
   return canvas }
