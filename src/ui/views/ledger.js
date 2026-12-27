@@ -6,7 +6,7 @@ const num = x => (Math.abs(x) > 0 && Math.abs(x) < 10 ? String(+x.toFixed(2)) : 
 const words = s => { const t = String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return t[0].toUpperCase() + t.slice(1) }
 const muted = (...t) => h('p', { class: 'muted' }, t)
 const LABEL = { tax: 'Taxes', tariffs: 'State tariffs', loans: 'New loans', bandSales: 'Goods sold to hold prices down', governmentSell: 'Goods sold by order', mint: 'Coins minted', merger: 'Merger with another Country', debt: 'Interest on debts', subsidies: 'Production subsidies', priceBands: 'Goods bought to hold prices up',
-  warehouses: 'Upkeep of warehouses', persuasion: 'Standing persuasion', promises: 'Promises made in debates', upkeep: 'Upkeep of the administration', standingSubsidy: 'Subsidy for the standing army', scopeSpending: 'Standing payments to groups', settlers: 'Payments to settlers', landClaims: 'Land claims',
+  warehouses: 'Upkeep of warehouses', persuasion: 'Standing persuasion', promises: 'Promises made in debates', orders: 'Orders for goods', upkeep: 'Upkeep of the administration', standingSubsidy: 'Subsidy for the standing army', scopeSpending: 'Standing payments to groups', settlers: 'Payments to settlers', landClaims: 'Land claims',
   grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', improveRelations: 'Gifts to other Countries', performRitual: 'Rituals', other: 'Other' }
 export const flowLabel = id => LABEL[id] ?? (id.startsWith('buy:') ? `Standing purchase of ${id.slice(4)}` : words(id))
 
@@ -29,7 +29,8 @@ export function taxCard({ last }) {
     h('div', { class: 'led-cols led-wide' }, who('Estate', t.estates), who('Nation', t.nations), who('Region', t.regions))) }
 
 const scopeText = p => (p.scope ? (p.scope.kind === 'group' ? `${p.scope.cells.length} chosen cells` : scopeLabel(p.scope)) : [p.cell?.split('|').join(' · '), p.nation, p.estate, p.region].filter(Boolean).join(' · '))
-function lineTitle(l, promises) {
+function lineTitle(l, { promises, orders }) {
+  const o = l.id.startsWith('order:') ? orders.find(x => `order:${x.id}` === l.id) : null; if (o) return h('b', null, `Order: ${num(o.qty)} ${o.good} a turn`)
   const p = l.id.startsWith('promise:') ? promises.find(x => `promise:${x.id}` === l.id) : null
   if (p) return [h('b', null, `Promise: ${num(p.total)} ${p.unit === 'wealth' ? 'money' : p.unit} to ${scopeText(p.params)}`), h('div', { class: 'bd-bad' }, `${num(p.owed)} still owed, since turn ${p.since}`)]
   return h('b', null, l.target.kind === 'item' ? flowLabel(l.id) : `Payments to ${l.target.kind === 'group' ? 'chosen cells' : scopeLabel(l.target)}`) }
@@ -49,7 +50,7 @@ export function obligationsCard(app, b) {
   const row = (l, i) => { const out = h('output', null, `${Math.round(l.share)}%`)
     return h('div', { class: 'dialrow led-line', ondragover: e => { if (at.from !== null) { e.preventDefault(); e.currentTarget.classList.add('drop') } }, ondragleave: e => e.currentTarget.classList.remove('drop'), ondrop: e => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const from = at.from; at.from = null; if (from !== null) move(from, i) } },
       h('span', { class: 'led-grip', draggable: 'true', title: 'Drag to change the order', ondragstart: e => { at.from = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', l.id) }, ondragend: () => { at.from = null } }, '\u2630'), h('span', { class: 'led-rank' }, i + 1),
-      h('button', { title: 'Pay earlier', disabled: i === 0, onclick: () => move(i, i - 1) }, '↑'), h('button', { title: 'Pay later', disabled: i === lines.length - 1, onclick: () => move(i, i + 1) }, '↓'), h('div', { class: 'led-name' }, lineTitle(l, b.promises)),
+      h('button', { title: 'Pay earlier', disabled: i === 0, onclick: () => move(i, i - 1) }, '↑'), h('button', { title: 'Pay later', disabled: i === lines.length - 1, onclick: () => move(i, i + 1) }, '↓'), h('div', { class: 'led-name' }, lineTitle(l, b)),
       h('label', { title: l.owed ? 'Paid in the order of the list. Leave it empty to pay all that is due.' : 'Paid in the order of the list.' }, 'Guaranteed ', h('input', { type: 'number', min: 0, value: l.floor === null ? '' : +l.floor.toFixed(2), placeholder: 'all due', onchange: e => { const v = e.target.value; l.floor = v === '' ? (l.owed ? null : 0) : Math.max(0, +v); return apply() } })),
       h('label', { title: 'Its part of what is left after all guaranteed amounts' }, 'Share of the rest ', h('input', { type: 'range', min: 0, max: 100, value: l.share, oninput: e => { out.textContent = `${e.target.value}%` }, onchange: e => setShare(l, +e.target.value) }), ' ', out),
       h('span', { class: l.grant < l.need - 0.5 ? 'bd-bad' : 'bd-ok' }, `gets ${num(l.grant)} of ${num(l.need)}`), l.last ? h('span', { class: 'muted' }, `last turn ${num(l.last.paid)} of ${num(l.last.due)}`) : null,

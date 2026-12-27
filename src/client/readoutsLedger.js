@@ -1,5 +1,6 @@
 // client/readoutsLedger.js — the Government ledger (ui__kb): what came in and went out last turn, and the spending priorities. Also the figures of the debug grievance slider. Merged into the query table by EngineClient.
 import { forecastBudget } from '../modules/economics/budget.js'
+import { openOrders, quote, sellersOf, incoming } from '../modules/economics/orders.js'
 import { openPromises, owedOn } from '../modules/economics/promises.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 
@@ -21,7 +22,16 @@ export const ledgerReadouts = {
     return { country, ledger: g.ledger ?? 0, reserve: g.spendingDial?.reserve ?? 0, sink: g.spendingDial?.sink ?? 'keep', last: { estimate: !recorded, start: b.start, end: b.end, in: flows(1), out: flows(-1), tax: taxOf(b) },
       lines: all.filter(l => l.id !== 'keep').map(l => ({ id: l.id, target: l.entry.target, entry: l.entry, floor: l.due === null ? l.entry.floor ?? 0 : l.entry.floor ?? null, share: share(l), need: l.need, grant: l.grant, owed: l.due !== null, last: recorded ? b.lines[l.id] ?? null : null })),
       kept: total > 0 ? sum(all.filter(l => l.id === 'keep').map(share)) : 100,
-      promises: openPromises(g).map(p => ({ id: p.id, type: p.type, params: p.params, unit: p.unit, total: p.total, paid: p.paid, owed: owedOn(p), since: p.since })) } },
+      promises: openPromises(g).map(p => ({ id: p.id, type: p.type, params: p.params, unit: p.unit, total: p.total, paid: p.paid, owed: owedOn(p), since: p.since })),
+      orders: openOrders(g).map(o => ({ ...o })) } },
+  /** What an order for goods is filled in against: the stock and the orders already running, what each Region and cell could sell now, and what the order as it stands (`qty`, `from`) would buy per turn. */
+  orderSheet(client, ctx, { country, good, qty = 0, from = { kind: 'empire' } }) {
+    const inventory = ctx.state.admin.governments[country].inventory ?? {}, regions = {}, cells = Object.fromEntries(cellsOfScope(ctx, { country }).map(c => [c.key, 0]))
+    for (const s of sellersOf(ctx, country, good, { kind: 'empire' })) { const r = (regions[s.region] ??= { available: 0, worth: 0 }); r.available += s.available; r.worth += s.available * s.price }
+    for (const s of sellersOf(ctx, country, good, { kind: 'group', cells: Object.keys(cells) })) cells[s.payees[0]] += s.available
+    return { stock: inventory[good] ?? 0, incoming: incoming(ctx, country, good), ledger: ctx.state.admin.governments[country].ledger ?? 0, quote: quote(ctx, country, { good, qty, from }), recorded: !!ctx.state.economy.lastTrade,
+      regions: [...new Set(Object.keys(cells).map(k => k.split('|')[2]))].sort().map(id => ({ id, available: regions[id]?.available ?? 0, price: regions[id] ? regions[id].worth / regions[id].available : null })),
+      cells: Object.entries(cells).map(([key, available]) => ({ key, available })).sort((a, b) => b.available - a.available || (a.key < b.key ? -1 : 1)) } },
   /** For the debug slider: how the scope stands on one need. */
   grievanceLevel(client, ctx, { need, ...scope }) {
     const cells = cellsOfScope(ctx, scope), comp = cells.map(c => ctx.derive.polity.compliance(c.key).total), pop = sum(cells.map(c => c.population))

@@ -80,3 +80,6 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
 .bf-slide{display:inline-flex;gap:6px;align-items:center}.bf-slide input[type=range]{width:150px}.bf-num{width:84px}.bf-goods{max-height:300px;overflow:auto}.bf-goods input[type=range]{width:100px}.bf-goods .bf-num{width:58px}.bf-goods th{position:sticky;top:0;background:var(--panel)}tr.bf-own{background:rgba(224,138,30,.2)}
 .bf-regions{display:flex;flex-wrap:wrap;gap:10px}.bf-regions .deb-checks{flex:1 1 180px}.bf-facts{margin:4px 0}.bf-land{cursor:pointer;max-width:100%}
 .bf-sheet button:disabled{opacity:.45;cursor:not-allowed}.bf-sheet .neg-foot .bf-why{padding:4px 0}
+/* Polity > Government, orders for goods */
+.ord-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px 16px;align-items:start}.ord-sum{grid-column:1/-1}@media (max-width:800px){.ord-cols{grid-template-columns:minmax(0,1fr)}}
+.ord-sum button.ok{border-color:var(--ok);color:var(--ok);margin:6px 0}.ord-sum button:disabled{opacity:.45;cursor:not-allowed}

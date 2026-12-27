@@ -1,6 +1,6 @@
 // economics/budget.js — the Government's spending priorities (actions__kb, Government spending): one Allocation Dial over everything the Ledger pays for by itself every turn.
 // The player's lines are the stored `spendingDial.entries` (purchases, upkeep, army subsidy). What the Government owes anyway joins the list without being asked, as an item with a known need (`due`):
-//   debt (interest), subsidies, priceBands (the share of the Ledger they may use), promise:<id>, warehouses, persuasion.
+//   debt (interest), subsidies, priceBands (the share of the Ledger they may use), promise:<id>, order:<id> (orders.js), warehouses, persuasion.
 // Such a line may be stored too, once the player has moved it: `floor: null` = all that is due. Its cap is always what is due. The item `keep` is the share of the rest that stays in the Ledger.
 import { resolveAllocation } from '../../kernel/allocation.js'
 import { bookFlow, bookLine } from '../../kernel/books.js'
@@ -10,15 +10,19 @@ import { buyQuote, purchase, warehouseDues } from './trade.js'
 import { leverKey, subsidyDues } from './levers.js'
 import { capitalOf, dialPurchases, upkeepInKind } from './treasury.js'
 import { poolUnmetFrom } from './upkeep.js'
+import { openOrders, quote, buyForOrder } from './orders.js'
 import { openPromises, owedOn, deliverFromStock, settle } from './promises.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 /** Paid while the markets clear, before the other lines. */
 export const PAID_FIRST = ['debt', 'subsidies', 'priceBands']
 /** Paid after the taxes of the turn are in; until then the list only keeps money back for them. */
 export const PAID_LAST = ['warehouses', 'persuasion']
-const PAID = id => id === 'upkeep' || id === 'standingSubsidy' || id.startsWith('buy:') || id.startsWith('promise:')
+/** Lines that stand for a record of the Government and go with it. */
+const PER_RECORD = ['promise:', 'order:'], perRecord = id => PER_RECORD.some(x => id.startsWith(x))
+const PAID = id => id === 'upkeep' || id === 'standingSubsidy' || id.startsWith('buy:') || perRecord(id)
 export const lineId = t => (t.kind === 'item' ? t.id : JSON.stringify(t))
 const promiseOf = (g, id) => (id.startsWith('promise:') ? openPromises(g).find(p => p.id === id.slice(8)) : undefined)
+const orderOf = (g, id) => (id.startsWith('order:') ? openOrders(g).find(o => o.id === id.slice(6)) : undefined)
 
 /** What each line that is owed anyway needs this turn, at `start` = the Ledger the turn's payments are made from. Outside a turn the subsidies are those of the last one. */
 export function duesOf(ctx, country, start) {
@@ -28,16 +32,17 @@ export function duesOf(ctx, country, start) {
   out.subsidies = Math.min(subsidised, leverKey(ctx, 'subsidy.budgetShare') * start)
   out.priceBands = Object.keys(g.priceBands ?? {}).length ? leverKey(ctx, 'band.budgetShare') * start : 0
   for (const p of openPromises(g)) out[`promise:${p.id}`] = p.unit === 'wealth' ? owedOn(p) : capital ? Math.max(0, owedOn(p) - (g.inventory?.[p.unit] ?? 0)) * buyQuote(ctx, capital, p.unit).price : 0
+  for (const o of openOrders(g)) out[`order:${o.id}`] = quote(ctx, country, o).cost                          // only what the sellers have: money for goods nobody has stays free for the next lines
   out.warehouses = warehouseDues(ctx, country); out.persuasion = g.standingPersuasion?.amount ?? 0
   return out }
 
 /** The list in the order it is paid: [{ id, entry (as stored, or the default), stored, due (null for the player's own lines) }]. */
 export function budgetLines(ctx, country, start) {
   const g = ctx.state.admin.governments[country], dues = duesOf(ctx, country, start), known = id => id in dues
-  const out = (g.spendingDial?.entries ?? []).map(entry => ({ id: lineId(entry.target), entry, stored: true })).filter(l => !l.id.startsWith('promise:') || known(l.id)), have = new Set(out.map(l => l.id))
+  const out = (g.spendingDial?.entries ?? []).map(entry => ({ id: lineId(entry.target), entry, stored: true })).filter(l => !perRecord(l.id) || known(l.id)), have = new Set(out.map(l => l.id))
   const add = (id, priority) => { if (!have.has(id)) out.push({ id, entry: { target: { kind: 'item', id }, floor: null, priority, surplusWeight: 0 }, stored: false }) }
-  PAID_FIRST.forEach((id, i) => { if (dues[id] > 0) add(id, i - PAID_FIRST.length) })                      // the default order: debts and standing measures, the player's lines, promises by age, then what waits for the taxes
-  openPromises(g).forEach((p, i) => add(`promise:${p.id}`, 1e6 + i)); PAID_LAST.forEach((id, i) => { if (dues[id] > 0) add(id, 2e6 + i) })
+  PAID_FIRST.forEach((id, i) => { if (dues[id] > 0) add(id, i - PAID_FIRST.length) })                      // the default order: debts and standing measures, the player's lines, promises and orders by age, then what waits for the taxes
+  openPromises(g).forEach((p, i) => add(`promise:${p.id}`, 1e6 + i)); openOrders(g).forEach((o, i) => add(`order:${o.id}`, 1.5e6 + i)); PAID_LAST.forEach((id, i) => { if (dues[id] > 0) add(id, 2e6 + i) })
   return out.map(l => ({ ...l, due: known(l.id) ? dues[l.id] : null })).sort((a, b) => a.entry.priority - b.entry.priority) }
 
 const asEntry = ({ id, entry: e, due }) => (due === null ? { ...e, floor: e.floor ?? 0 }
@@ -72,13 +77,14 @@ export function ledgerUpdate(ctx, L0) {
       if (PAID_LAST.includes(l.id)) { if (l.entry.floor != null) ((ctx.scratch.keptBack ??= {})[country] ??= {})[l.id] = grant; return }
       if (l.id === 'keep' || (l.entry.target.kind === 'item' && !PAID(l.id))) return                          // nothing to pay for: it stays in the Ledger
       if (l.entry.target.kind === 'item' && grant > 0) ((ctx.scratch.itemGrants ??= {})[country] ??= {})[l.id] = grant       // read by War (standingSubsidy)
-      const p = promiseOf(g, l.id)
+      const p = promiseOf(g, l.id), o = orderOf(g, l.id)
       if (l.id.startsWith('buy:')) used = grant - dialPurchases(ctx, country, rows)
+      else if (o) used = buyForOrder(ctx, country, o, grant)
       else if (p && grant > 0) { let part = { cash: grant }
         if (p.unit !== 'wealth') { const at = capitalOf(ctx, country), got = purchase(ctx, country, p.unit, owedOn(p), at, grant); used = got.cost; part = { goods: got.bought } }
         (ctx.scratch.promisePay ??= []).push([country, p, part]) }
       const floor = sum(rows.map(x => x.floor)); spent += grant; cost += used
-      entries.push({ target: l.entry.target, mandatory: !!l.entry.mandatory, floor, grant }); bookLine(ctx, country, l.id, l.due ?? floor, used); flow(p ? 'promises' : l.entry.target.kind === 'item' ? l.id : 'scopeSpending', -used) })
+      entries.push({ target: l.entry.target, mandatory: !!l.entry.mandatory, floor, grant }); bookLine(ctx, country, l.id, l.due ?? floor, used); flow(p ? 'promises' : o ? 'orders' : l.entry.target.kind === 'item' ? l.id : 'scopeSpending', -used) })
     for (const l of all) if (PAID_FIRST.includes(l.id)) { bookLine(ctx, country, l.id, l.due, first[l.id]); if (l.id !== 'priceBands' && l.due > 0) entries.push({ target: l.entry.target, mandatory: l.id === 'debt', floor: Math.min(l.due, l.entry.floor ?? l.due), grant: first[l.id] }) }
     const upkeep = r.rows.filter(x => x.mandatory && lines[x.i].due === null), need = sum(upkeep.map(x => x.floor))
     g.upkeepFraction = need > 0 ? clamp01(1 - sum(upkeep.map(x => x.grant)) / need) : 0

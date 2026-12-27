@@ -183,6 +183,12 @@ ledgerUpdate (budget.js): lines = budgetLines(country, L0) without those three; 
   g.ledger = max(0, L0 + kind − before + band sales − cost of the lines + tax[country] + g.borrowedThisTurn);  g.borrowedThisTurn = 0           // this turn's taxes land for next turn's spending
 payPromises -> closePromises (promises.js): hands over what was set aside, drops kept promises, renews the `promise.<id>` Fairness modifier of the open ones
 ```
+- **Orders for goods (2026-12-27; `orders.js`; test `tests/orders.test.js`)**
+```js
+governments[c].orders = [{id, good, qty /*per turn*/, turns /*left, null = until cancelled*/, from: {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}, since, bought, spent, last?: {qty, bought, spent}, source?}]
+placePurchaseOrder {good, qty, turns?, from?} · cancelPurchaseOrder {id}          // budget line order:<id>, due = quote(...).cost; closeOrders after closePromises counts the turn
+orderNeed(ctx, country, good, extra) = {stock, promised, grants, incoming, need}   // need = extra + running grants (governments[c].grants, qty × turns) − max(0, stock − promised) − incoming
+```
 - **Spending list, promises and books (2026-12-27; `budget.js`, `promises.js`, `kernel/books.js`; test `tests/ledger.test.js`)**
 ```js
 budgetLines(ctx, country, start) -> [{id, entry, stored, due /*null = the player's own line*/}] by priority     // ids: debt, subsidies, priceBands, promise:<id>, warehouses, persuasion, keep, or the stored item / scope

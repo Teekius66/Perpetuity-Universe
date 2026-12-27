@@ -9,6 +9,7 @@ import { registerLeverActions } from './levers.js'
 import { registerCellEconomy } from './cellActs.js'
 import { scopeCtx } from '../administration/module.js'
 import { addOpinionMod } from '../polity/cellstate.js'
+import { registerOrderActions } from './orders.js'
 import { payOrPromise } from './promises.js'
 import { opinionModDecay } from '../polity/transfer.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
@@ -67,6 +68,7 @@ export function registerEconomicsActions(reg) {
   registerTradeActions(reg)
   registerPlanningActions(reg)
   registerTreasuryActions(reg)
+  registerOrderActions(reg)
   registerLeverActions(reg)
   registerRitualActions(reg)
   registerCellEconomy(reg)
