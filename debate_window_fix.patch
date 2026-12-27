@@ -1,0 +1,188 @@
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index 9f9ea0f..31fc9f5 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,14 +1,14 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":311},
+-  {"l":2,"t":"Data Structures","s":50,"e":236},
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":312},
++  {"l":2,"t":"Data Structures","s":50,"e":237},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
+-  {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":143},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":144,"e":191},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":192,"e":207},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":208,"e":217},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":218,"e":236},
+-  {"l":2,"t":"Rules","s":237,"e":263},
+-  {"l":2,"t":"Cross-references","s":264,"e":273},
+-  {"l":2,"t":"Status","s":274,"e":311}
++  {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":144},
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":192},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":193,"e":208},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":209,"e":218},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":219,"e":237},
++  {"l":2,"t":"Rules","s":238,"e":264},
++  {"l":2,"t":"Cross-references","s":265,"e":274},
++  {"l":2,"t":"Status","s":275,"e":312}
+ ]}
+diff --git a/.outline/internal_politics__kb.md.json b/.outline/internal_politics__kb.md.json
+index 135de81..e71de95 100644
+--- a/.outline/internal_politics__kb.md.json
++++ b/.outline/internal_politics__kb.md.json
+@@ -1,5 +1,5 @@
+ {"file":"kb/internal_politics__kb.md","headings":[
+-  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":812},
++  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":813},
+   {"l":2,"t":"Data Structures","s":39,"e":675},
+   {"l":3,"t":"Actor (base unit)","s":41,"e":70},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":71,"e":91},
+@@ -34,5 +34,5 @@
+   {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":609,"e":675},
+   {"l":2,"t":"Rules","s":676,"e":734},
+   {"l":2,"t":"Cross-references","s":735,"e":749},
+-  {"l":2,"t":"Status","s":750,"e":812}
++  {"l":2,"t":"Status","s":750,"e":813}
+ ]}
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 27e7b7c..be88725 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -1,5 +1,10 @@
+ # Changelog — 2026-12-22 (partition 2026-12-22; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-19.md)
+ 
++## polity: hidden debates of routine Questions removed — 2026-12-27
++- A routine Question in standing administration opened a one-turn debate with no assembly; it expired unseen and blocked a real debate for `question.reopen` turns. Standing administration now freezes momentum without a record.
++- Apparatus: a row without an open debate says why. kb: issues are never bundled into a package (designer).
++- Tests not run.
++
+ ## ui: Debate Screen, first build — 2026-12-27
+ - New modal screen for a debated Question (`client/debateScreen.js`, `ui/views/debate.js`), opened from Polity Questions and the Apparatus slate: header, Why by Region and cell, Rights/Duties draft, vote forecast, gains and costs, harm to other debates.
+ - Built on the existing debate mechanics; attitudes, causes, linked issues and preferred decision wait for the needs model.
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index f192d9c..0c77fe6 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -135,6 +135,7 @@ by standing administration without a slate commitment, at a continuous
+ Coordination overhead that scales with the number of live routine Questions.
+ If Coordination runs short, routine Questions drop out of standing
+ administration and become unaddressed (their factions may then escalate).
++Standing administration holds **no debate** for them (2026-12-27): no record, no expiry, so a Question that grows past routine can be debated at once.
+ 
+ **Addressed Questions do not escalate while they are discussed (settled 2026-11-19, refined 2026-11-20)**: a Question is **addressed** while it is on the slate (attention) **and has a debating slot** or, for a routine Question, in standing administration. Being addressed **freezes the rise** of its faction escalation momentum (momentum still decays); a Question the Government does not address — including one on the slate that waits for a slot — keeps rising as above. **The freeze lasts only while the Question is being discussed**: the length of its debate (Assembly Queue below), plus any turns the Government prolongs it (Extending a debate, below). When the debate ends:
+ - **Resolved in a way the involved actors accept**: the Question stops being pressing on its own, because the trigger (`grievance > compliance`, Internal Politics) no longer holds; if the way it was resolved made the matter less important to them, it **diminishes**. Nothing special is stored.
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 49780ce..28b4466 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -166,7 +166,7 @@ The **need** is the topic of a Question; the **attitude** is the comparison, der
+ - Historical "families" of disputes are examples only, not a game object.
+ - Alpha has **no succession or misrule topics or mechanics**; bad government still shows as lowered needs.
+ - **War, tariffs and autonomy are not needs.** War and peace are measures in a draft (they answer Security, a Claim on kin or lost land, or Superiority; their costs show as harm to other needs). A tariff is a measure for producers in Defence, whose income fell because of imports. An autonomy demand is an ordinary Identity debate, gated by the same Veto holders (`nations__kb.md`).
+-- A debate may need linked issues answered by one package.
++- Issues are never bundled into a package: each Question is its own debate, weighted and decided separately (designer 2026-12-27).
+ 
+ ### Non-material needs: delivery (2026-12-26)
+ | Need | What is delivered | Labour | Mostly supplied by |
+@@ -775,6 +775,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+ - **2026-11-19/20 — settled (designer; Administration kb is the owner of the slate and the debate)**: a discussed Question does not rise, a waiting or ignored one does; an unresolved debate leaves a minor decaying Fairness modifier once on the faction that raised it (Faction escalation state rev 2; Rule 38).
+ - **2026-11-22 — designer input (settled as answered)**: the length (1 / 3 / 5 turns) and the assembly of a debate follow the scope of the faction that raised the Question — one Region; cells from several Regions; cells from more than half of the Country's Regions (Grouping / Faction computation rev 2, Question handling rev 2, Rule 39); Question handling is the next slice. The alpha shape of Question handling and Persuasion proposed that day (handling derived as debated / consulted / ignored; the petition refusal clock and its large slow modifier; the moderate expiry modifier for petitioners; Persuasion as a Ledger-paid concession; no modifier when the concession reaches the comparable size) (Rule 40, Compliance rev 2) was **confirmed 2026-11-24** (below).
+ - **2026-11-24 — designer input (settled as answered)**: **confirmed** the alpha shape of Question handling and Persuasion above (Question handling rev 3, Compliance rev 3, Rules 37 and 40); **confirmed** that a Right granted during a debate counts as a concession and that `entitlement_loss_size` gets defined (Entitlement loss rev 2); **decided** — early resolution of a debate: any turn, two thirds of the voting Weight in favour, no refusing Veto holder (owner: `administration__kb.md`, Assembly Queue rev 5). **Proposed (awaiting OK)**: the definition of the size measure as the act's `impact` on the cell (`cost` = loss, `relief` = gain, one scale), the concession of a Right = `concession.rightK × mean gain` over the faction's cells with no subtraction of loss; a debate resolved by an adopted answer leaves no expiry modifier. **Open**: sizes and decays (numbers pass), including `concession.rightK`; standing Persuasion.
++- **2026-12-27 — designer input**: no linked-issue packages (replaces the 2026-12-26 proposal).
+ - **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Confirmed 2026-12-27** (proposed the day before): linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order, the appetite cap on Superiority attitudes, services used the same turn. **Open**: sizes, caps, decay and memory rates (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
+   - Data Structures > Actor (base unit) = 1
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 232bb2a..3322341 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -295,7 +295,7 @@ A modal screen like Negotiation, listed in Polity, with a shortcut in Apparatus.
+ - **Actors**: raisers, reactors, vote bar toward two thirds.
+ - **Preferred decision**: derived from the largest cause, filtered by faction self-interest.
+ - **Predictions**: stances and votes exact; market effects labelled as forecast.
+-- **First build (2026-12-27)**: header, Why by Region and cell for the Shortage attitude, a draft of Rights and Duties measures (one answer, one vote), voters with the bar toward the majority, who gains and pays, harm to other debates. **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, measures of other kinds in the same draft, linked issues, preferred decision, market forecast.
++- **First build (2026-12-27)**: header, Why by Region and cell for the Shortage attitude, a draft of Rights and Duties measures (one answer, one vote), voters with the bar toward the majority, who gains and pays, harm to other debates. **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, measures of other kinds in the same draft, preferred decision, market forecast.
+ 
+ ### Workspace Specs
+ **Polity**
+diff --git a/spec/administration__spec.md b/spec/administration__spec.md
+index b46534a..ac52c4c 100644
+--- a/spec/administration__spec.md
++++ b/spec/administration__spec.md
+@@ -94,7 +94,7 @@ debateLength(d)  = d.duration ?? T('question.turns.region')
+ extendedNow(q)   = an `extendDebates` commitment names q.key, a debate record exists that is not `decided`, and extensionShare(country) < 1           // the Government pays to keep it discussed
+ addressed(q, g)  = (polity.debate[q.key] ? !debate.decided && turn − debate.since < debateLength(debate) : isListed(q, g) && !polity.waiting[q.key])  ||  extendedNow(q)      // a decided debate is over (2026-11-25)
+ updateMomentum(q):
+-  if isListed(q, g) and no debate record and not waiting → polity.debate[q.key] = {since: turn, duration: T('question.turns.region')}      // standing administration (or a direct call): a debate starts WITHOUT a queue slot
++  if on the slate (attention, NOT standing) and no debate record and not waiting → polity.debate[q.key] = {since: turn, duration: T('question.turns.region')}      // direct calls only (step 6 gives slate Questions their record); standing administration keeps NO record (2026-12-27)
+   if a debate record exists, not yet `expired`, and !addressed(q, g) → d.expired = true; if (!d.decided) expiryModifier(q, d)            // the debate ended: ONCE; a decided debate was resolved and leaves no modifier
+   if addressed → drop the petition clock;  else if no debate record and the cell holds Petition → petitionRefusal(q)        // heard, or asked and refused
+   momentum = momentum × (1 − T('mom.decay')) + T('mom.rise') × gap × (addressed ? T('slate.addressedRise') : 1)          // placeholder 0: the rise is frozen, the decay is not
+@@ -103,7 +103,7 @@ expiryModifier(q, d) = unless d.conceded ≥ T('petition.comparable'): for every
+ petitionRefusal(q) = clock {since} on first sight; when turn − since ≥ T('petition.grace') and not refused → refused = true; q.cell.fairnessMods.push({id: `petition.${q.key}`, value: T('petition.refuseHit'), decay: petition.refuseDecay, source: 'petition'})      // large, slow, ONCE (confirmed 2026-11-24)
+ step 5 removes polity.debate[key], the petition clock and the `extendDebates` commitments of every Question that is no longer live (resolved or faded: no modifier); a Question still pressing after its debate (decided or expired) is NOT addressed again until it has stopped being live
+ ```
+-  A routine Question in standing administration counts as addressed (kb) and is not queued, and has no assembly, so it is never voted on; its debate has the Region length. A Question leaves by ceasing to be live, by its debate expiring, or by its debate being decided (below).
++  A routine Question in standing administration counts as addressed (kb) and is not queued, and has no debate record, so it never expires and never blocks a later debate (2026-12-27). A Question leaves by ceasing to be live, by its debate expiring, or by its debate being decided (below).
+ - **Extending a debate (kb 2026-11-20, shape confirmed; in code 2026-11-20, tests not yet run)**: commitment `extendDebates {questionKey}` (Government actor only, class commitment, no gate, public, `costs()` `[]`: the cost is a share taken off the produced supplies, not a claim), event `liftExtendDebates {id}`:
+ ```js
+ extensionTurns(key) = max(0, turn − debate[key].since − debateLength(debate[key]) + 1)      // k: 0 during the natural timespan, 1 on the first extra turn, 2 on the next, ...
+diff --git a/src/modules/polity/step.js b/src/modules/polity/step.js
+index b3861cc..8639309 100644
+--- a/src/modules/polity/step.js
++++ b/src/modules/polity/step.js
+@@ -74,13 +74,13 @@ function petitionRefusal(ctx, q) {
+   if (e.refused || !c || turn - e.since < ctx.T('petition.grace')) return
+   e.refused = true; (c.fairnessMods ??= []).push({ id: `petition.${q.key}`, value: ctx.T('petition.refuseHit'), decay: { kind: 'exp', rateKey: 'petition.refuseDecay' }, turn, source: 'petition' }) }
+ /** Momentum of one Question. Being ADDRESSED freezes the rise (kb 2026-11-19/20, `slate.addressedRise`, 0 = frozen): the Question is addressed only while it is DISCUSSED — a debate is open (opened by the assembly queue
+- *  at step 6 for a Question on the slate, or here the turn polity first sees a routine Question in standing administration; it lasts its recorded length, or until the holders decide it) or the Government extends it
+- *  (`extendDebates`); a Question on the slate that the queue has not given a slot (`polity.waiting`) is not addressed; the momentum still decays. When the debate ends and the Question is still live, the rise resumes,
++ *  at step 6 for a Question on the slate; it lasts its recorded length, or until the holders decide it) or the Government extends it
++ *  (`extendDebates`). A routine Question in standing administration is addressed without a debate record, so it never expires or blocks a later debate. A Question on the slate that the queue has not given a slot (`polity.waiting`) is not addressed; the momentum still decays. When the debate ends and the Question is still live, the rise resumes,
+  *  the debate is marked `expired` and the faction's cells take the expiry modifier ONCE (not after a decision); it is not addressed again until it has stopped being live. A petitioning cell whose Question is never discussed takes the refusal modifier.
+  *  Debates are recorded in `polity.debate[key] = {since, duration, assembly?, holder?, scope?, conceded?, expired?, proposal?, decided?}`. */
+ export function updateMomentum(ctx, q) {      // q = one cell's claim; its debate is the one of the faction Question it belongs to
+   const P = ctx.state.polity, m0 = P.momentum[q.key] ?? 0, g = ctx.state.admin?.governments?.[ctx.derive.worldmap.regionOwner(parseCellKey(q.cell).region)], key = questionKeyOf(ctx, q)
+-  if (g && isListed(ctx, q, g) && !P.debate?.[key] && !P.waiting?.[key]) (P.debate ??= {})[key] = { since: ctx.state.meta.turn, duration: ctx.T('question.turns.region') }      // standing administration (or a direct call): a debate starts without a queue slot
++  if (g && (g.attention ?? []).some(a => a.questionKey === key) && !P.debate?.[key] && !P.waiting?.[key]) (P.debate ??= {})[key] = { since: ctx.state.meta.turn, duration: ctx.T('question.turns.region') }      // on the slate without a queue record (a direct call); never for standing administration
+   const on = addressed(ctx, q, g), d = P.debate?.[key]
+   if (d && !d.expired && !on) { d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) expiryModifier(ctx, q, d) }                         // the debate ended: once for the whole faction; a decided debate was resolved, so it leaves no modifier
+   if (on) delete P.petitionClock?.[q.key]; else if (!d && ctx.derive.polity.right(q.cell, 'Petition')) petitionRefusal(ctx, q)      // heard, or asked and refused
+diff --git a/src/ui/views/apparatus.js b/src/ui/views/apparatus.js
+index 8072fd4..f9c81f6 100644
+--- a/src/ui/views/apparatus.js
++++ b/src/ui/views/apparatus.js
+@@ -5,6 +5,8 @@ import { openDraft, renderAll } from '../app.js'
+ import { scopeLabel } from '../scope.js'
+ import { openDebateScreen } from './debate.js'
+ const STATUS_TONE = { slate: 'ok', standing: 'ok', debate: 'ok', waiting: 'warn', unaddressed: 'bad' }
++/** Why a slate row has nothing to open. */
++const noDebate = r => (r.debate?.decided ? 'decided' : r.debate?.expired ? 'debate ended, not reopened yet' : r.status === 'standing' ? 'routine: handled without debate' : r.status === 'waiting' ? 'waiting for a free slot' : 'not on the slate')
+ const f2 = (x, d = 2) => (typeof x === 'number' ? fmt(x, d) : '—')
+ export async function render(app) {
+   const me = app.me(), g = await app.q('govCard', { country: me }), est = await app.q('estates', { country: me }), sl = await app.q('slate', { country: me })
+@@ -12,7 +14,7 @@ export async function render(app) {
+   const total = pools.reduce((s, p) => s + p[1], 0) || 1
+   const slate = card('Question slate and debates', sl.questions.length ? table([{ key: 'status', label: 'status', render: r => badge(r.status, STATUS_TONE[r.status]) }, { key: 'handling', label: 'handling', render: r => (r.petition ? `${r.handling} (petition)` : r.handling) }, { key: 'scope', label: 'scope' }, { key: 'tier', label: 'tier' }, { key: 'name', label: 'faction' }, { key: 'cells', label: 'cells', num: true, render: r => r.cells.length, sort: r => r.cells.length }, { key: 'gap', label: 'gap', num: true, render: r => fmt(r.gap, 2) }, { key: 'priority', label: 'priority', num: true, render: r => fmt(r.priority, 1) },
+     { key: 'debate', label: 'debate', render: r => (r.debate ? `since ${r.debate.since} · ${r.debate.duration ?? '?'} turn(s)${r.debate.expired ? ' · expired' : ''}${r.debate.assembly ? ' · ' + r.debate.assembly : ''}${r.debate.conceded ? ' · conceded ' + fmt(r.debate.conceded, 2) : ''}` : '') },
+-    { key: 'open', label: '', render: r => (r.debate ? h('button', { onclick: () => openDebateScreen(r.key) }, 'open debate') : '') }], sl.questions) : h('p', { class: 'muted' }, 'No live Questions.'),
++    { key: 'open', label: '', render: r => (r.debate && !r.debate.expired && !r.debate.decided ? h('button', { onclick: () => openDebateScreen(r.key) }, 'open debate') : h('span', { class: 'muted' }, noDebate(r))) }], sl.questions) : h('p', { class: 'muted' }, 'No live Questions.'),
+     kv({ 'On the slate (attention)': sl.attention.length, 'Standing administration (routine)': sl.standing.length, 'Waiting for a debating slot': sl.waiting.length, Unaddressed: sl.unaddressed.length, 'Coordination supply': sl.coordinationSupply, 'Held by debate extensions': `${Math.round(sl.heldShare * 100)}%`, 'Pressure (grievance × population × weight)': g.pressure.total.toExponential(2), 'Mean grievance behind it': fmt(g.pressure.mean, 3) }),
+     sl.assemblies.length ? table([{ key: 'assembly', label: 'assembly' }, { key: 'cap', label: 'queue cap', num: true }, { key: 'open', label: 'open debates', num: true }, { key: 'slots', label: 'slots', render: r => { const held = Object.entries(r.slots).filter(([k, v]) => k !== 'government' && v > 0); return `Government: ${r.slots.government} · held by cells: ${held.reduce((s, [, v]) => s + v, 0)} (${held.length} cells)` } }], sl.assemblies) : null,
+     sl.extensions.length ? table([{ key: 'id', label: 'extension' }, { key: 'questionKey', label: 'Question', render: r => sl.questions.find(q => q.key === r.questionKey)?.name ?? r.questionKey }, { key: 'turns', label: 'turns beyond the natural length', num: true }], sl.extensions) : null,
+diff --git a/tests/faction_questions.test.js b/tests/faction_questions.test.js
+index ff1e277..566e194 100644
+--- a/tests/faction_questions.test.js
++++ b/tests/faction_questions.test.js
+@@ -24,8 +24,8 @@ test('the name is the issue and the three biggest contributors, in order', () =>
+ })
+ 
+ test('a debate that ended can be raised again after QUESTION_REOPEN turns, not before', () => {
+-  const { s, ctx } = world(), [claim] = ctx.derive.polity.questions(); s.admin.governments.A.standing = ['A|subsistence']
+-  updateMomentum(ctx, claim); s.admin.governments.A.standing = []; s.meta.turn += 1; ctx.bump(); updateMomentum(ctx, claim)
++  const { s, ctx } = world(), [claim] = ctx.derive.polity.questions(); s.admin.governments.A.attention = [{ questionKey: 'A|subsistence' }]
++  updateMomentum(ctx, claim); s.admin.governments.A.attention = []; s.meta.turn += 1; ctx.bump(); updateMomentum(ctx, claim)
+   const d = s.polity.debate['A|subsistence']; assert.equal(d.expired, true); assert.equal(d.ended, s.meta.turn)
+   s.meta.turn += QUESTION_REOPEN - 1; ctx.bump(); step5(ctx); assert.ok(s.polity.debate['A|subsistence'])
+   s.meta.turn += 1; ctx.bump(); step5(ctx); assert.equal(s.polity.debate['A|subsistence'], undefined)

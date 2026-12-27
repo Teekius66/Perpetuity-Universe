@@ -1,0 +1,26 @@
+diff --git a/src/modules/war/forts.js b/src/modules/war/forts.js
+index 56893d0..f479cab 100644
+--- a/src/modules/war/forts.js
++++ b/src/modules/war/forts.js
+@@ -83,7 +83,8 @@ export function registerSiegeActions(reg) {
+       if (free < ctx.T('war.fort.builders')) return no('not enough free Builders in the Region')
+       return (g.ledger ?? 0) >= ctx.T('war.fort.cost') ? { ok: true } : no('not enough in the Ledger') },
+     apply: (ctx, a) => { const [x, y] = a.params.edge, e = (ctx.state.world.edges[edgeKey(x, y)] ??= {});
+-      e.a ??= x; e.b ??= y                                                 // an ordinary border gets its ends, so it can be listed and drawn ctx.state.admin.governments[a.actor.country].ledger -= ctx.T('war.fort.cost')
++      e.a ??= x; e.b ??= y // ends of a plain border, so it can be drawn
++      ctx.state.admin.governments[a.actor.country].ledger -= ctx.T('war.fort.cost')
+       e.fortress = true; e.owner = a.actor.country; delete e.reduced; e.builtTurn = ctx.state.meta.turn } })
+   reg.register({ id: 'sally', module: 'war', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const p = a.params?.province, s = W(ctx).sieges[p]
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index bf8226b..3686281 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -198,6 +198,7 @@ export function buildOrder(type, values, o) {
+ export const defaults = (type, o) => Object.fromEntries((FORMS[type]?.fields(o) ?? []).map(f => [f.name, f.default ?? (f.type === 'multi' ? [] : f.type === 'check' ? false : '')]))
+ export const describeOrder = order => `${order.type}${order.params ? ' ' + JSON.stringify(order.params).slice(0, 90) : ''}`
+ // Nothing is typed (Rule 31): the answer to a debated Question is one of the orders already queued.
++FORMS.buildFortress.help = 'Needs 3000 coin in the Ledger and 150 free Builders in the Region of your province; an order that lacks either is rejected at End Turn.'
+ FORMS.proposeAnswer = { group: 'Apparatus', title: 'Propose an answer to a debate', help: 'Queue the act first, then choose it here as the answer the assembly votes on.',
+   fields: o => [sel('questionKey', 'Question', o.debates), sel('act', 'Queued order to put to the vote', (o.queued ?? []).map((q, i) => opt(String(i), describeOrder(q))))],
+   build: (v, o) => { const a = o.queued?.[v.act]; return v.questionKey && a ? { params: { questionKey: v.questionKey, act: { type: a.type, params: a.params } } } : { error: 'choose a Question and queue an order to propose' } } }

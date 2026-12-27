@@ -1,0 +1,23 @@
+{"file":"kb/economics__kb.md","headings":[
+  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":372},
+  {"l":2,"t":"Data Structures","s":28,"e":257},
+  {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+  {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
+  {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
+  {"l":3,"t":"Consumption Tiers","s":68,"e":100},
+  {"l":3,"t":"Non-Material Consumption Channel","s":101,"e":119},
+  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":120,"e":145},
+  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":146,"e":156},
+  {"l":3,"t":"Money (settled 2026-11-02)","s":157,"e":173},
+  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":174,"e":193},
+  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":194,"e":203},
+  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":204,"e":208},
+  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":209,"e":214},
+  {"l":3,"t":"Trade-Zone Network","s":215,"e":221},
+  {"l":3,"t":"Trade-Zone Edges","s":222,"e":228},
+  {"l":3,"t":"Estate-Tariffs","s":229,"e":237},
+  {"l":3,"t":"Warehousing (per province)","s":238,"e":257},
+  {"l":2,"t":"Rules","s":258,"e":311},
+  {"l":2,"t":"Cross-references","s":312,"e":327},
+  {"l":2,"t":"Status","s":328,"e":372}
+]}

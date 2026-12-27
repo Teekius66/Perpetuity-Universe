@@ -1,0 +1,18 @@
+{"file":"spec/world_map__spec.md","headings":[
+  {"l":1,"t":"World Map — Specification","s":1,"e":253},
+  {"l":2,"t":"Data Structures","s":5,"e":191},
+  {"l":3,"t":"Grid","s":23,"e":32},
+  {"l":3,"t":"Elental scenario map","s":33,"e":36},
+  {"l":3,"t":"Province (hex)","s":37,"e":48},
+  {"l":3,"t":"Terrain Types (10)","s":49,"e":62},
+  {"l":3,"t":"Forestation","s":63,"e":71},
+  {"l":3,"t":"Starting population (worldgen anchors, 2026-11-10)","s":72,"e":79},
+  {"l":3,"t":"Resource Extraction","s":80,"e":88},
+  {"l":3,"t":"Edges (not hex attributes)","s":89,"e":98},
+  {"l":3,"t":"Population dynamics (settled shape 2026-11-02)","s":99,"e":145},
+  {"l":3,"t":"Region (administrative region, 2026-11-09)","s":146,"e":184},
+  {"l":3,"t":"Megaregion (derived, scale-conditional)","s":185,"e":187},
+  {"l":3,"t":"Water provinces and water source (substrate summary)","s":188,"e":191},
+  {"l":2,"t":"Rules","s":192,"e":217},
+  {"l":2,"t":"Status","s":218,"e":253}
+]}

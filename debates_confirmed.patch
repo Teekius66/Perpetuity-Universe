@@ -1,0 +1,72 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index a574502..878e058 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -1,5 +1,9 @@
+ # Changelog — 2026-12-22 (partition 2026-12-22; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-19.md)
+ 
++## kb: debate proposals confirmed — 2026-12-27
++- Designer confirmed the items marked proposed on 2026-12-26: linked-issue packages, carry-weapons Right, Retinue and Local Jurisdiction service roles, buildings, no new pool for order, the appetite cap on Superiority attitudes, same-turn services.
++- kb only (internal_politics, economics): markers removed; spec, code and tests not changed.
++
+ ## kb: debates, needs and services — 2026-12-26
+ - internal_politics: attitudes over needs, service table, Security (internal and external), Excellence, Superiority, Control split (Rules 41-46).
+ - economics: paying demand drives flows, services, Worship as 20th labour pool (heading renamed; spec heading follows).
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 6bde9ff..32e56e0 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -114,7 +114,7 @@ awareness input; abundance alone does not set orientation.
+ 
+ **Services (2026-12-26)**: one pattern for every non-material need (table: `internal_politics__kb.md`, Non-material needs: delivery).
+ - A service is **provided by the Government** (to everyone or to a scope, like a subsidy in kind), **delegated to cells** by Rights, or **bought on the market** if the cell can afford it. Courts and laws raise order.
+-- *(proposed)* Services are used the same turn, never stored, and take real labour. Buildings are stock that improves a service.
++- Services are used the same turn, never stored, and take real labour. Buildings are stock that improves a service.
+ - One pool can serve several needs, so shares trade off (Teachers who run schools are not retraining).
+ 
+ ### Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 53afe97..49780ce 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -166,7 +166,7 @@ The **need** is the topic of a Question; the **attitude** is the comparison, der
+ - Historical "families" of disputes are examples only, not a game object.
+ - Alpha has **no succession or misrule topics or mechanics**; bad government still shows as lowered needs.
+ - **War, tariffs and autonomy are not needs.** War and peace are measures in a draft (they answer Security, a Claim on kin or lost land, or Superiority; their costs show as harm to other needs). A tariff is a measure for producers in Defence, whose income fell because of imports. An autonomy demand is an ordinary Identity debate, gated by the same Veto holders (`nations__kb.md`).
+-- *(proposed)* A debate may need linked issues answered by one package.
++- A debate may need linked issues answered by one package.
+ 
+ ### Non-material needs: delivery (2026-12-26)
+ | Need | What is delivered | Labour | Mostly supplied by |
+@@ -184,7 +184,7 @@ The **need** is the topic of a Question; the **attitude** is the comparison, der
+ - **Autonomy** is a granted right (Local Jurisdiction, titular Veto), not a produced service.
+ 
+ **Security** has two sources and **the worse one sets the severity**.
+-- *Internal*: order, per cell, so security can be a privilege. Supplied by armed labour, Bureaucrats and courts (no new pool, proposed). War harm still lowers it.
++- *Internal*: order, per cell, so security can be a privilege. Supplied by armed labour, Bureaucrats and courts (no new pool). War harm still lowers it.
+ - *External*: neighbours' strength against ours and our allies', felt most in border Regions. Supplied by army, forts, alliances and treaties. Shortage: we are outmatched; Defence: the balance turned against us; Claim: others are safer than we are.
+ 
+ **Excellence** is virtue: some people require mastery and do not accept a weak, feeble country. It asks whether the country is capable, not whether it is above someone.
+@@ -194,11 +194,11 @@ The **need** is the topic of a Question; the **attitude** is the comparison, der
+ **Superiority** is feeling above others, inwards and outwards alike. Its two sources add up to a cap and stand in for each other.
+ - *Inward*: the gap in Rights, Duties and standing between the cell and those below it; lasts as long as the gap does.
+ - *Outward*: victories, submissions, tribute and dependencies; they fade and have to be renewed.
+-- **Appetite** (the need level) differs per cell: a base from its Preference axes, raised by its **current Prestige**. A fall in Prestige lowers the appetite, the more the larger the fall. No Prestige is remembered. *(proposed)* Every Superiority attitude is measured no higher than the current appetite, so remembered delivery cannot keep a grievance above a lowered bar.
++- **Appetite** (the need level) differs per cell: a base from its Preference axes, raised by its **current Prestige**. A fall in Prestige lowers the appetite, the more the larger the fall. No Prestige is remembered. Every Superiority attitude is measured no higher than the current appetite, so remembered delivery cannot keep a grievance above a lowered bar.
+ - Claim: below the appetite; Defence: lost part of what it had.
+ - There is no "humiliate" action: ordinary Rights and Duties changes move the gap, and their targets react through their own needs.
+ 
+-*(proposed, not confirmed)* **Rights and buildings behind services**: *carry weapons* (new Right: self-protection, eases revolt); *Retinue* protects the holder and dependants and is usable against the government; *Local Jurisdiction* runs courts for others, takes a labour share and may neglect them; courthouses, temples and the like are stock that improves a service; neighbour army strength lowers Security.
++**Rights and buildings behind services** (confirmed 2026-12-27): *carry weapons* (new Right: self-protection, eases revolt); *Retinue* protects the holder and dependants and is usable against the government; *Local Jurisdiction* runs courts for others, takes a labour share and may neglect them; courthouses, temples and the like are stock that improves a service; neighbour army strength lowers Security.
+ 
+ ### Fairness bucket (contribution vs. entitlement — settled 2026-11-01)
+ A Grievance bucket in its own right. The old vocabulary (Identity/
+@@ -775,7 +775,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+ - **2026-11-19/20 — settled (designer; Administration kb is the owner of the slate and the debate)**: a discussed Question does not rise, a waiting or ignored one does; an unresolved debate leaves a minor decaying Fairness modifier once on the faction that raised it (Faction escalation state rev 2; Rule 38).
+ - **2026-11-22 — designer input (settled as answered)**: the length (1 / 3 / 5 turns) and the assembly of a debate follow the scope of the faction that raised the Question — one Region; cells from several Regions; cells from more than half of the Country's Regions (Grouping / Faction computation rev 2, Question handling rev 2, Rule 39); Question handling is the next slice. The alpha shape of Question handling and Persuasion proposed that day (handling derived as debated / consulted / ignored; the petition refusal clock and its large slow modifier; the moderate expiry modifier for petitioners; Persuasion as a Ledger-paid concession; no modifier when the concession reaches the comparable size) (Rule 40, Compliance rev 2) was **confirmed 2026-11-24** (below).
+ - **2026-11-24 — designer input (settled as answered)**: **confirmed** the alpha shape of Question handling and Persuasion above (Question handling rev 3, Compliance rev 3, Rules 37 and 40); **confirmed** that a Right granted during a debate counts as a concession and that `entitlement_loss_size` gets defined (Entitlement loss rev 2); **decided** — early resolution of a debate: any turn, two thirds of the voting Weight in favour, no refusing Veto holder (owner: `administration__kb.md`, Assembly Queue rev 5). **Proposed (awaiting OK)**: the definition of the size measure as the act's `impact` on the cell (`cost` = loss, `relief` = gain, one scale), the concession of a Right = `concession.rightK × mean gain` over the faction's cells with no subtraction of loss; a debate resolved by an adopted answer leaves no expiry modifier. **Open**: sizes and decays (numbers pass), including `concession.rightK`; standing Persuasion.
+-- **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Proposed**: linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order. **Open**: sizes, caps, decay and memory rates (numbers pass).
++- **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Confirmed 2026-12-27** (proposed the day before): linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order, the appetite cap on Superiority attitudes, services used the same turn. **Open**: sizes, caps, decay and memory rates (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
+   - Data Structures > Actor (base unit) = 1
+   - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 1

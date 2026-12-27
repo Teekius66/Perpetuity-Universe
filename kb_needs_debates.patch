@@ -1,0 +1,613 @@
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index f0fb0fb..9f9ea0f 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,14 +1,14 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":309},
+-  {"l":2,"t":"Data Structures","s":50,"e":235},
+-  {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":97},
+-  {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":98,"e":108},
+-  {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":109,"e":142},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":143,"e":190},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":191,"e":206},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":207,"e":216},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":217,"e":235},
+-  {"l":2,"t":"Rules","s":236,"e":262},
+-  {"l":2,"t":"Cross-references","s":263,"e":272},
+-  {"l":2,"t":"Status","s":273,"e":309}
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":311},
++  {"l":2,"t":"Data Structures","s":50,"e":236},
++  {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
++  {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
++  {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":143},
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":144,"e":191},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":192,"e":207},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":208,"e":217},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":218,"e":236},
++  {"l":2,"t":"Rules","s":237,"e":263},
++  {"l":2,"t":"Cross-references","s":264,"e":273},
++  {"l":2,"t":"Status","s":274,"e":311}
+ ]}
+diff --git a/.outline/economics__kb.md.json b/.outline/economics__kb.md.json
+index 1d2b5d4..ce9e639 100644
+--- a/.outline/economics__kb.md.json
++++ b/.outline/economics__kb.md.json
+@@ -1,22 +1,23 @@
+ {"file":"kb/economics__kb.md","headings":[
+-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":358},
+-  {"l":2,"t":"Data Structures","s":28,"e":245},
++  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":372},
++  {"l":2,"t":"Data Structures","s":28,"e":257},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+-  {"l":3,"t":"Skilled Labor Pools (19, independent, non-fungible)","s":42,"e":50},
+-  {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":51,"e":66},
+-  {"l":3,"t":"Consumption Tiers","s":67,"e":99},
+-  {"l":3,"t":"Non-Material Consumption Channel","s":100,"e":113},
+-  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":114,"e":139},
+-  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":140,"e":150},
+-  {"l":3,"t":"Money (settled 2026-11-02)","s":151,"e":167},
+-  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":168,"e":187},
+-  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":188,"e":197},
+-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":198,"e":202},
+-  {"l":3,"t":"Trade-Zone Network","s":203,"e":209},
+-  {"l":3,"t":"Trade-Zone Edges","s":210,"e":216},
+-  {"l":3,"t":"Estate-Tariffs","s":217,"e":225},
+-  {"l":3,"t":"Warehousing (per province)","s":226,"e":245},
+-  {"l":2,"t":"Rules","s":246,"e":299},
+-  {"l":2,"t":"Cross-references","s":300,"e":315},
+-  {"l":2,"t":"Status","s":316,"e":358}
++  {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
++  {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
++  {"l":3,"t":"Consumption Tiers","s":68,"e":100},
++  {"l":3,"t":"Non-Material Consumption Channel","s":101,"e":119},
++  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":120,"e":145},
++  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":146,"e":156},
++  {"l":3,"t":"Money (settled 2026-11-02)","s":157,"e":173},
++  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":174,"e":193},
++  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":194,"e":203},
++  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":204,"e":208},
++  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":209,"e":214},
++  {"l":3,"t":"Trade-Zone Network","s":215,"e":221},
++  {"l":3,"t":"Trade-Zone Edges","s":222,"e":228},
++  {"l":3,"t":"Estate-Tariffs","s":229,"e":237},
++  {"l":3,"t":"Warehousing (per province)","s":238,"e":257},
++  {"l":2,"t":"Rules","s":258,"e":311},
++  {"l":2,"t":"Cross-references","s":312,"e":327},
++  {"l":2,"t":"Status","s":328,"e":372}
+ ]}
+diff --git a/.outline/economics__spec.md.json b/.outline/economics__spec.md.json
+index 5edf817..96ed667 100644
+--- a/.outline/economics__spec.md.json
++++ b/.outline/economics__spec.md.json
+@@ -2,7 +2,7 @@
+   {"l":1,"t":"Economics — Specification","s":1,"e":355},
+   {"l":2,"t":"Data Structures","s":5,"e":287},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":23,"e":27},
+-  {"l":3,"t":"Skilled Labor Pools (19, independent, non-fungible)","s":28,"e":37},
++  {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":28,"e":37},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":38,"e":52},
+   {"l":3,"t":"Consumption Tiers","s":53,"e":71},
+   {"l":3,"t":"Non-Material Consumption Channel","s":72,"e":85},
+diff --git a/.outline/internal_politics__kb.md.json b/.outline/internal_politics__kb.md.json
+index 7d07cee..135de81 100644
+--- a/.outline/internal_politics__kb.md.json
++++ b/.outline/internal_politics__kb.md.json
+@@ -1,36 +1,38 @@
+ {"file":"kb/internal_politics__kb.md","headings":[
+-  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":750},
+-  {"l":2,"t":"Data Structures","s":37,"e":622},
+-  {"l":3,"t":"Actor (base unit)","s":39,"e":68},
+-  {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":69,"e":89},
+-  {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":90,"e":102},
+-  {"l":3,"t":"Estate Labor Profile (per (Nation, Estate, Region) cell)","s":103,"e":120},
+-  {"l":3,"t":"Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02)","s":121,"e":131},
+-  {"l":3,"t":"Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)","s":132,"e":146},
+-  {"l":3,"t":"Existential vs. Secondary needs","s":147,"e":152},
+-  {"l":3,"t":"Fairness bucket (contribution vs. entitlement — settled 2026-11-01)","s":153,"e":190},
+-  {"l":3,"t":"Entitlement loss (decaying modifier on Fairness — settled shape)","s":191,"e":224},
+-  {"l":3,"t":"Government benefits (settled shape 2026-11-01)","s":225,"e":233},
+-  {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":234,"e":267},
+-  {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":268,"e":275},
+-  {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":276,"e":288},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":289,"e":299},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":300,"e":307},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":308,"e":316},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":317,"e":322},
+-  {"l":3,"t":"Duty compliance","s":323,"e":331},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":332,"e":337},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":338,"e":370},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":371,"e":383},
+-  {"l":3,"t":"Subinfeudation","s":384,"e":391},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":392,"e":442},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":443,"e":458},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":459,"e":469},
+-  {"l":3,"t":"Pressure and Question queue","s":470,"e":501},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":502,"e":524},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":525,"e":555},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":556,"e":622},
+-  {"l":2,"t":"Rules","s":623,"e":675},
+-  {"l":2,"t":"Cross-references","s":676,"e":690},
+-  {"l":2,"t":"Status","s":691,"e":750}
++  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":812},
++  {"l":2,"t":"Data Structures","s":39,"e":675},
++  {"l":3,"t":"Actor (base unit)","s":41,"e":70},
++  {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":71,"e":91},
++  {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":92,"e":104},
++  {"l":3,"t":"Estate Labor Profile (per (Nation, Estate, Region) cell)","s":105,"e":122},
++  {"l":3,"t":"Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02)","s":123,"e":133},
++  {"l":3,"t":"Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)","s":134,"e":148},
++  {"l":3,"t":"Existential vs. Secondary needs","s":149,"e":154},
++  {"l":3,"t":"Needs, attitudes and debate topics (2026-12-26)","s":155,"e":170},
++  {"l":3,"t":"Non-material needs: delivery (2026-12-26)","s":171,"e":202},
++  {"l":3,"t":"Fairness bucket (contribution vs. entitlement — settled 2026-11-01)","s":203,"e":240},
++  {"l":3,"t":"Entitlement loss (decaying modifier on Fairness — settled shape)","s":241,"e":274},
++  {"l":3,"t":"Government benefits (settled shape 2026-11-01)","s":275,"e":283},
++  {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":284,"e":317},
++  {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":318,"e":325},
++  {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":326,"e":338},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":339,"e":349},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":350,"e":357},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":358,"e":366},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":367,"e":373},
++  {"l":3,"t":"Duty compliance","s":374,"e":382},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":383,"e":388},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":389,"e":421},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":422,"e":434},
++  {"l":3,"t":"Subinfeudation","s":435,"e":442},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":443,"e":493},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":494,"e":509},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":510,"e":522},
++  {"l":3,"t":"Pressure and Question queue","s":523,"e":554},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":555,"e":577},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":578,"e":608},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":609,"e":675},
++  {"l":2,"t":"Rules","s":676,"e":734},
++  {"l":2,"t":"Cross-references","s":735,"e":749},
++  {"l":2,"t":"Status","s":750,"e":812}
+ ]}
+diff --git a/.outline/nations__kb.md.json b/.outline/nations__kb.md.json
+index 44e06cc..b64bccf 100644
+--- a/.outline/nations__kb.md.json
++++ b/.outline/nations__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/nations__kb.md","headings":[
+-  {"l":1,"t":"Nations — Knowledge Base","s":1,"e":172},
+-  {"l":2,"t":"Data Structures","s":8,"e":120},
++  {"l":1,"t":"Nations — Knowledge Base","s":1,"e":175},
++  {"l":2,"t":"Data Structures","s":8,"e":122},
+   {"l":3,"t":"Nation","s":10,"e":13},
+   {"l":3,"t":"Population Presence","s":14,"e":18},
+   {"l":3,"t":"Core (emergent, computed)","s":19,"e":27},
+@@ -9,9 +9,9 @@
+   {"l":3,"t":"Reaction Temperament","s":48,"e":53},
+   {"l":3,"t":"Nation pool affinity (settled 2026-11-02)","s":54,"e":68},
+   {"l":3,"t":"Assimilation Drift","s":69,"e":94},
+-  {"l":3,"t":"Statehood Pathway","s":95,"e":102},
+-  {"l":3,"t":"Placeholder world (alpha scenario seed — 2026-11-09)","s":103,"e":120},
+-  {"l":2,"t":"Rules","s":121,"e":135},
+-  {"l":2,"t":"Cross-references","s":136,"e":144},
+-  {"l":2,"t":"Status","s":145,"e":172}
++  {"l":3,"t":"Statehood Pathway","s":95,"e":104},
++  {"l":3,"t":"Placeholder world (alpha scenario seed — 2026-11-09)","s":105,"e":122},
++  {"l":2,"t":"Rules","s":123,"e":137},
++  {"l":2,"t":"Cross-references","s":138,"e":146},
++  {"l":2,"t":"Status","s":147,"e":175}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index 0ecbc1d..12ac564 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":487},
+-  {"l":2,"t":"Data Structures","s":17,"e":372},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":498},
++  {"l":2,"t":"Data Structures","s":17,"e":381},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":19,"e":44},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":45,"e":57},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":58,"e":84},
+@@ -20,11 +20,12 @@
+   {"l":3,"t":"Event Draft (staged pipeline for events)","s":244,"e":257},
+   {"l":3,"t":"Analysis Widgets","s":258,"e":279},
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":280,"e":289},
+-  {"l":3,"t":"Workspace Specs","s":290,"e":350},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":351,"e":357},
+-  {"l":3,"t":"Debug Mode","s":358,"e":365},
+-  {"l":3,"t":"Actions (UI-level)","s":366,"e":372},
+-  {"l":2,"t":"Rules","s":373,"e":435},
+-  {"l":2,"t":"Cross-references","s":436,"e":446},
+-  {"l":2,"t":"Status","s":447,"e":487}
++  {"l":3,"t":"Debate Screen (2026-12-26, agreed, not built)","s":290,"e":298},
++  {"l":3,"t":"Workspace Specs","s":299,"e":359},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":360,"e":366},
++  {"l":3,"t":"Debug Mode","s":367,"e":374},
++  {"l":3,"t":"Actions (UI-level)","s":375,"e":381},
++  {"l":2,"t":"Rules","s":382,"e":444},
++  {"l":2,"t":"Cross-references","s":445,"e":455},
++  {"l":2,"t":"Status","s":456,"e":498}
+ ]}
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 42d7ccb..a574502 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -1,5 +1,11 @@
+ # Changelog — 2026-12-22 (partition 2026-12-22; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-19.md)
+ 
++## kb: debates, needs and services — 2026-12-26
++- internal_politics: attitudes over needs, service table, Security (internal and external), Excellence, Superiority, Control split (Rules 41-46).
++- economics: paying demand drives flows, services, Worship as 20th labour pool (heading renamed; spec heading follows).
++- administration: Control split into order and administration. ui: Debate Screen. nations: autonomy demand as a debate.
++- Design only: spec, code and tests not changed, so the bumped sections are stale in spec.
++
+ ## Turn speed: economy step and AI planning — 2026-12-26
+ No change of results (`tools/bench.mjs` hashes match in five scenarios). Turns are about 16–23% faster: cheaper two-argument derive lookups, shared trade-hub paths, warehouse totals kept while raw output arrives, zone cell lists and recipe lists built once, one pass over Nation presence and provinces by owner in AI planning. Details: `spec/kernel_engine__spec.md`, "Speed lookups". `tests/speed_lookups.test.js` extended; the full suite was not run.
+ 
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index 30a88f5..f192d9c 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -94,6 +94,7 @@ involuntary_compliance(cell) = Σ [granted(entry) for every entry covering cell]
+   Estate, Nation or the Empire is a bulk filter across every covered cell;
+   enforcement stacks additively like any other filter, per covered cell, so
+   wide scope scales Control cost.
++- **Order and administration (2026-12-26)**: the player splits Control. The *order* share fills the cell's internal Security; the *administration* share gives compliance (`involuntary_compliance`), as before. Order is per cell, so security can be a privilege.
+ 
+ ### Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)
+ Observation = the Government's **committed awareness** of a Region/cell,
+@@ -297,8 +298,9 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
+ - **2026-12-09 — built, awaiting OK (proposed)**: the slate's consumer 6 in its alpha shape: an AI Government attaches one answer to each debated Question of its Country (a tax cut for a material need, none otherwise), voted like a player's. Opt-in. Spec: administration__spec.md.
+ - **2026-12-12 — built, awaiting OK (proposed)**: leaderless defection in its alpha shape: above the unmet threshold a pool returns the matching share of its labour to its origin cells (proportional, none at the threshold). Joining the rebels is not built.
+ - **2026-12-16 — built; confirmed by the designer 2026-12-17**: observation stamps on off-slate escalation and Region audits (Observation Allocation). With the current placeholder keys the demo's Observation is far above the threshold, so everything reads live until the numbers pass.
++- **2026-12-26 — designer input**: Control split into order and administration (Control Allocation). Not built. **Open**: conversion of order into Security (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
+-  - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 1
++  - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 2
+   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2
+   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 7
+   - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 7
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index a44b731..6bde9ff 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -39,14 +39,15 @@ money metal (Refined Precious Metals), not a food unit.
+ Flexible sourcing: Preserved Food (Livestock or Fish+Salt); Draft Animals (Livestock or Fine Horses). Fuel (a Subsistence need, not a good) is met by Coal or Lumber. Magical Reagents→Processed Reagents is a
+ terminal two-tier chain, consumed by ritual action, never stockpilable.
+ 
+-### Skilled Labor Pools (19, independent, non-fungible)
++### Skilled Labor Pools (20, independent, non-fungible)
+ `Agriculture, Mining, Woodcraft, Crafting/Industry, Meteomancy/Theurgy,
+-Culture, Medicine, Builders, Diplomacy, Espionage, Trade/Commerce,
++Worship, Culture, Medicine, Builders, Diplomacy, Espionage, Trade/Commerce,
+ Teaching, Bureaucrats, Shock Infantry, Pike Infantry, Skirmishers,
+ Cavalry, Artillery, Siege Corps`
+ 
+ - Pools convert in two ways, both toward the cell's target profile and both specific to the target pool: **Teaching** (Teachers retrain people; the fast, directed path) and **natural re-skilling** (people drift toward the same target with no Teachers; the slowest path; designer 2026-12-19). **Market re-focus** moves a cell's effort between pools for one turn without converting anyone (Rules, Supply response). **Permanent loss is possible (settled 2026-11-02)**: a pool with zero population in a whole Country can neither be taught nor re-skilled back and is recoverable only by importing teachers from another Country (Diplomacy's LaborMigrationBan axis); a pool absent from one cell but alive elsewhere in the Country rebuilds normally, at the Teaching rate or, with no Teachers, slowly by natural re-skilling; a pool extinct worldwide stays gone. Resurrecting a tradition from zero (events/politics) is post-alpha and not designed.
+ - Each pool is a **dual-claim stock**: normal production output, or administrative directive output (Control/Coordination/Observation) — mutually exclusive, zero-sum per turn. The split is set by an Allocation Dial (`actions__kb.md`): floors for administrative and Army claims by priority, production as the natural sink.
++- **Worship (2026-12-26)** is the pool behind Faith services; it is separate from Meteomancy/Theurgy, and the word "ritual" stays with the latter. Armed labour and Bureaucrats supply order.
+ 
+ ### Administrative Capability Envelope (per pool — production side)
+ ```
+@@ -111,6 +112,11 @@ awareness input; abundance alone does not set orientation.
+ 
+ **Alpha shape of the delivery (confirmed 2026-12-11)**: each turn a Country's cultural output (its free Culture labour, minus what is committed or directed to propaganda, times a rate) is shared out over its cells for Identity/Autonomy, Solidarity and Purpose/Meaning, in proportion to each cell's grievance in that need times its population, never beyond what the cell needs; what is not delivered is lost. A cell's need is its population times one level per turn. Switched off until the numbers pass.
+ 
++**Services (2026-12-26)**: one pattern for every non-material need (table: `internal_politics__kb.md`, Non-material needs: delivery).
++- A service is **provided by the Government** (to everyone or to a scope, like a subsidy in kind), **delegated to cells** by Rights, or **bought on the market** if the cell can afford it. Courts and laws raise order.
++- *(proposed)* Services are used the same turn, never stored, and take real labour. Buildings are stock that improves a service.
++- One pool can serve several needs, so shares trade off (Teachers who run schools are not retraining).
++
+ ### Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)
+ ```
+ contribution_share(cell) = cell's share of current value to the common pool
+@@ -200,6 +206,12 @@ production → **Land split** → Requisition (pre-cascade) → consumption casc
+ 
+ **Upkeep shortfall per pool (settled 2026-11-13)**: the Ledger step is also where the shortfall is written for Administration's proportional degradation. Each mandatory upkeep row of the Government's spending dial belongs to a pool (wages/rations of its committed labour, supply, maintenance); after the dial's priority truncation, `unmet(pool) = 1 − granted / floor` over that pool's mandatory rows. Administration reads `unmet(pool)` to degrade that pool's C/C/O output (`administration__kb.md`, Government upkeep); a row with no pool feeds only the aggregate readout. The cut order stays the player's spending priority.
+ 
++### Paying demand and goods flows (2026-12-26, agreed, not built)
++- **Paying demand drives goods flows.** Under a free market goods follow paying demand; under planning they follow need; laws in between blend the two.
++- Trade cells receive the margin. No merchant agents for now.
++- **Flows are recorded** so each missing unit of a good in a cell has one cause: not produced, exported, requisitioned or taken by the army, hoarded or spoiled, unaffordable, sold out, or barred from market.
++- Current code differs: pro rata rationing, need capped by cash, one price per zone, only surplus over need exported, and only stock, demand and price kept per zone.
++
+ ### Trade-Zone Network
+ - Provinces form a graph via World Map adjacency.
+ - Membership **derived, not stored**: `trade-gravity = production_output × trade_infrastructure_level`; resolves to strongest-pulling neighbor hub. No separate hysteresis rule (settled 2026-11-02): membership is always derived at read time (Rule 7) and the slow-moving `trade_infrastructure_level` stock damps hub switching.
+@@ -338,18 +350,20 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+ - **2026-12-11 — confirmed**: the alpha shape of the cultural delivery above (Non-Material Consumption Channel rev 2); until now non-material needs were never delivered and so never relieved. Spec: economics__spec.md.
+ - **2026-12-12 — confirmed**: Culture workers are credited for the relief their output delivers, as non-market contribution (the kb's rule that Culture contributes the grievance its output relieves); size placeholder, off until the numbers pass.
+ - **2026-12-19 — confirmed (designer) and built**: three paths of labour (Teaching, natural re-skilling, market re-focus) and the market tilt of the target (Skilled Labor Pools rev 2, Rules rev 5, Rules 1 and 26; code `economics/adapt.js`, `teaching.js`). **Also built 2026-12-19**: the three Government levers (planning-posture tilt, price band, production subsidy; `economics/levers.js`) and `teach.rate` 0.25. **Smoke run 2026-12-19** (alpha, 30 turns, AI on): the raw-profit signal cost subsistence (0.83 against 0.89 with the response off) because static yield differences kept moving people; with price pressure subsistence is 0.97–1.0 and population 467k against 414k. No Timber shortage arose in either run: every good fell to about 0.1 × base by turn 5 (a glut; `Fuel` is not a good id in the alpha ruleset). **Open (numbers pass)**: all supply-response keys are placeholders; the alpha glut.
++- **2026-12-26 — designer input**: paying demand drives goods flows (law-blended with need), Trade cells get the margin; the service pattern for non-material needs; Worship as the 20th pool. Not built. **Open**: blend weights, margin size (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
+-  - Data Structures > Skilled Labor Pools (19, independent, non-fungible) = 2
++  - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
+   - Data Structures > Consumption Tiers = 3
+-  - Data Structures > Non-Material Consumption Channel = 2
++  - Data Structures > Non-Material Consumption Channel = 3
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
+   - Data Structures > Money (settled 2026-11-02) = 1
+   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5
+   - Data Structures > Prices (settled shape 2026-11-02) = 1
+   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
++  - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
+   - Data Structures > Trade-Zone Network = 4
+   - Data Structures > Trade-Zone Edges = 1
+   - Data Structures > Estate-Tariffs = 3
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 8b884b1..53afe97 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -12,6 +12,8 @@ Occupation's IP-side consequences are recorded once, in `war__kb.md`
+ (War-triggered state) — not duplicated here. **Government Ledger**
+ settled 2026-11-02 and merged with the Government section (see "Government and Ledger" below).
+ 
++**2026-12-26 designer input**: needs as debate topics with derived attitudes; delivery of each non-material need; Security both internal and external; Excellence as mastery; Superiority inward and outward; Control split into order and administration.
++
+ **2026-11-01 overhaul pass** (core-mechanics reformulation around cell
+ needs, contribution vs. entitlement, a resource-holding Government, and
+ active issue-scoped Factions): Fairness bucket + entitlement-loss modifier;
+@@ -102,7 +104,7 @@ Reputational Leverage (external belief about conduct, Diplomacy) and from Sympat
+ 
+ ### Estate Labor Profile (per (Nation, Estate, Region) cell)
+ ```
+-LaborProfile = { pool: preference_weight } across Economics' 19 pools
++LaborProfile = { pool: preference_weight } across Economics' 20 pools
+ ```
+ Not shared across a Nation's cells of the same Estate, or across Regions.
+ A **target**, not actual distribution — pulls Teaching's direction, moves
+@@ -114,7 +116,7 @@ Example starting leans (configuration, not hardcoded type):
+ | Estate | Leans toward | Leans away |
+ |---|---|---|
+ | Nobility | Bureaucrats, Diplomacy, Cavalry/Shock Infantry | Agriculture, Mining, Woodcraft |
+-| Clergy | Bureaucrats, Diplomacy, Culture, Medicine, Teaching | heavy material extraction |
++| Clergy | Worship, Bureaucrats, Diplomacy, Culture, Medicine, Teaching | heavy material extraction |
+ | Peasantry | Agriculture, Mining, Woodcraft, Builders | Bureaucrats, Diplomacy, Trade/Commerce |
+ | Citizens/Burghers | Crafting/Industry, Trade/Commerce | Agriculture, Mining, Woodcraft |
+ 
+@@ -150,6 +152,54 @@ state-changing action; secondary = accumulates Pressure only.
+ Identity/Autonomy and Solidarity are existential everywhere (every actor
+ carries a live Nation tag).
+ 
++### Needs, attitudes and debate topics (2026-12-26)
++The **need** is the topic of a Question; the **attitude** is the comparison, derived and never stored. One debate can show several.
++
++| Attitude | The cell's delivery is compared with |
++|---|---|
++| Shortage | the need level |
++| Defence | what the cell remembers getting: one slow-moving average per need |
++| Claim | what a comparison group gets, or what the cell hopes for |
++
++- **Comparison groups**: the same Estate in other Regions and in neighbouring Countries; for Identity also other Nations of the same Region. Only groups the cell is aware of count. Gaps between Estates stay with Fairness.
++- **Severity** is the largest of the attitudes, never their sum; every attitude that applies is shown.
++- Historical "families" of disputes are examples only, not a game object.
++- Alpha has **no succession or misrule topics or mechanics**; bad government still shows as lowered needs.
++- **War, tariffs and autonomy are not needs.** War and peace are measures in a draft (they answer Security, a Claim on kin or lost land, or Superiority; their costs show as harm to other needs). A tariff is a measure for producers in Defence, whose income fell because of imports. An autonomy demand is an ordinary Identity debate, gated by the same Veto holders (`nations__kb.md`).
++- *(proposed)* A debate may need linked issues answered by one package.
++
++### Non-material needs: delivery (2026-12-26)
++| Need | What is delivered | Labour | Mostly supplied by |
++|---|---|---|---|
++| Identity | culture in the Nation's own language | Culture | Government funding per Nation, or the cell itself |
++| Solidarity | festivals, alms, care in hardship | Culture, Medicine | cells with delegated rights |
++| Purpose | schooling, public works | Teaching, Builders | Government |
++| Faith | worship, temples | Worship | delegation or market |
++| Security | order; external safety | armed labour, Bureaucrats; army, forts | see below |
++| Excellence | mastery and strength of the country | Teaching, Builders, Culture | Government; the rest is won |
++| Superiority | standing above others | none | not a service |
++| Pleasure | spectacles, plus Luxury goods | Culture | market |
++
++- The service pattern applies to all of them at once (`economics__kb.md`, Non-Material Consumption Channel). Superiority is the exception.
++- **Autonomy** is a granted right (Local Jurisdiction, titular Veto), not a produced service.
++
++**Security** has two sources and **the worse one sets the severity**.
++- *Internal*: order, per cell, so security can be a privilege. Supplied by armed labour, Bureaucrats and courts (no new pool, proposed). War harm still lowers it.
++- *External*: neighbours' strength against ours and our allies', felt most in border Regions. Supplied by army, forts, alliances and treaties. Shortage: we are outmatched; Defence: the balance turned against us; Claim: others are safer than we are.
++
++**Excellence** is virtue: some people require mastery and do not accept a weak, feeble country. It asks whether the country is capable, not whether it is above someone.
++- Delivered by skilled labour and schooling, great works and new buildings, a capable army, and a government that settles its Questions.
++- Shortage: a feeble country; Defence: visible decline; Claim: others do things we cannot.
++
++**Superiority** is feeling above others, inwards and outwards alike. Its two sources add up to a cap and stand in for each other.
++- *Inward*: the gap in Rights, Duties and standing between the cell and those below it; lasts as long as the gap does.
++- *Outward*: victories, submissions, tribute and dependencies; they fade and have to be renewed.
++- **Appetite** (the need level) differs per cell: a base from its Preference axes, raised by its **current Prestige**. A fall in Prestige lowers the appetite, the more the larger the fall. No Prestige is remembered. *(proposed)* Every Superiority attitude is measured no higher than the current appetite, so remembered delivery cannot keep a grievance above a lowered bar.
++- Claim: below the appetite; Defence: lost part of what it had.
++- There is no "humiliate" action: ordinary Rights and Duties changes move the gap, and their targets react through their own needs.
++
++*(proposed, not confirmed)* **Rights and buildings behind services**: *carry weapons* (new Right: self-protection, eases revolt); *Retinue* protects the holder and dependants and is usable against the government; *Local Jurisdiction* runs courts for others, takes a labour share and may neglect them; courthouses, temples and the like are stock that improves a service; neighbour army strength lowers Security.
++
+ ### Fairness bucket (contribution vs. entitlement — settled 2026-11-01)
+ A Grievance bucket in its own right. The old vocabulary (Identity/
+ Autonomy, Solidarity, Purpose/Meaning, Faith/Cosmology open) is retained;
+@@ -185,7 +235,7 @@ psychological needs (8): Identity/Autonomy, Solidarity, Purpose/Meaning, Faith/C
+                          Security, Excellence, Superiority, Pleasure
+ + material tiers (Subsistence, Comfort, Luxury) + Fairness (contribution vs. entitlement)
+ ```
+-Open: which Portrait axes and which delivered non-material channels feed Security, Excellence, Superiority, Pleasure (spec default pairings are data in `ruleset.needs`: Security ← Ruthlessness↔Restraint & Conservatism; Excellence ← Extraction↔Investment & Reformism; Superiority ← Homogenizing↔Pluralist & Ruthlessness; Pleasure ← Luxury-tier satisfaction).
++Delivery of every non-material need is set in Non-material needs: delivery (2026-12-26). Portrait axes per need (spec default pairings are data in `ruleset.needs`: Security ← Ruthlessness↔Restraint & Conservatism; Excellence ← Extraction↔Investment & Reformism; Superiority ← Homogenizing↔Pluralist & Ruthlessness; Pleasure ← Luxury-tier satisfaction).
+ 
+ 
+ ### Entitlement loss (decaying modifier on Fairness — settled shape)
+@@ -319,6 +369,7 @@ both may apply. Blocked goods stock as unsold surplus (no forced purchase).
+ Prestige(Actor) = structural_baseline(Rights/Duties balance) + decaying_modifier_stack
+ ```
+ Two channels: structural reform (Control-routed) and Character-driven standing action (post-alpha; distinct from Persuasion, which moves Opinion) that moves the modifier stack directly.
++Current Prestige also raises the Superiority appetite (Non-material needs: delivery).
+ 
+ ### Duty compliance
+ ```
+@@ -467,6 +518,8 @@ modifier stack) — applied standing/proactive or Question-time. Never
+ touches `involuntary_compliance`.
+ **Alpha shape of Question-time Persuasion (2026-11-22; confirmed 2026-11-24)**: the Government Event `persuade {Question, amount}` pays from the Ledger a cost proportional to the amount and to the population of the faction that raised the Question, and adds a decaying positive modifier of that amount to Opinion-toward-Government on every cell of that faction; it needs the Question to be discussed. It is a benefit of the "joy" kind (Government benefits) and counts as a **concession** in the debate (Question handling). It is not an answer to vote on (`administration__kb.md`, Resolution by decision). Standing/proactive Persuasion is not in the shape yet.
+ 
++**2026-12-26:** only the *administration* share of Control feeds compliance; the *order* share fills internal Security (`administration__kb.md`, Control Allocation).
++
+ ### Pressure and Question queue
+ ```
+ Pressure(Country) = Σ over actors [grievance_bucket_severity × Population × Weight]
+@@ -661,6 +714,12 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+ 38. A Question's momentum does not rise while it is discussed (debated, in standing administration, or extended), and does rise while it waits or is ignored; an unresolved debate leaves a minor decaying Fairness modifier once on the faction that raised it (2026-11-19/20).
+ 39. The length and the assembly of a debate follow the scope of the faction that raised the Question: one Region 1 turn, several Regions 3, more than half of the Country's Regions 5 (2026-11-22).
+ 40. Question-time Persuasion is a Ledger-paid decaying Opinion benefit to the faction, and a concession in the debate; a Right granted during the debate is a concession too, sized by `entitlement_gain_size` (2026-11-22, confirmed 2026-11-24).
++41. A need is the topic; Shortage, Defence and Claim are derived attitudes; severity is the largest, never the sum (2026-12-26).
++42. War, tariffs and autonomy are measures or ordinary debates, never needs of their own (2026-12-26).
++43. Security takes the worse of internal order and external safety (2026-12-26).
++44. Excellence is the mastery and strength of the country; Superiority is standing above others, inward and outward (2026-12-26).
++45. Superiority appetite follows current Prestige; no Prestige is remembered and no "humiliate" action exists (2026-12-26).
++46. Control is split by the player between order (fills Security) and administration (compliance) (2026-12-26).
+ 
+ **Government actions on cells — alpha forms (2026-12-14, numbers delegated; placeholders)**
+ - **Direct intervention** (grant): Ledger to the cells of a Region or one cell by population; Opinion up to +0.2, scaled by the gift against income.
+@@ -716,15 +775,18 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+ - **2026-11-19/20 — settled (designer; Administration kb is the owner of the slate and the debate)**: a discussed Question does not rise, a waiting or ignored one does; an unresolved debate leaves a minor decaying Fairness modifier once on the faction that raised it (Faction escalation state rev 2; Rule 38).
+ - **2026-11-22 — designer input (settled as answered)**: the length (1 / 3 / 5 turns) and the assembly of a debate follow the scope of the faction that raised the Question — one Region; cells from several Regions; cells from more than half of the Country's Regions (Grouping / Faction computation rev 2, Question handling rev 2, Rule 39); Question handling is the next slice. The alpha shape of Question handling and Persuasion proposed that day (handling derived as debated / consulted / ignored; the petition refusal clock and its large slow modifier; the moderate expiry modifier for petitioners; Persuasion as a Ledger-paid concession; no modifier when the concession reaches the comparable size) (Rule 40, Compliance rev 2) was **confirmed 2026-11-24** (below).
+ - **2026-11-24 — designer input (settled as answered)**: **confirmed** the alpha shape of Question handling and Persuasion above (Question handling rev 3, Compliance rev 3, Rules 37 and 40); **confirmed** that a Right granted during a debate counts as a concession and that `entitlement_loss_size` gets defined (Entitlement loss rev 2); **decided** — early resolution of a debate: any turn, two thirds of the voting Weight in favour, no refusing Veto holder (owner: `administration__kb.md`, Assembly Queue rev 5). **Proposed (awaiting OK)**: the definition of the size measure as the act's `impact` on the cell (`cost` = loss, `relief` = gain, one scale), the concession of a Right = `concession.rightK × mean gain` over the faction's cells with no subtraction of loss; a debate resolved by an adopted answer leaves no expiry modifier. **Open**: sizes and decays (numbers pass), including `concession.rightK`; standing Persuasion.
++- **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Proposed**: linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order. **Open**: sizes, caps, decay and memory rates (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
+   - Data Structures > Actor (base unit) = 1
+   - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 1
+   - Data Structures > Government values and Government-to-Government standing (settled 2026-11-03) = 1
+-  - Data Structures > Estate Labor Profile (per (Nation, Estate, Region) cell) = 1
++  - Data Structures > Estate Labor Profile (per (Nation, Estate, Region) cell) = 2
+   - Data Structures > Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02) = 1
+   - Data Structures > Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09) = 2
+   - Data Structures > Existential vs. Secondary needs = 1
+-  - Data Structures > Fairness bucket (contribution vs. entitlement — settled 2026-11-01) = 1
++  - Data Structures > Needs, attitudes and debate topics (2026-12-26) = 1
++  - Data Structures > Non-material needs: delivery (2026-12-26) = 1
++  - Data Structures > Fairness bucket (contribution vs. entitlement — settled 2026-11-01) = 2
+   - Data Structures > Entitlement loss (decaying modifier on Fairness — settled shape) = 2
+   - Data Structures > Government benefits (settled shape 2026-11-01) = 1
+   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2
+@@ -733,7 +795,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1
+   - Data Structures > Duties checklist (universal, per-cell configurable) = 1
+   - Data Structures > Wealth flow (per Actor, per turn) = 1
+-  - Data Structures > Prestige (derived, recomputed/turn) = 1
++  - Data Structures > Prestige (derived, recomputed/turn) = 2
+   - Data Structures > Duty compliance = 1
+   - Data Structures > Skilled-labour Duty — make vs. buy = 1
+   - Data Structures > Requisition Duty (settled 2026-11-01) = 4
+@@ -741,9 +803,9 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+   - Data Structures > Subinfeudation = 1
+   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3
+   - Data Structures > Faction escalation state (settled 2026-11-02) = 2
+-  - Data Structures > Compliance (per Actor cell, per need) = 3
++  - Data Structures > Compliance (per Actor cell, per need) = 4
+   - Data Structures > Pressure and Question queue = 3
+   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3
+   - Data Structures > Government Portrait (Country-level root trait bundle) = 4
+   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4
+-  - Rules = 4
++  - Rules = 5
+diff --git a/kb/nations__kb.md b/kb/nations__kb.md
+index b939f5d..6b48d76 100644
+--- a/kb/nations__kb.md
++++ b/kb/nations__kb.md
+@@ -100,6 +100,8 @@ pressure → autonomy → independence. Feeds Countries' Formation-via-secession
+ 
+ **The autonomy step (confirmed by the designer 2026-12-17)**: when the pathway's preconditions hold, the Nation demands a say over its own affairs: the titular-autonomy Veto for its cells in the Country. The Government grants it (gated by the titular-autonomy Veto holders; Sympathy rises) or refuses (Sympathy falls). A demand left unanswered for `autonomy.answerTurns` counts as refused. While refused, rebels raised from the Nation's cells seek independence. A demand lapses when the Nation stops being stateless or concentrated, a refusal also when Sympathy recovers; a granted Veto that is taken away can be demanded again.
+ 
++**2026-12-26 (agreed, not built):** the autonomy demand becomes an ordinary Identity debate on the Debate Screen, gated by the same titular-autonomy Veto holders (`internal_politics__kb.md`, Needs, attitudes and debate topics).
++
+ ### Placeholder world (alpha scenario seed — 2026-11-09)
+ Five Countries seed the alpha scenario package (`nations.json` / `countries.json` / `polity.json`; see `spec/scenario_editor__spec.md`). All values are **placeholders** (colours included), data on existing quantities, replaceable at the numbers pass. Sign convention: **+ = Pole A** of each Portrait axis (Internal Politics). Axis order: Ruthlessness, Conservatism, Extraction, Homogenizing, Fervor.
+ 
+@@ -157,6 +159,7 @@ The axis values are the Nation/Country Preference baselines (Internal Politics:
+ - **2026-12-11 — confirmed**: the `fund_culture` policy (shape and numbers); with it Economics' cultural delivery exists in its alpha form.
+ - **2026-12-12 — built, awaiting OK (proposed)**: Sympathy's base term (delivered Identity/Autonomy need) and the titular Identity bonus (conditional on that delivery).
+ - **2026-12-20 — built, awaiting OK (proposed)**: the default labour profile bias from pool affinity (Nation pool affinity rev 2).
++- **2026-12-26 — designer input**: autonomy demands move to the Debate Screen as Identity debates. Not built.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Nation = 1
+   - Data Structures > Population Presence = 1
+@@ -166,6 +169,6 @@ The axis values are the Nation/Country Preference baselines (Internal Politics:
+   - Data Structures > Reaction Temperament = 4
+   - Data Structures > Nation pool affinity (settled 2026-11-02) = 2
+   - Data Structures > Assimilation Drift = 5
+-  - Data Structures > Statehood Pathway = 3
++  - Data Structures > Statehood Pathway = 4
+   - Data Structures > Placeholder world (alpha scenario seed — 2026-11-09) = 1
+   - Rules = 1
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index e87159c..1359730 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -287,12 +287,21 @@ A modal screen for one Negotiation Session, opened from the Negotiations card, a
+ - **Direct effects**: beside a term, what it changes for both sides: border openness and Leverage at once; production and income from a simulated turn, filled in after and labelled "next turn". A term with no computable effect states what it forbids or permits.
+ - **Draft**: **Save draft** (also on leaving) keeps the changes as queued orders, applied when the next turn is calculated; **Discard draft** removes them.
+ 
++### Debate Screen (2026-12-26, agreed, not built)
++A modal screen like Negotiation, listed in Polity, with a shortcut in Apparatus.
++- **Header**: issue, who raised it, assembly, turns left, cost of inaction.
++- **Why**: drill-down country > zone > cell. For goods each missing unit has one cause (`economics__kb.md`, Paying demand and goods flows). Non-goods issues get their own Why view (Security: cells lacking order, or the neighbour and the balance). Applying attitudes are shown.
++- **Draft**: one or more measures, each with who pays, who gains and the effect. A draft flags harm to competing debates.
++- **Actors**: raisers, reactors, vote bar toward two thirds.
++- **Preferred decision**: derived from the largest cause, filtered by faction self-interest.
++- **Predictions**: stances and votes exact; market effects labelled as forecast.
++
+ ### Workspace Specs
+ **Polity**
+ - *Questions*: all live Questions sorted by severity with an **attention line**
+   at committed Coordination; above = on the slate (Threshold Meter per Question),
+   below = neglected. Routine-tier Questions show as a count with the continuous
+-  Coordination overhead. Opening a Question shows its derived, Question-scoped
++  Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
+ - *Estates*: Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+@@ -314,9 +323,9 @@ A modal screen for one Negotiation Session, opened from the Negotiations card, a
+ **Apparatus** — pool blend producing C/C/O (labour per pool), Allocation Dials
+ for Control and Observation, Emergency Powers commitment with its derived
+ per-turn cost, Government propaganda draw on Coordination, audit/investigation
+-events, border/customs policy.
++events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
+ 
+-**Economy** — Pools: 19 pools as stacked bars across production/admin/army with
++**Economy** — Pools: 20 pools as stacked bars across production/admin/army with
+ the claim priority stack; Goods & Prices: 45 goods × zone (production,
+ consumption, stock, price = base × scarcity × `price_level`); Trade Zones:
+ zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
+@@ -459,6 +468,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+ - **kb gap still open**: the Question slate and debates card, the Emergency Powers card and the Persuade / `proposeAnswer` / Emergency Powers drafts have no UI-kb section of their own (the Administration kb describes the mechanics; the Apparatus workspace line above names Emergency Powers only).
+ - **2026-12-23 — designer input**: the scope tree shows only the Country's 50 biggest cells; the map is zoomable (mouse wheel over it) from a single hex filling the viewport to a bird view, independently of the page.
+ - **2026-12-24 — designer input (UI rules 38-47)**: map click scoping, Back to Empire, fortress colours, Forts tab, building moved, absolute Leverage, dominant nations, Empire ledger, Battle Plans (`war__kb.md`). **Open**: right mouse button actions (possible, none assigned).
++- **2026-12-26 — designer input**: Debate Screen agreed; order/administration split in Apparatus. Not built.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Shell (persistent across workspaces) = 2
+   - Data Structures > Workspace (top-level enum, replaces Screen) = 1
+@@ -479,7 +489,8 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Event Draft (staged pipeline for events) = 1
+   - Data Structures > Analysis Widgets = 3
+   - Data Structures > Negotiation Screen (2026-12-25) = 1
+-  - Data Structures > Workspace Specs = 7
++  - Data Structures > Debate Screen (2026-12-26, agreed, not built) = 1
++  - Data Structures > Workspace Specs = 8
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 1
+   - Data Structures > Actions (UI-level) = 3
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 1ee1783..214175a 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -25,7 +25,7 @@ Code: data in the scenario ruleset (`ruleset.goods`, built by `tools/buildRulese
+ - `ruleset.goods[g].tier ∈ raw | semi | light | heavy | transport`; the 45-good list is data, not code. Alternatives are `recipe.inputs[].any` / `ruleset.consumption[tier][].any` (Preserved Food from Livestock or Fish+Salt; Draft Animals from Livestock or Fine Horses; Fuel need met by Coal or Lumber, a need not a good). Magical Reagents → Processed Reagents is a terminal chain consumed by ritual action, never stockpilable (target: the consuming Ritual action does not exist).
+ - Raw goods carry `extractPool` (map below); processed goods carry `recipe.pool`.
+ 
+-### Skilled Labor Pools (19, independent, non-fungible)
++### Skilled Labor Pools (20, independent, non-fungible)
+ Code: `derive.js` (`poolLabour`, `labourAt`), `teaching.js`; `ruleset.pools[pool] = {kind?, envelope?, combat?, placeholder?}`
+ ```js
+ poolLabour(ctx, key, pool) = max(0, cell.labour[pool] − (cell.labourCommitted?.[pool] ?? 0))      // production side of the dual-claim split
+@@ -337,7 +337,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+ - **Tuning keys** (placeholders; defaults in `tuning.defaults.json`): `prod.k` 1.0, `prod.alpha` 0.85, `prod.theta` 1.5, `yield.baseline`, `yield.timberPerForest`, `scar.eps` 1.0, `scar.min`/`scar.max` 0.25/4, `scar.elasticity` 0.8, `flow.share` 0.5, `flow.friction` 0.05, `zone.capBase` 100, `zone.openFloor` 0.1, `money.kappa` 1.0, `cash.wealthFraction`, `credit.lendFraction` 0.5, `credit.r0` 0.02, `credit.eta` 0.7, `credit.reservePerCap`, `debt.arrearsLimit` 0.5, `infra.decay`, `contrib.beta` 0.5, `teach.rate` 0.02, `teach.value`, `wh.slowFactor` 0.25 (target), `eps.infra` 0.05 (target). The hit coefficients `req.opinionHit`, `default.opinionHit`, `default.fairnessHit` belong to polity (`internal_politics__spec.md`); `defaultDebt` adds no key; **`cb.mag.default` 1 (placeholder, 2026-12-07, in the tuning file) is the magnitude of the default CB and belongs to Diplomacy's `cb.mag.*` family**. `grant.opinion` 1 has been in `tuning.defaults.json` since 2026-11-30 (the code default `ECON_GOV_DEFAULTS` is a fallback; the changelog of 2026-12-04 listed it wrongly as code-only).
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
+-  - Data Structures > Skilled Labor Pools (19, independent, non-fungible) = 2 / 2
++  - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
+   - Data Structures > Consumption Tiers = 3 / 3
+   - Data Structures > Non-Material Consumption Channel = 2 / 2

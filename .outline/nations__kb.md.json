@@ -1,0 +1,17 @@
+{"file":"kb/nations__kb.md","headings":[
+  {"l":1,"t":"Nations — Knowledge Base","s":1,"e":175},
+  {"l":2,"t":"Data Structures","s":8,"e":122},
+  {"l":3,"t":"Nation","s":10,"e":13},
+  {"l":3,"t":"Population Presence","s":14,"e":18},
+  {"l":3,"t":"Core (emergent, computed)","s":19,"e":27},
+  {"l":3,"t":"Titular Nation (set, settled 2026-11-02)","s":28,"e":39},
+  {"l":3,"t":"Sympathy (computed, not stored)","s":40,"e":47},
+  {"l":3,"t":"Reaction Temperament","s":48,"e":53},
+  {"l":3,"t":"Nation pool affinity (settled 2026-11-02)","s":54,"e":68},
+  {"l":3,"t":"Assimilation Drift","s":69,"e":94},
+  {"l":3,"t":"Statehood Pathway","s":95,"e":104},
+  {"l":3,"t":"Placeholder world (alpha scenario seed — 2026-11-09)","s":105,"e":122},
+  {"l":2,"t":"Rules","s":123,"e":137},
+  {"l":2,"t":"Cross-references","s":138,"e":146},
+  {"l":2,"t":"Status","s":147,"e":175}
+]}
