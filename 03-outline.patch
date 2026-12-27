@@ -1,0 +1,193 @@
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index 05a9694..2575807 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,14 +1,14 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":320},
+-  {"l":2,"t":"Data Structures","s":50,"e":245},
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":321},
++  {"l":2,"t":"Data Structures","s":50,"e":246},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":144},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":200},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":201,"e":216},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":217,"e":226},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":227,"e":245},
+-  {"l":2,"t":"Rules","s":246,"e":272},
+-  {"l":2,"t":"Cross-references","s":273,"e":282},
+-  {"l":2,"t":"Status","s":283,"e":320}
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":201},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":202,"e":217},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":218,"e":227},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":228,"e":246},
++  {"l":2,"t":"Rules","s":247,"e":273},
++  {"l":2,"t":"Cross-references","s":274,"e":283},
++  {"l":2,"t":"Status","s":284,"e":321}
+ ]}
+diff --git a/.outline/economics__kb.md.json b/.outline/economics__kb.md.json
+index b4ae42b..f005033 100644
+--- a/.outline/economics__kb.md.json
++++ b/.outline/economics__kb.md.json
+@@ -1,23 +1,23 @@
+ {"file":"kb/economics__kb.md","headings":[
+-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":374},
+-  {"l":2,"t":"Data Structures","s":28,"e":259},
++  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":391},
++  {"l":2,"t":"Data Structures","s":28,"e":276},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
+-  {"l":3,"t":"Consumption Tiers","s":68,"e":100},
+-  {"l":3,"t":"Non-Material Consumption Channel","s":101,"e":119},
+-  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":120,"e":145},
+-  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":146,"e":156},
+-  {"l":3,"t":"Money (settled 2026-11-02)","s":157,"e":173},
+-  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":174,"e":193},
+-  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":194,"e":203},
+-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":204,"e":208},
+-  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":209,"e":214},
+-  {"l":3,"t":"Trade-Zone Network","s":215,"e":221},
+-  {"l":3,"t":"Trade-Zone Edges","s":222,"e":228},
+-  {"l":3,"t":"Estate-Tariffs","s":229,"e":239},
+-  {"l":3,"t":"Warehousing (per province)","s":240,"e":259},
+-  {"l":2,"t":"Rules","s":260,"e":313},
+-  {"l":2,"t":"Cross-references","s":314,"e":329},
+-  {"l":2,"t":"Status","s":330,"e":374}
++  {"l":3,"t":"Consumption Tiers","s":68,"e":107},
++  {"l":3,"t":"Non-Material Consumption Channel","s":108,"e":126},
++  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":127,"e":152},
++  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":153,"e":163},
++  {"l":3,"t":"Money (settled 2026-11-02)","s":164,"e":180},
++  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":181,"e":200},
++  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":201,"e":210},
++  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":211,"e":215},
++  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":216,"e":221},
++  {"l":3,"t":"Trade-Zone Network","s":222,"e":228},
++  {"l":3,"t":"Trade-Zone Edges","s":229,"e":245},
++  {"l":3,"t":"Estate-Tariffs","s":246,"e":256},
++  {"l":3,"t":"Warehousing (per province)","s":257,"e":276},
++  {"l":2,"t":"Rules","s":277,"e":330},
++  {"l":2,"t":"Cross-references","s":331,"e":346},
++  {"l":2,"t":"Status","s":347,"e":391}
+ ]}
+diff --git a/.outline/economics__spec.md.json b/.outline/economics__spec.md.json
+index 96ed667..008a80e 100644
+--- a/.outline/economics__spec.md.json
++++ b/.outline/economics__spec.md.json
+@@ -1,21 +1,21 @@
+ {"file":"spec/economics__spec.md","headings":[
+-  {"l":1,"t":"Economics — Specification","s":1,"e":355},
+-  {"l":2,"t":"Data Structures","s":5,"e":287},
+-  {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":23,"e":27},
+-  {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":28,"e":37},
+-  {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":38,"e":52},
+-  {"l":3,"t":"Consumption Tiers","s":53,"e":71},
+-  {"l":3,"t":"Non-Material Consumption Channel","s":72,"e":85},
+-  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":86,"e":97},
+-  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":98,"e":106},
+-  {"l":3,"t":"Money (settled 2026-11-02)","s":107,"e":120},
+-  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":121,"e":151},
+-  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":152,"e":163},
+-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":164,"e":205},
+-  {"l":3,"t":"Trade-Zone Network","s":206,"e":224},
+-  {"l":3,"t":"Trade-Zone Edges","s":225,"e":232},
+-  {"l":3,"t":"Estate-Tariffs","s":233,"e":241},
+-  {"l":3,"t":"Warehousing (per province)","s":242,"e":287},
+-  {"l":2,"t":"Rules","s":288,"e":319},
+-  {"l":2,"t":"Status","s":320,"e":355}
++  {"l":1,"t":"Economics — Specification","s":1,"e":368},
++  {"l":2,"t":"Data Structures","s":5,"e":300},
++  {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
++  {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
++  {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
++  {"l":3,"t":"Consumption Tiers","s":56,"e":75},
++  {"l":3,"t":"Non-Material Consumption Channel","s":76,"e":89},
++  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":90,"e":101},
++  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":102,"e":110},
++  {"l":3,"t":"Money (settled 2026-11-02)","s":111,"e":124},
++  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":125,"e":155},
++  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":156,"e":167},
++  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":209},
++  {"l":3,"t":"Trade-Zone Network","s":210,"e":228},
++  {"l":3,"t":"Trade-Zone Edges","s":229,"e":245},
++  {"l":3,"t":"Estate-Tariffs","s":246,"e":254},
++  {"l":3,"t":"Warehousing (per province)","s":255,"e":300},
++  {"l":2,"t":"Rules","s":301,"e":332},
++  {"l":2,"t":"Status","s":333,"e":368}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index dc18435..9899c65 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":506},
+-  {"l":2,"t":"Data Structures","s":17,"e":389},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":532},
++  {"l":2,"t":"Data Structures","s":17,"e":413},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":19,"e":44},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":45,"e":57},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":58,"e":84},
+@@ -19,13 +19,14 @@
+   {"l":3,"t":"Threshold Meter (fixed-threshold actions)","s":234,"e":243},
+   {"l":3,"t":"Event Draft (staged pipeline for events)","s":244,"e":257},
+   {"l":3,"t":"Analysis Widgets","s":258,"e":279},
+-  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":280,"e":289},
+-  {"l":3,"t":"Debate Screen (2026-12-26)","s":290,"e":306},
+-  {"l":3,"t":"Workspace Specs","s":307,"e":367},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":368,"e":374},
+-  {"l":3,"t":"Debug Mode","s":375,"e":382},
+-  {"l":3,"t":"Actions (UI-level)","s":383,"e":389},
+-  {"l":2,"t":"Rules","s":390,"e":452},
+-  {"l":2,"t":"Cross-references","s":453,"e":463},
+-  {"l":2,"t":"Status","s":464,"e":506}
++  {"l":3,"t":"Scope Breakdown (2026-12-27)","s":280,"e":288},
++  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":289,"e":298},
++  {"l":3,"t":"Debate Screen (2026-12-26)","s":299,"e":323},
++  {"l":3,"t":"Workspace Specs","s":324,"e":391},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":392,"e":398},
++  {"l":3,"t":"Debug Mode","s":399,"e":406},
++  {"l":3,"t":"Actions (UI-level)","s":407,"e":413},
++  {"l":2,"t":"Rules","s":414,"e":476},
++  {"l":2,"t":"Cross-references","s":477,"e":487},
++  {"l":2,"t":"Status","s":488,"e":532}
+ ]}
+diff --git a/.outline/ui__spec.md.json b/.outline/ui__spec.md.json
+index 467736e..c13ff5a 100644
+--- a/.outline/ui__spec.md.json
++++ b/.outline/ui__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/ui__spec.md","headings":[
+-  {"l":1,"t":"UI — Specification","s":1,"e":285},
+-  {"l":2,"t":"Data Structures","s":5,"e":203},
++  {"l":1,"t":"UI — Specification","s":1,"e":314},
++  {"l":2,"t":"Data Structures","s":5,"e":230},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":17,"e":30},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":31,"e":41},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":42,"e":54},
+@@ -19,13 +19,14 @@
+   {"l":3,"t":"Threshold Meter (fixed-threshold actions)","s":111,"e":113},
+   {"l":3,"t":"Event Draft (staged pipeline for events)","s":114,"e":139},
+   {"l":3,"t":"Analysis Widgets","s":140,"e":145},
+-  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":146,"e":152},
+-  {"l":3,"t":"Debate Screen (2026-12-27)","s":153,"e":162},
+-  {"l":3,"t":"Workspace Specs","s":163,"e":189},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":190,"e":193},
+-  {"l":3,"t":"Debug Mode","s":194,"e":199},
+-  {"l":3,"t":"Actions (UI-level)","s":200,"e":203},
+-  {"l":2,"t":"Rules","s":204,"e":245},
+-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":239,"e":245},
+-  {"l":2,"t":"Status","s":246,"e":285}
++  {"l":3,"t":"Scope Breakdown (2026-12-27)","s":146,"e":158},
++  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":159,"e":165},
++  {"l":3,"t":"Debate Screen (2026-12-27)","s":166,"e":181},
++  {"l":3,"t":"Workspace Specs","s":182,"e":216},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":217,"e":220},
++  {"l":3,"t":"Debug Mode","s":221,"e":226},
++  {"l":3,"t":"Actions (UI-level)","s":227,"e":230},
++  {"l":2,"t":"Rules","s":231,"e":272},
++  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":266,"e":272},
++  {"l":2,"t":"Status","s":273,"e":314}
+ ]}

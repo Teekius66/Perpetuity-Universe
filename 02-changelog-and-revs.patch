@@ -1,0 +1,42 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 5083186..e8e4ee6 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -5,6 +5,13 @@
+ - Apparatus: a row without an open debate says why. kb: issues are never bundled into a package (designer).
+ - Tests not run.
+ 
++## ui: needs, opinion and income breakdowns — 2026-12-27
++- Designer: for a cell, a Region or the Empire show goods got and required per need, the 5 biggest raises and falls of Opinion, and income with taxes as amount and share. In Polity > Estates and in the right window of the Map.
++- New: `client/readoutsBreakdown.js`, `ui/views/breakdown.js`, `economics/income.js` (record `economy.lastIncome`); `needFactors` and `opinionParts` in `polity/derive.js`. Needs the consumption record (`economy.lastConsumption`).
++- No change of results: state hashes after 3 turns equal to the old code on `demo`, `alpha` and `elental`, the new record left out.
++- Not simulated yet, and named so on screen: Faith, Excellence, Superiority, Pleasure; Solidarity and Purpose are off while `nonmat.target` is 0.
++- Tests: `tests/breakdown.test.js`; full suite 581 of 601, the same 20 failures as before. Checked in Chromium on `elental`.
++
+ ## ui: Debate Screen, first build — 2026-12-27
+ - New modal screen for a debated Question (`client/debateScreen.js`, `ui/views/debate.js`), opened from Polity Questions and the Apparatus slate: header, Why by Region and cell, Rights/Duties draft, vote forecast, gains and costs, harm to other debates.
+ - Built on the existing debate mechanics; attitudes, causes, linked issues and preferred decision wait for the needs model.
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index a850301..8d39610 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -512,6 +512,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Threshold Meter (fixed-threshold actions) = 1
+   - Data Structures > Event Draft (staged pipeline for events) = 1
+   - Data Structures > Analysis Widgets = 3
++  - Data Structures > Scope Breakdown (2026-12-27) = 1
+   - Data Structures > Negotiation Screen (2026-12-25) = 1
+   - Data Structures > Debate Screen (2026-12-26) = 1
+   - Data Structures > Workspace Specs = 9
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 7f579bc..ab3be05 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -297,6 +297,7 @@ Code: per-rule notes
+   - Data Structures > Threshold Meter (fixed-threshold actions) = 1 / -
+   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
+   - Data Structures > Analysis Widgets = 3 / -
++  - Data Structures > Scope Breakdown (2026-12-27) = 1 / 1
+   - Data Structures > Negotiation Screen (2026-12-25) = 1 / -
+   - Data Structures > Workspace Specs = 7 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -

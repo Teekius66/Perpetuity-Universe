@@ -1,0 +1,80 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index b8a7f42..5083186 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -204,6 +204,16 @@ No change of results (`tools/bench.mjs` hashes match in five scenarios). Turns a
+ - Proposed: adoption resolves every debate of the group, whether or not a measure helps that issue.
+ - Checked in Chromium on `elental` with a forced grievance: open, endorse, add, queue, adopt. Tests not run.
+ 
++## Goods balance, supply and demand — 2026-12-27
++
++- Designer: balance in brackets in the stock column (green surplus, red shortage); a Supply/Demand subtab in Economy with production, internal and external trade, and consumption by cell, Nation, Estate or Region with its state.
++- New records, no change in results: `economy.lastConsumption` (per cell and item: needed, got, why short) and `economy.lastTrade` (zones, supply, workshop use, army claims). State hashes without them equal on demo (12 turns), alpha (6), elental (3).
++- New `client/readoutsGoods.js`, `ui/views/goods.js`. kb and spec: Economics (Consumption Tiers, Trade-Zone Edges), UI (Workspace Specs, Rule 34).
++- Fixed: demand left out what workshops use up, and zones derived after the turn differed from the turn's own, so demand could read as 0.
++- Proposed: decent from 95% of a need met, short from 50%, below that starvation.
++- Not recorded, and said on screen: first origin of goods passing several zones; who bought whose goods in a shared zone; what armies received.
++- Tests: `tests/economics_supply.test.js` (6 new). Full suite 579 of 599; the 20 failures are the ones already on indev. Checked in Chromium on `demo`.
++
+ ## Measure editor — 2026-12-27
+ 
+ - Designer: predefined choices and 0–100 number fields instead of typed values; target cell, Nation, Estate, Region or filtered set, with a map; goods table for tariffs; closing an unaddressed issue still causes grievance, warned in a fixed panel.
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 5eed504..81bcc98 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -374,7 +374,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
+-  - Data Structures > Consumption Tiers = 3
++  - Data Structures > Consumption Tiers = 4
+   - Data Structures > Non-Material Consumption Channel = 3
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
+@@ -384,7 +384,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
+   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
+   - Data Structures > Trade-Zone Network = 4
+-  - Data Structures > Trade-Zone Edges = 1
++  - Data Structures > Trade-Zone Edges = 2
+   - Data Structures > Estate-Tariffs = 3
+   - Data Structures > Warehousing (per province) = 3
+   - Rules = 7
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index e41a672..6761c25 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -505,8 +505,8 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Analysis Widgets = 3
+   - Data Structures > Negotiation Screen (2026-12-25) = 1
+   - Data Structures > Debate Screen (2026-12-26) = 1
+-  - Data Structures > Workspace Specs = 8
++  - Data Structures > Workspace Specs = 9
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 1
+   - Data Structures > Actions (UI-level) = 3
+-  - Rules = 11
++  - Rules = 12
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 639aa01..8d6f684 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -350,7 +350,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
+-  - Data Structures > Consumption Tiers = 3 / 3
++  - Data Structures > Consumption Tiers = 4 / 4
+   - Data Structures > Non-Material Consumption Channel = 2 / 2
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2 / 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -
+@@ -359,7 +359,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
+   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2 / 2
+   - Data Structures > Trade-Zone Network = 4 / 4
+-  - Data Structures > Trade-Zone Edges = 1 / 1
++  - Data Structures > Trade-Zone Edges = 2 / 2
+   - Data Structures > Estate-Tariffs = 3 / 3
+   - Data Structures > Warehousing (per province) = 3 / 3
+   - Rules = 7 / 7

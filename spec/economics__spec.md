@@ -62,6 +62,7 @@ for tier of subsistence → comfort → luxury (global per tier, so scarcity hit
     per (zone, good): fill = min(1, zoneStock / (Σ q + militaryDemand)) — the army is a participant in subsistence; its share stays in stock for War step 4
     buy: zoneTake, cash −= q × price, purchases += cost
   cell.satisfaction[tier] = mean over items of min(1, (bought + ik)/need)
+state.economy.lastConsumption[cellKey] = [{tier, i /*index in ruleset.consumption[tier]*/, need, granted /*in kind*/, got: Record<good, qty>, why?: 'stock'|'money'|'barred'}]   // @cache, replaced every turn; `why` only when something is unmet
 cell.shortfall = (1 − satisfaction.subsistence) × Σ subsistence need value (base values)         // credit demand
 inKind(cell, item, need) = takes, from cell.provision over item.any in order, up to `need`; returns the quantity taken                          // exported for tests
 ```

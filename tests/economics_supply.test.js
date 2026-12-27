@@ -93,3 +93,27 @@ test('planning tilt of the signal: posture 0 returns the market signal untouched
   const ctx = { derive: { worldmap: { regionOwner: () => 'a' } }, state: { admin: { governments: { a: { planningPosture: 0 } } } }, scratch: { zs: {} } }, pi = { A: 1, B: 3 }
   assert.deepEqual(planned(ctx, 'n|e|r1', pi, { A: 1, B: 1 }), pi)
 })
+
+// ---- what every cell consumed last turn (state.economy.lastConsumption), 2026-12-27
+import { buyAlternatives } from '../src/modules/economics/step.js'
+import { readFileSync } from 'node:fs'
+import { readPackage } from '../src/data/loaders/readPackage.js'
+import { EngineClient } from '../src/client/engineClient.js'
+const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+const demo = async turns => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (let i = 0; i < turns; i++) await c.endTurn(); return c }
+test('consumption: a buyer without cash is short for money, one facing an empty shelf is short of stock', () => {
+  const buy = (stock, cash) => { const cells = { a: { cash, purchases: 0 } }, wants = [{ k: 'a', need: 10, ik: 0 }]
+    buyAlternatives({ state: { polity: { cells }, economy: { warehouses: { p: { stock } } } } }, { z: ['p'] }, 'z', { any: ['Lumber', 'Coal'] }, wants, g => ({ Lumber: 1, Coal: 2 })[g], null); return wants[0] }
+  assert.equal(buy({ Lumber: 100 }, 4).why, 'money'); assert.equal(buy({ Lumber: 100 }, 0).why, 'money'); assert.equal(buy({ Lumber: 6 }, 100).why, 'stock')
+  assert.deepEqual(buy({ Lumber: 6, Coal: 3 }, 100).got, { Lumber: 6, Coal: 3 })
+})
+test('consumption record: every cell has one entry per item, and it reproduces the satisfaction of the tier', async () => {
+  const c = await demo(4), items = c.ruleset.consumption, E = c.state.economy.lastConsumption, n = Object.values(items).flat().length
+  let seen = 0
+  for (const [k, cell] of Object.entries(c.state.polity.cells)) { const rec = E[k]; if (!rec) continue; seen++                                     // a cell formed after the cascade has no record yet
+    assert.equal(rec.length, n)
+    for (const tier of Object.keys(items)) { const rs = rec.filter(r => r.tier === tier), met = rs.map(r => (r.need ? Math.min(1, (sum(r.got) + r.granted) / r.need) : 1))
+      close(met.reduce((a, b) => a + b, 0) / rs.length, cell.satisfaction[tier], `${k} ${tier}`)
+      rs.forEach((r, i) => assert.equal(r.why === undefined, met[i] > 1 - 2e-6, `${k} ${tier} ${r.why} ${met[i]}`)) } }
+  assert.ok(seen > 0)
+})

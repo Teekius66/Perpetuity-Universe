@@ -1,0 +1,384 @@
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 33f0561..5eed504 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -233,6 +233,16 @@ edge = (zone_A, zone_B, throughput_cap, current_flow)
+ `throughput_cap` is a hard per-turn ceiling, raised by infrastructure
+ investment. Cross-Empire edges additionally gated by Diplomacy.
+ 
++**Trade record (2026-12-27)**: each turn the game keeps, per trade zone, the
++zone's provinces and the Country whose tariffs apply to it; what each Region
++put on that market; what its workshops used up; and what the armies supplied
++from it asked for. Together with `current_flow` this tells internal trade (both
++zones under one Country) from external trade. It changes no result.
++**Not recorded**: the Country where goods were first made once they have passed
++through a second zone; who bought whose goods inside a zone shared by several
++Countries (goods are pooled); what armies received; Government purchases and
++sales. Paying demand still does not move goods (section above, not built).
++
+ ### Estate-Tariffs
+ ```
+ shipment_value_realized = base_value − State_tariff(origin) − Σ estate_tariff(transit) − State_tariff(destination)
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 90b959d..e41a672 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -334,12 +334,19 @@ per-turn cost, Government propaganda draw on Coordination, audit/investigation
+ events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
+ 
+ **Economy** — Pools: 20 pools as stacked bars across production/admin/army with
+-the claim priority stack; Goods & Prices: 45 goods × zone (production,
+-consumption, stock, price = base × scarcity × `price_level`); Trade Zones:
++the claim priority stack; Goods & Prices: Balance, Supply and Demand (below); Trade Zones:
+ zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
+ Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretionary, reserve floor, sink = keep), Borrow/Default drafts, obligation records, net position;
+ Money: `price_level`, fineness per issuer, Mint draft.
+ 
++**Goods & Prices (2026-12-27)**, all for the last turn:
++- *Balance*: stock, production, demand and average price per good. The balance (production minus demand) stands in brackets beside the stock, green for a surplus and red for a shortage; there is no separate balance column. Demand = what people consumed and lacked + what workshops used up + what armies asked for. Clicking a good opens its Supply.
++- *Supply* of one good: production by Region; internal trade (zones under one Country, plus your other Regions selling in the same zones); external trade (the zones and the other Countries in them, plus other Countries selling in zones you share).
++- *Demand* for one good: per need it serves, rows by cell, Nation, Estate or Region with the need, the amount consumed, what is missing, its cause and a state; then workshops and armies.
++- Supply and Demand cover the whole Empire or any number of ticked Regions. Trade is recorded per zone, so a ticked Region shows its zones' whole trade.
++- State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
++- What the game does not record is said on the screen, never estimated (Economics, Trade-Zone Edges).
++
+ **World**
+ - *Relations*: ego-centred treaty graph; selecting a Country opens a pair
+   sheet — Foreign Standing (`opinion`), Reputational Leverage stack, the four
+@@ -422,7 +429,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+ 31. **Nothing is typed except numbers (2026-12-23): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip.**
+ 32. **Ledgers (2026-12-24): Polity has Region, Nation and Estate ledgers (population, grievance, compliance and other key values); Diplomacy (renamed from World) has a Country ledger (population, military strength, output, all four Leverages).**
+ 33. **Military is its own workspace (2026-12-24): armies, strength per army, detachment and army type, compositions, resource consumption, mobilization potential. A mobilization line shows the current state first and bold (mobilized red, demobilized green), the other state after it; the standing army is always red.**
+-34. **Economy goods show supply (production) and demand (consumption); a surplus is written green in the supply column, e.g. 500 (+50), a deficit red in the demand column, e.g. 200 (-20). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
++34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
+ 35. **Fortresses are drawn in the Terrain, Owner and Military lenses (and any other) at every zoom (2026-12-24).**
+ 36. **Focus and forts (2026-12-24): one control drops the selection and Scope back to the Empire; a fortress is placed by choosing a border on a six-sided rose; a province card lists its fortresses; "Explore everything" lists every entry (no 4-6 limit).**
+ 37. **Goods are shown as stock, production and demand for the selected province, Region or the Empire (replaces the supply column of Rule 34, 2026-12-24).**
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index bb3f5dd..639aa01 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -9,7 +9,8 @@ State and conventions:
+ state.economy = { warehouses: Record<provId, {capacity: number|null /*null = unlimited, JSON-safe*/, stock: Record<good, number>}>,
+                   tradeInfra: Record<provId, number>, obligations: Obligation[], coinage: {supply, ratio0, lastVolume, issuers?: Record<CountryId, {fineness, face, seigniorage}>},   // issuers: written by `mint` (2026-11-29)
+                   land: Record<provId, {holder: CellKey, share: number}[]>, lastOutput: Record<provId, number> /*@cache*/,
+-                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/ }
++                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
++                  lastConsumption: Record<CellKey, …> /*@cache, Consumption Tiers*/, lastTrade: {zones, supply, used, army} /*@cache, Trade-Zone Edges*/ }
+ state.admin.governments[country].poolUnmet: Record<pool, number>          // written by ledgerUpdate every turn (replaced, never accumulated); read by produceCCO
+ state.admin.governments[country].borrowRequest?: number                   // (2026-11-29) this turn's Borrow demand, written by `borrow`, cleared by creditClearing
+ state.admin.governments[country].borrowedThisTurn?: number                // written by creditClearing, added to the Ledger by ledgerUpdate and reset
+@@ -230,6 +231,15 @@ zoneEdges(ctx) = unique unordered zone pairs whose provinces are adjacent
+ throughputCap(a, b) = T('zone.capBase') × min(tradeInfra[a], tradeInfra[b]) / 100          // indexed by the hub provinces; then × diplomacy.tradeFactor(a, b, g) in pricePass
+ ```
+ - kb edge `(zone_A, zone_B, throughput_cap, current_flow)`: `current_flow` is not stored in code (flows are applied directly). Cross-Empire edges are additionally gated by Diplomacy (`tradeFactor`: embargo/ResourceExportBan = 0; `diplomacy__spec.md` Axis Bundle).
++```js
++state.economy.lastTrade = {                                       // written by production() (step.js), replaced every turn; read by client/readoutsGoods.js
++  zones:  Record<hub, {owner: CountryId|null /*owner of the zone's first province, as in pricePass: decides border and tariffs*/, provinces: ProvId[]}>,
++  supply: Record<hub, Record<RegionId, Record<good, qty>>>,       // what reached the market (goods a cell hoards are not in it), before the Land split and Requisition
++  used:   Record<hub, Record<RegionId, Record<good, qty>>>,       // recipe inputs, credited by the labour of each Region like the output
++  army:   Record<hub, Record<RegionId, Record<good, qty>>> }      // derive.war.upkeepBySource: asked for, not delivered
++state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
++```
++- The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
+ 
+ ### Estate-Tariffs
+ Code: none (target)
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 7c3d0aa..3e514d1 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -175,6 +175,14 @@ slate(country) = derive.administration.slate(country) + {heldShare, controlSuppl
+   Every number comes from the `slate` readout (Rule 4); the card computes nothing. **Not in code**: a Threshold Meter or above/below line drawn for the slate, the agenda holders' shares per assembly as bars, the answer a debate votes on and its vote tally (the `proposeAnswer` form exists, the display does not), a cost preview for Persuade.
+ - **Apparatus — Emergency Powers card (2026-11-29, `src/ui/views/apparatus.js`)**: reads `slate.emergency` (`derive.administration.emergency(country)`: `{active: false, …factors}` or `{active: true, magnitude, control, coordination, observation, addresses, severity, acceptance, costPerTurn}`). Active: rows Relative Control boost, Control ×, Coordination ×, Observation ×, Needs answered (or `—`), Crisis severity, Mean acceptance, Legitimacy cost per turn (a number prints `—` if the readout is not numeric); inactive: "Not declared". Buttons: Declare Emergency Powers (or Replace the declaration) opens `declareEmergencyPowers`; Lift (shown only while active) opens `liftEmergencyPowers`. Not in code: a preview of the legitimacy cost before declaring.
+ - **Economy**: `economy` readout (pools total/committed/free, goods × zones with stock/demand/price, zones, zone edges with cap and `cross`, price level, coinage, obligations, Ledger) rendered by `views/economy.js` (**not read**; the kb's six tabs and the Flow diagram are not verified). **The readout's `obligations` list only obligations that involve one of the Country's cells (re-read 2026-12-08), so the Government's own `gov:<country>` debts are not in it**; the coinage has an `issuers` record since 2026-11-29: whether the view copes was not checked. The Government's sell / grant / Mint / Borrow / Default drafts are in the Draft menu (since 2026-12-01; Default since 2026-12-07), not on this view (the kb's Ledger & Credit tab would hold the Borrow/Default drafts and the obligation records).
++- **Economy — Goods & Prices (2026-12-27, `ui/views/goods.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: sub-tabs from `app.ui.goods = {view, good, regions: Set, by}`.
++```js
++balance({country, province?, region?}) -> [{id, tier, stock, production, demand, diff, price}]      // demand = demandByRegion(ctx) (a lack is booked on the good `spreadDemand` books it on); prices over the zones of lastTrade
++goodSupply({country, good, regions?}) -> {recorded, regions /*all own*/, picked, zones: [{hub, owner, countries}], production|sharedOwn: [{region, zone, qty}], sharedForeign: [{country, zone, qty}],
++                                          internal|external: [{dir: 'in'|'out'|'within', from, to, fromOwner, toOwner, fromCountries, toCountries, qty}], totals}      // internal = both zone owners are `country`
++goodDemand({country, good, regions?, by: 'cell'|'nation'|'estate'|'region'}) -> {recorded, regions, picked, needs: [{tier, any, rows: [{id, population, need, used, other, granted, missing, met, level, why, badlyOff}]}], workshops|armies: [{region, qty}], totals}
++```
++  `regions` empty or unknown = whole Empire. `recorded` is false before the first turn. Tests: `tests/economics_supply.test.js`.
+ - **World**: Relations (ego graph SVG with node radius by power, edge colour by treaty kind; Countries table with reputation both ways, power), Treaties (active, **Negotiations card**, proposals with answer, axis menu, grants, drafts), Mirror (reputation held toward you, CBs against you, amalgam), Military (armies table, wars table, rebel blocs with recognise, occupations chips, drafts). Pair sheet = docked Country card (Reputation both ways, four Leverage readouts, CBs both directions, treaties). No War Score ledger by cell, no Exhaustion bar beyond the title, no mobilization, no `opinion` (**the Countries module's `opinion` derive exists since 2026-11-29; no readout or card shows it yet**). **The Military tab's Wars card has two buttons next to Declare war since 2026-12-03: "Propose peace" (the one-shot `proposePeace` draft with cede/secede/concessions/treaties JSON, unchanged) and "Open a Peace Conference" (`openPeaceConference`, button id `open-peace-military`); the Peace Conference itself is the Negotiations card in the Treaties tab, there is no separate stack editor on the Military tab (the kb's stack editor is the card's table: terms with their class)**. **Population-move forms (2026-11-21, `directResettlement`, `expel`, `freeColonization` and its lift, `setRegionCapital`, `reorganizeRegions`) are drafts in the Draft menu; the province card's Region (stored capital, ownership) is shown, the Region card is not** (`world_map__spec.md`). **An executed Merger leaves a treaty record with status `executed`**: the Treaties tab lists active treaties only, so it does not show one (not checked).
+ - **World — Negotiations card (2026-12-01, `src/ui/views/world.js` `negotiationsCard`; kb Workspace Specs rev 3: placement confirmed 2026-12-03; peace rows and the White Peace display 2026-12-03, re-read 2026-12-04)**: reads `app.q('negotiations', {country: me})` and draws one table, title "Negotiations (n open)":
+ ```js
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 6a12f96..e092daa 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -16,6 +16,7 @@ import { activeCBs, reputation, leverage, greatPowerBacked, treatyTier, power }
+ import { convergenceCandidates } from '../modules/polity/convergence.js'
+ import { amalgam } from '../modules/polity/propaganda.js'
+ import { governmentTypes } from '../engine/preview.js'
++import { goodsReadouts, tradeZones, demandByRegion } from './readoutsGoods.js'
+ /** Diplomacy lens (ui__kb, Lens System): each other Country's opinion of `me`, and the ties between them. */
+ function diplomacyLens(ctx, me) {
+   const D = ctx.state.diplomacy, others = Object.keys(ctx.state.countries).filter(c => c !== me), active = D.treaties.filter(t => t.status === 'active')
+@@ -227,16 +228,18 @@ export const readouts = {
+   plans(client, ctx, { country }) {
+     const W = ctx.state.war
+     return { plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
+-  /** Stock, production and demand per good in a province, a Region or the Country. Stock is the area's warehouses; raw production is by province, crafted production by Region and demand by trade zone, both shared out by population. */
++  /** Stock, production and demand per good in a province, a Region or the Country. Stock is the area's warehouses; raw production is by province, crafted production and demand by Region, both shared out by population. */
+   balance(client, ctx, { country, province, region }) {
+-    const zs = zones(ctx), E = ctx.state.economy, M = E.lastMarket ?? {}, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, lvl = ctx.derive.economics.priceLevel()
++    const zs = Object.fromEntries(Object.entries(tradeZones(ctx)).map(([z, v]) => [z, v.provinces])), E = ctx.state.economy, M = E.lastMarket ?? {}, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, lvl = ctx.derive.economics.priceLevel()
+     const ids = Object.keys(P).filter(p => (province ? p === province : region ? asg[p] === region : P[p].owner === country)), inArea = new Set(ids), pop = ps => sum(ps.map(p => P[p].population)) || 1
+     const zoneShare = Object.entries(zs).map(([z, ps]) => [z, sum(ps.filter(p => inArea.has(p)).map(p => P[p].population)) / pop(ps)]).filter(([, w]) => w > 0)
+     const regionShare = [...new Set(ids.map(p => asg[p]))].map(r => [r, sum(ids.filter(p => asg[p] === r).map(p => P[p].population)) / pop(ctx.derive.worldmap.regionProvinces(r))])
++    const need = demandByRegion(ctx)
+     return Object.entries(ctx.ruleset.goods).map(([id, d]) => { const made = E.lastProduced ?? {}
+-      const stock = Math.round(sum(ids.map(p => E.warehouses[p]?.stock?.[id] ?? 0))), production = Math.round(sum(ids.map(p => made[p]?.[id] ?? 0)) + sum(regionShare.map(([r, w]) => (made[r]?.[id] ?? 0) * w))), demand = Math.round(sum(zoneShare.map(([z, w]) => (M[z]?.[id]?.demand ?? 0) * w)))
++      const stock = Math.round(sum(ids.map(p => E.warehouses[p]?.stock?.[id] ?? 0))), production = Math.round(sum(ids.map(p => made[p]?.[id] ?? 0)) + sum(regionShare.map(([r, w]) => (made[r]?.[id] ?? 0) * w))), demand = Math.round(sum(regionShare.map(([r, w]) => (need[r]?.[id] ?? 0) * w)))
+       const prices = zoneShare.map(([z]) => M[z]?.[id]?.price ?? d.baseValue * lvl)
+       return { id, tier: d.tier, stock, production, demand, diff: production - demand, price: r2(sum(prices) / (prices.length || 1)) } }).filter(g => g.stock || g.production || g.demand) },
++  ...goodsReadouts,
+   orders(client) { return structuredClone(client.orders) },
+   catalog(client) { return governmentTypes(client.registry).map(t => ({ id: t.id, module: t.module, class: t.class, gated: !!t.gateDomain })) },
+   /** Event Draft preview: validation, class, gating verdict (who refuses) — nothing is executed. */
+diff --git a/src/client/readoutsGoods.js b/src/client/readoutsGoods.js
+new file mode 100644
+index 0000000..0f96dfc
+--- /dev/null
++++ b/src/client/readoutsGoods.js
+@@ -0,0 +1,73 @@
++// client/readoutsGoods.js — where a good comes from and who uses it (ui__kb, Workspace Specs, Economy): the Goods & Prices tab of the Economy workspace.
++// Everything is read from what step 3 recorded last turn (`economy.lastTrade`, `currentFlow`, `lastConsumption`, `lastMarket`); nothing is estimated.
++import { zones } from '../modules/economics/derive.js'
++import { parseCellKey } from '../kernel/ids.js'
++const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
++const byQty = (a, b) => b.qty - a.qty
++
++/** The trade zones of the last turn, hub -> {owner, provinces}; before the first turn, the zones as they stand. `owner` is the Country whose tariffs apply to the zone. */
++export function tradeZones(ctx) {
++  const P = ctx.state.world.provinces
++  return ctx.state.economy.lastTrade?.zones ?? Object.fromEntries(Object.entries(zones(ctx)).map(([z, ps]) => [z, { owner: P[ps[0]]?.owner ?? null, provinces: ps }])) }
++
++/** The Country's Regions, or those of them listed in `regions` (none listed, or none of them the Country's = the whole Empire). */
++function pickRegions(ctx, country, regions) {
++  const P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment
++  const own = [...new Set(Object.keys(P).filter(p => P[p].owner === country && P[p].population > 0).map(p => asg[p]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
++  const picked = own.filter(r => regions?.includes(r))
++  return { own, picked: new Set(picked.length ? picked : own) } }
++
++/** Region -> good -> demand of the last turn: what the people consumed and what they lacked, what workshops used up and what armies asked for.
++ *  A lack is booked where step 3 books it: on the cheapest alternative that can be produced (`spreadDemand`). */
++export function demandByRegion(ctx) {
++  const E = ctx.state.economy, gd = ctx.ruleset.goods, out = {}, add = (r, g, q) => { if (q > 0) { const m = (out[r] ??= {}); m[g] = (m[g] ?? 0) + q } }
++  const lead = any => { const alts = [...any].sort((a, b) => gd[a].baseValue - gd[b].baseValue || (a < b ? -1 : 1)); return alts.find(a => gd[a].recipe) ?? alts[0] }
++  for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) { const r = parseCellKey(key).region
++    for (const e of recs) { for (const [g, q] of Object.entries(e.got)) add(r, g, q); add(r, lead(ctx.ruleset.consumption[e.tier][e.i].any), e.need - e.granted - sum(Object.values(e.got))) } }
++  for (const m of [E.lastTrade?.used, E.lastTrade?.army]) for (const rs of Object.values(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(r, g, q)
++  return out }
++
++/** Share of a need that was met -> how the people fare. The two limits are proposed (ui__kb). Only a subsistence need can starve anyone. */
++export const DECENT = 0.95, STARVING = 0.5
++export const level = (met, tier) => (met >= DECENT ? 'decent' : met >= STARVING ? 'short' : tier === 'subsistence' ? 'starvation' : 'severe shortage')
++
++export const goodsReadouts = {
++  /** One good, supply side: made here, traded inside the Country, traded with others. Trade is recorded per trade zone, so those rows cover the zones the Regions trade in, whole. */
++  goodSupply(client, ctx, { country, good, regions }) {
++    const E = ctx.state.economy, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, Z = tradeZones(ctx), ownerOfRegion = r => ctx.derive.worldmap.regionOwner(r)
++    const { own, picked } = pickRegions(ctx, country, regions), T = E.lastTrade
++    const peopled = Object.fromEntries(Object.entries(Z).map(([z, v]) => [z, v.provinces.filter(p => P[p]?.population > 0)]))
++    const mine = new Set(Object.keys(Z).filter(z => peopled[z].some(p => P[p].owner === country && picked.has(asg[p])) || [...picked].some(r => T?.supply[z]?.[r])))
++    const countriesOf = z => [...new Set((peopled[z] ?? []).map(p => P[p].owner).filter(Boolean))].sort()
++    const production = [], sharedOwn = [], sharedForeign = {}
++    for (const [z, rs] of Object.entries(T?.supply ?? {})) for (const [region, gs] of Object.entries(rs)) { const qty = gs[good] ?? 0; if (!(qty > 0)) continue
++      if (picked.has(region)) production.push({ region, zone: z, qty })
++      else if (!mine.has(z)) continue
++      else if (ownerOfRegion(region) === country) sharedOwn.push({ region, zone: z, qty })
++      else { const c = ownerOfRegion(region) ?? null, k = `${z}|${c}`; (sharedForeign[k] ??= { country: c, zone: z, qty: 0 }).qty += qty } }
++    const internal = [], external = []
++    for (const [edge, gs] of Object.entries(E.currentFlow ?? {})) { const qty = gs[good] ?? 0, [from, to] = edge.split('~'); if (!(qty > 0) || (!mine.has(from) && !mine.has(to))) continue
++      const dir = mine.has(from) && mine.has(to) ? 'within' : mine.has(to) ? 'in' : 'out', a = Z[from]?.owner ?? null, b = Z[to]?.owner ?? null
++      ;(a === country && b === country ? internal : external).push({ dir, from, to, fromOwner: a, toOwner: b, fromCountries: countriesOf(from), toCountries: countriesOf(to), qty }) }
++    const total = (rows, dir) => sum(rows.filter(r => !dir || r.dir === dir).map(r => r.qty)), shared = Object.values(sharedForeign)
++    return { recorded: !!T, regions: own, picked: [...picked], zones: [...mine].map(z => ({ hub: z, owner: Z[z].owner, countries: countriesOf(z) })), production: production.sort(byQty), sharedOwn: sharedOwn.sort(byQty), sharedForeign: shared.sort(byQty), internal: internal.sort(byQty), external: external.sort(byQty),
++      totals: { production: total(production), sharedOwn: total(sharedOwn), internalIn: total(internal, 'in'), internalOut: total(internal, 'out'), internalWithin: total(internal, 'within'), sharedForeign: total(shared), externalIn: total(external, 'in'), externalOut: total(external, 'out'), externalWithin: total(external, 'within') } } },
++
++  /** One good, demand side: every need it can serve, by cell, Nation, Estate or Region (`by`), and what workshops used and armies asked for. */
++  goodDemand(client, ctx, { country, good, regions, by = 'cell' }) {
++    const E = ctx.state.economy, { own, picked } = pickRegions(ctx, country, regions), cells = Object.values(ctx.state.polity.cells).filter(c => picked.has(parseCellKey(c.key).region)), needs = []
++    for (const [tier, items] of Object.entries(ctx.ruleset.consumption)) items.forEach((item, i) => { if (!item.any.includes(good)) return
++      const rows = {}
++      for (const c of cells) { const rec = E.lastConsumption?.[c.key]?.find(r => r.tier === tier && r.i === i); if (!rec) continue
++        const id = by === 'cell' ? c.key : parseCellKey(c.key)[by], eaten = sum(Object.values(rec.got)), missing = Math.max(0, rec.need - rec.granted - eaten), met = rec.need > 0 ? 1 - missing / rec.need : 1
++        const r = (rows[id] ??= { id, population: 0, need: 0, used: 0, other: 0, granted: 0, missing: 0, badlyOff: 0, causes: {} })
++        r.population += c.population; r.need += rec.need; r.used += rec.got[good] ?? 0; r.other += eaten - (rec.got[good] ?? 0); r.granted += rec.granted; r.missing += missing
++        if (met < STARVING) r.badlyOff += c.population
++        if (rec.why) r.causes[rec.why] = (r.causes[rec.why] ?? 0) + missing }
++      const list = Object.values(rows).map(r => { const met = r.need > 0 ? 1 - r.missing / r.need : 1; return { ...r, population: Math.round(r.population), badlyOff: Math.round(r.badlyOff), met: r2(met), level: level(met, tier), why: Object.entries(r.causes).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null } })
++      needs.push({ tier, any: item.any, rows: list.sort((a, b) => a.met - b.met || b.need - a.need) }) })
++    const of = m => { const out = {}; for (const rs of Object.values(m ?? {})) for (const [region, gs] of Object.entries(rs)) if (picked.has(region) && gs[good] > 0) out[region] = (out[region] ?? 0) + gs[good]
++      return Object.entries(out).map(([region, qty]) => ({ region, qty })).sort(byQty) }
++    const workshops = of(E.lastTrade?.used), armies = of(E.lastTrade?.army)
++    return { recorded: !!E.lastConsumption, regions: own, picked: [...picked], needs, workshops, armies, totals: { need: sum(needs.flatMap(n => n.rows.map(r => r.need))), used: sum(needs.flatMap(n => n.rows.map(r => r.used))), workshops: sum(workshops.map(r => r.qty)), armies: sum(armies.map(r => r.qty)) } } },
++}
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index 5306004..5fbfb0a 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -50,6 +50,9 @@ function production(ctx) {
+   const credit = (key, g, q) => { if (q > 0) { prod[key] ??= {}; prod[key][g] = (prod[key][g] ?? 0) + q } }
+   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
+   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
++  const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
++  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
++  for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
+   ritualDemand(ctx)
+   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
+   const goodsDef = ctx.ruleset.goods, tiersDown = ['transport', 'heavy', 'light', 'semi']
+@@ -113,14 +116,16 @@ function production(ctx) {
+       feasible.forEach(([g, d], i) => {
+         const runs = alloc[i]
+         if (runs <= 1e-9) return
+-        for (const inp of d.recipe.inputs) zoneTake(ctx, zs, z, pick(inp)[0], runs * inp.qty)
++        const spent = d.recipe.inputs.map(inp => { const a = pick(inp)[0]; return [a, zoneTake(ctx, zs, z, a, runs * inp.qty)] })
+         labLeft[key] -= runs * d.recipe.labourPerRun
+         const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); zoneAdd(ctx, zs, z, g, out)
+         const ks = zoneCells.get(z) ?? [], w = ks.map(k => D.poolLabour(ctx, k, pool)), t = sum(w) || 1
++        ks.forEach((k, j) => { for (const [a, q] of spent) book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t) })
+         ks.forEach((k, j) => { credit(k, g, out * w[j] / t); const r = k.split('|')[2], mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + out * w[j] / t })
+       })
+     }
+   }
++  for (const [k, gs] of Object.entries(prod)) for (const [g, q] of Object.entries(gs)) book(trade.supply, D.cellZone(ctx, k), parseCellKey(k).region, g, q)
+   ctx.scratch.prod = prod; delete ctx.state.economy.harvest                  // a rain ritual serves one harvest
+ }
+ function landSplit(ctx) {                                              // holders take their share of a province's output first (Σ shares ≤ 1)
+diff --git a/src/ui/views/economy.js b/src/ui/views/economy.js
+index 186b9f7..af91582 100644
+--- a/src/ui/views/economy.js
++++ b/src/ui/views/economy.js
+@@ -1,14 +1,13 @@
+ // ui/views/economy.js — Economy workspace: Pools | Goods & Prices | Trade Zones | Flow | Ledger & Credit | Money. Read-only: Economics has no controls; its levers are Polity/Apparatus Events.
+ import { h, card, tabs, table, fmt, bar, kv, badge } from '../dom.js'
+ import { renderAll } from '../app.js'
++import { render as goodsView } from './goods.js'
+ const TABS = ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money']
+ export async function render(app) {
+   const u = app.ui, tab = u.tab.Economy ?? 'Pools', e = await app.q('economy', { country: app.me() }), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Economy = t; await renderAll() }))
+   if (tab === 'Pools') { const mx = Math.max(1, ...e.pools.map(p => p.total))
+     return h('div', null, head, card('Labour Pools (committed = Bureaucrats/armies/retinues; free = production)', table([{ key: 'id', label: 'pool' }, { key: 'kind', label: 'kind' }, { key: 'total', label: 'total', num: true }, { key: 'bar', label: 'free ▮ army / admin', render: p => h('span', { class: 'stackbar', title: `${p.free} free · ${p.committed} committed` }, h('i', { class: 'ok', style: { width: `${(p.free / mx) * 100}%` } }), h('i', { class: 'warn', style: { width: `${(p.committed / mx) * 100}%` } })), sort: p => p.total }, { key: 'working', label: 'working in production', num: true }, { key: 'committed', label: 'army / admin', num: true }, { key: 'idle', label: 'idle', num: true }], e.pools, { sortKey: 'total' }))) }
+-  if (tab === 'Goods & Prices') { const sel = u.selected?.kind === 'province' ? u.selected.id : null, region = sel ? null : u.filter.region, rows = await app.q('balance', { country: app.me(), province: sel, region })
+-    const side = (value, diff, show, cls) => h('span', null, `${value}`, show ? h('b', { class: cls }, ` (${diff > 0 ? '+' : ''}${diff})`) : null)
+-    return h('div', null, head, card(`Goods · ${sel ?? region ?? 'Empire'}`, h('p', { class: 'muted' }, 'Production and demand are last turn\u2019s. Price is the average of the area\u2019s trade zones: click a province or pick a Region to narrow it.'), table([{ key: 'id', label: 'good' }, { key: 'tier', label: 'tier' }, { key: 'stock', label: 'stock', num: true }, { key: 'production', label: 'production', num: true, render: g => side(g.production, g.diff, g.diff > 0, 'green') }, { key: 'demand', label: 'demand', num: true, render: g => side(g.demand, g.diff, g.diff < 0, 'red') }, { key: 'diff', label: 'balance', num: true }, { key: 'price', label: 'average price', num: true }], rows, { sortKey: 'demand' }))) }
++  if (tab === 'Goods & Prices') return h('div', null, head, await goodsView(app))
+   if (tab === 'Trade Zones') return h('div', null, head, card('Zones (hub provinces)', table([{ key: 'hub', label: 'hub' }, { key: 'provinces', label: 'provinces', num: true }, { key: 'owner', label: 'hub owner' }], e.zones)), card('Edges (throughput caps)', table([{ key: 'a', label: 'from' }, { key: 'b', label: 'to' }, { key: 'cap', label: 'cap', num: true }, { key: 'cross', label: 'cross-border', render: r => (r.cross ? badge('cross-border', 'warn') : '') }], e.edges, { empty: 'No edges.', sortKey: 'cap' })))
+   if (tab === 'Flow') return h('div', null, head, card('Resolution order (step 3)', h('div', { class: 'flow' }, ['Extraction by pool labour (Timber by forestation)', 'Production runs (recipes, Crafting/Industry)', 'Cross-zone flows (capped by throughput and treaty axes), price from post-flow balances', 'Consumption cascade: subsistence → comfort → luxury (spillover only after the tier below is met)', 'Taxation and Duties', 'Debt service and credit clearing', 'Teaching (the only pool conversion)', 'Ledger update'].flatMap((x, i) => [i ? h('b', null, '→') : null, h('span', { title: `Step ${i + 1} of the resolution order` }, x)])), kv({ 'Output value last turn (your provinces)': e.lastOutput })))
+   if (tab === 'Ledger & Credit') return h('div', null, head, card('Government Ledger', kv({ Ledger: e.ledger })), card(`Identified obligations (${e.obligations.length})`, e.obligations.length ? table([{ key: 'id', label: 'id' }, { key: 'creditor', label: 'creditor' }, { key: 'debtor', label: 'debtor' }, { key: 'principal', label: 'principal', num: true, render: o => fmt(o.principal, 1) }, { key: 'arrears', label: 'arrears', num: true, render: o => fmt(o.arrears ?? 0, 1) }], e.obligations) : h('p', { class: 'muted' }, 'No debts: every claim is between named cells (no anonymous credit).')))
+diff --git a/src/ui/views/goods.js b/src/ui/views/goods.js
+new file mode 100644
+index 0000000..74d5d7f
+--- /dev/null
++++ b/src/ui/views/goods.js
+@@ -0,0 +1,67 @@
++// ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply | Demand. Every number is a query's (`balance`, `goodSupply`, `goodDemand`).
++import { h, card, tabs, table, kv, badge, bar } from '../dom.js'
++import { renderAll } from '../app.js'
++const VIEWS = ['Balance', 'Supply', 'Demand'], n0 = x => Math.round(x).toLocaleString('en')
++/** A quantity that is small but not zero never reads as 0. */
++const qty = x => (x > 0 && x < 0.5 ? '<1' : n0(x))
++const TONE = { decent: 'ok', short: 'warn', starvation: 'bad', 'severe shortage': 'bad' }
++const WHY = { stock: 'sold out', money: 'cannot afford it', barred: 'barred from the market' }
++const TIER = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury' }
++const BY = { cell: 'Cell', nation: 'Nation', estate: 'Estate', region: 'Region' }
++
++/** Stock with last turn's balance in brackets: green for a surplus, red for a shortage. */
++export const stockCell = g => h('span', { title: 'In brackets: production minus demand last turn' }, n0(g.stock), g.diff ? h('b', { class: g.diff > 0 ? 'green' : 'red' }, ` (${g.diff > 0 ? '+' : '−'}${n0(Math.abs(g.diff))})`) : null)
++
++export async function render(app) {
++  const u = app.ui, G = (u.goods ??= { view: 'Balance', good: null, regions: new Set(), by: 'cell' })
++  const show = async patch => { Object.assign(G, patch); await renderAll() }
++  const head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
++  if (G.view === 'Balance') return h('div', null, head, await balance(app, show))
++  const goods = app.rules.goods, good = goods.includes(G.good) ? G.good : goods.includes('Bread') ? 'Bread' : goods[0], args = { country: app.me(), good, regions: [...G.regions], by: G.by }
++  const d = await app.q(G.view === 'Supply' ? 'goodSupply' : 'goodDemand', args)
++  for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
++  const pickers = card('What to show', h('div', { class: 'row toolbar' },
++    h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value }) }, [...goods].sort().map(g => h('option', { value: g, selected: g === good }, g)))),
++    G.view === 'Demand' ? h('label', null, 'Rows ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))) : null,
++    h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }) }, 'Whole Empire')),
++    h('div', { class: 'multi', id: 'goods-regions' }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: e => { e.target.checked ? G.regions.add(r) : G.regions.delete(r); return show({}) } }), r))),
++    h('p', { class: 'muted' }, G.regions.size ? `Showing ${G.regions.size} of ${d.regions.length} Regions.` : 'Showing the whole Empire. Tick one or more Regions to narrow it.'))
++  if (!d.recorded) return h('div', null, head, pickers, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
++  return h('div', null, head, pickers, G.view === 'Supply' ? supply(app, d, good) : demand(d, good, G.by)) }
++
++async function balance(app, show) {
++  const u = app.ui, sel = u.selected?.kind === 'province' ? u.selected.id : null, region = sel ? null : u.filter.region, rows = await app.q('balance', { country: app.me(), province: sel, region })
++  return card(`Goods · ${sel ?? region ?? 'Empire'}`,
++    h('p', { class: 'muted' }, 'Production and demand are last turn’s; the bracket beside the stock is production minus demand. Demand is what the people and armies need plus what workshops used up. Price is the average of the area’s trade zones: click a province or pick a Region to narrow it. Click a good to see where it comes from and who uses it.'),
++    table([{ key: 'id', label: 'good' }, { key: 'tier', label: 'tier' }, { key: 'stock', label: 'stock (balance)', num: true, render: stockCell }, { key: 'production', label: 'production', num: true, render: g => n0(g.production) }, { key: 'demand', label: 'demand', num: true, render: g => n0(g.demand) }, { key: 'price', label: 'average price', num: true }], rows,
++      { sortKey: 'demand', onRow: g => show({ view: 'Supply', good: g.id, regions: new Set(u.filter.region ? [u.filter.region] : []) }) })) }
++
++const moved = (into, out, within) => `${qty(into)} in, ${qty(out)} out${within > 0 ? `, ${qty(within)} between these zones` : ''}`
++const amount = { key: 'qty', label: 'amount', num: true, render: r => qty(r.qty) }
++function supply(app, d, good) {
++  const T = d.totals, me = app.me(), name = c => app.pkg.countries.countries[c]?.name ?? c ?? 'nobody', names = cs => cs.map(name).join(', ') || 'nobody'
++  const dir = { key: 'dir', label: 'direction', render: r => ({ in: badge('comes in', 'ok'), out: badge('goes out', 'warn'), within: badge('between these zones') })[r.dir] }
++  const zones = [dir, { key: 'from', label: 'from trade zone' }, { key: 'to', label: 'to trade zone' }]
++  const others = r => [...new Set([r.fromOwner, r.toOwner, ...r.fromCountries, ...r.toCountries])].filter(c => c && c !== me)
++  return h('div', null,
++    card(`Supply of ${good}, last turn`, kv({ 'Produced here': qty(T.production), 'Internal trade': moved(T.internalIn, T.internalOut, T.internalWithin), 'External trade': moved(T.externalIn, T.externalOut, T.externalWithin) }),
++      h('p', { class: 'muted' }, 'A trade zone is named by its hub province and is one common market. Trade is recorded for whole zones, so a ticked Region shows the trade of every zone it sells in.')),
++    card('Production', table([{ key: 'region', label: 'Region' }, { key: 'zone', label: 'sold in trade zone' }, amount], d.production, { sortKey: 'qty', empty: 'None of it was made here last turn.' })),
++    card('Internal trade', table([...zones, amount], d.internal, { sortKey: 'qty', empty: 'None of it moved between your own trade zones.' }),
++      d.sharedOwn.length ? [h('h4', null, 'Your other Regions selling in the same zones'), table([{ key: 'region', label: 'Region' }, { key: 'zone', label: 'trade zone' }, amount], d.sharedOwn, { sortKey: 'qty' })] : null),
++    card('External trade', table([...zones, { key: 'countries', label: 'other Countries in these zones', render: r => names(others(r)), sort: r => names(others(r)) }, amount], d.external, { sortKey: 'qty', empty: 'None of it crossed into or out of another Country’s trade zone.' }),
++      d.sharedForeign.length ? [h('h4', null, 'Other Countries selling in the trade zones you share'), table([{ key: 'country', label: 'Country', render: r => name(r.country), sort: r => name(r.country) }, { key: 'zone', label: 'trade zone' }, amount], d.sharedForeign, { sortKey: 'qty' })] : null,
++      h('p', { class: 'muted' }, 'The game records each step from one zone to the next, not where the goods were first made. Inside a shared zone goods are pooled, so it is not known who bought whose.'))) }
++
++function demand(d, good, by) {
++  const T = d.totals, cols = [{ key: 'id', label: BY[by] }, { key: 'population', label: 'people', num: true, render: r => n0(r.population) }, { key: 'need', label: 'needs', num: true, render: r => qty(r.need) }, { key: 'used', label: `${good} consumed`, num: true, render: r => qty(r.used) },
++    { key: 'other', label: 'other goods consumed', num: true, render: r => qty(r.other) }, { key: 'granted', label: 'granted', num: true, render: r => qty(r.granted) }, { key: 'missing', label: 'missing', num: true, render: r => (r.missing > 0.005 * r.need ? h('b', { class: 'red' }, qty(r.missing)) : '0') },
++    { key: 'met', label: 'need met', render: r => h('span', null, bar(r.met, { tone: TONE[r.level] }), ` ${Math.floor(r.met * 100 + 1e-6)}%`) }, { key: 'level', label: 'state', render: r => h('span', null, badge(r.level, TONE[r.level]), r.why && r.level !== 'decent' ? ` ${WHY[r.why]}` : ''), sort: r => r.met },
++    { key: 'badlyOff', label: 'people under half of the need', num: true, render: r => n0(r.badlyOff) }]
++  return h('div', null,
++    card(`Demand for ${good}, last turn`, kv({ 'People consumed': `${qty(T.used)}${T.need ? ` of the ${qty(T.need)} needed` : ''}`, 'Workshops used up': qty(T.workshops), 'Armies asked for': qty(T.armies) }),
++      h('p', { class: 'muted' }, 'Decent: at least 95% of the need is met. Short: at least half. Below half it is starvation for a subsistence need, a severe shortage for the others.')),
++    d.needs.length ? d.needs.map(n => card(`${TIER[n.tier] ?? n.tier} need: ${n.any.join(' or ')}`, table(cols.filter(c => (c.key !== 'other' || n.any.length > 1) && (c.key !== 'granted' || n.rows.some(r => r.granted > 0))), n.rows, { empty: 'No consumption recorded here.' })))
++      : card('People', h('p', { class: 'muted' }, `People do not consume ${good} directly.`)),
++    card('Workshops', table([{ key: 'region', label: 'Region' }, amount], d.workshops, { sortKey: 'qty', empty: 'No workshop used it.' })),
++    card('Armies', table([{ key: 'region', label: 'supplied from Region' }, amount], d.armies, { sortKey: 'qty', empty: 'No army asked for it.' }), d.armies.length ? h('p', { class: 'muted' }, 'What the armies asked for. What they received is not recorded.') : null)) }
+diff --git a/tests/economics_supply.test.js b/tests/economics_supply.test.js
+index 772f2f9..d7352b5 100644
+--- a/tests/economics_supply.test.js
++++ b/tests/economics_supply.test.js
+@@ -117,3 +117,35 @@ test('consumption record: every cell has one entry per item, and it reproduces t
+       rs.forEach((r, i) => assert.equal(r.why === undefined, met[i] > 1 - 2e-6, `${k} ${tier} ${r.why} ${met[i]}`)) } }
+   assert.ok(seen > 0)
+ })
++
++// ---- where a good comes from and who uses it (client/readoutsGoods.js), 2026-12-27
++import { level } from '../src/client/readoutsGoods.js'
++const total = (rows, k = 'qty') => rows.reduce((s, r) => s + r[k], 0), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${m ?? ''} ${a} vs ${b}`)
++test('goods queries: before the first turn nothing is claimed; a bad Region list means the whole Empire', async () => {
++  const c = await demo(0), q = { country: 'vantiria', good: 'Bread' }, s = await c.query('goodSupply', q), d = await c.query('goodDemand', q)
++  assert.equal(s.recorded, false); assert.equal(d.recorded, false); assert.equal(s.totals.production, 0); assert.ok(d.regions.length > 1)
++  assert.deepEqual((await c.query('goodDemand', { ...q, regions: ['nowhere'] })).picked, d.regions)
++})
++test('supply: trade is the recorded flow, split by the zones\' Countries; the Regions of an Empire add up to it', async () => {
++  const c = await demo(4), E = c.state.economy, zoneOwner = z => E.lastTrade.zones[z].owner; let checked = 0
++  for (const good of Object.keys(c.ruleset.goods)) { const s = await c.query('goodSupply', { country: 'vantiria', good })
++    for (const r of [...s.internal, ...s.external]) { checked++; near(r.qty, E.currentFlow[`${r.from}~${r.to}`][good]) }
++    assert.ok(s.internal.every(r => zoneOwner(r.from) === 'vantiria' && zoneOwner(r.to) === 'vantiria')); assert.ok(s.external.every(r => zoneOwner(r.from) !== 'vantiria' || zoneOwner(r.to) !== 'vantiria'))
++    assert.ok(s.sharedForeign.every(r => r.country !== 'vantiria'))
++    let parts = 0; for (const r of s.regions) parts += (await c.query('goodSupply', { country: 'vantiria', good, regions: [r] })).totals.production
++    near(parts, s.totals.production, good) }
++  assert.ok(checked > 0, 'the demo trades')
++})
++test('supply and use: what workshops make and use up in the record matches the goods that moved', async () => {
++  const c = await demo(4), T = c.state.economy.lastTrade, all = (m, g) => Object.values(m).flatMap(rs => Object.values(rs)).reduce((s, gs) => s + (gs[g] ?? 0), 0), goods = c.ruleset.goods; let made = 0
++  const expected = {}; for (const [g, d] of Object.entries(goods)) if (d.recipe) { const runs = all(T.supply, g) / d.recipe.outQty; made += runs; for (const i of d.recipe.inputs) if (i.any.length === 1) expected[i.any[0]] = (expected[i.any[0]] ?? 0) + runs * i.qty }
++  assert.ok(made > 0); for (const [g, q] of Object.entries(expected)) assert.ok(all(T.used, g) >= q - 1e-6, `${g}: ${all(T.used, g)} used, recipes need ${q}`)
++})
++test('demand: rows by cell, Nation, Estate and Region hold the same totals, several Regions add up, and the Balance tab agrees', async () => {
++  const c = await demo(6), base = { country: 'kerinia', good: 'Bread' }, cell = await c.query('goodDemand', { ...base, by: 'cell' })
++  for (const by of ['nation', 'estate', 'region']) { const d = await c.query('goodDemand', { ...base, by }); for (const k of ['need', 'used', 'missing', 'population']) assert.ok(Math.abs(total(d.needs[0].rows, k) - total(cell.needs[0].rows, k)) <= (k === 'population' ? cell.needs[0].rows.length : 1e-6), `${by} ${k}`) }
++  const [a, b] = cell.regions, one = async regions => (await c.query('goodDemand', { ...base, regions })).totals.need; near(await one([a, b]), await one([a]) + await one([b]))
++  const row = (await c.query('balance', { country: 'kerinia' })).find(g => g.id === 'Garments'), g = await c.query('goodDemand', { country: 'kerinia', good: 'Garments' })       // no alternative to Garments: all of the need is booked on it
++  assert.ok(Math.abs(row.demand - (g.totals.need + g.totals.workshops + g.totals.armies)) <= 1, `${row.demand} vs ${g.totals.need}`); assert.equal(row.diff, row.production - row.demand)
++  assert.deepEqual([level(0.95, 'subsistence'), level(0.94, 'subsistence'), level(0.49, 'subsistence'), level(0.49, 'luxury')], ['decent', 'short', 'starvation', 'severe shortage'])
++})

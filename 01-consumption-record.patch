@@ -1,0 +1,97 @@
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 9b33f09..33f0561 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -85,6 +85,13 @@ booked, for production and for prices, on the alternatives in stock (cheapest
+ first) and, for what stock cannot cover, on the cheapest alternative that can
+ be produced; a raw good like Coal is never the one production is asked to make.
+ 
++**Consumption record (2026-12-27)**: each turn the game keeps, per cell and
++per consumption item, the amount needed, the amount of each good consumed, the
++amount granted in kind, and the one reason for what is missing: sold out, could
++not afford it, or barred from the market. It replaces last turn's record and
++changes no result. Of the causes listed under "Paying demand and goods flows",
++only these three are told apart; the rest wait for that change.
++
+ **Requisition (settled 2026-11-01)**: an Internal Politics
+ Requisition Duty is an in-kind claim on a good or Skilled Labor pool, scoped
+ to a cell, Estate, Nation, Region or Empire. It resolves
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 214175a..bb3f5dd 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -62,6 +62,7 @@ for tier of subsistence → comfort → luxury (global per tier, so scarcity hit
+     per (zone, good): fill = min(1, zoneStock / (Σ q + militaryDemand)) — the army is a participant in subsistence; its share stays in stock for War step 4
+     buy: zoneTake, cash −= q × price, purchases += cost
+   cell.satisfaction[tier] = mean over items of min(1, (bought + ik)/need)
++state.economy.lastConsumption[cellKey] = [{tier, i /*index in ruleset.consumption[tier]*/, need, granted /*in kind*/, got: Record<good, qty>, why?: 'stock'|'money'|'barred'}]   // @cache, replaced every turn; `why` only when something is unmet
+ cell.shortfall = (1 − satisfaction.subsistence) × Σ subsistence need value (base values)         // credit demand
+ inKind(cell, item, need) = takes, from cell.provision over item.any in order, up to `need`; returns the quantity taken                          // exported for tests
+ ```
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index c1559e6..5306004 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -194,9 +194,10 @@ export function buyAlternatives(ctx, zs, z, item, wants, price, mil) {
+   for (const g of [...item.any].sort((a, b) => price(a, z) - price(b, z))) {
+     const stock = zoneStock(ctx, zs, z, g); if (!(stock > 1e-9)) continue
+     const asks = wants.map(w => Math.max(0, Math.min(w.need - w.ik - (w.bought ?? 0), cells(ctx)[w.k].cash / Math.max(1e-9, price(g, z)))))
++    wants.forEach((w, i) => { const left = w.need - w.ik - (w.bought ?? 0); if (left > 1e-9) w.why = asks[i] < left - 1e-9 ? 'money' : 'stock' })      // why the rest stays unmet, if it does: cash ran out, or the stock
+     const total = sum(asks); if (!(total > 0)) continue
+     const fill = Math.min(1, stock / (total + (mil?.[g] ?? 0)))
+-    wants.forEach((w, i) => { const q = asks[i] * fill, c = cells(ctx)[w.k], cost = q * price(g, z); zoneTake(ctx, zs, z, g, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q }) } }
++    wants.forEach((w, i) => { const q = asks[i] * fill, c = cells(ctx)[w.k], cost = q * price(g, z); zoneTake(ctx, zs, z, g, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
+ function cascade(ctx) {
+   const price = ctx.scratch.price, zs = ctx.scratch.zs, keys = Object.keys(cells(ctx)).sort()
+   for (const k of keys) { const c = cells(ctx)[k], z = D.cellZone(ctx, k), prod = ctx.scratch.prod[k] ?? {}
+@@ -204,6 +205,7 @@ function cascade(ctx) {
+     c.salesValueBase = sum(Object.entries(prod).map(([g, q]) => q * ctx.ruleset.goods[g].baseValue))
+     c.cash0 = c.salesValue + c.wealth * ctx.T('cash.wealthFraction'); c.cash = c.cash0; c.purchases = 0
+     c.satisfaction = { subsistence: 1, comfort: 1, luxury: 1 } }
++  const eaten = ctx.state.economy.lastConsumption = Object.fromEntries(keys.map(k => [k, []]))                      // @cache: what each cell needed and got, item by item (read by the UI)
+   for (const tier of ['subsistence', 'comfort', 'luxury']) {
+     const items = ctx.ruleset.consumption[tier] ?? []
+     items.forEach((item, idx) => { const wants = []
+@@ -213,7 +215,9 @@ function cascade(ctx) {
+       for (const z of Object.keys(zs)) buyAlternatives(ctx, zs, z, item, wants.filter(w => w.z === z && ctx.derive.polity.marketAccess(w.k)), price, tier === 'subsistence' ? ctx.scratch.mil?.[z] : null)
+       if (typeof process !== 'undefined' && process.env?.DBG) console.log('item', item.any.join('|'), 'need', Math.round(sum(wants.map(w => w.need))), 'bought', Math.round(sum(wants.map(w => w.bought ?? 0))), 'q', Math.round(sum(wants.map(w => w.q))))
+       for (const w of wants) { const c = cells(ctx)[w.k]; c.satisfaction[tier] = Math.min(c.satisfaction[tier], 1)
+-        c.satisfaction[`_${tier}`] = (c.satisfaction[`_${tier}`] ?? 0) + Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length }
++        c.satisfaction[`_${tier}`] = (c.satisfaction[`_${tier}`] ?? 0) + Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length
++        const short = w.need - w.ik - (w.bought ?? 0) > 1e-6 * w.need
++        eaten[w.k].push({ tier, i: idx, need: w.need, granted: w.ik, got: w.got ?? {}, ...(short ? { why: ctx.derive.polity.marketAccess(w.k) ? w.why ?? 'stock' : 'barred' } : {}) }) }
+     })
+   }
+   for (const k of keys) { const c = cells(ctx)[k]; for (const t of ['subsistence', 'comfort', 'luxury']) { c.satisfaction[t] = clamp01(c.satisfaction[`_${t}`] ?? 1); delete c.satisfaction[`_${t}`] }
+diff --git a/tests/economics_supply.test.js b/tests/economics_supply.test.js
+index 7464441..772f2f9 100644
+--- a/tests/economics_supply.test.js
++++ b/tests/economics_supply.test.js
+@@ -93,3 +93,27 @@ test('planning tilt of the signal: posture 0 returns the market signal untouched
+   const ctx = { derive: { worldmap: { regionOwner: () => 'a' } }, state: { admin: { governments: { a: { planningPosture: 0 } } } }, scratch: { zs: {} } }, pi = { A: 1, B: 3 }
+   assert.deepEqual(planned(ctx, 'n|e|r1', pi, { A: 1, B: 1 }), pi)
+ })
++
++// ---- what every cell consumed last turn (state.economy.lastConsumption), 2026-12-27
++import { buyAlternatives } from '../src/modules/economics/step.js'
++import { readFileSync } from 'node:fs'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
++const demo = async turns => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (let i = 0; i < turns; i++) await c.endTurn(); return c }
++test('consumption: a buyer without cash is short for money, one facing an empty shelf is short of stock', () => {
++  const buy = (stock, cash) => { const cells = { a: { cash, purchases: 0 } }, wants = [{ k: 'a', need: 10, ik: 0 }]
++    buyAlternatives({ state: { polity: { cells }, economy: { warehouses: { p: { stock } } } } }, { z: ['p'] }, 'z', { any: ['Lumber', 'Coal'] }, wants, g => ({ Lumber: 1, Coal: 2 })[g], null); return wants[0] }
++  assert.equal(buy({ Lumber: 100 }, 4).why, 'money'); assert.equal(buy({ Lumber: 100 }, 0).why, 'money'); assert.equal(buy({ Lumber: 6 }, 100).why, 'stock')
++  assert.deepEqual(buy({ Lumber: 6, Coal: 3 }, 100).got, { Lumber: 6, Coal: 3 })
++})
++test('consumption record: every cell has one entry per item, and it reproduces the satisfaction of the tier', async () => {
++  const c = await demo(4), items = c.ruleset.consumption, E = c.state.economy.lastConsumption, n = Object.values(items).flat().length
++  let seen = 0
++  for (const [k, cell] of Object.entries(c.state.polity.cells)) { const rec = E[k]; if (!rec) continue; seen++                                     // a cell formed after the cascade has no record yet
++    assert.equal(rec.length, n)
++    for (const tier of Object.keys(items)) { const rs = rec.filter(r => r.tier === tier), met = rs.map(r => (r.need ? Math.min(1, (sum(r.got) + r.granted) / r.need) : 1))
++      close(met.reduce((a, b) => a + b, 0) / rs.length, cell.satisfaction[tier], `${k} ${tier}`)
++      rs.forEach((r, i) => assert.equal(r.why === undefined, met[i] > 1 - 2e-6, `${k} ${tier} ${r.why} ${met[i]}`)) } }
++  assert.ok(seen > 0)
++})

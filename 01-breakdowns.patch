@@ -1,0 +1,584 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 90b959d..f9c8af0 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -277,6 +277,15 @@ Decision Log visibility (public / covert).
+   - **Peace Conference rows (2026-12-03, confirmed)**: a Peace Conference is a row of the same card, also reachable from the Military tab through **Open a Peace Conference** (offered for any active war between two Countries; opening is not gated). Each term shows its **class** (obligatory or optional) and whose it is; the player's own terms are removable. **Sign off** is an explicit button (editing the table signs nobody off and clears both sign-offs, shown as such), and it goes through the gating panel because the `war` Veto gates it: a refused sign-off shows the holders that refused (a message of kind "order refused"). A recipient chooses which optional terms to accept when signing off (none ticked = all). The meter shows the other side's satisfaction (its `peace_evaluation` of the obligatory terms) and walk-out threshold as for any session.
+   - **White Peace (2026-12-03, designer)**: when the table holds no obligatory term and no accepted optional term, the row is headed **White Peace** instead of an empty list, with the explanation: *"Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."* It can be signed off like any other table. A table that holds only optional terms reads **White Peace unless an optional term is accepted**. The label is drawn from War's derived `white_peace` readout; the UI never shows this case as a lack of terms and never explains the shared session mechanic (Rule 13).
+ 
++### Scope Breakdown (2026-12-27)
++Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in **Polity > Estates** (for the global Scope) and in the **right window of the Map** (nothing selected: the Scope; a province: the people of its Region; a Region; a cell).
++- **Needs**: a material need lists every good it consumes as *got / required*, which alternative was eaten, and why the rest is missing (sold out, could not afford, no market access). A non-material need lists what raises or eases it. A need that nothing in the game moves yet is named as **not simulated**, never shown as satisfied.
++- **Opinion**: the 5 causes that raise it most and the 5 that lower it most; they are parts of the real value, not estimates.
++- **Income**: gross income of the last turn by good sold and by other source; **taxes paid as an amount and as a share of income**, against what the law requires, and as a share of the Country's tax revenue; other spending. New loans are not income.
++- Amounts are summed over the cells. Levels are averaged by population, as in the ledgers, and the worst cell is linked.
++- A foreign covert influence shows as "rumours of unknown origin" **(proposed)**.
++- Amounts are those of the last market phase; before the first turn the panel says so.
++
+ ### Negotiation Screen (2026-12-25)
+ A modal screen for one Negotiation Session, opened from the Negotiations card, a message or the Country card. The Peace Conference uses the same screen (plus optional-term choices, White Peace and the `war` Veto on sign-off).
+ - **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session).
+diff --git a/package.json b/package.json
+index 76eb8c1..30ec8e5 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js",
++    "test": "node --test tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index bb3f5dd..b23f01e 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -15,6 +15,8 @@ state.admin.governments[country].borrowRequest?: number                   // (20
+ state.admin.governments[country].borrowedThisTurn?: number                // written by creditClearing, added to the Ledger by ledgerUpdate and reset
+ cell (polity slice) fields read/written here: labour, labourCommitted, population, wealth, laborProfile, hoardFrac, hoard, cash, salesValue, salesValueBase, purchases, satisfaction{subsistence,comfort,luxury}, shortfall, flow.teaching, defiance.tax,
+                                               provision (2026-11-29: Record<good, number>, goods granted in kind, eaten first by the cascade)
++state.economy.lastIncome: Record<CellKey, {total, sales: Record<good, value>, purchases, tax: {market, wealth, due, paid}, requisition, flows: Record<stage, signed Wealth change>}>   // @cache for the UI (income.js, 2026-12-27); no rule reads it
++          // stages: subsidies, governmentPurchases, tariffs, estateTariffs, rituals, debtService, loans; total = sales + positive flows without loans; requisition at base value
+ ctx.scratch (per step 3, never persisted): zs, need, demand, mil, prod, sales, price(g,z), signal(p,g), lastOutput, tax[country], govService[country]
+ T = ctx.T            // every number is a tuning key; ruleset.goods[g] = {tier, baseValue, recipe?: {pool, labourPerRun, inputs:[{any:[good], qty}], outQty}, extractPool?, decayRate?}
+ const cellProvShare = (ctx, key, p) => ctx.derive.worldmap.cellProvShare(key, p)      // labour/population spread over the Region's provinces by presence share (Rule 22)
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 1f8ed04..cc8a6e7 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -72,7 +72,7 @@ Code: `ruleset.needs[id] = {class: 'existential'|'secondary', kind: 'material'|'
+ - Class is data (`identity_autonomy`, `solidarity`, `subsistence` existential; the rest secondary; Fairness secondary by default). A Question's tier is `existential` only if the need's class is existential and `gap > tier.existential`; else `structural` above `tier.structural`; else `routine`.
+ 
+ ### Fairness bucket (contribution vs. entitlement — settled 2026-11-01)
+-Code: `derive.js` (`fairnessGap`), `step.js` (`updateGrievance`)
++Code: `derive.js` (`fairnessGap`, `needFactors`: the named parts of every need's shortfall, summed by `updateGrievance`), `step.js` (`updateGrievance`)
+ ```js
+ fairnessGap(key) = contribution(key)/Σ contribution − weight(key)/Σ weight        // over the cells of the cell's Country; > 0 = under-rewarded (contribution: economics__spec.md)
+ fairness shortfall = clamp01(fairnessGap × T('fair.scale')) + Σ fairnessMods          // entitlement-loss modifiers ride the same bucket (and credit-default grievance, below; the expired-debate and petition modifiers, Faction escalation state and Question handling)
+@@ -237,7 +237,7 @@ cellRung(key) = max rung over the cell's needs
+ - Tests: `tests/slate_colonize.test.js` (the freeze through a real turn, green in the run of 2026-11-20), `tests/debate.test.js` (expiry modifier, extension) and `tests/handling.test.js` (the moderate and the minor modifier, the concession that leaves none), the last two **not yet run**.
+ 
+ ### Compliance (per Actor cell, per need)
+-Code: `derive.js` (`compliance`, `opinionGov`), `portrait.js` (`alignment`)
++Code: `derive.js` (`compliance`, `opinionGov`, `opinionParts`: the same value as its parts), `portrait.js` (`alignment`, `alignmentParts` per axis)
+ ```js
+ voluntary = sigmoid(opinion.k × opinionGov);  involuntary = 1 − exp(−controlGrant(key) / (compliance.controlPerCapita × max(1, population)));  total = min(1, voluntary + involuntary)
+ opinionGov = opinion.perf × (mean satisfaction − opinion.satNeutral) + opinion.align × alignment(key) + Σ opinionGovMods          // alignment is signed: gain when the Government's behaviour matches the cell's ideal, loss when it opposes it
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 7c3d0aa..1ebeb9c 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -139,10 +139,23 @@ scoped forms (tax, reform, requisition, governmentGrant, control entry, propagan
+ 
+ ### Analysis Widgets
+ Code: `ui/dom.js` (`bar`, `radar`, `table`, `badge`, `kv`, `rawView`; not read), `ui/views/dock.js`, `ui/views/polity.js`, `ui/views/world.js` (the negotiation meter)
+-- In code: **bars** (satisfaction, grievance, compliance voluntary/involuntary/total, Opinion signed bar), **Preference radar** (cell `pref` only; no observed-Portrait overlay), **escalation badges** on the cell card (`need: rung n`) and the Questions table (momentum, rung), **the negotiation meter (2026-12-01, below)**. **Not in code**: bullet bar with stacked compliance against grievance, bar breakdown dropdown (5+5 contributions with source module and log link), Why? decomposition, claimed-vs-delivered, Flow view, "acts next turn" marker, a Withdraw tooltip (the warning is the help text of the withdraw draft).
++- In code: **bars** (satisfaction, grievance, compliance voluntary/involuntary/total, Opinion signed bar), **Preference radar** (cell `pref` only; no observed-Portrait overlay), **escalation badges** on the cell card (`need: rung n`) and the Questions table (momentum, rung), **the negotiation meter (2026-12-01, below)**. **Not in code**: bullet bar with stacked compliance against grievance, a breakdown on every bar (needs, Opinion and income have one: Scope Breakdown), links from a cause to its Decision Log entry, claimed-vs-delivered, Flow view, "acts next turn" marker, a Withdraw tooltip (the warning is the help text of the withdraw draft).
+ - **The negotiation meter (2026-12-01, `src/ui/views/world.js`; kb Analysis Widgets rev 3: placement confirmed 2026-12-03)**: in a session row of the Negotiations card, `n.meter` (the other side's satisfaction, its walk-out threshold, `stamp`) draws a signed bar over [−3, 3] (`bar(satisfaction, {min: -3, max: 3, signed: true})`) and the text "walks out below <threshold> · <stamp>". No threshold marker is drawn on the bar (the number is printed instead). **Since 2026-12-03 the same meter serves the Peace Conference rows** (the session readout's `meter` is the same shape: the other side's `peace_evaluation` of the obligatory terms and its walk-out threshold).
+ - **The White Peace display (2026-12-03, `world.js`, written and re-read 2026-12-04; kb Analysis Widgets rev 3, Rule 29)**: for a row with `n.kind === 'peace' && n.whitePeace` the table cell shows a badge **White Peace** and the explanation constant `WHITE_PEACE` ("Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."; also its tooltip); with terms on the table (only optional ones, none accepted) the badge is followed by "unless an optional term is accepted." for an open session; an empty table of a peace session is never printed as "empty" (a treaty session's empty table still reads `empty`). `whitePeace` is the readout's derived flag (`diplomacy/negotiation.js` `negotiationReadout`); the view computes nothing. The wording is a working draft (kb Status: open).
+ 
++### Scope Breakdown (2026-12-27)
++Code: `client/readoutsBreakdown.js`, `ui/views/breakdown.js`; test `tests/breakdown.test.js`
++```js
++query breakdown({country?, nation?, estate?, region?}) → {cells: 0} | {cells, population, needs: Need[], opinion, income | null}      // no country = whoever owns the cells; all three filters = one cell
++Need    = {id, class, kind, grievance, worst: {key, grievance} | null, status: 'live' | 'off' | 'none'}
++          material: + satisfaction, items: null | [{goods, required, granted, received, got: {good: qty}, missing: {stock|money|barred: qty}}]      // from economy.lastConsumption
++          other:    + required, delivered, up, down, more      // needFactors, averaged by population; up = worse
++opinion = {value, up, down, more}                              // opinionParts by label: 5 each way, `more` = causes left out (below 0.0005 ignored)
++income  = {total, sales, received, tax: {paid, due, market, wealth, ofIncome, ofRevenue}, spent, requisition, borrowed, lent, unrecorded}      // from economy.lastIncome
++```
++- `off` = Solidarity and Purpose while `nonmat.target` is 0; `none` = no factor in `needFactors` (Faith, Excellence, Superiority, Pleasure).
++- `breakdown(app, scope, {columns})` draws it: `polity.js` Estates tab, `dock.js` (empty dock of the Map, province, cell), `extras.js` `regionCard`. It replaces the cell card's needs table and `why` list.
++
+ ### Negotiation Screen (2026-12-25)
+ Code: `ui/views/negotiation.js` (`openNegotiationScreen`, `termText`), `client/negotiationScreen.js` (`negotiationScreen`, `negotiationOutlook`); opened by **open** on the Negotiations card. Written 2026-12-26; checked by hand in a headless DOM, no suite tests.
+ - The draft is the session's orders in the Orders queue; Discard removes them.
+diff --git a/src/client/engineClient.js b/src/client/engineClient.js
+index 465eacd..d0f6918 100644
+--- a/src/client/engineClient.js
++++ b/src/client/engineClient.js
+@@ -14,8 +14,9 @@ import { Precompute } from './precompute.js'
+ import { readouts } from './readouts.js'
+ import { adminReadouts } from './readoutsAdmin.js'
+ import { diplomacyReadouts } from './readoutsDiplomacy.js'
++import { breakdownReadouts } from './readoutsBreakdown.js'
+ import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/lifecycle.js'
+-const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts }
++const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts }
+ export class EngineClient {
+   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
+   async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 6a12f96..8da1caf 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -134,8 +134,8 @@ export const readouts = {
+       presence: Object.fromEntries(Object.entries(ctx.state.nations.presence[id] ?? {}).map(([n, v]) => [n, Math.round(v)])), cells: cellsOf(ctx).filter(c => c.region === reg).map(c => c.key), armies: Object.values(W.armies).filter(a => a.position === id).map(a => a.id) } },
+   /** Actor-cell card: bullet-bar inputs, compliance breakdown, the Control allocation affecting the cell with each contributing filter, effective Rights/Duties. */
+   cellCard(client, ctx, { key }) {
+-    const c = ctx.state.polity.cells[key], why = [...(c.opinionGovMods ?? []).map(m => ({ source: m.id, value: r2(m.value) })), ...Object.entries(c.satisfaction ?? {}).filter(([, v]) => v < 1).map(([n, v]) => ({ source: `Economics: ${n} shortfall`, value: r2(v - 1) }))], country = owner(ctx, c), res = ctx.derive.administration.controlResult(country), law = ctx.state.polity.law[country] ?? {}
+-    return { why, key, country, population: Math.round(c.population), wealth: Math.round(c.wealth), opinion: r2(ctx.derive.polity.opinionGov(key)), prestige: r2(ctx.derive.polity.prestige(key)), weight: Math.round(ctx.derive.polity.weight(key)), awareness: r2(ctx.derive.polity.awareness(key)),
++    const c = ctx.state.polity.cells[key], country = owner(ctx, c), res = ctx.derive.administration.controlResult(country), law = ctx.state.polity.law[country] ?? {}
++    return { key, country, population: Math.round(c.population), wealth: Math.round(c.wealth), opinion: r2(ctx.derive.polity.opinionGov(key)), prestige: r2(ctx.derive.polity.prestige(key)), weight: Math.round(ctx.derive.polity.weight(key)), awareness: r2(ctx.derive.polity.awareness(key)),
+       satisfaction: c.satisfaction ?? {}, grievance: c.grievance ?? {}, compliance: ctx.derive.polity.compliance(key), rung: ctx.derive.polity.cellRung(key), pref: Object.fromEntries(PORTRAIT_AXES.map(a => [a, r2(effectivePref(c, a))])),
+       controlFilters: (res.rows ?? []).filter(r => r.u === key).map(r => ({ entry: r.i, floor: r.floor, priority: r.priority, weight: r.w, grant: r.grant })), controlGrant: r2(ctx.derive.administration.controlGrant(key)),
+       rights: Object.keys(ctx.ruleset.rights ?? {}).map(id => [id, ctx.derive.polity.right(key, id)]).filter(([, v]) => v !== undefined && v !== false && v !== 0), duties: Object.keys(ctx.ruleset.duties ?? {}).map(id => [id, ctx.derive.polity.duty(key, id)]).filter(([, v]) => v !== undefined && v !== null),
+diff --git a/src/client/readoutsBreakdown.js b/src/client/readoutsBreakdown.js
+new file mode 100644
+index 0000000..44fb230
+--- /dev/null
++++ b/src/client/readoutsBreakdown.js
+@@ -0,0 +1,73 @@
++// client/readoutsBreakdown.js — what makes up the needs, the Opinion and the income of a scope: one cell, a Region, or a whole Country (ui__kb, Scope Breakdown). Merged into the query table by EngineClient.
++// Amounts are summed over the scope's cells; levels (satisfaction, grievance, Opinion and their causes) are averaged by population, as in the ledgers.
++import { opinionParts, needFactors } from '../modules/polity/derive.js'
++import { NOT_INCOME } from '../modules/economics/income.js'
++const sum = a => a.reduce((s, x) => s + x, 0), words = s => String(s).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
++const TOP = 5, TINY = 5e-4
++
++/** Opinion modifiers by the first part of their id. `infl` is a foreign covert act, so its origin is not named. */
++const MOD = { req: g => `${g} requisitioned`, warreq: g => `${g} taken for the army`, forage: k => (k === 'structural' ? 'Living under an occupying army' : 'Army living off the land'), grant: g => `${g} granted by the Government`, gift: () => 'Money granted by the Government',
++  default: () => 'The debtor defaulted on them', forgiven: () => 'Their loans were forgiven by decree', persuade: () => 'Persuasion in a debate', standing: () => 'Standing persuasion', suppress: () => 'Revolt suppressed by force', force: () => 'Forced resettlement',
++  'mob+': () => 'Some of them rose to a better Estate', 'mob-': () => 'Newcomers from another Estate', demo: () => 'Some of them were demoted', demoIn: () => 'Demoted people joined them', infl: () => 'Rumours of unknown origin' }
++const FAIR = { loss: () => 'Lost Rights or new Duties', default: () => 'The debtor defaulted on them', debate: () => 'A debate ended without an answer', petition: () => 'Their petition was ignored' }
++const AXIS = { extraction_investment: 'extraction or investment', homogenizing_pluralist: 'one culture or many', fervor_secular: 'faith or secular rule', ruthlessness_restraint: 'ruthlessness or restraint', conservatism_reformism: 'tradition or reform' }
++const FACTOR = { delivery: 'Not enough delivered', fairnessGap: 'Gives more than its standing returns', nonTitular: 'Not a titular Nation', suppression: 'Its culture is suppressed', titularEase: 'Titular Nation, culture supported', accommodation: 'Its culture is accommodated', dependency: 'The Country depends on another' }
++const FLOW = { subsidies: 'Production subsidies', governmentPurchases: 'Goods sold to the Government', tariffs: 'State tariffs', estateTariffs: 'Local tolls', rituals: 'Rituals performed', debtService: 'Interest and repayments', loans: 'New loans' }
++function modLabel(ctx, id) { const [head, ...rest] = id.split('.')
++  if (head === 'att') { const e = ctx.state.polity.log.find(x => x.id === rest.join('.')); return e ? `Blamed on the Government: ${words(e.action_type)}` : 'Blamed on the Government' }
++  return MOD[head]?.(head === 'forage' ? rest[0] : rest.at(-1) && Number.isNaN(Number(rest.at(-1))) ? rest.at(-1) : rest[0]) ?? words(head) }
++const partLabel = (ctx, p) => (p.kind === 'tier' ? `Supply of ${p.id} goods` : p.kind === 'axis' ? `Government's record: ${AXIS[p.id] ?? words(p.id)}` : modLabel(ctx, p.id))
++
++/** Adds up `value` per label over the cells and gives the population-weighted mean of each. */
++function tally() { const by = new Map()
++  return { add(label, v) { by.set(label, (by.get(label) ?? 0) + v) }, list: w => [...by].map(([label, v]) => ({ label, value: v / (w || 1) })).filter(x => Math.abs(x.value) > TINY) } }
++const strongest = list => { const up = list.filter(x => x.value > 0).sort((a, b) => b.value - a.value), down = list.filter(x => x.value < 0).sort((a, b) => a.value - b.value)
++  return { up: up.slice(0, TOP), down: down.slice(0, TOP), more: Math.max(0, up.length - TOP) + Math.max(0, down.length - TOP) } }
++
++/** Goods per consumption item of a tier: required, received (each alternative apart) and why the rest is missing. Null before the first market phase, or when no cell of the scope has a record. */
++function itemsOf(ctx, cells, tier) {
++  const book = ctx.state.economy.lastConsumption; if (!book) return null
++  const out = (ctx.ruleset.consumption[tier] ?? []).map(item => ({ goods: item.any, required: 0, granted: 0, received: 0, got: {}, missing: {} })); let seen = 0
++  for (const c of cells) for (const r of book[c.key] ?? []) { if (r.tier !== tier || !out[r.i]) continue; seen++
++    const o = out[r.i], bought = sum(Object.values(r.got)), short = r.need - r.granted - bought
++    o.required += r.need; o.granted += r.granted; o.received += r.granted + bought; for (const [g, q] of Object.entries(r.got)) o.got[g] = (o.got[g] ?? 0) + q
++    if (r.why && short > 0) o.missing[r.why] = (o.missing[r.why] ?? 0) + short }
++  return seen ? out : null }
++
++/** One need over the scope. `status`: 'live'; 'off' = a rule exists but is switched off by the tuning; 'none' = nothing in the game moves this need yet. */
++function needOf(ctx, cells, pop, id) {
++  const n = ctx.ruleset.needs[id], mean = f => sum(cells.map(c => f(c) * c.population)) / (pop || 1), t = tally()
++  const worst = cells.reduce((a, c) => ((c.grievance?.[id] ?? 0) > (a?.grievance?.[id] ?? 0) ? c : a), null)
++  const out = { id, class: n.class, kind: n.kind, grievance: mean(c => c.grievance?.[id] ?? 0), worst: worst && cells.length > 1 ? { key: worst.key, grievance: worst.grievance[id] } : null }
++  if (n.kind === 'material') return { ...out, status: 'live', satisfaction: mean(c => c.satisfaction?.[n.tier] ?? 1), items: itemsOf(ctx, cells, n.tier) }
++  let required = 0, delivered = 0, sources = 0
++  for (const c of cells) for (const f of needFactors(ctx, c.key, id)) {
++    if (f.id === 'delivery') { required += f.required; delivered += f.delivered } else sources++
++    if (f.id === 'war') { t.add('War losses and hardship', f.harm * c.population); t.add('Land under occupation', (f.value - f.harm) * c.population) }
++    else if (f.parts) for (const m of f.parts) t.add(FAIR[m.id.split('.')[0]]?.() ?? words(m.id.split('.')[0]), m.value * c.population)
++    else t.add(FACTOR[f.id] ?? words(f.id), f.value * c.population) }
++  return { ...out, status: sources || required > 0 ? 'live' : ['solidarity', 'purpose_meaning'].includes(id) ? 'off' : 'none', required, delivered, ...strongest(t.list(pop)) } }
++
++function incomeOf(ctx, cells, country) {
++  const book = ctx.state.economy.lastIncome, recs = cells.map(c => book?.[c.key]).filter(Boolean); if (!recs.length) return null
++  const add = f => sum(recs.map(f)), sales = {}, inn = {}, out = {}
++  for (const r of recs) { for (const [g, v] of Object.entries(r.sales)) sales[g] = (sales[g] ?? 0) + v
++    for (const [n, v] of Object.entries(r.flows)) { const side = v > 0 ? inn : out; side[n] = (side[n] ?? 0) + Math.abs(v) } }
++  const own = sum(cells.map(c => Math.max(0, (c.standingPaid ?? 0) - (c.standingSubsidy ?? 0)))), total = add(r => r.total), paid = add(r => r.tax.paid), P = ctx.state.polity.cells
++  const all = sum(Object.entries(book).filter(([k]) => P[k] && ctx.derive.worldmap.regionOwner(P[k].region) === country).map(([, r]) => r.tax.paid))
++  const rows = (o, keep) => Object.entries(o).filter(([n]) => keep(n)).map(([n, value]) => ({ label: FLOW[n] ?? words(n), value })).sort((a, b) => b.value - a.value)
++  return { total, unrecorded: cells.length - recs.length, sales: Object.entries(sales).map(([good, value]) => ({ good, value })).sort((a, b) => b.value - a.value), received: rows(inn, n => !NOT_INCOME.includes(n)),
++    tax: { paid, due: add(r => r.tax.due), market: add(r => r.tax.market), wealth: add(r => r.tax.wealth), ofIncome: total > 0 ? paid / total : null, ofRevenue: all > 0 ? paid / all : null },
++    spent: [{ label: 'Goods bought', value: add(r => r.purchases) }, ...rows(out, n => !NOT_INCOME.includes(n)), { label: 'Own soldiers in the standing army', value: own }].filter(x => x.value > 0),
++    requisition: add(r => r.requisition), borrowed: inn.loans ?? 0, lent: out.loans ?? 0 } }
++
++export const breakdownReadouts = {
++  /** args: country (left out = whoever owns the cells), and any of nation, estate, region; all three = one cell. */
++  breakdown(client, ctx, { country, nation, estate, region }) {
++    const owner = c => ctx.derive.worldmap.regionOwner(c.region)
++    const cells = Object.values(ctx.state.polity.cells).filter(c => (!country || owner(c) === country) && (!nation || c.nation === nation) && (!estate || c.estate === estate || c.estate.split('+').includes(estate)) && (!region || c.region === region) && c.population > 0)
++    const pop = sum(cells.map(c => c.population)); if (!cells.length) return { cells: 0 }
++    const t = tally(); let value = 0
++    for (const c of cells) for (const p of opinionParts(ctx, c.key)) { value += p.value * c.population; t.add(partLabel(ctx, p), p.value * c.population) }
++    return { cells: cells.length, population: pop, needs: Object.keys(ctx.ruleset.needs).map(id => needOf(ctx, cells, pop, id)), opinion: { value: value / pop, ...strongest(t.list(pop)) }, income: incomeOf(ctx, cells, country ?? owner(cells[0])) } },
++}
+diff --git a/src/modules/economics/income.js b/src/modules/economics/income.js
+new file mode 100644
+index 0000000..4fc253b
+--- /dev/null
++++ b/src/modules/economics/income.js
+@@ -0,0 +1,22 @@
++// economics/income.js — what every cell earned and paid in the last market phase (step 3). A record for the UI: nothing in the game reads it back.
++// state.economy.lastIncome[cellKey] = { total, sales: {good: value}, purchases, tax: {market, wealth, due, paid}, requisition, flows: {<stage>: signed change of Wealth} }
++//   total = gross income: market sales plus what the other stages paid to the cell; new loans are not income.
++//   tax.market / tax.wealth = the two parts of what the law asks; paid = what was collected. requisition = base value of the goods taken before they could be sold.
++import * as D from './derive.js'
++const sum = a => a.reduce((s, x) => s + x, 0)
++export const NOT_INCOME = ['loans']
++const cells = ctx => ctx.state.polity.cells
++
++export function openIncome(ctx) {
++  ctx.scratch.income = Object.fromEntries(Object.keys(cells(ctx)).map(k => [k, { total: 0, sales: {}, purchases: 0, tax: { market: 0, wealth: 0, due: 0, paid: 0 }, requisition: 0, flows: {} }])) }
++/** Runs one stage of step 3 and books the change of each cell's Wealth under `name`. */
++export function stage(ctx, name, fn) {
++  const before = Object.entries(cells(ctx)).map(([k, c]) => [k, c.wealth]); fn()
++  for (const [k, w] of before) { const d = (cells(ctx)[k]?.wealth ?? w) - w, f = ctx.scratch.income[k]?.flows; if (d && f) f[name] = (f[name] ?? 0) + d } }
++/** After the cascade: what each cell put on the market, at the price it was sold for. */
++export function recordSales(ctx) {
++  for (const [k, goods] of Object.entries(ctx.scratch.prod)) { const r = ctx.scratch.income[k]; if (!r) continue
++    const z = D.cellZone(ctx, k); for (const [g, q] of Object.entries(goods)) { const v = q * ctx.scratch.price(g, z); if (v > 0) r.sales[g] = v } } }
++export function closeIncome(ctx) {
++  for (const r of Object.values(ctx.scratch.income)) r.total = sum(Object.values(r.sales)) + sum(Object.entries(r.flows).filter(([n, v]) => v > 0 && !NOT_INCOME.includes(n)).map(([, v]) => v))
++  ctx.state.economy.lastIncome = ctx.scratch.income }
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index 5306004..d3900fe 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -12,6 +12,7 @@ import { poolUnmetFrom } from './upkeep.js'
+ import { refocus } from './adapt.js'
+ import { minRecord } from '../polity/transfer.js'
+ import { applyPriceBands, paySubsidies } from './levers.js'
++import { openIncome, stage, recordSales, closeIncome } from './income.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+ const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
+ const W = ctx => ctx.derive.worldmap
+@@ -141,6 +142,7 @@ function requisition(ctx) {                                            // PRE-ca
+       const have = ctx.scratch.prod[k]?.[e.target.good] ?? 0, claimed = e.unit === 'fraction' ? e.amount * have : e.amount
+       const inv = ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), delivered = Math.min(have, claimed * inv)
+       if (ctx.scratch.prod[k]) ctx.scratch.prod[k][e.target.good] = have - delivered
++      if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1)
+       const g = gov(ctx, country); g.inventory ??= {}; g.inventory[e.target.good] = (g.inventory[e.target.good] ?? 0) + delivered
+       ctx.polityQueue.requisitionHits.push({ cell: k, country, target: e.target.good, claimed, delivered, value: delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1), essential: essentialness(ctx, e.target.good), shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
+     } } }
+@@ -228,6 +230,7 @@ function taxation(ctx) {
+   ctx.scratch.tax = {}
+   for (const [k, c] of Object.entries(cells(ctx))) { const rate = dutyValue(ctx, k, 'Taxation', { market: 0, wealth: 0 }), country = countryOfCell(ctx, k)
+     const due = rate.market * c.salesValue + rate.wealth * c.wealth, paid = Math.min(due * ctx.derive.polity.compliance(k).involuntary * (1 - (c.defiance?.tax ?? 0)), Math.max(0, c.cash))   // defiance (tax refusal) scales delivery down
++    const rec = ctx.scratch.income?.[k]; if (rec) { rec.purchases = c.purchases; rec.tax = { market: rate.market * c.salesValue, wealth: rate.wealth * c.wealth, due, paid } }
+     c.cash -= paid; c.wealth = c.wealth + c.salesValue - c.purchases - paid; if (c.wealth < 0) c.wealth = 0       // Wealth never negative
+     ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + paid } }
+ const govOfDebtor = d => (String(d).startsWith('gov:') ? String(d).slice(4) : null)         // a Government debtor is the id `gov:<country>` (2026-11-29)
+@@ -299,7 +302,9 @@ export function step3(ctx) {
+   ctx.scratch = {}; ctx._grav = null
+   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
+   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
+-  production(ctx); landSplit(ctx); paySubsidies(ctx, L0, k => countryOfCell(ctx, k)); requisition(ctx); pricePass(ctx); applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0); cascade(ctx); taxation(ctx); collectTariffs(ctx); collectEstateTariffs(ctx); resolveRituals(ctx); debtService(ctx); creditClearing(ctx); stepTeaching(ctx); stepNonMaterial(ctx); ledgerUpdate(ctx, L0); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
++  openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
++  production(ctx); landSplit(ctx); flow('subsidies', () => paySubsidies(ctx, L0, k => countryOfCell(ctx, k))); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx)
++  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
+   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
+   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
+   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))
+diff --git a/src/modules/polity/derive.js b/src/modules/polity/derive.js
+index e1e9824..51f861b 100644
+--- a/src/modules/polity/derive.js
++++ b/src/modules/polity/derive.js
+@@ -4,6 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
+ import { resolveState, resolveEntry } from '../../kernel/scope.js'
+ import { value as stackValue } from '../../kernel/modifiers.js'
+ import { scopeCtx } from '../administration/module.js'
++import { alignmentParts } from './portrait.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
+ const cell = (ctx, k) => ctx.state.polity.cells[k]
+ const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
+@@ -49,6 +50,28 @@ export function fairnessTotals(ctx, country) {
+ /** Opinion-toward-Government = performance + opinion.align x alignment (portrait.js: -distance(effective_pref, observed_portrait) <= 0) + the modifier stack. */
+ export const opinionGov = (ctx, key) => { const c = cell(ctx, key), sat = c.satisfaction ? (c.satisfaction.subsistence + c.satisfaction.comfort + c.satisfaction.luxury) / 3 : 1
+   return ctx.T('opinion.perf') * (sat - ctx.T('opinion.satNeutral')) + ctx.T('opinion.align') * ctx.derive.polity.alignment(key) + sum((c.opinionGovMods ?? []).map(m => m.value)) }
++/** The same Opinion as `opinionGov`, as its parts: [{kind: 'tier' | 'axis' | 'mod', id, value}]; they add up to it. */
++export function opinionParts(ctx, key) {
++  const c = cell(ctx, key), s = c.satisfaction ?? { subsistence: 1, comfort: 1, luxury: 1 }
++  return [...['subsistence', 'comfort', 'luxury'].map(id => ({ kind: 'tier', id, value: ctx.T('opinion.perf') * (s[id] - ctx.T('opinion.satNeutral')) / 3 })),
++    ...alignmentParts(ctx, key).map(([id, v]) => ({ kind: 'axis', id, value: ctx.T('opinion.align') * v })),
++    ...(c.opinionGovMods ?? []).map(m => ({ kind: 'mod', id: m.id, value: m.value }))] }
++/** What makes up a cell's shortfall in one need: [{id, value}], positive = worse. Their sum, clamped to [0, 1], is what `updateGrievance` accumulates.
++ *  A need with no source in the game yet has only the `delivery` factor with `required` 0. */
++export function needFactors(ctx, key, id) {
++  const c = cell(ctx, key), n = ctx.ruleset.needs[id]
++  if (n.kind === 'material') return [{ id: 'satisfaction', value: 1 - (c.satisfaction?.[n.tier] ?? 1) }]
++  if (n.kind === 'fairness') return [{ id: 'fairnessGap', value: clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) }, { id: 'fairnessMods', value: sum((c.fairnessMods ?? []).map(m => m.value)), parts: c.fairnessMods ?? [] }]
++  const required = c.target?.[id] ?? 0, delivered = c.delivered?.[id] ?? 0, on = required > ctx.T('eps.need')
++  const out = [{ id: 'delivery', value: on ? 1 - delivered / required : 0, required: on ? required : 0, delivered }]
++  if (id === 'identity_autonomy') { const N = ctx.derive.nations, country = ctx.derive.worldmap?.regionOwner(c.region)
++    out.push({ id: 'nonTitular', value: N?.nonTitularCost?.(key) ?? 0 },             // a non-titular Nation's cost (Nations: size x concentration x titular.cost; 0 while the key is 0)
++      { id: 'suppression', value: N?.suppressionCost?.(key) ?? 0 },                   // the mandatory cost of suppressing the cell's Nation (nations/policy.js)
++      { id: 'titularEase', value: -(N?.titularIdentityEase?.(key) ?? 0) },            // Identity+ of a titular Nation, only while its cultural need is delivered (nations/needs.js; 0 while titular.identity is 0)
++      { id: 'accommodation', value: -(N?.accommodationEase?.(key) ?? 0) })            // accommodation eases it
++    if (country) out.push({ id: 'dependency', value: ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }) }      // a dependency its subject is unhappy with (countries/standing.js)
++  if (id === 'security') out.push({ id: 'war', value: clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0), harm: clamp01(c.warHarm ?? 0) })          // war-attributable grievance (also read back as the Exhaustion readout)
++  return out }
+ export function compliance(ctx, key) {
+   const c = cell(ctx, key), vol = sigmoid(ctx.T('opinion.k') * ctx.derive.polity.opinionGov(key))
+   const grant = ctx.derive.administration.controlGrant(key), inv = 1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))
+@@ -76,4 +99,4 @@ export function factionQuestions(ctx) {
+       tier: members.reduce((t, m) => (TIER_RANK[m.tier] < TIER_RANK[t] ? m.tier : t), 'routine'), name: factionName(need, cells) } }) }
+ export const cellLabel = k => k.split('|').join(' ')
+ export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
+-export const politySvc = { factionQuestions, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, compliance, questions, pressure }
++export const politySvc = { factionQuestions, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }
+diff --git a/src/modules/polity/portrait.js b/src/modules/polity/portrait.js
+index cba2210..f8819be 100644
+--- a/src/modules/polity/portrait.js
++++ b/src/modules/polity/portrait.js
+@@ -27,10 +27,11 @@ export function observedPortrait(ctx, key) {
+   return Object.fromEntries(Object.entries(rec).map(([ax, r]) => [ax, aw * sat(r)])) }
+ /** Opinion alignment, signed. Per axis, match = 1 - |effective_pref - observed_portrait| (+1 at the cell's ideal, -1 at opposite poles), weighted by how visible the Government's lean on the axis is
+  *  (a silent record changes nothing). An aligned cell gains (scaled by opinion.alignGain, a minor-to-moderate modifier), a misaligned one loses. */
+-export function alignment(ctx, key) {
+-  const c = ctx.state.polity.cells[key], obs = ctx.derive.polity.observedPortrait(key), gain = ctx.T('opinion.alignGain'); let total = 0
+-  for (const [ax, o] of Object.entries(obs)) { const m = 1 - Math.abs(prefOf(c, ax) - o); total += Math.abs(o) * (m > 0 ? gain * m : m) }
+-  return total }
++export const alignment = (ctx, key) => alignmentParts(ctx, key).reduce((s, [, v]) => s + v, 0)
++/** The alignment per Portrait axis: [axis, signed value]. */
++export function alignmentParts(ctx, key) {
++  const c = ctx.state.polity.cells[key], obs = ctx.derive.polity.observedPortrait(key), gain = ctx.T('opinion.alignGain')
++  return Object.entries(obs).map(([ax, o]) => { const m = 1 - Math.abs(prefOf(c, ax) - o); return [ax, Math.abs(o) * (m > 0 ? gain * m : m)] }) }
+ /** Portrait(Country)[axis] = clamp(baseline + stack): a missing stored baseline reads as the Country's amalgam (AI-run Countries follow their cells; a worldgen baseline overrides). */
+ export function portrait(ctx, country) {
+   const st = ctx.state.polity.portrait?.[country] ?? {}, am = amalgam(ctx, country), axes = new Set([...Object.keys(st), ...Object.keys(am)])
+diff --git a/src/modules/polity/step.js b/src/modules/polity/step.js
+index d675dbd..bde45d6 100644
+--- a/src/modules/polity/step.js
++++ b/src/modules/polity/step.js
+@@ -4,6 +4,7 @@ import { standingPersuasion } from './reforms.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { tick, push, makeStack } from '../../kernel/modifiers.js'
+ import { stepRemainingPolity } from './remaining.js'
++import { needFactors } from './derive.js'
+ import { addOpinionMod } from './cellstate.js'
+ import { tickPortrait, reinforcePortraitFromActs, judgePortrait } from './portrait.js'
+ import { isListed, addressed, factionOf, questionKeyOf, debateLength } from '../administration/step.js'
+@@ -12,16 +13,7 @@ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.m
+ export function updateGrievance(ctx, key) {
+   const c = ctx.state.polity.cells[key]; c.grievance ??= {}
+   for (const [id, n] of Object.entries(ctx.ruleset.needs)) {
+-    let shortfall
+-    if (n.kind === 'material') shortfall = 1 - (c.satisfaction?.[n.tier] ?? 1)
+-    else if (n.kind === 'fairness') shortfall = clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) + sum((c.fairnessMods ?? []).map(m => m.value))
+-    else { const target = c.target?.[id] ?? 0; shortfall = target > ctx.T('eps.need') ? 1 - (c.delivered?.[id] ?? 0) / target : 0 }
+-    if (id === 'identity_autonomy') shortfall += ctx.derive.nations?.nonTitularCost?.(key) ?? 0          // a non-titular Nation's cost (Nations: size x concentration x titular.cost; 0 while the key is 0)
+-    if (id === 'identity_autonomy') shortfall += ctx.derive.nations?.suppressionCost?.(key) ?? 0        // the mandatory cost of suppressing the cell's Nation (nations/policy.js)
+-    if (id === 'identity_autonomy') shortfall -= ctx.derive.nations?.titularIdentityEase?.(key) ?? 0      // Identity+ of a titular Nation, only while its cultural need is delivered (nations/needs.js; 0 while titular.identity is 0)
+-    if (id === 'identity_autonomy') shortfall -= ctx.derive.nations?.accommodationEase?.(key) ?? 0      // accommodation eases it (clamped at 0 below)
+-    if (id === 'identity_autonomy') { const country = ctx.derive.worldmap?.regionOwner(c.region); if (country) shortfall += ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }      // a dependency its subject is unhappy with (countries/standing.js)
+-    if (id === 'security') shortfall += clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0)          // war-attributable grievance (also read back as the Exhaustion readout)
++    const shortfall = needFactors(ctx, key, id).reduce((s, f) => s + f.value, 0)
+     c.grievance[id] = clamp01((c.grievance[id] ?? 0) * (1 - n.decay) + n.accum * clamp01(shortfall))      // leaky accumulator
+   } }
+ export function readDecisionLog(ctx) {                              // attribution = harm x attributability(awareness x causal visibility)
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index fa85c6e..330ca84 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -3,6 +3,7 @@ import { h, card, table, kv, bar, badge, fmt } from './dom.js'
+ import { select, openDraft, renderAll } from './app.js'
+ import { covers } from '../kernel/scope.js'
+ import { scopeLabel } from './scope.js'
++import { breakdown } from './views/breakdown.js'
+ 
+ // ---- Message Feed and attention badges
+ export function collect(app, rep, turn) {
+@@ -75,7 +76,7 @@ export async function regionCard(app, id) {
+   const r = await app.q('regionCard', { id }), act = type => () => { app.ui.filter = { region: id }; openDraft(type) }
+   return card(`Region ${id}`, kv({ Owner: r.owner, Capital: r.capital ?? '—', Provinces: r.provinces.length, Population: r.population, 'Observation committed': r.observation, 'Control received': r.control, 'Hottest cell': r.hottest ? h('a', { class: 'link', onclick: () => select('cell', r.hottest) }, r.hottest) : '—' }),
+     r.owner === app.me() ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: act('mobilize') }, 'Mobilize Region'), h('button', { onclick: () => { app.ui.filter = {}; openDraft('mobilize') } }, 'Mobilize Empire'), h('button', { onclick: act('demobilize') }, 'Demobilize'), h('button', { onclick: () => openDraft('setRegionCapital') }, 'Set capital')) : null,
+-    h('h4', null, 'Cells'), table([{ key: 'key', label: 'cell' }, { key: 'population', label: 'pop', num: true }, { key: 'heat', label: 'grievance', render: c => bar(c.heat, { tone: 'bad' }) }], r.cells, { sortKey: 'population', onRow: c => select('cell', c.key) }), explore(r)) }
++    await breakdown(app, { region: id }), h('h4', null, 'Cells'), table([{ key: 'key', label: 'cell' }, { key: 'population', label: 'pop', num: true }, { key: 'heat', label: 'grievance', render: c => bar(c.heat, { tone: 'bad' }) }], r.cells, { sortKey: 'population', onRow: c => select('cell', c.key) }), explore(r)) }
+ export async function nationsTab(app) {
+   const ns = await app.q('nations', { country: app.me() })
+   return card(`Nations (${ns.length})`, ns.map(n => h('details', null, h('summary', null, `${n.nation} · ${n.population} people${n.titular ? ' · titular' : ''}`),
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 451e8c8..12c1e17 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -58,3 +58,6 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
+ .deb-head{flex:none}.deb-warn{border:2px solid #c0392b;background:rgba(192,57,43,.14);color:#c0392b;font-weight:600;border-radius:4px;padding:6px 10px;margin-bottom:8px;max-height:96px;overflow:auto}
+ .deb-checks{display:flex;flex-wrap:wrap;gap:4px 10px;max-height:110px;overflow:auto}.deb-check{display:inline-flex;gap:4px;align-items:center}.deb-map{max-width:100%}
+ .deb-tri{display:inline-flex;gap:8px}.deb-num{width:72px}.deb-goods{overflow-x:auto;max-height:300px}tr.deb-rel{background:rgba(224,138,30,.2);font-weight:600}
++/* Scope Breakdown (views/breakdown.js) */
++.bd-ok{color:var(--ok)}.bd-bad{color:var(--bad)}.bd-head>*{display:inline-block;margin-right:8px}.bd-fold{margin:4px 0}.bd-fold>summary{cursor:pointer}.bd-fold .bd-fold{margin-left:10px}
++.bd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 16px;align-items:start}
+diff --git a/src/ui/views/breakdown.js b/src/ui/views/breakdown.js
+new file mode 100644
+index 0000000..3efef2e
+--- /dev/null
++++ b/src/ui/views/breakdown.js
+@@ -0,0 +1,57 @@
++// ui/views/breakdown.js — what makes up the needs, the Opinion and the income of a cell, a Region or the Empire (ui__kb, Scope Breakdown). Drawn in Polity > Estates and in the docked cards.
++import { h, bar, fmt } from '../dom.js'
++import { select } from '../app.js'
++const NAMES = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury', identity_autonomy: 'Identity and autonomy', solidarity: 'Solidarity', purpose_meaning: 'Purpose', faith_cosmology: 'Faith', security: 'Security', excellence: 'Excellence', superiority: 'Superiority', pleasure: 'Pleasure', fairness: 'Fairness' }
++const WHY = { stock: 'sold out', money: 'could not afford', barred: 'no market access' }
++const name = id => NAMES[id] ?? id, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
++const signed = x => `${x > 0 ? '+' : '\u2212'}${Math.abs(x).toFixed(Math.abs(x) < 0.01 ? 3 : 2)}`
++const MET = 0.995
++// what the player opened or closed survives re-renders (UI-local, as for cards)
++const opened = new Map()
++function fold(key, title, body, open = false) {
++  const el = h('details', { class: 'bd-fold', open: opened.get(key) ?? open }, h('summary', null, title), body)
++  el.addEventListener('toggle', () => opened.set(key, el.open)); return el }
++/** Title of the card that holds the breakdown of the global Scope. */
++export const breakdownTitle = f => `Needs, opinion and income · ${[f.nation, f.estate, f.region].filter(Boolean).join(' · ') || 'Empire'}`
++const muted = (...t) => h('p', { class: 'muted' }, t)
++const line = (label, value, cls = '') => h('tr', null, h('td', null, label), h('td', { class: `num ${cls}` }, value))
++
++function item(i) {
++  const share = i.required > 0 ? i.received / i.required : 1, got = Object.entries(i.got).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1])
++  const notes = [...(i.goods.length > 1 ? got.map(([g, q]) => `${g} ${num(q)}`) : []), i.granted > 0 ? `${num(i.granted)} granted in kind` : null].filter(Boolean)
++  const missing = Object.entries(i.missing).filter(([, q]) => q >= 0.05).sort((a, b) => b[1] - a[1]).map(([w, q]) => `${num(q)} ${WHY[w] ?? w}`)
++  return h('tr', null, h('td', null, i.goods.join(' or '), notes.length ? h('div', { class: 'muted' }, notes.join(' · ')) : null, share < MET && missing.length ? h('div', { class: 'bd-bad' }, `Missing: ${missing.join(', ')}`) : null),
++    h('td', { class: `num ${share < MET ? 'bd-bad' : 'bd-ok'}` }, `${num(i.received)} / ${num(i.required)}`), h('td', { class: 'num' }, pct(share))) }
++const causes = n => [...n.up.map(x => line(x.label, `+${pct(x.value)}`, 'bd-bad')), ...n.down.map(x => line(x.label, `\u2212${pct(-x.value)}`, 'bd-ok'))]
++function need(n) {
++  const material = n.kind === 'material', level = material ? h('span', { class: n.satisfaction < MET ? 'bd-bad' : 'bd-ok' }, `${pct(n.satisfaction)} met`) : null
++  const body = material
++    ? (n.items ? h('table', { class: 'grid mini' }, h('tr', null, h('th', null, 'Consumed'), h('th', { class: 'num' }, 'got / required'), h('th', null)), n.items.map(item)) : muted('Amounts appear after the next turn is played.'))
++    : [n.required > 0 ? h('p', null, `Delivered ${num(n.delivered)} of ${num(n.required)} required.`) : null,
++      n.up.length || n.down.length ? h('table', { class: 'grid mini' }, h('tr', null, h('th', null, 'Raised or eased by'), h('th', { class: 'num' }, 'shortfall')), causes(n)) : muted('Nothing raises it at the moment.')]
++  return fold(`need:${n.id}`, h('span', { class: 'bd-head' }, h('b', null, name(n.id)), level, h('span', { class: 'muted' }, 'grievance ', bar(n.grievance, { tone: 'bad' }), ` ${pct(n.grievance)}`)),
++    [body, n.worst?.grievance > 0.005 ? h('p', { class: 'muted' }, 'Worst: ', h('a', { class: 'link', onclick: () => select('cell', n.worst.key) }, n.worst.key.split('|').join(' ')), ` (grievance ${pct(n.worst.grievance)})`) : null], n.id === 'subsistence' && n.satisfaction < MET) }
++function needs(b) {
++  const live = b.needs.filter(n => n.status === 'live'), names = s => b.needs.filter(n => n.status === s).map(n => name(n.id)).join(', '), off = names('off'), none = names('none')
++  return [live.map(need), off ? muted(`Switched off in the current balance numbers: ${off}.`) : null, none ? muted(`Not simulated yet: ${none}.`) : null] }
++
++function opinion(o) {
++  const list = (title, rows, cls) => [h('tr', { class: 'sect' }, h('td', { colspan: 2 }, title)), rows.length ? rows.map(x => line(x.label, signed(x.value), cls)) : h('tr', null, h('td', { colspan: 2, class: 'muted' }, 'none'))]
++  return [h('table', { class: 'grid mini' }, list('Raised most by', o.up, 'bd-ok'), list('Lowered most by', o.down, 'bd-bad')), o.more ? muted(`${o.more} smaller causes not listed.`) : null] }
++
++function income(i, whole) {
++  if (!i) return muted('Income appears after the next turn is played.')
++  const share = v => (i.total > 0 ? `${num(v)} (${pct(v / i.total)})` : num(v)), t = i.tax, sect = x => h('tr', { class: 'sect' }, h('td', { colspan: 2 }, x)), top = i.sales.slice(0, 5), rest = i.sales.slice(5)
++  return [h('table', { class: 'grid mini' }, sect('Earned last turn'), top.map(s => line(`${s.good} sold`, share(s.value))), rest.length ? line(`${rest.length} other goods sold`, share(rest.reduce((a, s) => a + s.value, 0))) : null, i.received.map(r => line(r.label, share(r.value))), h('tr', null, h('td', null, h('b', null, 'Income')), h('td', { class: 'num' }, h('b', null, num(i.total)))),
++      sect('Taxes'), h('tr', null, h('td', null, h('b', null, 'Taxes paid')), h('td', { class: 'num' }, h('b', null, `${num(t.paid)} (${t.ofIncome == null ? '\u2014' : pct(t.ofIncome)} of income)`))),
++      line('Required by law', num(t.due), t.due - t.paid > 0.5 ? 'bd-bad' : ''), t.market > 0 ? line('  of it on sales', num(t.market)) : null, t.wealth > 0 ? line('  of it on wealth', num(t.wealth)) : null, !whole && t.ofRevenue != null ? line('Share of the Country\u2019s tax revenue', pct(t.ofRevenue)) : null,
++      sect('Other spending'), i.spent.map(s => line(s.label, share(s.value))), i.requisition > 0 ? line('Requisitioned goods (base value)', num(i.requisition)) : null, i.borrowed > 0 ? line('Newly borrowed', num(i.borrowed)) : null, i.lent > 0 ? line('Newly lent', num(i.lent)) : null),
++    muted('Percentages are of income. Gifts, resettlement and other orders are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
++
++/** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}; `columns` lays them side by side. */
++export async function breakdown(app, scope, { columns = false } = {}) {
++  const b = await app.q('breakdown', scope); if (!b.cells) return muted('No people here.')
++  const whole = !scope.nation && !scope.estate && !scope.region
++  return h('div', { class: `breakdown ${columns ? 'bd-cols' : ''}` }, fold('needs', h('b', null, 'Needs'), needs(b), true),
++    fold('opinion', h('span', { class: 'bd-head' }, h('b', null, 'Opinion of the Government'), bar(b.opinion.value, { min: -1, max: 1, signed: true, tone: b.opinion.value < 0 ? 'bad' : 'ok' }), fmt(b.opinion.value)), opinion(b.opinion), true),
++    fold('income', h('span', { class: 'bd-head' }, h('b', null, 'Income and taxes'), b.income ? h('span', { class: 'muted' }, num(b.income.total)) : null), income(b.income, whole), true)) }
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index ccbd504..524f7ca 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -2,12 +2,10 @@
+ import { h, card, kv, bar, badge, radar, fmt, rawView, tierTone } from '../dom.js'
+ import { explore, regionCard } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+-const NEEDS = ['subsistence', 'comfort', 'luxury', 'identity_autonomy', 'solidarity', 'purpose_meaning', 'faith_cosmology', 'security', 'excellence', 'superiority', 'pleasure', 'fairness']
+-// Bar breakdown / Why?: the five largest positive and negative contributions, with their source
+-const why = list => { const s = [...(list ?? [])].sort((a, b) => b.value - a.value), top = [...s.filter(x => x.value > 0).slice(0, 5), ...s.filter(x => x.value < 0).slice(-5)]
+-  return h('details', null, h('summary', null, 'Why? (Opinion and needs)'), top.length ? h('table', { class: 'grid mini' }, top.map(x => h('tr', null, h('td', null, x.source), h('td', { class: 'num' }, x.value)))) : h('p', { class: 'muted' }, 'No active contributions.')) }
++import { breakdown, breakdownTitle } from './breakdown.js'
+ export async function dockContent(app, sel) {
+-  if (!sel) return card('Details', h('p', { class: 'muted' }, 'Select a province on the Map, a row in Estates, or a Country in World to see its card here.'))
++  if (!sel) { const hint = card('Details', h('p', { class: 'muted' }, 'Select a province on the Map, a row in Estates, or a Country in World to see its card here.'))
++    return app.ui.workspace === 'Map' ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
+   const dbg = app.ui.debug
+   if (sel.kind === 'region') return regionCard(app, sel.id)
+   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
+@@ -15,15 +13,14 @@ export async function dockContent(app, sel) {
+       h('h4', null, 'Stock'), h('div', { class: 'chips' }, Object.entries(c.stock).map(([g, v]) => h('span', { class: 'chip' }, `${g} ${v}`))), h('h4', null, 'Nation presence'), h('div', { class: 'chips' }, Object.entries(c.presence).map(([n, v]) => h('span', { class: 'chip' }, `${n} ${v}`))),
+       h('h4', null, 'Cells in this Region'), h('div', { class: 'col' }, c.cells.map(k => h('a', { class: 'link', onclick: () => select('cell', k) }, k))),
+       c.armies.length ? [h('h4', null, 'Armies here'), c.armies.map(id => h('a', { class: 'link', onclick: () => select('army', id) }, id))] : null,
+-      h('div', { class: 'row' }, h('button', { onclick: () => openDraft('fieldUnits') }, 'Field army here'), h('button', { onclick: () => openDraft('orderMove') }, 'Move army here'), h('button', { onclick: () => openDraft('grantFacilitation') }, 'Grant from here'), h('button', { title: 'Raise a fortress on one of this province\u2019s borders', onclick: () => openDraft('buildFortress', { a: c.id }) }, 'Build fort')), explore(c), rawView(c, dbg)) }
++      h('div', { class: 'row' }, h('button', { onclick: () => openDraft('fieldUnits') }, 'Field army here'), h('button', { onclick: () => openDraft('orderMove') }, 'Move army here'), h('button', { onclick: () => openDraft('grantFacilitation') }, 'Grant from here'), h('button', { title: 'Raise a fortress on one of this province\u2019s borders', onclick: () => openDraft('buildFortress', { a: c.id }) }, 'Build fort')), c.cells.length ? [h('h4', null, `The people of Region ${c.region}`), await breakdown(app, { region: c.region })] : null, explore(c), rawView(c, dbg)) }
+   if (sel.kind === 'question') { const { questions } = await app.q('questions', { country: app.me() }), q = questions.find(x => x.key === sel.id)
+     return card('Question', q ? [h('p', null, q.name), kv({ Tier: q.tier, Cells: q.cells.length, Population: q.population, 'Highest rung': q.rung ?? '?' }), h('h4', null, 'Faction (share of its priority)'),
+       h('table', { class: 'grid mini' }, q.members.slice(0, 20).map(m => h('tr', null, h('td', null, h('a', { class: 'link', onclick: () => select('cell', m.cell) }, m.cell.split('|').join(' '))), h('td', { class: 'num' }, `${Math.round(m.share * 100)}%`), h('td', null, bar(m.gap, { tone: 'bad' }))))),
+       q.members.length > 20 ? h('p', { class: 'muted' }, `${q.members.length - 20} more cells`) : null] : h('p', { class: 'muted' }, 'No longer live.')) }
+   if (sel.kind === 'cell') { const c = await app.q('cellCard', { key: sel.id }), [nation, estate, region] = sel.id.split('|')
+     return card(`Cell ${c.key}`, kv({ Population: c.population, Wealth: c.wealth, Prestige: c.prestige, Weight: c.weight, Awareness: c.awareness, 'Control grant': c.controlGrant }),
+-      h('h4', null, 'Needs (satisfaction · grievance)'), h('table', { class: 'grid mini' }, NEEDS.filter(n => c.satisfaction[n] !== undefined || c.grievance[n] !== undefined).map(n => h('tr', null, h('td', null, n), h('td', null, c.satisfaction[n] !== undefined ? bar(c.satisfaction[n], { tone: 'ok' }) : '—'), h('td', null, bar(c.grievance[n] ?? 0, { tone: 'bad' }))))),
+-      h('h4', null, 'Opinion of Government'), bar(c.opinion, { min: -1, max: 1, signed: true, tone: c.opinion < 0 ? 'bad' : 'ok' }),
++      await breakdown(app, { nation, estate, region }),
+       h('h4', null, 'Compliance'), kv({ voluntary: bar(c.compliance.voluntary), involuntary: bar(c.compliance.involuntary), total: bar(c.compliance.total) }),
+       c.escalation.length ? [h('h4', null, 'Escalation'), c.escalation.map(e => badge(`${e.need}: rung ${e.rung ?? '?'}${e.stamp && e.stamp !== 'live' ? ` (${e.stamp})` : ''}`, e.rung >= 3 ? 'bad' : 'warn'))] : null,
+       c.questions.length ? [h('h4', null, 'Member of these factions'), h('div', { class: 'col' }, c.questions.map(q => h('a', { class: 'link', onclick: () => select('question', q.key) }, q.name)))] : null,
+@@ -31,7 +28,7 @@ export async function dockContent(app, sel) {
+       h('h4', null, 'Control allocation here'), c.controlFilters.length ? h('table', { class: 'grid mini' }, c.controlFilters.map(f => h('tr', null, h('td', null, `filter ${f.entry}`), h('td', { class: 'num' }, `floor ${f.floor}`), h('td', { class: 'num' }, `prio ${f.priority}`), h('td', { class: 'num' }, `grant ${fmt(f.grant)}`)))) : h('p', { class: 'muted' }, 'No filter reaches this cell.'),
+       h('h4', null, 'Rights & Duties in force'), h('div', { class: 'chips' }, [...c.rights.map(([id, v]) => h('span', { class: 'chip' }, `${id}${v === true ? '' : '=' + JSON.stringify(v)}`)), ...c.duties.map(([id, v]) => h('span', { class: 'chip duty' }, `${id} ${JSON.stringify(v)}`))]),
+       c.flags && Object.keys(c.flags).length ? h('p', { class: 'muted' }, 'flags: ' + JSON.stringify(c.flags)) : null,
+-      h('div', { class: 'row' }, h('button', { onclick: async () => { app.ui.filter = { nation, estate, region }; await renderAll() } }, 'Scope to this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('reformRightsDuties') } }, 'Reform for this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('mobilize') } }, 'Mobilize this cell'), h('button', { onclick: () => select('region', region) }, 'Region')), why(c.why), explore(c), rawView(c, dbg)) }
++      h('div', { class: 'row' }, h('button', { onclick: async () => { app.ui.filter = { nation, estate, region }; await renderAll() } }, 'Scope to this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('reformRightsDuties') } }, 'Reform for this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('mobilize') } }, 'Mobilize this cell'), h('button', { onclick: () => select('region', region) }, 'Region')), explore(c), rawView(c, dbg)) }
+   if (sel.kind === 'country') { const p = await app.q('pair', { a: app.me(), b: sel.id }), name = app.pkg.countries.countries[sel.id]?.name ?? sel.id, lev = (await app.q('countries')).find(x => x.id === sel.id) ?? {}
+     return card(name, kv({ 'Reputation (you of them)': bar(p.reputation.aOfB, { min: -3, max: 3, signed: true }), 'Reputation (them of you)': bar(p.reputation.bOfA, { min: -3, max: 3, signed: true }), 'Economic (world mean)': lev.economic, 'Diplomatic (world mean)': lev.diplomatic, 'Military (world mean)': lev.military, 'Cultural (world mean)': lev.cultural }),
+       h('h4', null, 'CBs you hold'), p.cbs.aAgainstB.length ? p.cbs.aAgainstB.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${c.reason} · ${c.class}${c.recognised === false ? ' · not externally recognised' : ''}`)) : h('p', { class: 'muted' }, 'none'),
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index c51e0d8..3157d13 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -4,6 +4,7 @@ import { nationsTab } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { openDebateScreen } from './debate.js'
+ import { debateGroups } from '../../client/debateScreen.js'
++import { breakdown, breakdownTitle } from './breakdown.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+ const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
+ export async function render(app, { ests }) {
+@@ -20,7 +21,7 @@ export async function render(app, { ests }) {
+       return { name, population: pop, grievance: avg(c => Math.max(0, ...Object.values(c.grievance))), compliance: avg(c => c.compliance.total), opinion: avg(c => c.opinion), wealth: cs.reduce((s, c) => s + c.wealth, 0), cells: cs.length } })
+     const n = (key, label) => ({ key, label, num: true })
+     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
+-  if (tab === 'Estates') return h('div', null, head, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
++  if (tab === 'Estates') return h('div', null, head, card(breakdownTitle(u.filter), await breakdown(app, { country: me, ...u.filter }, { columns: true })), card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
+     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+diff --git a/tests/breakdown.test.js b/tests/breakdown.test.js
+new file mode 100644
+index 0000000..249f99f
+--- /dev/null
++++ b/tests/breakdown.test.js
+@@ -0,0 +1,45 @@
++// Scope Breakdown (client/readoutsBreakdown.js, economics/income.js): causes add up to the values the game uses, and amounts add up over cells.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import { opinionParts, needFactors } from '../src/modules/polity/derive.js'
++const readJson = async p => JSON.parse(readFileSync(new URL('../' + p, import.meta.url))), sum = a => a.reduce((s, x) => s + x, 0)
++const close = (a, b, m) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a)), `${m ?? ''} ${a} vs ${b}`)
++const pkg = await readPackage(readJson, 'scenarios/demo'), ruleset = await readJson('data/ruleset.json'), me = pkg.scenario.playerCountry
++const c = new EngineClient(); await c.init(pkg, ruleset)
++const before = await c.query('breakdown', { country: me })
++for (let i = 0; i < 3; i++) await c.endTurn()
++const ctx = c.viewCtx(), all = Object.values(ctx.state.polity.cells), mine = all.filter(x => ctx.derive.worldmap.regionOwner(x.region) === me && x.population > 0), book = ctx.state.economy.lastIncome
++
++test('before the first turn no income or consumption is invented', () => {
++  assert.equal(before.income, null); assert.equal(before.needs.find(n => n.id === 'subsistence').items, null) })
++
++test('the parts of an Opinion add up to it, in every cell and with modifiers', () => {
++  for (const x of all) close(sum(opinionParts(ctx, x.key).map(p => p.value)), ctx.derive.polity.opinionGov(x.key), x.key)
++  const k = all[0].key, mods = ctx.state.polity.cells[k].opinionGovMods; mods.push({ id: 'req.3.Bread', value: -0.4 }); ctx.bump()
++  close(sum(opinionParts(ctx, k).map(p => p.value)), ctx.derive.polity.opinionGov(k)); mods.pop(); ctx.bump() })
++
++test('income: total = sales + receipts without loans; the scope sums its cells; taxes match the Government revenue from cells', async () => {
++  for (const r of Object.values(book)) close(r.total, sum(Object.values(r.sales)) + sum(Object.entries(r.flows).filter(([n, v]) => v > 0 && n !== 'loans').map(([, v]) => v)))
++  const b = await c.query('breakdown', { country: me }), recs = mine.map(x => book[x.key]).filter(Boolean)
++  close(b.income.total, sum(recs.map(r => r.total))); close(b.income.tax.paid, sum(recs.map(r => r.tax.paid))); close(b.income.tax.ofRevenue, 1); close(b.income.tax.ofIncome, b.income.tax.paid / b.income.total)
++  assert.ok(b.income.tax.paid <= b.income.tax.due + 1e-9); assert.ok(b.income.sales.length > 0) })
++
++test('needs: amounts per good add up over the cells of a scope, and give the satisfaction the game uses', async () => {
++  const cell = mine[0], b = await c.query('breakdown', { nation: cell.nation, estate: cell.estate, region: cell.region }), n = b.needs.find(x => x.id === 'comfort')
++  assert.equal(b.cells, 1); close(sum(n.items.map(i => Math.min(1, i.received / i.required))) / n.items.length, cell.satisfaction.comfort)
++  for (const i of n.items) close(i.received, i.granted + sum(Object.values(i.got)))
++  const whole = await c.query('breakdown', { country: me }), regions = await Promise.all([...new Set(mine.map(x => x.region))].map(region => c.query('breakdown', { country: me, region })))
++  close(whole.needs[0].items[0].received, sum(regions.map(r => r.needs[0].items[0].received))) })
++
++test('at most five causes each way, strongest first; needs without a source say so', async () => {
++  const s = c.viewCtx().state.polity.cells[mine[0].key]; for (let i = 1; i <= 8; i++) s.opinionGovMods.push({ id: `req.1.Good${'abcdefgh'[i - 1]}`, value: -i })
++  const b = await c.query('breakdown', { nation: s.nation, estate: s.estate, region: s.region }); s.opinionGovMods.length -= 8
++  assert.deepEqual(b.opinion.down.map(x => x.label[4]), ['h', 'g', 'f', 'e', 'd']); assert.ok(b.opinion.more >= 3)
++  assert.equal(b.needs.find(n => n.id === 'pleasure').status, 'none'); assert.equal(b.needs.find(n => n.id === 'solidarity').status, 'off'); assert.equal(b.needs.find(n => n.id === 'security').status, 'live') })
++
++test('non-material causes are named: war harm on Security', () => {
++  const x = ctx.state.polity.cells[mine[0].key]; x.warHarm = 0.3; ctx.bump()
++  close(needFactors(ctx, x.key, 'security').find(f => f.id === 'war').harm, 0.3); x.warHarm = 0; ctx.bump() })

@@ -85,6 +85,13 @@ booked, for production and for prices, on the alternatives in stock (cheapest
 first) and, for what stock cannot cover, on the cheapest alternative that can
 be produced; a raw good like Coal is never the one production is asked to make.
 
+**Consumption record (2026-12-27)**: each turn the game keeps, per cell and
+per consumption item, the amount needed, the amount of each good consumed, the
+amount granted in kind, and the one reason for what is missing: sold out, could
+not afford it, or barred from the market. It replaces last turn's record and
+changes no result. Of the causes listed under "Paying demand and goods flows",
+only these three are told apart; the rest wait for that change.
+
 **Requisition (settled 2026-11-01)**: an Internal Politics
 Requisition Duty is an in-kind claim on a good or Skilled Labor pool, scoped
 to a cell, Estate, Nation, Region or Empire. It resolves

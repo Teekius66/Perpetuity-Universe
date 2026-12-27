@@ -194,9 +194,10 @@ export function buyAlternatives(ctx, zs, z, item, wants, price, mil) {
   for (const g of [...item.any].sort((a, b) => price(a, z) - price(b, z))) {
     const stock = zoneStock(ctx, zs, z, g); if (!(stock > 1e-9)) continue
     const asks = wants.map(w => Math.max(0, Math.min(w.need - w.ik - (w.bought ?? 0), cells(ctx)[w.k].cash / Math.max(1e-9, price(g, z)))))
+    wants.forEach((w, i) => { const left = w.need - w.ik - (w.bought ?? 0); if (left > 1e-9) w.why = asks[i] < left - 1e-9 ? 'money' : 'stock' })      // why the rest stays unmet, if it does: cash ran out, or the stock
     const total = sum(asks); if (!(total > 0)) continue
     const fill = Math.min(1, stock / (total + (mil?.[g] ?? 0)))
-    wants.forEach((w, i) => { const q = asks[i] * fill, c = cells(ctx)[w.k], cost = q * price(g, z); zoneTake(ctx, zs, z, g, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q }) } }
+    wants.forEach((w, i) => { const q = asks[i] * fill, c = cells(ctx)[w.k], cost = q * price(g, z); zoneTake(ctx, zs, z, g, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
 function cascade(ctx) {
   const price = ctx.scratch.price, zs = ctx.scratch.zs, keys = Object.keys(cells(ctx)).sort()
   for (const k of keys) { const c = cells(ctx)[k], z = D.cellZone(ctx, k), prod = ctx.scratch.prod[k] ?? {}
@@ -204,6 +205,7 @@ function cascade(ctx) {
     c.salesValueBase = sum(Object.entries(prod).map(([g, q]) => q * ctx.ruleset.goods[g].baseValue))
     c.cash0 = c.salesValue + c.wealth * ctx.T('cash.wealthFraction'); c.cash = c.cash0; c.purchases = 0
     c.satisfaction = { subsistence: 1, comfort: 1, luxury: 1 } }
+  const eaten = ctx.state.economy.lastConsumption = Object.fromEntries(keys.map(k => [k, []]))                      // @cache: what each cell needed and got, item by item (read by the UI)
   for (const tier of ['subsistence', 'comfort', 'luxury']) {
     const items = ctx.ruleset.consumption[tier] ?? []
     items.forEach((item, idx) => { const wants = []
@@ -213,7 +215,9 @@ function cascade(ctx) {
       for (const z of Object.keys(zs)) buyAlternatives(ctx, zs, z, item, wants.filter(w => w.z === z && ctx.derive.polity.marketAccess(w.k)), price, tier === 'subsistence' ? ctx.scratch.mil?.[z] : null)
       if (typeof process !== 'undefined' && process.env?.DBG) console.log('item', item.any.join('|'), 'need', Math.round(sum(wants.map(w => w.need))), 'bought', Math.round(sum(wants.map(w => w.bought ?? 0))), 'q', Math.round(sum(wants.map(w => w.q))))
       for (const w of wants) { const c = cells(ctx)[w.k]; c.satisfaction[tier] = Math.min(c.satisfaction[tier], 1)
-        c.satisfaction[`_${tier}`] = (c.satisfaction[`_${tier}`] ?? 0) + Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length }
+        c.satisfaction[`_${tier}`] = (c.satisfaction[`_${tier}`] ?? 0) + Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length
+        const short = w.need - w.ik - (w.bought ?? 0) > 1e-6 * w.need
+        eaten[w.k].push({ tier, i: idx, need: w.need, granted: w.ik, got: w.got ?? {}, ...(short ? { why: ctx.derive.polity.marketAccess(w.k) ? w.why ?? 'stock' : 'barred' } : {}) }) }
     })
   }
   for (const k of keys) { const c = cells(ctx)[k]; for (const t of ['subsistence', 'comfort', 'luxury']) { c.satisfaction[t] = clamp01(c.satisfaction[`_${t}`] ?? 1); delete c.satisfaction[`_${t}`] }
