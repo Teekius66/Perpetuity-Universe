@@ -102,7 +102,7 @@ function renderScopePicker(ests) {
 
 export function select(kind, id) { app.ui.selected = { kind, id }; return renderDock() }
 async function renderDock() {
-  const d = $('dock'), s = app.ui.selected; d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
+  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected; d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
 async function clearFocus() { app.ui.selected = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
 
 // ---- Orders tray + Commitments ledger

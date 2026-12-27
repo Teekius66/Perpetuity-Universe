@@ -2,6 +2,7 @@
 import { h, card, tabs, table, fmt, bar, kv, badge } from '../dom.js'
 import { renderAll } from '../app.js'
 import { render as goodsView } from './goods.js'
+export { goodsFiltersShown as filtersInDock } from './goods.js'
 const TABS = ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money']
 export async function render(app) {
   const u = app.ui, tab = u.tab.Economy ?? 'Pools', e = await app.q('economy', { country: app.me() }), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Economy = t; await renderAll() }))

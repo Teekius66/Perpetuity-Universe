@@ -17,31 +17,34 @@ const signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${qty(Math.abs(x))}`
 const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
 const colour = x => h('b', { class: tone(x) }, signed(x))
 
-export async function render(app) {
-  const u = app.ui, G = (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
-  const show = async (patch, { keepScroll = false } = {}) => { Object.assign(G, patch); const main = document.getElementById('main'), at = keepScroll ? main?.scrollTop ?? 0 : 0; await renderAll({ quiet: keepScroll }); if (main) main.scrollTop = at }
-  const head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
-  if (G.view !== VIEWS[1]) return h('div', null, head, await balance(app, show))
-  const goods = app.rules.goods, good = goods.includes(G.good) ? G.good : null, args = { country: app.me(), good, regions: [...G.regions], by: G.by }
-  const [d, map, made, used] = await Promise.all([app.q('goodsBreakdown', args), app.q('map'), good ? app.q('goodSupply', args) : null, good ? app.q('goodDemand', args) : null])
-  for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
-  const parts = [head, picker(app, G, d, map, good, show)]
-  if (!d.recorded) parts.push(card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
-  else parts.push(breakdown(d, good, show), good ? details(app, made, used, good, G.by) : null, trade(app, d, good))
-  return h('div', null, parts) }
+/** The tab whose filters sit in the right window. */
+export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && u.goods?.view === VIEWS[1]
+const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
+const activeGood = (app, G) => (app.rules.goods.includes(G.good) ? G.good : null)
+/** Changes the filters and redraws; ticking keeps the place on the page. */
+const shower = app => async (patch, { keepScroll = false } = {}) => { Object.assign(stateOf(app.ui), patch); const main = document.getElementById('main'), at = keepScroll ? main?.scrollTop ?? 0 : 0; await renderAll({ quiet: keepScroll }); if (main) main.scrollTop = at }
 
-/** Stays at the top of the screen while the page scrolls under it. */
-function picker(app, G, d, map, good, show) {
-  const toggle = r => { G.regions.has(r) ? G.regions.delete(r) : G.regions.add(r); return show({}, { keepScroll: true }) }, box = card('What to show', h('div', { style: { display: 'flex', gap: '16px', alignItems: 'flex-start' } },
-    h('div', { style: { flex: '1', minWidth: '0' } }, h('div', { class: 'row toolbar' },
-      h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value || null }) }, h('option', { value: '', selected: !good }, 'All goods'), [...app.rules.goods].sort().map(g => h('option', { value: g, selected: g === good }, g)))),
-      good ? h('button', { id: 'goods-all', onclick: () => show({ good: null }) }, 'All goods') : null,
-      h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))),
-      h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }, { keepScroll: true }) }, 'Whole Empire')),
-      h('div', { class: 'multi', id: 'goods-regions', style: { maxHeight: '90px', overflow: 'auto' } }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: () => toggle(r) }), r))),
-      h('p', { class: 'muted', style: { margin: '4px 0 0' } }, G.regions.size ? `Showing ${G.regions.size} of ${d.regions.length} Regions.` : 'Showing the whole Empire. Tick Regions, or click them on the map, to narrow it.')),
-    minimap(map, app.me(), new Set(d.picked), { onRegion: r => d.regions.includes(r) && toggle(r) })))
-  Object.assign(box.style, { position: 'sticky', top: '0', zIndex: '5', boxShadow: '0 4px 12px rgba(0,0,0,.18)' }); return box }
+export async function render(app) {
+  const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
+  if (G.view !== VIEWS[1]) return h('div', null, head, await balance(app, show))
+  const good = activeGood(app, G), args = { country: app.me(), good, regions: [...G.regions], by: G.by }
+  const [d, made, used] = await Promise.all([app.q('goodsBreakdown', args), good ? app.q('goodSupply', args) : null, good ? app.q('goodDemand', args) : null])
+  if (!d.recorded) return h('div', null, head, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
+  return h('div', null, head, breakdown(d, good, show), good ? details(app, made, used, good, G.by) : null, trade(app, d, good)) }
+
+/** What to show: the filters of Supply & Demand, drawn in the right window (views/dock.js). */
+export async function goodsFilters(app) {
+  const G = stateOf(app.ui), show = shower(app), good = activeGood(app, G), [d, map] = await Promise.all([app.q('goodsBreakdown', { country: app.me(), good, regions: [...G.regions] }), app.q('map')])
+  for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
+  const toggle = r => { G.regions.has(r) ? G.regions.delete(r) : G.regions.add(r); return show({}, { keepScroll: true }) }
+  return card('What to show',
+    h('div', { class: 'row toolbar' }, h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value || null }) }, h('option', { value: '', selected: !good }, 'All goods'), [...app.rules.goods].sort().map(g => h('option', { value: g, selected: g === good }, g)))),
+      good ? h('button', { id: 'goods-all', onclick: () => show({ good: null }) }, 'All goods') : null),
+    h('div', { class: 'row toolbar' }, h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l))))),
+    h('h4', null, 'Regions'), minimap(map, app.me(), new Set(d.picked), { width: 300, height: 220, onRegion: r => d.regions.includes(r) && toggle(r) }),
+    h('p', { class: 'muted' }, G.regions.size ? `Showing ${G.regions.size} of ${d.regions.length} Regions. ` : 'Showing the whole Empire. Tick Regions, or click them on the map, to narrow it.'),
+    h('div', { class: 'multi', id: 'goods-regions' }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: () => toggle(r) }), r))),
+    h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }, { keepScroll: true }) }, 'Whole Empire')) }
 
 async function balance(app, show) {
   const u = app.ui, sel = u.selected?.kind === 'province' ? u.selected.id : null, region = sel ? null : u.filter.region, rows = await app.q('balance', { country: app.me(), province: sel, region })

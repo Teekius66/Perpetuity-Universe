@@ -3,9 +3,12 @@ import { h, card, kv, bar, badge, radar, fmt, rawView, tierTone } from '../dom.j
 import { explore, regionCard } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { breakdown, breakdownTitle } from './breakdown.js'
+import { goodsFilters, goodsFiltersShown } from './goods.js'
 export async function dockContent(app, sel) {
-  if (!sel) { const hint = card('Details', h('p', { class: 'muted' }, 'Select a province on the Map, a row in Estates, or a Country in World to see its card here.'))
-    return app.ui.workspace === 'Map' || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
+  if (goodsFiltersShown(app.ui)) return goodsFilters(app)
+  if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)
+    const hint = card('Details', h('p', { class: 'muted' }, onMap ? 'Select a province on the map to see its details here. The needs, opinion and income of the whole Empire are in Polity, Estates.' : 'Select a province on the Map, a row in Estates, or a Country in Diplomacy to see its card here.'))
+    return (onMap && scoped) || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
   const dbg = app.ui.debug
   if (sel.kind === 'region') return regionCard(app, sel.id)
   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
