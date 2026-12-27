@@ -21,7 +21,7 @@ const r2 = x => Math.round(x * 100) / 100
 export const diplomacyReadouts = {
   /** {id: state} for every other Country. */
   relationStates(client, ctx, { country }) { return Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && ctx.state.countries[c].dissolved === undefined).map(c => [c, relationState(ctx, country, c)])) },
-  /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, 0-100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
+  /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, -100% to 100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
   opinionBreakdown(client, ctx, { observer, country }) {
     const st = ctx.state.diplomacy.leverage[`${observer}>${country}`] ?? { baseline: 0, mods: [] }, bonus = allianceBonus(ctx, observer, country), D = ctx.state.diplomacy, some = l => l.filter(r => Math.abs(r.value) > 5e-4)
     const conduct = some([{ label: 'Long-standing relations', value: st.baseline ?? 0 }, { label: 'Allied with you', value: bonus }, ...st.mods.map(m => ({ label: DEED[m.reason] ?? m.reason ?? m.id, turn: m.turn, value: m.value }))]).sort((x, y) => Math.abs(y.value) - Math.abs(x.value))

@@ -95,3 +95,7 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
 /* Debate Screen, prognosis: a row that opens to its groups */
 .deb-out>summary{cursor:pointer}.deb-out>summary>span:first-child::after{content:' \25BE';color:var(--muted)}.deb-out .deb-scroll{padding-left:14px}
 .plan-title button:disabled{opacity:.45;cursor:not-allowed}
+
+/* Diplomacy > Relations and War */
+.scroll-x{overflow-x:auto;max-width:100%}.relation-more>td{background:var(--bg);padding:8px 14px}.why-opinion{margin-bottom:8px}
+.duel{width:180px;height:9px;border-radius:5px;background:#c0392b;overflow:hidden}.duel i{display:block;height:100%;background:#2e8b57}.duel.none{background:var(--line)}.war-sides{margin:6px 0}

@@ -39,7 +39,7 @@ Code: `ui/app.js` (`WORKSPACES`), views in `ui/views/*.js`
 WORKSPACES = {Map, Polity, Apparatus, Economy, World}      // code order; kb order puts Apparatus before Polity
 Map: lens picker + modes Map | Table | Detail (no `regions` mode)      Apparatus: one page (pool bars, Control/Observation dial tables, Spending, propaganda, and since 2026-11-21 the Question slate and debates card, since 2026-11-29 the Emergency Powers card)
 Polity: Questions | Estates | Laws | Government (no Nations tab)       Economy: view `views/economy.js` over the `economy` readout (tab set not re-read)
-World: Relations | Treaties | Mirror | Military                        every view = render(app, {ests}) → DOM node; errors render as a <pre class="err">
+World: Countries | Relations | Treaties | War                          every view = render(app, {ests}) → DOM node; errors render as a <pre class="err">
 ```
 - **(code-led)** order Map, Polity, Apparatus, Economy, World; no Nations tab, no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
 - **(target)**: Nations tab readout `nations(country)` — presence by Region, core strength, Sympathy, titular status, Preference baseline vs current, Nation-level Rights/Duties summary — needs `derive.nations` (`nations__spec.md`, target).
@@ -177,7 +177,7 @@ Code: `ui/views/negotiation.js` (`openTalks({with | war | id | peace}, {take})`)
 Code: `ui/views/foreignActs.js` (`openActs(target, {take, tick})`), `client/foreignActs.js` (`actOffers`, `actOrders`, `actsDesk`). Tests: `tests/diplomacy_screens.test.js`.
 - Ticks become existing orders: `imposeTariff` (with `rates`), `imposeSanction` (embargo, border and denied causes as **one** order), `denounceTreaty`, `improveRelations`, `grantFacilitation`, `recognizeBloc`, `foreignPropaganda`, `covertInfluence`, `forceTitularNations`.
 - `actsDesk` validates, gates and applies the orders one after another on a copy; `now`/`after` are read from it. A refused act is not applied and blocks Send.
-- Belief % = 50 + 50 × reputation / 3, cut to 0–100 (50% = indifferent).
+- Belief % = 100 × reputation / 3, cut to −100…100 (0 = indifferent; `beliefPct`, 2026-12-27).
 
 ### Debate Screen (2026-12-27)
 Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(client, {key, country})`, `draftAnswer`), `ui/views/debate.js` (`openDebateScreen`, `MEASURES`); opened from the Debates card and **open debate** on the Polity Question list, and from Apparatus.
@@ -279,6 +279,7 @@ Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj
 
 ### Actions (UI-level)
 Code: `ui/app.js` and the views above
+- **World, 2026-12-27, round 5** (`ui/views/world.js`): `relationsCard` = `relationStates` + `world` + `mirror`; a row toggles in `app.ui.openRelations` and shows `opinionBreakdown` and its `cbsAgainstMe`; the tab Mirror is gone. `warTab` reads the query `warDesk` (`client/readoutsWar.js`): `{mine: [{id, enemy, name, internal, active, attacker, since, sides: {us, them}, totals, parts, balance, conference}], others}`. A side row = `forceOf` `{standing, levy, home, men, potential, strength}` + `lost` = `conquered` `{share, provinces, of}` (null for rebels). Sides = the main side + `alliesIn`. `balance` = 0.4 forces + 0.3 potential + 0.3 land, forces and potential as (x − y) / (x + y), land = conquered share of the enemy − of the player. `views/military.js` has no Wars tab. `peaceTitle(war)` / `conferenceOn(war)` in `views/negotiation.js` name the button; `draftOptions().atWarWith` takes enemies out of the target list of `declareWar`.
 - **World, 2026-12-27**: Countries and Relations tables show `relationStates` (`client/readoutsDiplomacy.js` `relationState`; rivalry at a belief of −1 or lower, wary at −0.3 or with a cause for war). Mirror: `belief` is a signed bar over [−3, 3]; the selected observer's `opinionBreakdown` query `{conduct, feelings, feelingsTotal}`; `rose` in `ui/dom.js` over `AXES`. Treaties: card Joint decisions, its Veto button opens the Unilateral act screen with the act ticked.
 - In code: set Scope (filters, slice order), toggle lens and parameter, switch Map/Table/Detail, click province/row/node → docked card, open and queue drafts, remove/clear orders, Commitments ledger (release for propaganda), End Turn, Run 5, Debug toggle; **Persuade / Extend debate / Lift from the slate card (2026-11-21/22); Declare / Replace / Lift from the Emergency Powers card (2026-11-29); the Negotiation, Peace Conference and Foreign Action screens (2026-12-27); since 2026-12-07 the `defaultDebt` draft from the Draft menu (a creditor select since 2026-12-08)**. **Not in code**: Scope Back/Forward, army-then-province click, Mobilize, standing-share dial, group/aggregate dial editing, a dedicated Peace Conference stack editor (the card's table is it), Run N slider, Message Feed, bar breakdown, View Raw per element (only per card), proposing an answer from the slate card (the form is in the Draft menu) and voting on it.
 

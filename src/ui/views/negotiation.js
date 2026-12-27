@@ -17,7 +17,10 @@ const who = k => String(k).split('|').join(' \u00b7 '), holdersText = list => (l
 
 /** The war between you and a Country, or null. While there is one, talks with it are a Peace Conference. */
 export const warWith = c => app.client.state.war.wars.find(w => !w.ended && [w.a, w.b].includes(app.me()) && [w.a, w.b].includes(c)) ?? null
-export const talkTitle = c => (warWith(c) ? 'Propose Peace Conference\u2026' : 'Negotiate\u2026')
+/** The Peace Conference going on for a war: from then on it is opened, not proposed. */
+export const conferenceOn = war => Object.values(app.client.state.diplomacy.negotiations).some(n => n.kind === 'peace' && n.war === war && n.state === 'open')
+export const peaceTitle = war => (conferenceOn(war) ? 'Open Peace Conference\u2026' : 'Propose Peace Conference\u2026')
+export const talkTitle = c => (warWith(c) ? peaceTitle(warWith(c).id) : 'Negotiate\u2026')
 /** The button that opens the talks with a Country, or the Peace Conference while at war with it. */
 export function talkButton(c, props = {}, opts = {}) { const w = warWith(c); return h('button', { ...props, disabled: !!w && !w.active, title: w && !w.active ? 'The war was only just declared. A conference is possible once the fighting has begun.' : null, onclick: () => (opts.before?.(), openTalks(w ? { war: w.id } : { with: c }, { take: opts.take })) }, talkTitle(c)) }
 

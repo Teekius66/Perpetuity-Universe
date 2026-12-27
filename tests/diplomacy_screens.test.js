@@ -47,7 +47,7 @@ test('acts: an embargo, a closed border and denied causes are one sanction; a ta
   const l = actsDesk(c, { country: me, target: them, draft: { items: ['embargo', 'border', 'deny'].map((o, i) => item(o, {}, i)) } }).lines; assert.equal(l.length, 1); assert.equal(l[0].uids.length, 3); assert.ok(!l[0].blocked)
   const t = actsDesk(c, { country: me, target: them, draft: { items: [item('tariff', { rates: { all: 10, by: { Grain: 60 } } })] } }); assert.match(t.lines[0].text, /10%.*Grain 60%/)
 })
-test('belief is shown as 0 to 100%, 50% is indifferent', () => { assert.deepEqual([-9, -3, 0, 3, 9].map(beliefPct), [0, 0, 50, 100, 100]) })
+test('belief is shown as -100% to 100%, 0 is indifferent', () => { assert.deepEqual([-9, -3, 0, 1.5, 3, 9].map(beliefPct), [-100, -100, 0, 50, 100, 100]) })
 test('orders about a treaty name it', () => {
   const D = { treaties: [{ id: 't1', kind: 'Alliance', tier: 'Defensive', parties: [me, them], axes: [], status: 'active' }] }
   assert.match(orderText({ actor: { country: me }, type: 'denounceTreaty', params: { id: 't1' } }, N, D), /^End the treaty: .*defensive pact/)

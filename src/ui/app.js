@@ -164,7 +164,7 @@ async function draftOptions() {
     units: mil.mine.flatMap(a => (a.units ?? []).map(u => ({ v: u.id, l: `${a.id}: ${u.pool} ${u.n}` }))), covert: held.filter(c => c.kind === 'covert' || c.kind === 'counterIntel').map(c => ({ v: c.id, l: c.text })),
     me, scope: sc.scope, scopeError: sc.error, filter: app.ui.filter, gov, rights: rules.rights, duties: rules.duties, goods: rules.goods, armyPools: rules.armyPools, axisNames: rules.axisNames,
     estates: [...new Set(est.flatMap(e => e.estate.split('+')))].sort(), myCells: est.map(e => e.key), armies: mil.mine.map(a => a.id), wars: mil.wars.filter(w => w.active && !w.ended).map(w => ({ v: w.id, l: `${w.a} vs ${w.b}${w.internal ? ' (internal)' : ''}` })),
-    countries: world.others.map(o => ({ v: o.id, l: o.name })),
+    countries: world.others.map(o => ({ v: o.id, l: o.name })), atWarWith: app.client.state.war.wars.filter(w => !w.ended && [w.a, w.b].includes(app.me())).map(w => (w.a === app.me() ? w.b : w.a)),
     propaganda: gov.propaganda.map(p => ({ v: p.id, l: `${p.id} (${p.amount})` })),
     govDebts: (gov.debts ?? []).map(d => ({ v: d.creditor, l: `${d.creditor} · owed ${d.principal}${d.arrears ? ` (arrears ${d.arrears})` : ''}${d.foreign ? ' · foreign: gives its Country a Restitution CB' : ''}` })),
     colonization: slate.colonization.map(c => ({ v: c.id, l: `${c.id} (incentive ${c.incentive})` })), extensions: slate.extensions.map(e => ({ v: e.id, l: `${e.id} → ${slate.questions.find(q => q.key === e.questionKey)?.name ?? e.questionKey} (+${e.turns} turns)` })),

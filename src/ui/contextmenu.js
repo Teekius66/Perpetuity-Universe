@@ -4,7 +4,7 @@ import { FORMS, SCREENS, ACTION_MENU } from './forms.js'
 import { TIPS } from './pickers.js'
 import { enemiesOf } from '../modules/war/plans.js'
 import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
-import { openTalks, warWith, talkTitle } from './views/negotiation.js'
+import { openTalks, warWith, talkTitle, peaceTitle } from './views/negotiation.js'
 import { openActs } from './views/foreignActs.js'
 const DIPLOMATIC = new Set(['declareWar', 'screen:peace'])
 
@@ -22,7 +22,7 @@ export function openContextMenu({ id, province, region, x, y }) {
   const run = fn => () => { closeContextMenu(); fn() }
   const war = foreign && app.client.state.war.wars.find(w => w.active && !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(owner))
   const screens = { 'screen:talks': () => openTalks({ with: owner }), 'screen:acts': () => openActs(owner), 'screen:peace': () => openTalks({ war: war.id }) }
-  const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
+  const item = action => (action === 'declareWar' && warWith(owner) ? null : screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : action === 'screen:peace' && war ? peaceTitle(war.id) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
     onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
   const foes = foreign ? enemiesOf({ state: app.client.state }, me) : [], peace = foreign && !foes.includes(owner) ? 'You are not at war with them' : null

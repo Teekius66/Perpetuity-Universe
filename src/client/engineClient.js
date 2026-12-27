@@ -17,9 +17,10 @@ import { adminReadouts } from './readoutsAdmin.js'
 import { diplomacyReadouts } from './readoutsDiplomacy.js'
 import { breakdownReadouts } from './readoutsBreakdown.js'
 import { ledgerReadouts } from './readoutsLedger.js'
+import { warReadouts } from './readoutsWar.js'
 import { mobilizationReadouts } from './readoutsMobilization.js'
 import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/lifecycle.js'
-const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts, ...mobilizationReadouts }
+const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts, ...mobilizationReadouts, ...warReadouts }
 export class EngineClient {
   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
   async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }

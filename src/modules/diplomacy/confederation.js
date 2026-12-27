@@ -1,6 +1,6 @@
 // diplomacy/confederation.js — what the members of a Confederation do together (diplomacy__kb, Confederation, 2026-12-27; spec: diplomacy__spec.md, Confederation).
 // treaty.spheres = [Veto domain, ...]: every member may veto the others' decisions there. treaty.duties = [{by, kind, amount?, good?}]: what each member took on of its own will.
-// The decisions of a member that wait for (or met) a Veto are `state.diplomacy.joint` = [{id, by, member, domain, order: {type, params}, turn, vetoed, lifts?}].
+// The decisions of a member that wait for (or met) a Veto are `state.diplomacy.joint` = [{id, by, member, domain, order: {type, params}, turn, vetoed, atOnce?}]; `atOnce`: it was sure of the player's consent and did not wait.
 import { D, treatiesOf, treatyPartner, isCountry, sum } from './common.js'
 import { reputation, addReputation, treatyTier } from './readouts.js'
 import { bookFlow } from '../../kernel/books.js'
@@ -8,7 +8,7 @@ import { bookFlow } from '../../kernel/books.js'
 export const SPHERES = ['war', 'treaty', 'market', 'taxLaw', 'administration', 'retinue']
 /** `per`: what `amount` is counted in (null = the duty has no amount). */
 export const DUTIES = { money: { per: 'wealth' }, good: { per: 'goods' }, army: { per: null }, protection: { per: null }, information: { per: 'percent' }, support: { per: 'percent' }, technology: { per: null } }
-export const CONF_DEFAULTS = { 'conf.sphere': 0.05, 'conf.duty.wealth': 1.5, 'conf.duty.army': 0.35, 'conf.duty.protection': 0.25, 'conf.duty.information': 0.15, 'conf.duty.support': 0.2, 'conf.duty.technology': 0.3, 'conf.unmet': 0.3, 'conf.vetoMark': 0.15, 'conf.vetoLasts': 5, 'conf.cellDuty': 0.03 }
+export const CONF_DEFAULTS = { 'conf.sphere': 0.05, 'conf.duty.wealth': 1.5, 'conf.duty.army': 0.35, 'conf.duty.protection': 0.25, 'conf.duty.information': 0.15, 'conf.duty.support': 0.2, 'conf.duty.technology': 0.3, 'conf.unmet': 0.3, 'conf.vetoMark': 0.15, 'conf.vetoLasts': 5, 'conf.cellDuty': 0.03, 'conf.consent': 0.3 }
 export const confKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? CONF_DEFAULTS[k]
 const active = ctx => treatiesOf(ctx).filter(t => t.kind === 'Confederation')
 
@@ -77,13 +77,21 @@ export function dislikes(ctx, m, by, a) {
   if (a.type === 'proposeTreaty' && p.kind !== 'Demand') return p.to !== m && atWar(ctx, m, p.to)
   return false }
 
-/** The members whose Veto stops the decision `a` of `country` in `domain` now. A decision of an AI ally first waits a turn for the player's word. */
+/** Is the AI Country `by` sure that the player `m` will not veto this? Then it acts at once (designer 2026-12-27; the test is proposed): `m` has not vetoed it lately and would not mind the act itself. */
+export function expectsConsent(ctx, m, by, a) {
+  const p = a.params ?? {}, sure = confKey(ctx, 'conf.consent'), turn = ctx.state.meta.turn
+  if (dislikes(ctx, m, by, a) || (D(ctx).leverage[`${by}>${m}`]?.mods ?? []).some(x => x.reason === 'joint-veto' && turn - x.turn < confKey(ctx, 'conf.vetoLasts'))) return false
+  if (a.type === 'declareWar' || a.type === 'imposeSanction') return atWar(ctx, m, p.target) || reputation(ctx, m, p.target) <= -sure
+  if (a.type === 'proposeTreaty') return p.kind !== 'Demand' && isCountry(ctx, p.to) && (p.to === m || reputation(ctx, m, p.to) >= sure || !!treatyTier(ctx, m, p.to))
+  return reputation(ctx, m, by) >= 0 }
+
+/** The members whose Veto stops the decision `a` of `country` in `domain` now. A decision of an AI ally first waits a turn for the player's word, unless the ally is sure of it. */
 export function jointVetoes(ctx, a, country, domain) {
   if (a.actor?.kind !== 'government' || OUTSIDE.includes(a.type)) return []
   const log = D(ctx).joint ?? []
   return jointPartners(ctx, country, domain).filter(m => { const e = log.find(x => x.by === country && x.member === m && sameDecision(x.order, a))
     if (!ctx.state.countries[m].isPlayer) return dislikes(ctx, m, country, a)
-    return !e || e.vetoed || e.turn >= ctx.state.meta.turn }) }
+    return e ? e.vetoed || (!e.atOnce && e.turn >= ctx.state.meta.turn) : !expectsConsent(ctx, m, country, a) }) }
 
 /** Engine hook, a refused order: a decision stopped by a confederate is written down. For the player it is a question; an AI ally has used its Veto. */
 export function noteJoint(ctx, a, g, domain) {
@@ -95,14 +103,20 @@ export function noteJoint(ctx, a, g, domain) {
     log.push({ id: ctx.nextId('jd'), by: country, member: m, domain, order: { type: a.type, params: structuredClone(a.params ?? {}) }, turn, vetoed: ai })
     if (ai) addReputation(ctx, country, m, -confKey(ctx, 'conf.vetoMark'), 'joint-veto') } }
 
+/** Engine hook, before an act applies: an AI ally that did not wait for the player leaves a note for the messages. */
+export function noteAtOnce(ctx, a, domain) {
+  const country = a.actor?.country; if (a.actor?.kind !== 'government' || !ctx.state.countries[country] || ctx.state.countries[country].isPlayer || OUTSIDE.includes(a.type)) return
+  for (const m of jointPartners(ctx, country, domain)) if (ctx.state.countries[m].isPlayer && !(D(ctx).joint ?? []).some(e => e.by === country && e.member === m && sameDecision(e.order, a)))
+    (D(ctx).joint ??= []).push({ id: ctx.nextId('jd'), by: country, member: m, domain, order: { type: a.type, params: structuredClone(a.params ?? {}) }, turn: ctx.state.meta.turn, vetoed: false, atOnce: true }) }
+
 /** Step 7: a decision left alone is forgotten once it had its turn, a vetoed one after some turns. */
 export function expireJoint(ctx) { const log = D(ctx).joint; if (log?.length) D(ctx).joint = log.filter(e => ctx.state.meta.turn - e.turn < (e.vetoed ? confKey(ctx, 'conf.vetoLasts') : 1)) }
 
 /** Orders of AI Countries that waited for the player and were left alone: they are given again, in place of an equal one planned this turn. */
-export const heldOrders = ctx => (D(ctx)?.joint ?? []).filter(e => !e.vetoed && e.turn < ctx.state.meta.turn && ctx.state.countries[e.by] && !ctx.state.countries[e.by].isPlayer).map(e => ({ id: `joint.${e.id}`, actor: { kind: 'government', country: e.by }, ...structuredClone(e.order) }))
+export const heldOrders = ctx => (D(ctx)?.joint ?? []).filter(e => !e.vetoed && !e.atOnce && e.turn < ctx.state.meta.turn && ctx.state.countries[e.by] && !ctx.state.countries[e.by].isPlayer).map(e => ({ id: `joint.${e.id}`, actor: { kind: 'government', country: e.by }, ...structuredClone(e.order) }))
 
 export function registerConfederationActions(reg) {
   // `early`: it runs before the other orders of the turn, so that it meets the decision it is about
   reg.register({ id: 'vetoJoint', module: 'diplomacy', class: 'event', early: true, gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
-    validate: (ctx, a) => ((D(ctx).joint ?? []).some(e => e.id === a.params?.id && e.member === a.actor.country && !e.vetoed) ? { ok: true } : { ok: false, reasons: ['no such decision waits for you'] }),
+    validate: (ctx, a) => ((D(ctx).joint ?? []).some(e => e.id === a.params?.id && e.member === a.actor.country && !e.vetoed && !e.atOnce) ? { ok: true } : { ok: false, reasons: ['no such decision waits for you'] }),
     apply: (ctx, a) => { const e = D(ctx).joint.find(x => x.id === a.params.id); e.vetoed = true; e.turn = ctx.state.meta.turn; addReputation(ctx, e.by, e.member, -confKey(ctx, 'conf.vetoMark'), 'joint-veto') } }) }
