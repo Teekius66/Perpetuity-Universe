@@ -17,10 +17,10 @@ const signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${qty(Math.abs(x))}`
 const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
 const colour = x => h('b', { class: tone(x) }, signed(x))
 
-/** The tab whose Regions and minimap sit in the right window. */
-export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && u.goods?.view === VIEWS[1]
+/** The tab (both views) whose Regions and minimap sit in the right window. */
+export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices'
 const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
-/** The good picked at the top of Supply & Demand and of Trade (they share it), or null for all goods. */
+/** The good picked at the top of Goods & Prices and of Trade (they share it), or null for all goods. */
 export const activeGood = app => { const g = stateOf(app.ui).good; return app.rules.goods.includes(g) ? g : null }
 /** Changes the filters and redraws; ticking keeps the place on the page. */
 const shower = app => async (patch, { keepScroll = false } = {}) => { Object.assign(stateOf(app.ui), patch); const main = document.getElementById('main'), at = keepScroll ? main?.scrollTop ?? 0 : 0; await renderAll({ quiet: keepScroll }); if (main) main.scrollTop = at }
@@ -34,11 +34,11 @@ export function goodFilter(app, ...more) {
 
 export async function render(app) {
   const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
-  if (G.view !== VIEWS[1]) return h('div', null, head, await balance(app, show))
-  const good = activeGood(app), args = { country: app.me(), good, regions: [...G.regions], by: G.by }
-  const [d, users, need] = await Promise.all([app.q('goodsBreakdown', args), app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null])
-  const by = h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l))))
-  const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire'), filter = goodFilter(app, by, scope)
+  const good = activeGood(app), args = { country: app.me(), good, regions: [...G.regions], by: G.by }, d = await app.q('goodsBreakdown', args)
+  const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
+  if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope), await balance(app, good, show))
+  const [users, need] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null])
+  const by = h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))), filter = goodFilter(app, by, scope)
   if (!d.recorded) return h('div', null, head, filter, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
   return h('div', null, head, filter, breakdown(d, good, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
 
@@ -46,7 +46,7 @@ const PALE = [233, 228, 216], GREEN = [46, 139, 87], RED = [192, 57, 43]
 /** Green for more made than spent, red for less; the deeper, the larger. */
 const balanceColour = (x, max) => { const to = x > 0 ? GREEN : RED, t = max > 0 ? Math.sqrt(Math.abs(x) / max) : 0; return `rgb(${PALE.map((v, i) => Math.round(v + (to[i] - v) * t))})` }
 
-/** Regions and minimap of Supply & Demand, drawn in the right window (views/dock.js). */
+/** Regions and minimap of Goods & Prices, drawn in the right window (views/dock.js). */
 export async function goodsFilters(app) {
   const G = stateOf(app.ui), show = shower(app), good = activeGood(app), me = app.me(), [d, map, out] = await Promise.all([app.q('goodsBreakdown', { country: me, good, regions: [...G.regions] }), app.q('map'), app.q('goodsMap', { country: me, good })])
   for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
@@ -58,12 +58,12 @@ export async function goodsFilters(app) {
     h('div', { class: 'multi', id: 'goods-regions' }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: () => toggle(r) }), r))),
     h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }, { keepScroll: true }) }, 'Whole Empire')) }
 
-async function balance(app, show) {
-  const u = app.ui, sel = u.selected?.kind === 'province' ? u.selected.id : null, region = sel ? null : u.filter.region, rows = await app.q('balance', { country: app.me(), province: sel, region })
-  return card(`Goods · ${sel ?? region ?? 'Empire'}`,
-    h('p', { class: 'muted' }, 'Production and demand are last turn’s; the balance is production minus demand. Demand is what the people and armies need plus what workshops used up. Price is the average of the area’s trade zones: click a province or pick a Region to narrow it. Click a good for its details.'),
+async function balance(app, good, show) {
+  const rows = (await app.q('balance', { country: app.me(), regions: [...stateOf(app.ui).regions] })).filter(g => !good || g.id === good)
+  return card(good ?? 'Goods',
+    h('p', { class: 'muted' }, 'Production and demand are last turn’s; the balance is production minus demand. Demand is what the people and armies need plus what workshops used up. Price is the average of the trade zones of the Regions shown. Click a good for its details.'),
     table([{ key: 'id', label: 'good' }, { key: 'tier', label: 'tier' }, { key: 'stock', label: 'stock', num: true, render: stockCell }, { key: 'production', label: 'production', num: true, render: g => n0(g.production) }, { key: 'demand', label: 'demand', num: true, render: g => n0(g.demand) }, { key: 'diff', label: 'balance', num: true, render: g => colour(g.diff) }, { key: 'price', label: 'average price', num: true }], rows,
-      { sortKey: 'demand', onRow: g => show({ view: VIEWS[1], good: g.id, regions: new Set(u.filter.region ? [u.filter.region] : []) }) })) }
+      { sortKey: 'demand', onRow: g => show({ view: VIEWS[1], good: g.id }), empty: 'None of it was stored, made or needed here.' })) }
 
 /** One row per good; the active good alone once one is picked. */
 function breakdown(d, good, show) {
@@ -74,14 +74,14 @@ function breakdown(d, good, show) {
     { sortKey: 'produced', selected: r => r.id === good, onRow: r => show({ good: r.id === good ? null : r.id }), empty: 'It was not made, spent, traded or stored here last turn.' }),
     h('p', { class: 'muted' }, 'Stock is what is stored now. Total = produced − spent + trade; + is what came in, − what went out. Trade is recorded for whole trade zones, so ticked Regions show the trade of every zone they sell in; the routes are in the Trade tab. Wealth generated is what the makers sold it for. Wealth taxed is the market tax on those sales plus the tariffs paid on the good; the tax on Wealth itself belongs to no good.', good ? null : ' Click a good to see it alone.')) }
 
-/** Who makes and who spends: by amount for one good, by worth for all of them. */
+/** Production and spending: by amount for one good, by worth for all of them. */
 function who(d, good, by) {
   const num = x => (good ? qty(x) : fmt(x, 1)), list = r => { const s = r.goods.slice(0, 4).map(g => `${g.good} ${qty(g.qty)}`).join(', '); return h('span', { title: r.goods.map(g => `${g.good} ${qty(g.qty)}`).join('\n') }, r.goods.length > 4 ? `${s} and ${r.goods.length - 4} more` : s) }
   const id = { key: 'id', label: BY[by] }, people = { key: 'population', label: 'population', num: true, render: r => (r.population ? n0(r.population) : '') }, goods = { key: 'goods', label: 'goods', render: list, sort: r => r.goods.length }, part = (key, label) => ({ key, label, num: true, render: r => (r[key] ? num(r[key]) : '') })
   const amount = label => ({ key: 'qty', label, num: true, render: r => qty(r.qty) }), worth = label => ({ key: 'worth', label, num: true, render: r => fmt(r.worth, 1) }), key = good ? 'qty' : 'worth'
   return h('div', null,
-    card(good ? `Who produces ${good}` : 'Who produces', table([id, people, ...(good ? [amount('produced'), worth('wealth generated')] : [worth('wealth generated'), goods])], d.makers, { sortKey: key, empty: 'Nothing was made here last turn.' })),
-    card(good ? `Who spends ${good}` : 'Who spends', table([id, people, ...(good ? [amount('spent')] : [worth('worth of goods spent')]), part('people', 'by the people'), part('workshops', 'in workshops'), part('armies', 'by armies'), good ? worth('worth') : goods], d.spenders, { sortKey: key, empty: 'Nothing was spent here last turn.' }))) }
+    card(good ? `Production of ${good}` : 'Production', table([id, people, ...(good ? [amount('produced'), worth('wealth generated')] : [worth('wealth generated'), goods])], d.makers, { sortKey: key, empty: 'Nothing was made here last turn.' })),
+    card(good ? `Spending of ${good}` : 'Spending', table([id, people, ...(good ? [amount('spent')] : [worth('worth of goods spent')]), part('people', 'by the people'), part('workshops', 'in workshops'), part('armies', 'by armies'), good ? worth('worth') : goods], d.spenders, { sortKey: key, empty: 'Nothing was spent here last turn.' }))) }
 
 /** What the people needed of one good and how far it was met, and what armies asked for. */
 function needs(d, good, by) {

@@ -3,7 +3,8 @@ import { h } from './dom.js'
 import { geometry, hexPath, SURFACE } from './hexmap.js'
 import { borders } from './minimap.js'
 const RED = '#c0392b', GREEN = '#1f8a4c'
-/** `map` = the `map` query; `trade` = `tradeRoutes` ({zones, arrows}); `size(arrow)` = how much it carries; `label(arrow)`, `place(provinceId, zone)` = hover texts. Cropped to the Country, its zones and the zones it trades with. */
+/** `map` = the `map` query; `trade` = `tradeRoutes` ({zones, arrows}); `size(arrow)` = how much it carries; `label(arrow)`, `place(provinceId, zone)` = hover texts. Cropped to the Country, its zones and the zones it trades with.
+ *  `canvas.highlight(test)` enlarges the arrows that pass `test(arrow)` and fades the others; `null` ends it. */
 export function tradeMap(map, country, trade, { width = 600, height = 500, size, label, place }) {
   const hexes = Object.values(map.hexes).map(x => ({ ...x, id: `p:${x.x},${x.y}` })), at = id => { const [x, y] = id.slice(2).split(',').map(Number); return g.ctr(x, y) }, g = geometry(map.grid), canvas = h('canvas')
   const zoneOf = {}; for (const [z, v] of Object.entries(trade.zones)) for (const p of v.provinces) zoneOf[p] = z
@@ -22,15 +23,18 @@ export function tradeMap(map, country, trade, { width = 600, height = 500, size,
   const spot = (a, end) => { if (a.kind === 'zone') return at(end)
     const ps = trade.zones[a.zone].provinces.filter(p => dry.has(p) && map.provinces[p]?.owner === end).map(at); if (!ps.length) return null
     const mx = ps.reduce((s, p) => s + p[0], 0) / ps.length, my = ps.reduce((s, p) => s + p[1], 0) / ps.length, far = p => (p[0] - mx) ** 2 + (p[1] - my) ** 2; return ps.reduce((b, p) => (far(p) < far(b) ? p : b)) }
-  const max = Math.max(0, ...trade.arrows.map(size)), drawn = []
-  for (const a of [...trade.arrows].sort((p, q) => size(p) - size(q))) { const A = spot(a, a.from), B = spot(a, a.to); if (!A || !B) continue
-    const len = Math.hypot(B[0] - A[0], B[1] - A[1]); if (!len) continue
-    const ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len, lw = (1.5 + 4.5 * Math.sqrt(size(a) / max)) / k, tip = Math.min(3 * lw, len / 2), ex = B[0] - ux * tip, ey = B[1] - uy * tip, grad = c.createLinearGradient(...A, ...B)
-    grad.addColorStop(0, RED); grad.addColorStop(1, GREEN)
-    const line = (style, more) => { c.strokeStyle = c.fillStyle = style; c.lineWidth = lw + more; c.setLineDash(a.kind === 'country' ? [3 * lw, 2 * lw] : []); c.beginPath(); c.moveTo(...A); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]) }
-    c.lineCap = 'butt'; line('rgba(255,255,255,.85)', 2 / k); line(grad, 0)
-    c.beginPath(); c.moveTo(...B); c.lineTo(ex - uy * tip * 0.6, ey + ux * tip * 0.6); c.lineTo(ex + uy * tip * 0.6, ey - ux * tip * 0.6); c.closePath(); c.fillStyle = GREEN; c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 1 / k; c.stroke()
-    drawn.push({ a, A, B }) }
+  const max = Math.max(0, ...trade.arrows.map(size)), drawn = [...trade.arrows].sort((p, q) => size(p) - size(q)).map(a => ({ a, A: spot(a, a.from), B: spot(a, a.to) })).filter(({ A, B }) => A && B && (A[0] !== B[0] || A[1] !== B[1]))
+  const arrow = ({ a, A, B }, big) => { const len = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / len, uy = (B[1] - A[1]) / len, width = 1.5 + 4.5 * Math.sqrt(size(a) / max), lw = (big ? Math.max(7, 2 * width) : width) / k, tip = Math.min(3 * lw, len / 2), ex = B[0] - ux * tip, ey = B[1] - uy * tip, grad = c.createLinearGradient(...A, ...B), edge = big ? '#111' : 'rgba(255,255,255,.85)'
+    grad.addColorStop(0, RED); grad.addColorStop(1, GREEN); c.lineCap = 'butt'
+    const line = (style, more) => { c.strokeStyle = style; c.lineWidth = lw + more; c.setLineDash(a.kind === 'country' ? [3 * lw, 2 * lw] : []); c.beginPath(); c.moveTo(...A); c.lineTo(ex, ey); c.stroke(); c.setLineDash([]) }
+    line(edge, (big ? 4 : 2) / k); line(grad, 0)
+    c.beginPath(); c.moveTo(...B); c.lineTo(ex - uy * tip * 0.6, ey + ux * tip * 0.6); c.lineTo(ex + uy * tip * 0.6, ey - ux * tip * 0.6); c.closePath(); c.fillStyle = GREEN; c.fill(); c.strokeStyle = edge; c.lineWidth = (big ? 2 : 1) / k; c.stroke() }
+  const base = document.createElement('canvas'); base.width = canvas.width; base.height = canvas.height; base.getContext('2d').drawImage(canvas, 0, 0)      // the map without arrows, kept so that a highlight only redraws the arrows
+  canvas.highlight = test => { const hit = test ? drawn.filter(d => test(d.a)) : []
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.drawImage(base, 0, 0); c.restore()
+    c.globalAlpha = hit.length ? 0.25 : 1; for (const d of drawn) if (!hit.includes(d)) arrow(d, false)
+    c.globalAlpha = 1; for (const d of hit) arrow(d, true) }
+  canvas.highlight(null)
   canvas.onmousemove = e => { const r = canvas.getBoundingClientRect(), f = r.width / w, mx = (e.clientX - r.left) / f + x0, my = (e.clientY - r.top) / f + y0; let hit = null, best = 6 / f
     for (const { a, A, B } of drawn) { const dx = B[0] - A[0], dy = B[1] - A[1], s = Math.max(0, Math.min(1, ((mx - A[0]) * dx + (my - A[1]) * dy) / (dx * dx + dy * dy))), d = Math.hypot(A[0] + s * dx - mx, A[1] + s * dy - my); if (d < best) { best = d; hit = a } }
     if (hit) { canvas.title = label(hit); return }

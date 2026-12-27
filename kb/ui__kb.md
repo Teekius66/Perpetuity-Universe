@@ -30,6 +30,7 @@ Designer. They hold on every screen where the player decides something (debates,
 8. **Every action shows a medium-detailed breakdown**: which numbers change, from what to what, and, where it helps, one sentence on what this leads to in the game. A map or mini-map is added when the effect has a place.
    - A number the player has to choose stands beside the numbers that tell how much is enough (price, need, what is held).
    - An effect the game cannot compute is said in words, never invented as a number.
+9. **Lines are named by the thing, not by a question** (2026-12-27): "Spending", "Production", "Tariffs received by", never "Who spends" or any other "Who…". It holds for titles, columns, fields and buttons on every screen.
 9. **A button that settles a decision has the colour of the decision** (2026-12-27): green accepts, signs or sends; red refuses, cancels, leaves or breaks off; cyan is a third way out, such as saving a draft. Buttons that settle nothing keep the plain colour.
 
 ### Shell (persistent across workspaces)
@@ -410,20 +411,23 @@ Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretio
 Money: `price_level`, fineness per issuer, Mint draft.
 
 **Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
-- *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people spent and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab.
+- *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people spent and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab. It has the same good filter, Regions and minimap as Supply & Demand, and they share what is picked (2026-12-27, replaces the province or Region picked on the map).
 - *Supply & Demand* (reworked by the designer 2026-12-27):
   - The **good filter** (a good or all goods) and what the details are listed by (cell, Nation, Estate, Region) stay fixed at the top of the page.
   - The **right window** holds, in place of Details, the Regions (any number; none = the whole Empire) and a **minimap** of the Country. Provinces are coloured by output of the selected good, or of all goods by worth: green where more is made than spent, red where less; the deeper, the larger. Ticked Regions are outlined; clicking a Region ticks it. Workshops and spending are recorded by Region and shared over its provinces by population.
   - **Breakdown table**, one row per good: stock (second column), total, produced, spent, internal trade, external trade, wealth generated, wealth taxed. Total = produced − spent + trade. Trade is a plain number here; its routes are in the Trade tab. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
-  - **Who produces** and **Who spends**, always shown: for one good by amount, for all goods by worth with the goods listed; spending is split into the people, workshops and armies.
+  - **Production** and **Spending** by cell, Nation, Estate or Region, always shown: for one good by amount, for all goods by worth with the goods listed; spending is split into the people, workshops and armies.
   - With one good selected, also the people's need for it, what is missing, its cause and a state.
 - Trade is recorded per zone, so a ticked Region shows its zones' whole trade.
 - State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
 - What the game does not record is said on the screen. One figure is worked out instead and labelled so: trade between Countries inside a zone they share (Economics, Trade-Zone Edges).
 
 **Trade (designer 2026-12-27)**, tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
+- *Stock*: a short table per good and nothing more: amount traded within trade zones, between the Country's own zones, export, import, average price. Traded within a zone = what was spent there less what arrived from other zones and Countries.
 - *Internal trade*: good, from zone, to zone, amount, worth, price at both ends, local tariff (%), tariffs paid, and the cells that receive them.
-- *External trade*: the same from Country to Country, with export, import and local tariff (%), the Countries and cells that receive them, and the zones it went through.
+- *External trade*: each good once per pair of Countries, from the one that sends more: its export, its import and the balance (green in the player's favour, red in the other's), prices, export, import and local tariff (%), tariffs paid both ways, the Countries and cells that receive them, and the zones it went through.
+- Pointing at a row of internal or external trade enlarges its arrows on the map and fades the others.
+- Boxes are as wide as the tables in them; the page scrolls sideways.
 - *Map*: land coloured by trade zone, Country borders as thick lines over it. An arrow per net flow between zones, and a dashed one between Countries inside one zone; red at the end the goods leave, green at the end they reach, thicker for more.
 
 **World**

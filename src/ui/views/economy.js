@@ -7,7 +7,9 @@ import { render as tradeView, tradeShown } from './trade.js'
 export const filtersInDock = u => goodsFiltersShown(u) || tradeShown(u)
 export { tradeShown as halfDock } from './trade.js'
 const TABS = ['Pools', 'Goods & Prices', 'Trade', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money']
-export async function render(app) {
+/** The page is as wide as its widest table, so that boxes reach as far as the tables in them; `#main` scrolls. */
+export async function render(app) { return h('div', { style: { minWidth: 'min-content' } }, await view(app)) }
+async function view(app) {
   const u = app.ui, tab = u.tab.Economy ?? 'Pools', e = await app.q('economy', { country: app.me() }), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Economy = t; await renderAll() }))
   if (tab === 'Pools') { const mx = Math.max(1, ...e.pools.map(p => p.total))
     return h('div', null, head, card('Labour Pools (committed = Bureaucrats/armies/retinues; free = production)', table([{ key: 'id', label: 'pool' }, { key: 'kind', label: 'kind' }, { key: 'total', label: 'total', num: true }, { key: 'bar', label: 'free ▮ army / admin', render: p => h('span', { class: 'stackbar', title: `${p.free} free · ${p.committed} committed` }, h('i', { class: 'ok', style: { width: `${(p.free / mx) * 100}%` } }), h('i', { class: 'warn', style: { width: `${(p.committed / mx) * 100}%` } })), sort: p => p.total }, { key: 'working', label: 'working in production', num: true }, { key: 'committed', label: 'army / admin', num: true }, { key: 'idle', label: 'idle', num: true }], e.pools, { sortKey: 'total' }))) }
