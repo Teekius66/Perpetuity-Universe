@@ -388,7 +388,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
   - Data Structures > Trade-Zone Network = 4
-  - Data Structures > Trade-Zone Edges = 3
+  - Data Structures > Trade-Zone Edges = 4
   - Data Structures > Estate-Tariffs = 3
   - Data Structures > Warehousing (per province) = 3
-  - Rules = 8
+  - Rules = 9

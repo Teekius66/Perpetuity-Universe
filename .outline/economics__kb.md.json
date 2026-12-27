@@ -1,6 +1,6 @@
 {"file":"kb/economics__kb.md","headings":[
-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":391},
-  {"l":2,"t":"Data Structures","s":28,"e":276},
+  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":395},
+  {"l":2,"t":"Data Structures","s":28,"e":280},
   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
@@ -14,10 +14,10 @@
   {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":211,"e":215},
   {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":216,"e":221},
   {"l":3,"t":"Trade-Zone Network","s":222,"e":228},
-  {"l":3,"t":"Trade-Zone Edges","s":229,"e":245},
-  {"l":3,"t":"Estate-Tariffs","s":246,"e":256},
-  {"l":3,"t":"Warehousing (per province)","s":257,"e":276},
-  {"l":2,"t":"Rules","s":277,"e":330},
-  {"l":2,"t":"Cross-references","s":331,"e":346},
-  {"l":2,"t":"Status","s":347,"e":391}
+  {"l":3,"t":"Trade-Zone Edges","s":229,"e":249},
+  {"l":3,"t":"Estate-Tariffs","s":250,"e":260},
+  {"l":3,"t":"Warehousing (per province)","s":261,"e":280},
+  {"l":2,"t":"Rules","s":281,"e":334},
+  {"l":2,"t":"Cross-references","s":335,"e":350},
+  {"l":2,"t":"Status","s":351,"e":395}
 ]}

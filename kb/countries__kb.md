@@ -151,7 +151,7 @@ for display only.
   - Data Structures > Country = 2
   - Data Structures > RelationState (per country-pair, bilateral, no global tension metric) = 2
   - Data Structures > Sovereignty & Dependency (freeform social-contract model) = 3
-  - Data Structures > Confederation (settled 2026-11-02) = 1
+  - Data Structures > Confederation (settled 2026-11-02) = 2
   - Data Structures > Country Lifecycle = 8
   - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 2
-  - Rules = 3
+  - Rules = 4

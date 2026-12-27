@@ -1,6 +1,6 @@
 {"file":"kb/actions__kb.md","headings":[
-  {"l":1,"t":"Actions — Knowledge Base","s":1,"e":251},
-  {"l":2,"t":"Data Structures","s":11,"e":192},
+  {"l":1,"t":"Actions — Knowledge Base","s":1,"e":255},
+  {"l":2,"t":"Data Structures","s":11,"e":196},
   {"l":3,"t":"Action envelope","s":13,"e":28},
   {"l":3,"t":"Lifecycle classes","s":29,"e":46},
   {"l":3,"t":"Allocation Dial (dial subclass — settled 2026-11-03)","s":47,"e":68},
@@ -10,10 +10,10 @@
   {"l":3,"t":"Gating (derived, never stored)","s":119,"e":136},
   {"l":3,"t":"Shared pools","s":137,"e":139},
   {"l":3,"t":"Decision Log write path","s":140,"e":148},
-  {"l":3,"t":"Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03)","s":149,"e":159},
-  {"l":3,"t":"Determinism and preview","s":160,"e":180},
-  {"l":3,"t":"Existing actions by module (class shown)","s":181,"e":192},
-  {"l":2,"t":"Rules","s":193,"e":213},
-  {"l":2,"t":"Cross-references","s":214,"e":223},
-  {"l":2,"t":"Status","s":224,"e":251}
+  {"l":3,"t":"Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03)","s":149,"e":163},
+  {"l":3,"t":"Determinism and preview","s":164,"e":184},
+  {"l":3,"t":"Existing actions by module (class shown)","s":185,"e":196},
+  {"l":2,"t":"Rules","s":197,"e":217},
+  {"l":2,"t":"Cross-references","s":218,"e":227},
+  {"l":2,"t":"Status","s":228,"e":255}
 ]}
