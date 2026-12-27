@@ -72,7 +72,7 @@ Code: `ruleset.needs[id] = {class: 'existential'|'secondary', kind: 'material'|'
 - Class is data (`identity_autonomy`, `solidarity`, `subsistence` existential; the rest secondary; Fairness secondary by default). A Question's tier is `existential` only if the need's class is existential and `gap > tier.existential`; else `structural` above `tier.structural`; else `routine`.
 
 ### Fairness bucket (contribution vs. entitlement — settled 2026-11-01)
-Code: `derive.js` (`fairnessGap`), `step.js` (`updateGrievance`)
+Code: `derive.js` (`fairnessGap`, `needFactors`: the named parts of every need's shortfall, summed by `updateGrievance`), `step.js` (`updateGrievance`)
 ```js
 fairnessGap(key) = contribution(key)/Σ contribution − weight(key)/Σ weight        // over the cells of the cell's Country; > 0 = under-rewarded (contribution: economics__spec.md)
 fairness shortfall = clamp01(fairnessGap × T('fair.scale')) + Σ fairnessMods          // entitlement-loss modifiers ride the same bucket (and credit-default grievance, below; the expired-debate and petition modifiers, Faction escalation state and Question handling)
@@ -237,7 +237,7 @@ cellRung(key) = max rung over the cell's needs
 - Tests: `tests/slate_colonize.test.js` (the freeze through a real turn, green in the run of 2026-11-20), `tests/debate.test.js` (expiry modifier, extension) and `tests/handling.test.js` (the moderate and the minor modifier, the concession that leaves none), the last two **not yet run**.
 
 ### Compliance (per Actor cell, per need)
-Code: `derive.js` (`compliance`, `opinionGov`), `portrait.js` (`alignment`)
+Code: `derive.js` (`compliance`, `opinionGov`, `opinionParts`: the same value as its parts), `portrait.js` (`alignment`, `alignmentParts` per axis)
 ```js
 voluntary = sigmoid(opinion.k × opinionGov);  involuntary = 1 − exp(−controlGrant(key) / (compliance.controlPerCapita × max(1, population)));  total = min(1, voluntary + involuntary)
 opinionGov = opinion.perf × (mean satisfaction − opinion.satNeutral) + opinion.align × alignment(key) + Σ opinionGovMods          // alignment is signed: gain when the Government's behaviour matches the cell's ideal, loss when it opposes it

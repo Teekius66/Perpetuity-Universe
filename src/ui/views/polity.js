@@ -4,6 +4,7 @@ import { nationsTab } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { openDebateScreen } from './debate.js'
 import { debateGroups } from '../../client/debateScreen.js'
+import { breakdown, breakdownTitle } from './breakdown.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
 const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
 export async function render(app, { ests }) {
@@ -20,7 +21,7 @@ export async function render(app, { ests }) {
       return { name, population: pop, grievance: avg(c => Math.max(0, ...Object.values(c.grievance))), compliance: avg(c => c.compliance.total), opinion: avg(c => c.opinion), wealth: cs.reduce((s, c) => s + c.wealth, 0), cells: cs.length } })
     const n = (key, label) => ({ key, label, num: true })
     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
-  if (tab === 'Estates') return h('div', null, head, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+  if (tab === 'Estates') return h('div', null, head, card(breakdownTitle(u.filter), await breakdown(app, { country: me, ...u.filter }, { columns: true })), card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))

@@ -4,6 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { resolveState, resolveEntry } from '../../kernel/scope.js'
 import { value as stackValue } from '../../kernel/modifiers.js'
 import { scopeCtx } from '../administration/module.js'
+import { alignmentParts } from './portrait.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -49,6 +50,28 @@ export function fairnessTotals(ctx, country) {
 /** Opinion-toward-Government = performance + opinion.align x alignment (portrait.js: -distance(effective_pref, observed_portrait) <= 0) + the modifier stack. */
 export const opinionGov = (ctx, key) => { const c = cell(ctx, key), sat = c.satisfaction ? (c.satisfaction.subsistence + c.satisfaction.comfort + c.satisfaction.luxury) / 3 : 1
   return ctx.T('opinion.perf') * (sat - ctx.T('opinion.satNeutral')) + ctx.T('opinion.align') * ctx.derive.polity.alignment(key) + sum((c.opinionGovMods ?? []).map(m => m.value)) }
+/** The same Opinion as `opinionGov`, as its parts: [{kind: 'tier' | 'axis' | 'mod', id, value}]; they add up to it. */
+export function opinionParts(ctx, key) {
+  const c = cell(ctx, key), s = c.satisfaction ?? { subsistence: 1, comfort: 1, luxury: 1 }
+  return [...['subsistence', 'comfort', 'luxury'].map(id => ({ kind: 'tier', id, value: ctx.T('opinion.perf') * (s[id] - ctx.T('opinion.satNeutral')) / 3 })),
+    ...alignmentParts(ctx, key).map(([id, v]) => ({ kind: 'axis', id, value: ctx.T('opinion.align') * v })),
+    ...(c.opinionGovMods ?? []).map(m => ({ kind: 'mod', id: m.id, value: m.value }))] }
+/** What makes up a cell's shortfall in one need: [{id, value}], positive = worse. Their sum, clamped to [0, 1], is what `updateGrievance` accumulates.
+ *  A need with no source in the game yet has only the `delivery` factor with `required` 0. */
+export function needFactors(ctx, key, id) {
+  const c = cell(ctx, key), n = ctx.ruleset.needs[id]
+  if (n.kind === 'material') return [{ id: 'satisfaction', value: 1 - (c.satisfaction?.[n.tier] ?? 1) }]
+  if (n.kind === 'fairness') return [{ id: 'fairnessGap', value: clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) }, { id: 'fairnessMods', value: sum((c.fairnessMods ?? []).map(m => m.value)), parts: c.fairnessMods ?? [] }]
+  const required = c.target?.[id] ?? 0, delivered = c.delivered?.[id] ?? 0, on = required > ctx.T('eps.need')
+  const out = [{ id: 'delivery', value: on ? 1 - delivered / required : 0, required: on ? required : 0, delivered }]
+  if (id === 'identity_autonomy') { const N = ctx.derive.nations, country = ctx.derive.worldmap?.regionOwner(c.region)
+    out.push({ id: 'nonTitular', value: N?.nonTitularCost?.(key) ?? 0 },             // a non-titular Nation's cost (Nations: size x concentration x titular.cost; 0 while the key is 0)
+      { id: 'suppression', value: N?.suppressionCost?.(key) ?? 0 },                   // the mandatory cost of suppressing the cell's Nation (nations/policy.js)
+      { id: 'titularEase', value: -(N?.titularIdentityEase?.(key) ?? 0) },            // Identity+ of a titular Nation, only while its cultural need is delivered (nations/needs.js; 0 while titular.identity is 0)
+      { id: 'accommodation', value: -(N?.accommodationEase?.(key) ?? 0) })            // accommodation eases it
+    if (country) out.push({ id: 'dependency', value: ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }) }      // a dependency its subject is unhappy with (countries/standing.js)
+  if (id === 'security') out.push({ id: 'war', value: clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0), harm: clamp01(c.warHarm ?? 0) })          // war-attributable grievance (also read back as the Exhaustion readout)
+  return out }
 export function compliance(ctx, key) {
   const c = cell(ctx, key), vol = sigmoid(ctx.T('opinion.k') * ctx.derive.polity.opinionGov(key))
   const grant = ctx.derive.administration.controlGrant(key), inv = 1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))
@@ -76,4 +99,4 @@ export function factionQuestions(ctx) {
       tier: members.reduce((t, m) => (TIER_RANK[m.tier] < TIER_RANK[t] ? m.tier : t), 'routine'), name: factionName(need, cells) } }) }
 export const cellLabel = k => k.split('|').join(' ')
 export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
-export const politySvc = { factionQuestions, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, compliance, questions, pressure }
+export const politySvc = { factionQuestions, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }

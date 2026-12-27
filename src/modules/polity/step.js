@@ -4,6 +4,7 @@ import { standingPersuasion } from './reforms.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { tick, push, makeStack } from '../../kernel/modifiers.js'
 import { stepRemainingPolity } from './remaining.js'
+import { needFactors } from './derive.js'
 import { addOpinionMod } from './cellstate.js'
 import { tickPortrait, reinforcePortraitFromActs, judgePortrait } from './portrait.js'
 import { isListed, addressed, factionOf, questionKeyOf, debateLength } from '../administration/step.js'
@@ -12,16 +13,7 @@ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.m
 export function updateGrievance(ctx, key) {
   const c = ctx.state.polity.cells[key]; c.grievance ??= {}
   for (const [id, n] of Object.entries(ctx.ruleset.needs)) {
-    let shortfall
-    if (n.kind === 'material') shortfall = 1 - (c.satisfaction?.[n.tier] ?? 1)
-    else if (n.kind === 'fairness') shortfall = clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) + sum((c.fairnessMods ?? []).map(m => m.value))
-    else { const target = c.target?.[id] ?? 0; shortfall = target > ctx.T('eps.need') ? 1 - (c.delivered?.[id] ?? 0) / target : 0 }
-    if (id === 'identity_autonomy') shortfall += ctx.derive.nations?.nonTitularCost?.(key) ?? 0          // a non-titular Nation's cost (Nations: size x concentration x titular.cost; 0 while the key is 0)
-    if (id === 'identity_autonomy') shortfall += ctx.derive.nations?.suppressionCost?.(key) ?? 0        // the mandatory cost of suppressing the cell's Nation (nations/policy.js)
-    if (id === 'identity_autonomy') shortfall -= ctx.derive.nations?.titularIdentityEase?.(key) ?? 0      // Identity+ of a titular Nation, only while its cultural need is delivered (nations/needs.js; 0 while titular.identity is 0)
-    if (id === 'identity_autonomy') shortfall -= ctx.derive.nations?.accommodationEase?.(key) ?? 0      // accommodation eases it (clamped at 0 below)
-    if (id === 'identity_autonomy') { const country = ctx.derive.worldmap?.regionOwner(c.region); if (country) shortfall += ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }      // a dependency its subject is unhappy with (countries/standing.js)
-    if (id === 'security') shortfall += clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0)          // war-attributable grievance (also read back as the Exhaustion readout)
+    const shortfall = needFactors(ctx, key, id).reduce((s, f) => s + f.value, 0)
     c.grievance[id] = clamp01((c.grievance[id] ?? 0) * (1 - n.decay) + n.accum * clamp01(shortfall))      // leaky accumulator
   } }
 export function readDecisionLog(ctx) {                              // attribution = harm x attributability(awareness x causal visibility)

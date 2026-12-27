@@ -12,6 +12,7 @@ import { poolUnmetFrom } from './upkeep.js'
 import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies } from './levers.js'
+import { openIncome, stage, recordSales, closeIncome } from './income.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
 const W = ctx => ctx.derive.worldmap
@@ -146,6 +147,7 @@ function requisition(ctx) {                                            // PRE-ca
       const have = ctx.scratch.prod[k]?.[e.target.good] ?? 0, claimed = e.unit === 'fraction' ? e.amount * have : e.amount
       const inv = ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), delivered = Math.min(have, claimed * inv)
       if (ctx.scratch.prod[k]) ctx.scratch.prod[k][e.target.good] = have - delivered
+      if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1)
       const g = gov(ctx, country); g.inventory ??= {}; g.inventory[e.target.good] = (g.inventory[e.target.good] ?? 0) + delivered
       ctx.polityQueue.requisitionHits.push({ cell: k, country, target: e.target.good, claimed, delivered, value: delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1), essential: essentialness(ctx, e.target.good), shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
     } } }
@@ -233,6 +235,7 @@ function taxation(ctx) {
   ctx.scratch.tax = {}
   for (const [k, c] of Object.entries(cells(ctx))) { const rate = dutyValue(ctx, k, 'Taxation', { market: 0, wealth: 0 }), country = countryOfCell(ctx, k)
     const due = rate.market * c.salesValue + rate.wealth * c.wealth, paid = Math.min(due * ctx.derive.polity.compliance(k).involuntary * (1 - (c.defiance?.tax ?? 0)), Math.max(0, c.cash))   // defiance (tax refusal) scales delivery down
+    const rec = ctx.scratch.income?.[k]; if (rec) { rec.purchases = c.purchases; rec.tax = { market: rate.market * c.salesValue, wealth: rate.wealth * c.wealth, due, paid } }
     c.cash -= paid; c.wealth = c.wealth + c.salesValue - c.purchases - paid; if (c.wealth < 0) c.wealth = 0       // Wealth never negative
     ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + paid } }
 const govOfDebtor = d => (String(d).startsWith('gov:') ? String(d).slice(4) : null)         // a Government debtor is the id `gov:<country>` (2026-11-29)
@@ -304,7 +307,9 @@ export function step3(ctx) {
   ctx.scratch = {}; ctx._grav = null
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
-  production(ctx); landSplit(ctx); paySubsidies(ctx, L0, k => countryOfCell(ctx, k)); requisition(ctx); pricePass(ctx); applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0); cascade(ctx); taxation(ctx); collectTariffs(ctx); collectEstateTariffs(ctx); resolveRituals(ctx); debtService(ctx); creditClearing(ctx); stepTeaching(ctx); stepNonMaterial(ctx); ledgerUpdate(ctx, L0); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
+  openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+  production(ctx); landSplit(ctx); flow('subsidies', () => paySubsidies(ctx, L0, k => countryOfCell(ctx, k))); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx)
+  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))

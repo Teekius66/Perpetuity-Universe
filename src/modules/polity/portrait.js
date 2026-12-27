@@ -27,10 +27,11 @@ export function observedPortrait(ctx, key) {
   return Object.fromEntries(Object.entries(rec).map(([ax, r]) => [ax, aw * sat(r)])) }
 /** Opinion alignment, signed. Per axis, match = 1 - |effective_pref - observed_portrait| (+1 at the cell's ideal, -1 at opposite poles), weighted by how visible the Government's lean on the axis is
  *  (a silent record changes nothing). An aligned cell gains (scaled by opinion.alignGain, a minor-to-moderate modifier), a misaligned one loses. */
-export function alignment(ctx, key) {
-  const c = ctx.state.polity.cells[key], obs = ctx.derive.polity.observedPortrait(key), gain = ctx.T('opinion.alignGain'); let total = 0
-  for (const [ax, o] of Object.entries(obs)) { const m = 1 - Math.abs(prefOf(c, ax) - o); total += Math.abs(o) * (m > 0 ? gain * m : m) }
-  return total }
+export const alignment = (ctx, key) => alignmentParts(ctx, key).reduce((s, [, v]) => s + v, 0)
+/** The alignment per Portrait axis: [axis, signed value]. */
+export function alignmentParts(ctx, key) {
+  const c = ctx.state.polity.cells[key], obs = ctx.derive.polity.observedPortrait(key), gain = ctx.T('opinion.alignGain')
+  return Object.entries(obs).map(([ax, o]) => { const m = 1 - Math.abs(prefOf(c, ax) - o); return [ax, Math.abs(o) * (m > 0 ? gain * m : m)] }) }
 /** Portrait(Country)[axis] = clamp(baseline + stack): a missing stored baseline reads as the Country's amalgam (AI-run Countries follow their cells; a worldgen baseline overrides). */
 export function portrait(ctx, country) {
   const st = ctx.state.polity.portrait?.[country] ?? {}, am = amalgam(ctx, country), axes = new Set([...Object.keys(st), ...Object.keys(am)])

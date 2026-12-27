@@ -16,6 +16,8 @@ state.admin.governments[country].borrowRequest?: number                   // (20
 state.admin.governments[country].borrowedThisTurn?: number                // written by creditClearing, added to the Ledger by ledgerUpdate and reset
 cell (polity slice) fields read/written here: labour, labourCommitted, population, wealth, laborProfile, hoardFrac, hoard, cash, salesValue, salesValueBase, purchases, satisfaction{subsistence,comfort,luxury}, shortfall, flow.teaching, defiance.tax,
                                               provision (2026-11-29: Record<good, number>, goods granted in kind, eaten first by the cascade)
+state.economy.lastIncome: Record<CellKey, {total, sales: Record<good, value>, purchases, tax: {market, wealth, due, paid}, requisition, flows: Record<stage, signed Wealth change>}>   // @cache for the UI (income.js, 2026-12-27); no rule reads it
+          // stages: subsidies, governmentPurchases, tariffs, estateTariffs, rituals, debtService, loans; total = sales + positive flows without loans; requisition at base value
 ctx.scratch (per step 3, never persisted): zs, need, demand, mil, prod, sales, price(g,z), signal(p,g), lastOutput, tax[country], govService[country]
 T = ctx.T            // every number is a tuning key; ruleset.goods[g] = {tier, baseValue, recipe?: {pool, labourPerRun, inputs:[{any:[good], qty}], outQty}, extractPool?, decayRate?}
 const cellProvShare = (ctx, key, p) => ctx.derive.worldmap.cellProvShare(key, p)      // labour/population spread over the Region's provinces by presence share (Rule 22)
