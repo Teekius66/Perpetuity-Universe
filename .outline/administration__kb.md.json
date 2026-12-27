@@ -1,14 +1,14 @@
 {"file":"kb/administration__kb.md","headings":[
-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":320},
-  {"l":2,"t":"Data Structures","s":50,"e":245},
+  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":321},
+  {"l":2,"t":"Data Structures","s":50,"e":246},
   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":144},
-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":200},
-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":201,"e":216},
-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":217,"e":226},
-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":227,"e":245},
-  {"l":2,"t":"Rules","s":246,"e":272},
-  {"l":2,"t":"Cross-references","s":273,"e":282},
-  {"l":2,"t":"Status","s":283,"e":320}
+  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":201},
+  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":202,"e":217},
+  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":218,"e":227},
+  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":228,"e":246},
+  {"l":2,"t":"Rules","s":247,"e":273},
+  {"l":2,"t":"Cross-references","s":274,"e":283},
+  {"l":2,"t":"Status","s":284,"e":321}
 ]}
