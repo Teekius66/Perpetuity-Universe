@@ -1,0 +1,736 @@
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index d3a327e..05a9694 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,14 +1,14 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":318},
+-  {"l":2,"t":"Data Structures","s":50,"e":243},
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":320},
++  {"l":2,"t":"Data Structures","s":50,"e":245},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":144},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":198},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":199,"e":214},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":215,"e":224},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":225,"e":243},
+-  {"l":2,"t":"Rules","s":244,"e":270},
+-  {"l":2,"t":"Cross-references","s":271,"e":280},
+-  {"l":2,"t":"Status","s":281,"e":318}
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":200},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":201,"e":216},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":217,"e":226},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":227,"e":245},
++  {"l":2,"t":"Rules","s":246,"e":272},
++  {"l":2,"t":"Cross-references","s":273,"e":282},
++  {"l":2,"t":"Status","s":283,"e":320}
+ ]}
+diff --git a/.outline/economics__kb.md.json b/.outline/economics__kb.md.json
+index ce9e639..b4ae42b 100644
+--- a/.outline/economics__kb.md.json
++++ b/.outline/economics__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/economics__kb.md","headings":[
+-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":372},
+-  {"l":2,"t":"Data Structures","s":28,"e":257},
++  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":374},
++  {"l":2,"t":"Data Structures","s":28,"e":259},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
+@@ -15,9 +15,9 @@
+   {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":209,"e":214},
+   {"l":3,"t":"Trade-Zone Network","s":215,"e":221},
+   {"l":3,"t":"Trade-Zone Edges","s":222,"e":228},
+-  {"l":3,"t":"Estate-Tariffs","s":229,"e":237},
+-  {"l":3,"t":"Warehousing (per province)","s":238,"e":257},
+-  {"l":2,"t":"Rules","s":258,"e":311},
+-  {"l":2,"t":"Cross-references","s":312,"e":327},
+-  {"l":2,"t":"Status","s":328,"e":372}
++  {"l":3,"t":"Estate-Tariffs","s":229,"e":239},
++  {"l":3,"t":"Warehousing (per province)","s":240,"e":259},
++  {"l":2,"t":"Rules","s":260,"e":313},
++  {"l":2,"t":"Cross-references","s":314,"e":329},
++  {"l":2,"t":"Status","s":330,"e":374}
+ ]}
+diff --git a/.outline/internal_politics__kb.md.json b/.outline/internal_politics__kb.md.json
+index e71de95..ece8e29 100644
+--- a/.outline/internal_politics__kb.md.json
++++ b/.outline/internal_politics__kb.md.json
+@@ -1,38 +1,38 @@
+ {"file":"kb/internal_politics__kb.md","headings":[
+-  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":813},
+-  {"l":2,"t":"Data Structures","s":39,"e":675},
++  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":814},
++  {"l":2,"t":"Data Structures","s":39,"e":676},
+   {"l":3,"t":"Actor (base unit)","s":41,"e":70},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":71,"e":91},
+   {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":92,"e":104},
+   {"l":3,"t":"Estate Labor Profile (per (Nation, Estate, Region) cell)","s":105,"e":122},
+   {"l":3,"t":"Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02)","s":123,"e":133},
+-  {"l":3,"t":"Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)","s":134,"e":148},
+-  {"l":3,"t":"Existential vs. Secondary needs","s":149,"e":154},
+-  {"l":3,"t":"Needs, attitudes and debate topics (2026-12-26)","s":155,"e":170},
+-  {"l":3,"t":"Non-material needs: delivery (2026-12-26)","s":171,"e":202},
+-  {"l":3,"t":"Fairness bucket (contribution vs. entitlement — settled 2026-11-01)","s":203,"e":240},
+-  {"l":3,"t":"Entitlement loss (decaying modifier on Fairness — settled shape)","s":241,"e":274},
+-  {"l":3,"t":"Government benefits (settled shape 2026-11-01)","s":275,"e":283},
+-  {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":284,"e":317},
+-  {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":318,"e":325},
+-  {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":326,"e":338},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":339,"e":349},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":350,"e":357},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":358,"e":366},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":367,"e":373},
+-  {"l":3,"t":"Duty compliance","s":374,"e":382},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":383,"e":388},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":389,"e":421},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":422,"e":434},
+-  {"l":3,"t":"Subinfeudation","s":435,"e":442},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":443,"e":493},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":494,"e":509},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":510,"e":522},
+-  {"l":3,"t":"Pressure and Question queue","s":523,"e":554},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":555,"e":577},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":578,"e":608},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":609,"e":675},
+-  {"l":2,"t":"Rules","s":676,"e":734},
+-  {"l":2,"t":"Cross-references","s":735,"e":749},
+-  {"l":2,"t":"Status","s":750,"e":813}
++  {"l":3,"t":"Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)","s":134,"e":149},
++  {"l":3,"t":"Existential vs. Secondary needs","s":150,"e":155},
++  {"l":3,"t":"Needs, attitudes and debate topics (2026-12-26)","s":156,"e":171},
++  {"l":3,"t":"Non-material needs: delivery (2026-12-26)","s":172,"e":203},
++  {"l":3,"t":"Fairness bucket (contribution vs. entitlement — settled 2026-11-01)","s":204,"e":241},
++  {"l":3,"t":"Entitlement loss (decaying modifier on Fairness — settled shape)","s":242,"e":275},
++  {"l":3,"t":"Government benefits (settled shape 2026-11-01)","s":276,"e":284},
++  {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":285,"e":318},
++  {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":319,"e":326},
++  {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":327,"e":339},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":340,"e":350},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":351,"e":358},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":359,"e":367},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":368,"e":374},
++  {"l":3,"t":"Duty compliance","s":375,"e":383},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":384,"e":389},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":390,"e":422},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":423,"e":435},
++  {"l":3,"t":"Subinfeudation","s":436,"e":443},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":444,"e":494},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":495,"e":510},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":511,"e":523},
++  {"l":3,"t":"Pressure and Question queue","s":524,"e":555},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":556,"e":578},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":579,"e":609},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":610,"e":676},
++  {"l":2,"t":"Rules","s":677,"e":735},
++  {"l":2,"t":"Cross-references","s":736,"e":750},
++  {"l":2,"t":"Status","s":751,"e":814}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index 7b4961a..dc18435 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":499},
+-  {"l":2,"t":"Data Structures","s":17,"e":382},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":506},
++  {"l":2,"t":"Data Structures","s":17,"e":389},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":19,"e":44},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":45,"e":57},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":58,"e":84},
+@@ -20,12 +20,12 @@
+   {"l":3,"t":"Event Draft (staged pipeline for events)","s":244,"e":257},
+   {"l":3,"t":"Analysis Widgets","s":258,"e":279},
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":280,"e":289},
+-  {"l":3,"t":"Debate Screen (2026-12-26)","s":290,"e":299},
+-  {"l":3,"t":"Workspace Specs","s":300,"e":360},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":361,"e":367},
+-  {"l":3,"t":"Debug Mode","s":368,"e":375},
+-  {"l":3,"t":"Actions (UI-level)","s":376,"e":382},
+-  {"l":2,"t":"Rules","s":383,"e":445},
+-  {"l":2,"t":"Cross-references","s":446,"e":456},
+-  {"l":2,"t":"Status","s":457,"e":499}
++  {"l":3,"t":"Debate Screen (2026-12-26)","s":290,"e":306},
++  {"l":3,"t":"Workspace Specs","s":307,"e":367},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":368,"e":374},
++  {"l":3,"t":"Debug Mode","s":375,"e":382},
++  {"l":3,"t":"Actions (UI-level)","s":383,"e":389},
++  {"l":2,"t":"Rules","s":390,"e":452},
++  {"l":2,"t":"Cross-references","s":453,"e":463},
++  {"l":2,"t":"Status","s":464,"e":506}
+ ]}
+diff --git a/.outline/ui__spec.md.json b/.outline/ui__spec.md.json
+index 32ed996..467736e 100644
+--- a/.outline/ui__spec.md.json
++++ b/.outline/ui__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/ui__spec.md","headings":[
+-  {"l":1,"t":"UI — Specification","s":1,"e":283},
+-  {"l":2,"t":"Data Structures","s":5,"e":201},
++  {"l":1,"t":"UI — Specification","s":1,"e":285},
++  {"l":2,"t":"Data Structures","s":5,"e":203},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":17,"e":30},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":31,"e":41},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":42,"e":54},
+@@ -20,12 +20,12 @@
+   {"l":3,"t":"Event Draft (staged pipeline for events)","s":114,"e":139},
+   {"l":3,"t":"Analysis Widgets","s":140,"e":145},
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":146,"e":152},
+-  {"l":3,"t":"Debate Screen (2026-12-27)","s":153,"e":160},
+-  {"l":3,"t":"Workspace Specs","s":161,"e":187},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":188,"e":191},
+-  {"l":3,"t":"Debug Mode","s":192,"e":197},
+-  {"l":3,"t":"Actions (UI-level)","s":198,"e":201},
+-  {"l":2,"t":"Rules","s":202,"e":243},
+-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":237,"e":243},
+-  {"l":2,"t":"Status","s":244,"e":283}
++  {"l":3,"t":"Debate Screen (2026-12-27)","s":153,"e":162},
++  {"l":3,"t":"Workspace Specs","s":163,"e":189},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":190,"e":193},
++  {"l":3,"t":"Debug Mode","s":194,"e":199},
++  {"l":3,"t":"Actions (UI-level)","s":200,"e":203},
++  {"l":2,"t":"Rules","s":204,"e":245},
++  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":239,"e":245},
++  {"l":2,"t":"Status","s":246,"e":285}
+ ]}
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 6f4d72c..b8a7f42 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -203,3 +203,11 @@ No change of results (`tools/bench.mjs` hashes match in five scenarios). Turns a
+ - Fixed: the add controls sat under the Why list, off screen. Automatic measures were AI Governments' answers, seen when viewing a non-player Country; now orange.
+ - Proposed: adoption resolves every debate of the group, whether or not a measure helps that issue.
+ - Checked in Chromium on `elental` with a forced grievance: open, endorse, add, queue, adopt. Tests not run.
++
++## Measure editor — 2026-12-27
++
++- Designer: predefined choices and 0–100 number fields instead of typed values; target cell, Nation, Estate, Region or filtered set, with a map; goods table for tariffs; closing an unaddressed issue still causes grievance, warned in a fixed panel.
++- New `ui/views/measures.js`; per-good tariffs; scope kind `group`; `addresses` in `decision.js`. kb Internal Politics, Administration, Economics, UI; spec `ui`.
++- Proposed: addressed = measures reach half of the raisers' Weight; `group` ranks between cell and Nation.
++- Known limits: a `group` entry names cell keys, so merged or re-drawn cells drop out of it; tariff, subsidy and price band are Country-wide.
++- Checked in Chromium on `elental` with a forced grievance. Tests not run.
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index 1c43e0c..a4613b6 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -184,7 +184,9 @@ on decided       = the act is queued and executes as a Government action at the
+ - **Package (designer 2026-12-27)**: the open debates of a Country that end on the same turn take **one package of measures** (several acts) and **one vote**.
+   - Voters: the voters of all its debates. A voter's stances on the measures are summed; the majority is the same two thirds.
+   - One invalid or Veto-refused measure holds back the whole package.
+-  - Adoption executes every measure and resolves every debate in the group (**proposed**: whether or not a measure helps that issue).
++  - Adoption executes every measure and closes every debate in the group (designer 2026-12-27).
++  - An issue the package does **not address** still leaves its grievance: the raisers get the expiry modifier at adoption, unless enough was already conceded. The screen warns before that.
++  - **Addressed** (**proposed**): the measures reach cells holding at least half of the raisers' Weight. A measure reaches a cell by relieving it (tax cut, Right granted, Duty lifted) or, for a material need, by supplying or cheapening one of its goods (subsidy, price ceiling, lower tariff, grant in kind, wealth grant or debt relief in its Region).
+   - Measures proposed for an earlier deadline and not adopted are offered to later packages (the last 12 of those that lapsed are kept per Country).
+   - **Wanted measures** are offered, never added by themselves: per issue a tax cut (material needs) and the Right or Duty change that gains its faction most (Rights only for non-material needs, never a Veto).
+ - **Extending a debate (designer input 2026-11-20, shape confirmed the same day)**: the Government can prolong the debate of a Question beyond its natural timespan with the action **`extendDebates`** (one commitment per extended Question), which holds **a share of the Country's produced Control and the same share of its Coordination**:
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 32e56e0..9b33f09 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -231,6 +231,8 @@ investment. Cross-Empire edges additionally gated by Diplomacy.
+ shipment_value_realized = base_value − State_tariff(origin) − Σ estate_tariff(transit) − State_tariff(destination)
+ ```
+ **Alpha form (2026-12-13)**: State tariffs only, one rate per Country in [0, 1] (a dial, `taxLaw` Veto). On goods crossing its border between zones the rate cuts throughput and the zone hub pull; the origin zone's sellers and the destination zone's people pay it from Wealth into the two Ledgers.
++
++**Per-good tariffs (designer 2026-12-27)**: a Government may set a rate for a single good; it replaces the Country-wide rate for that good.
+ **Estate-tariffs, alpha form (designer, 2026-12-14)**: cells holding Local Jurisdiction levy on goods **entering the zone where they rule**: 5% of the inbound value, paid from Wealth by the zone's other cells, shared by population. Throughput is unchanged.
+ Levied by any Actor/Estate-cell holding Local Jurisdiction over a transited
+ province. Affects extracted value only, never `throughput_cap`.
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 2d7f3ed..e541a05 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -133,6 +133,7 @@ Seed mechanic for a possible future medieval→modern class-transition system
+ 
+ ### Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)
+ - **Scope syntax and ladder**: Rights/Duties, Requisition and Control share one scope filter. Control and Requisition stack additively. Rights and Duties are states, so conflicts resolve by the **scope ladder**, narrowest first:
++- **Chosen group (designer 2026-12-27)**: a player may target any set of cells picked with filters. When no shared scope names the set, the scope lists the cells (`group`), and ranks below a single cell and above Nation (**proposed**).
+ ```
+ Cell (Nation,Estate,Region)  <  Nation  <  Regional-Estate (Estate,Region)  <  Region  <  Estate  <  Empire
+ ```
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 2c42fa0..90b959d 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -292,7 +292,14 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+ - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
+ - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
+ - **Wanted by the estates**: orange until endorsed. Nothing is added by itself.
+-- **Add a measure**: grouped Economy / Law and estates / Diplomacy / War and peace, with one "applies to" scope.
++- **Measure editor** (designer 2026-12-27): no typed values.
++  - **Who**: filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
++  - **Taxes**: market and wealth fields, 0–100 %.
++  - **Rights and duties**: Add / Neutral / Remove per entry; scalar entries take 0–100 %.
++  - **Goods**: one table of tariff, subsidy, price floor and ceiling, requisition and grant, with the goods of the debated needs on top.
++  - **Other measures**: the ordinary forms, by field.
++- Percentages are shown on 0–100 in every form.
++- **Warning**: a panel fixed above the scrolling body names each unaddressed issue and who gains grievance.
+ - **Issues**: per issue the consequences of deciding nothing: unfairness added, and how many groups and people exceed compliance or reach petition and hoarding, tax refusal and withheld duties, or the armed rung within 5 turns (a forecast holding compliance and grievance at today's values); Why by Region.
+ - **Vote**: bar toward two thirds, voters, who gains and pays, harm to debates outside the package.
+ - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index c14c9d4..7c3d0aa 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -155,7 +155,9 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+ - A group = the open debates of one Country with the same `since + debateLength`.
+ - The draft is one queued `proposeAnswer {questionKey, questionKeys, acts}` order; each change removes and re-queues it. A stored proposal can be replaced, not withdrawn.
+ - `openDraft(type, preset, {scope, take})` builds a measure with its ordinary form and hands the order to the package. A newer tax law or Rights entry with the same subject and scope replaces the older.
+-- Engine: `decision.js` `actsOf`; `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
++- Editor: `ui/views/measures.js` (`measureEditor`, `targetScope`, `blankEditor`); one act per Right or Duty, good and measure kind. Number fields with `pct` in `forms.js` show 0–100 and store 0–1. `debateScreen` returns `relevantGoods`, `taxNow`, `issues[].addressed`.
++- Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`.
++- Engine: `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
+ - Outlook: momentum of the need and of fairness stepped 5 turns with `rungOf`; rung 1 petition/hoard, 2 refusal, 4 armed.
+ 
+ ### Workspace Specs
+diff --git a/src/client/debateScreen.js b/src/client/debateScreen.js
+index 398a7a3..efc5e65 100644
+--- a/src/client/debateScreen.js
++++ b/src/client/debateScreen.js
+@@ -3,7 +3,7 @@ import { gate } from '../engine/engine.js'
+ import { stance, approves } from '../kernel/stance.js'
+ import { parseCellKey } from '../kernel/ids.js'
+ import { addressed, debateLength } from '../modules/administration/step.js'
+-import { votersOf, entitlementSize, actsOf } from '../modules/administration/decision.js'
++import { votersOf, entitlementSize, actsOf, addresses } from '../modules/administration/decision.js'
+ import { answerFor } from '../modules/ai/aiAnswer.js'
+ import { rungOf } from '../modules/polity/step.js'
+ 
+@@ -31,14 +31,14 @@ export function debateScreen(client, { key, country }) {
+   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
+   const group = open ? openOf(ctx, country).filter(o => dueOf(ctx, S.polity.debate[o.key]) === dueOf(ctx, d)) : [q]
+   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
+-  const issues = group.map(o => issueOf(ctx, o)), mine = issues.find(i => i.key === key)
++  const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
+   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
+   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
+   if (open) { for (const x of S.polity.shelved?.[country] ?? []) carry(x.act, x.turn)
+     for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
+   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
+   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
+-    due: open ? dueOf(ctx, d) : null, keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
++    due: open ? dueOf(ctx, d) : null, ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
+     order: order?.id ?? null, act: acts[0] ?? null, acts, vote: open && acts.length ? forecast(client, ctx, { group, acts, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+ }
+ 
+@@ -55,6 +55,12 @@ function issueOf(ctx, q) {
+   return { key: q.key, need: q.need, header, why, overall: roll(members), outlook: outlook(ctx, q, inaction > 0) }
+ }
+ 
++/** What the measure editor starts from: the goods of the package's material needs, and the tax the first raiser pays today. */
++function context(ctx, group) {
++  const goods = [...new Set(group.flatMap(q => (ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)))]
++  const tax = ctx.derive.polity.duty(group[0].cells[0], 'Taxation', { market: 0, wealth: 0 })
++  return { relevantGoods: goods, taxNow: { market: tax.market ?? 0, wealth: tax.wealth ?? 0 } } }
++
+ export const OUTLOOK_TURNS = 5
+ /** Forecast if the debate ends unresolved: the raisers' momentum is run `OUTLOOK_TURNS` turns ahead with today's compliance and grievance (the unfairness hit decaying), and the highest rung it reaches is counted. */
+ function outlook(ctx, q, hit) {
+diff --git a/src/kernel/scope.js b/src/kernel/scope.js
+index 9e8b949..817d30b 100644
+--- a/src/kernel/scope.js
++++ b/src/kernel/scope.js
+@@ -4,7 +4,7 @@ import { parseCellKey } from './ids.js'
+ /** @typedef {{kind:'cell',nation:string,estate:string,region:string}
+  *  | {kind:'nationRegion',nation:string,region:string} | {kind:'estateRegion',estate:string,region:string}
+  *  | {kind:'estate',estate:string} | {kind:'nation',nation:string} | {kind:'region',region:string}
+- *  | {kind:'empire'}} Scope */
++ *  | {kind:'empire'} | {kind:'group',cells:string[]}} Scope */   // `group` = the cells a player picked with filters (below a single cell, above Nation)
+ /** @typedef {{kind:'group',cells:string[]}} GroupTarget  (allocation-local, not part of the shared syntax) */
+ 
+ /** ctx must provide: country (Id), cellKeys():CellKey[] (cells of ctx.country), cellCountry(CellKey):Id */
+@@ -32,7 +32,7 @@ export function cellsCovered(scope, ctx) {
+ }
+ 
+ // The scope ladder, narrowest first (kb 2026-11-09): Cell < Nation < Regional-Estate < Region < Estate < Empire. A Nation inside a Region and a Nation-wide entry share the Nation rung.
+-export const SPECIFICITY = { cell: 5, nationRegion: 4, nation: 4, estateRegion: 3, region: 2, estate: 1, empire: 0 }
++export const SPECIFICITY = { cell: 5, group: 4.5, nationRegion: 4, nation: 4, estateRegion: 3, region: 2, estate: 1, empire: 0 }
+ export const specificity = scope => SPECIFICITY[scope.kind]
+ 
+ /** Rights/Duties are STATES: the narrowest covering scope wins (Autonomy); two entries on one rung -> latest declared wins.
+diff --git a/src/modules/administration/decision.js b/src/modules/administration/decision.js
+index 370bc63..c2eb4cf 100644
+--- a/src/modules/administration/decision.js
++++ b/src/modules/administration/decision.js
+@@ -4,6 +4,9 @@
+ // A debated Question can be decided on ANY turn of its debate when (a) two thirds of the voting Weight (`decision.majority`) supports the Government's answer and (b) nothing gates it (no covering Veto holder refuses).
+ // The answer is `polity.debate[key].proposal = {act: {type, params}, turn}` (event `proposeAnswer`, actions.js). Checked at step 6 for every open debate that has one; an adopted act is queued in
+ // `state.admin.answers` and the engine runs it as an ordinary Government action at the NEXT step 2 (resolveTurn); the debate ends RESOLVED (`decided`): no expiry modifier, the freeze ends, the slot frees.
++import { expiryModifier } from '../polity/step.js'
++import { scopeCtx } from './module.js'
++import { covers } from '../../kernel/scope.js'
+ import { gate } from '../../engine/engine.js'
+ import { stance, approves } from '../../kernel/stance.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+@@ -11,6 +14,21 @@ import { addressed, factionOf, countryOf, debateLength } from './step.js'
+ import { parseAssembly, holderStrength } from './queue.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ 
++/** Does this package address the Question? A measure reaches a raising cell when it relieves it (tax cut, Right granted, Duty lifted) or, for a material need, supplies or cheapens a good of that need.
++ *  Addressed = the reached cells hold at least half of the raisers' Weight. */
++export function addresses(ctx, q, country, acts) {
++  const goods = new Set((ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)), reached = new Set(), sc = scopeCtx(ctx, country)
++  const reach = test => { for (const k of q.cells) if (test(k)) reached.add(k) }, inScope = scope => k => covers(scope ?? { kind: 'empire' }, k, sc)
++  for (const x of acts) {
++    const a = { actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public' }, t = ctx.registry.types.has(x.type) ? ctx.registry.get(x.type) : null, p = a.params
++    if (t?.impact) reach(k => t.impact(ctx, a, k).relief > 0)
++    if (!goods.size) continue
++    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < (ctx.state.economy?.goodTariffs?.[country]?.[p.good] ?? ctx.state.economy?.tariffs?.[country] ?? 0))) { if (goods.has(p.good)) reach(() => true) }
++    else if (x.type === 'governmentGrant' && goods.has(p.good)) reach(inScope(p.scope))
++    else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(k => parseCellKey(k).region === p.region) }
++  const weight = list => sum(list.map(k => ctx.derive.polity.weight(k)))
++  return reached.size > 0 && weight([...reached]) >= weight(q.cells) / 2 }
++
+ /** The measures of a proposal: a package (`acts`) or one act. */
+ export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
+ 
+@@ -52,7 +70,9 @@ export function decideDebates(ctx) {
+       if (sum(voters.filter(k => approves(sum(acts.map((a, i) => stance(k, a, ctx, fns[i]))), ctx)).map(W)) < ctx.T('decision.majority') * total - 1e-9) continue }
+     const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
+     for (const { key, d } of debates) {
+-      d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0] }; decided.push(key)
++      const q = byKey[key], missed = !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
++      if (missed) expiryModifier(ctx, key, q.cells, d)
++      d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(missed ? { unaddressed: true } : {}) }; decided.push(key)
+       ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
+     if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
+     ctx.bump() }
+diff --git a/src/modules/diplomacy/tradeActs.js b/src/modules/diplomacy/tradeActs.js
+index 85a39ad..948be5e 100644
+--- a/src/modules/diplomacy/tradeActs.js
++++ b/src/modules/diplomacy/tradeActs.js
+@@ -26,7 +26,7 @@ const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.re
+ export function tariffRate(ctx, country, other, good = null, role = 'import') {
+   if (!country || !other || country === other) return 0
+   const dial = ctx.state.economy?.tariffs?.[country] ?? 0
+-  const one = g => clamp01(dial + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
++  const one = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
+   return good !== null ? one(good) : meanOver(ctx, one) }
+ 
+ /** Turn sweep: lapsed Impose Tariff acts leave the list, lapsed agreements end (endedBy 'expiry'). */
+diff --git a/src/modules/economics/trade.js b/src/modules/economics/trade.js
+index a5a8dbd..d50ae83 100644
+--- a/src/modules/economics/trade.js
++++ b/src/modules/economics/trade.js
+@@ -61,8 +61,9 @@ export function registerTradeActions(reg) {
+   const govOf = (ctx, a) => (a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] ?? null : null), no = r => ({ ok: false, reasons: [r] })
+   const mine = (ctx, a, p) => ctx.state.world.provinces[p]?.owner === a.actor.country
+   reg.register({ id: 'setTariff', module: 'economics', class: 'dial', gateDomain: () => 'taxLaw', defaultVisibility: 'public', costs: () => [],
+-    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
+-    apply: (ctx, a) => { (ctx.state.economy.tariffs ??= {})[a.actor.country] = a.params.rate } })
++    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.good && !ctx.ruleset.goods?.[a.params.good] ? no('unknown good') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
++    apply: (ctx, a) => { const { rate, good } = a.params                       // with a good: that good's own rate, replacing the general one for it
++      if (good) ((ctx.state.economy.goodTariffs ??= {})[a.actor.country] ??= {})[good] = rate; else (ctx.state.economy.tariffs ??= {})[a.actor.country] = rate } })
+   reg.register({ id: 'buildWarehouse', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const g = govOf(ctx, a), p = a.params ?? {}
+       if (!g) return no('a Government act'); if (!mine(ctx, a, p.province)) return no('the province must belong to the Country'); if (!(p.amount > 0)) return no('the capacity must be above 0')
+diff --git a/src/modules/polity/step.js b/src/modules/polity/step.js
+index ba45fda..d675dbd 100644
+--- a/src/modules/polity/step.js
++++ b/src/modules/polity/step.js
+@@ -62,10 +62,10 @@ export const rungOf = (ctx, m, prev) => { const en = ctx.T('rung.enter'), ex = c
+  *  satisfied — the cells of the faction that raised it (administration/step.js `factionOf`) — take a minor, decaying Fairness-type grievance modifier; a cell that holds the Petition Right takes it multiplied
+  *  (`petition.expiryMult`: moderate instead of minor, Question handling). A debate that reached a comparable concession (Persuasion or a Right granted, `petition.comparable`) leaves no modifier;
+  *  neither does a debate that was DECIDED by an adopted answer (kb 2026-11-24, administration/decision.js). */
+-function expiryModifier(ctx, q, d) {
++export function expiryModifier(ctx, key, cells, d) {
+   if ((d.conceded ?? 0) >= ctx.T('petition.comparable')) return
+-  const P = ctx.state.polity, turn = ctx.state.meta.turn, key = questionKeyOf(ctx, q)
+-  for (const k of factionOf(ctx, q).cells) { const c = P.cells[k]; if (!c) continue
++  const P = ctx.state.polity, turn = ctx.state.meta.turn
++  for (const k of cells) { const c = P.cells[k]; if (!c) continue
+     const mult = ctx.derive.polity.right(k, 'Petition') ? ctx.T('petition.expiryMult') : 1
+     ;(c.fairnessMods ??= []).push({ id: `debate.${key}`, value: ctx.T('debate.expiryGrievance') * mult, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'debate' }) } }
+ /** A petitioning cell asked to be heard and nobody listens (kb 2026-11-22, confirmed 2026-11-24): after `petition.grace` turns without being discussed its Question takes a LARGE, slowly decaying Fairness modifier on that cell, once. */
+@@ -88,7 +88,7 @@ export function updateMomentum(ctx, q) {      // q = one cell's claim; its debat
+   const P = ctx.state.polity, m0 = P.momentum[q.key] ?? 0, g = ctx.state.admin?.governments?.[ctx.derive.worldmap.regionOwner(parseCellKey(q.cell).region)], key = questionKeyOf(ctx, q)
+   if (g && (g.attention ?? []).some(a => a.questionKey === key) && !P.debate?.[key] && !P.waiting?.[key]) (P.debate ??= {})[key] = { since: ctx.state.meta.turn, duration: ctx.T('question.turns.region') }      // on the slate without a queue record (a direct call); never for standing administration
+   const on = addressed(ctx, q, g), d = P.debate?.[key]
+-  if (d && !d.expired && !on) { d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) { expiryModifier(ctx, q, d); shelve(ctx, key, d) } }                         // the debate ended: once for the whole faction; a decided debate was resolved, so it leaves no modifier
++  if (d && !d.expired && !on) { d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) { expiryModifier(ctx, key, factionOf(ctx, q).cells, d); shelve(ctx, key, d) } }                         // the debate ended: once for the whole faction; a decided debate was resolved, so it leaves no modifier
+   if (on) delete P.petitionClock?.[q.key]; else if (!d && ctx.derive.polity.right(q.cell, 'Petition')) petitionRefusal(ctx, q)      // heard, or asked and refused
+   const rise = ctx.T('mom.rise') * q.gap * (on ? ctx.T('slate.addressedRise') : 1)
+   const m = m0 * (1 - ctx.T('mom.decay')) + rise
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 63686f4..caac93c 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -172,6 +172,7 @@ export async function openDraft(type, preset = {}, { scope, take } = {}) {
+       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
+       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
+       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
++      : fd.pct ? h('span', null, h('input', { type: 'number', name: fd.name, min: 0, max: 100, step: 1, value: +((vals[fd.name] ?? 0) * 100).toFixed(2), onchange: e => on(fd.name, e.target.value === '' ? '' : String(e.target.value / 100)) }), ' %')
+       : h('input', { type: fd.type === 'number' ? 'number' : 'text', name: fd.name, value: vals[fd.name] ?? '', min: fd.min, max: fd.max, step: fd.step, onchange: e => on(fd.name, e.target.value) })
+     return h(fd.type === 'wall' ? 'div' : 'label', { class: 'fld' }, h('span', null, fd.label), input) }
+   const build = () => buildOrder(type, vals, o)
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index a8899b8..b99b9de 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -20,12 +20,12 @@ const treatyBody = (v, o, to) => { const a = axesFrom(v.axes, v.terms); if (a.er
+ 
+ export const FORMS = {
+   setTaxLaw: { group: 'Government', title: 'Tax law', scoped: true, help: 'Market and wealth rates for the chosen Scope (most specific scope wins).',
+-    fields: o => [num('market', 'Market rate', 0.05, { min: 0, max: 1, step: 0.01 }), num('wealth', 'Wealth rate', 0, { min: 0, max: 1, step: 0.01 })], build: (v, o) => ({ params: { scope: o.scope, market: +v.market, wealth: +v.wealth } }) },
++    fields: o => [num('market', 'Market rate', 0.05, { pct: true, min: 0, max: 1, step: 0.01 }), num('wealth', 'Wealth rate', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: (v, o) => ({ params: { scope: o.scope, market: +v.market, wealth: +v.wealth } }) },
+   reformRightsDuties: { group: 'Government', title: 'Reform a Right or Duty', scoped: true, help: 'Set an entry for the chosen Scope. Value: true/false, a number, JSON, or "remove" to delete this scope\'s entry. Council only: the domains its seat can block (comma list, e.g. war, taxLaw); blank means it blocks nothing.',
+     fields: o => [sel('entry', 'Entry', [...(o.rights ?? []).map(r => opt(`rights:${r}`, `Right · ${r}`)), ...(o.duties ?? []).map(d => opt(`duties:${d}`, `Duty · ${d}`))]), { name: 'value', label: 'Value', type: 'text', default: 'true' }, { name: 'domains', label: 'Council domains', type: 'text', default: '' }],
+     build: (v, o) => { const [kind, id] = String(v.entry).split(':'); const domains = id === 'Council' ? String(v.domains ?? '').split(',').map(s => s.trim()).filter(Boolean) : []
+       return { params: { entries: [{ kind, id, scope: o.scope, value: parseValue(v.value), ...(domains.length ? { domains } : {}) }] } } } },
+-  placeRequisition: { group: 'Government', title: 'Requisition', scoped: true, fields: o => [sel('good', 'Good', o.goods), num('amount', 'Share', 0.1, { min: 0, max: 1, step: 0.05 })], build: (v, o) => ({ params: { good: v.good, amount: +v.amount, scope: o.scope } }) },
++  placeRequisition: { group: 'Government', title: 'Requisition', scoped: true, fields: o => [sel('good', 'Good', o.goods), num('amount', 'Share', 0.1, { pct: true, min: 0, max: 1, step: 0.05 })], build: (v, o) => ({ params: { good: v.good, amount: +v.amount, scope: o.scope } }) },
+   governmentSell: { group: 'Government', title: 'Sell goods (Government stock)', help: 'Sells goods from the Government inventory into the market of a province of your Country. Only what fits the warehouse is sold; the proceeds go to the Ledger at the zone\'s price and the sale presses that price down.',
+     fields: o => [sel('good', 'Good', o.goods), num('qty', 'Quantity', 10, { min: 0.01, step: 1 }), PROVINCE(o)],
+     build: v => (!v.good ? { error: 'a good is required' } : !(+v.qty > 0) ? { error: 'the quantity must be above 0' } : !v.province ? { error: 'a province of your Country is required' } : { params: { good: v.good, qty: +v.qty, province: v.province } }) },
+@@ -41,10 +41,10 @@ export const FORMS = {
+     fields: o => [sel('creditor', 'Only debts owed to', [opt('', 'every creditor'), ...(o.govDebts ?? [])])],
+     build: v => { const creditor = String(v.creditor ?? '').trim(); return { params: creditor ? { creditor } : {} } } },
+   directResettlement: { group: 'Government', title: 'Resettle people (direct)', scoped: true, help: 'Moves the chosen Scope\'s people into a province of your Country, carrying their stocks. Overriding Movement autonomy is entitlement loss. Applied at the end of the turn; Preview shows the verdict.',
+-    fields: o => [PROVINCE(o), num('share', 'Share of each cell', 1, { min: 0.01, max: 1, step: 0.05 })],
++    fields: o => [PROVINCE(o), num('share', 'Share of each cell', 1, { pct: true, min: 0.01, max: 1, step: 0.05 })],
+     build: (v, o) => (v.province ? { params: { scope: o.scope, province: v.province, share: +v.share } } : { error: 'a target province is required' }) },
+   expel: { group: 'Government', title: 'Expel people', scoped: true, help: 'Removes the chosen Scope\'s people across the border into a province of another Country that borders yours (a LaborMigrationBan blocks it). The confiscated share of their stocks goes to the Government; kin Countries get a CB. Maximal entitlement loss for the cells.',
+-    fields: o => [PROVINCE(o), num('share', 'Share of each cell', 1, { min: 0.01, max: 1, step: 0.05 }), num('confiscate', 'Confiscated share of their stocks', 0, { min: 0, max: 1, step: 0.05 })],
++    fields: o => [PROVINCE(o), num('share', 'Share of each cell', 1, { pct: true, min: 0.01, max: 1, step: 0.05 }), num('confiscate', 'Confiscated share of their stocks', 0, { pct: true, min: 0, max: 1, step: 0.05 })],
+     build: (v, o) => (v.province ? { params: { scope: o.scope, province: v.province, share: +v.share, confiscate: +v.confiscate } } : { error: 'a target province is required' }) },
+   freeColonization: { group: 'Government', title: 'Free colonization (standing)', help: 'A standing commitment: raises the pull toward unsettled provinces of your Country and pays each arriving settler from the Ledger; lapses while the Ledger is empty. It compels no one.',
+     fields: () => [num('incentive', 'Incentive per settler', 0.5, { min: 0.01, step: 0.05 })], build: v => (+v.incentive > 0 ? { params: { incentive: +v.incentive } } : { error: 'the incentive must be above 0' }) },
+@@ -102,7 +102,7 @@ export const FORMS = {
+   setStandingPersuasion: { group: 'Government', title: 'Standing Persuasion', fields: () => [num('amount', 'Ledger spent every turn (0 stops it)', 5, { min: 0 }), { name: 'estate', label: 'Estate (blank: everyone)', type: 'text', default: '' }], build: v => ({ params: { amount: Number(v.amount), ...(v.estate ? { estate: v.estate } : {}) } }) },
+   setBorderPolicy: { group: 'Government', title: 'Set the border policy', fields: () => [num('openness', 'Openness (0 closed, 1 open)', 1)], build: v => ({ params: { openness: Number(v.openness) } }) },
+   improveRelations: { group: 'Diplomacy', title: 'Improve relations', fields: o => [sel('target', 'Country', o.countries), num('amount', 'Ledger to spend', 50)], build: v => (v.target ? { params: { target: v.target, amount: Number(v.amount) } } : { error: 'no Country' }) },
+-  setTariff: { group: 'Government', title: 'Set the State tariff', fields: () => [num('rate', 'Rate on goods crossing the border (0 to 1)', 0)], build: v => ({ params: { rate: Number(v.rate) } }) },
++  setTariff: { group: 'Government', title: 'Set the State tariff', fields: () => [num('rate', 'Rate on goods crossing the border', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: v => ({ params: { rate: Number(v.rate) } }) },
+   buildWarehouse: { group: 'Government', title: 'Build warehouse capacity', fields: o => [{ name: 'province', label: 'Province', type: 'text', default: o.selectedProvince ?? '' }, num('amount', 'Capacity to add', 100)], build: v => (v.province ? { params: { province: v.province, amount: Number(v.amount) } } : { error: 'no province' }) },
+   governmentBuy: { group: 'Government', title: 'Buy goods for the inventory', fields: o => [{ name: 'good', label: 'Good', type: 'text', default: 'Grain' }, num('qty', 'Quantity', 10), { name: 'province', label: 'Province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.province && v.good ? { params: { good: v.good, qty: Number(v.qty), province: v.province } } : { error: 'name a good and a province' }) },
+   setPriceBand: { group: 'Government', title: 'Set a price band', fields: () => [{ name: 'good', label: 'Good', type: 'text', default: 'Grain' }, { name: 'floor', label: 'Floor price: buy below it (blank: none)', type: 'text', default: '' }, { name: 'ceiling', label: 'Ceiling price: sell above it (blank: none; both blank lifts the band)', type: 'text', default: '' }],
+@@ -166,10 +166,10 @@ const ARMY = o => sel('armyId', 'Army', o.armies), THEIRS = o => sel('region', '
+ const trade = v => ({ ...(list(v.goods).length ? { goods: list(v.goods) } : {}), ...(+v.duration > 0 ? { duration: +v.duration } : {}) })
+ const form = (id, group, title, fields, params, extra = {}) => { FORMS[id] = { group, title, fields, build: (v, o) => { const p = params(v, o), miss = Object.entries(p).find(([, x]) => x === '' || x === undefined || (Array.isArray(x) && !x.length)); return miss ? { error: `${miss[0]} is required` } : { params: p } }, ...extra } }
+ form('claimProvince', 'War', 'Claim unowned land', o => [PROVINCE(o)], v => ({ province: v.province }))
+-form('mobilize', 'War', 'Mobilize', () => [num('armor', 'Armour share (0 to 1)', 0, { min: 0, max: 1 })], (v, o) => ({ scope: o.scope, armor: +v.armor }), { scoped: true, help: 'Raises the levy of every cell in the Scope.' })
++form('mobilize', 'War', 'Mobilize', () => [num('armor', 'Armour share', 0, { pct: true, min: 0, max: 1 })], (v, o) => ({ scope: o.scope, armor: +v.armor }), { scoped: true, help: 'Raises the levy of every cell in the Scope.' })
+ form('demobilize', 'War', 'Demobilize', () => [], (v, o) => ({ scope: o.scope }), { scoped: true })
+-form('setStandingShare', 'War', 'Standing army share', () => [num('value', 'Share kept standing (0 to 1)', 0.2, { min: 0, max: 1, step: 0.05 })], (v, o) => ({ scope: o.scope, value: +v.value }), { scoped: true })
+-form('refitArmor', 'War', 'Refit armour', o => [ARMY(o), num('value', 'Armour share (0 to 1)', 0.5)], v => ({ armyId: v.armyId, value: +v.value }))
++form('setStandingShare', 'War', 'Standing army share', () => [num('value', 'Share kept standing', 0.2, { pct: true, min: 0, max: 1, step: 0.05 })], (v, o) => ({ scope: o.scope, value: +v.value }), { scoped: true })
++form('refitArmor', 'War', 'Refit armour', o => [ARMY(o), num('value', 'Armour share', 0.5)], v => ({ armyId: v.armyId, value: +v.value }))
+ form('resortArmy', 'War', 'Re-sort army by template', o => [ARMY(o), txt('templateId', 'Template', 'Default')], v => ({ armyId: v.armyId, templateId: v.templateId }))
+ form('reassignContingent', 'War', 'Move a Contingent', o => [ARMY(o), sel('unitId', 'Contingent', o.units), sel('to', 'To', ['vanguard', 'center', 'rearguard'])], v => ({ armyId: v.armyId, unitId: v.unitId, to: v.to }))
+ form('mergeArmies', 'War', 'Merge armies', o => [sel('from', 'From', o.armies), sel('into', 'Into', o.armies, o.armies?.[1])], v => ({ from: v.from, into: v.into }))
+diff --git a/src/ui/style.css b/src/ui/style.css
+index c2feafe..451e8c8 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -54,3 +54,7 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
+ .deb-measure{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:4px 0;padding:4px 8px;border:1px solid rgba(128,128,128,.3);border-left-width:5px;border-radius:4px}
+ .deb-mine{border-color:#2e8b57;background:rgba(46,139,87,.16)}.deb-auto{border-color:#e08a1e;background:rgba(224,138,30,.18)}
+ .deb-carried{border-style:dotted;border-width:2px;opacity:.75;cursor:help}
++.sheet.neg.deb-sheet{display:flex;flex-direction:column;overflow:hidden}.deb-sheet .neg-body{flex:1;min-height:0;overflow:auto;align-content:start}
++.deb-head{flex:none}.deb-warn{border:2px solid #c0392b;background:rgba(192,57,43,.14);color:#c0392b;font-weight:600;border-radius:4px;padding:6px 10px;margin-bottom:8px;max-height:96px;overflow:auto}
++.deb-checks{display:flex;flex-wrap:wrap;gap:4px 10px;max-height:110px;overflow:auto}.deb-check{display:inline-flex;gap:4px;align-items:center}.deb-map{max-width:100%}
++.deb-tri{display:inline-flex;gap:8px}.deb-num{width:72px}.deb-goods{overflow-x:auto;max-height:300px}tr.deb-rel{background:rgba(224,138,30,.2);font-weight:600}
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index a41322d..e382cfe 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -3,13 +3,15 @@ import { h, badge, bar, card } from '../dom.js'
+ import { app, renderAll, openDraft } from '../app.js'
+ import { FORMS } from '../forms.js'
+ import { debateScreen, debateGroups } from '../../client/debateScreen.js'
++import { measureEditor, blankEditor } from './measures.js'
+ 
+-const ui = { key: null, scope: 0 }
++const ui = { key: null, editor: blankEditor() }
+ const who = k => k.split('|').join(' · '), pct = x => `${Math.round(x * 100)}%`, same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+-export function openDebateScreen(key) { Object.assign(ui, { key, scope: 0 }); return draw() }
++export function openDebateScreen(key) { Object.assign(ui, { key, editor: blankEditor() }); return draw() }
+ const close = async () => { ui.key = null; document.getElementById('draft').replaceChildren(); document.getElementById('modal').replaceChildren(); await renderAll() }
+ 
+ /** The measures the player can add, by field. A type missing from the registry or the forms is left out. */
++const IN_EDITOR = new Set(['setTaxLaw', 'reformRightsDuties', 'setTariff', 'setSubsidy', 'setPriceBand', 'placeRequisition', 'governmentGrant'])
+ export const MEASURES = {
+   Economy: ['setTaxLaw', 'grantWealth', 'forgiveDebts', 'governmentGrant', 'setSubsidy', 'setPriceBand', 'governmentBuy', 'governmentSell', 'placeRequisition', 'setTariff', 'buildWarehouse', 'constructTradeInfra', 'fundIncentive', 'mint', 'borrow', 'setBorderPolicy'],
+   'Law and estates': ['reformRightsDuties', 'setMobilityGap', 'structuralReform', 'setTitularNations', 'setAssimilationPolicy', 'answerAutonomy', 'directResettlement', 'expel'],
+@@ -17,33 +19,34 @@ export const MEASURES = {
+   'War and peace': ['declareWar', 'proposePeace', 'openPeaceConference'],
+ }
+ 
+-function scopesFor(d) {
+-  const cells = d.issues.flatMap(i => i.why.flatMap(r => r.cells)), uniq = f => [...new Set(cells.map(f))].sort()
+-  return [['the whole country', { kind: 'empire' }], ...[...new Set(d.issues.flatMap(i => i.why.map(r => r.region)))].map(region => [`region ${region}`, { kind: 'region', region }]),
+-    ...uniq(c => c.estate).map(estate => [`estate ${estate}`, { kind: 'estate', estate }]), ...uniq(c => c.nation).map(nation => [`nation ${nation}`, { kind: 'nation', nation }])]
+-}
+-const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
++const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+ const entryText = e => `${e.value === null ? 'Lift the law on' : e.value === true ? 'Grant' : e.value === false ? 'Forbid' : `Set to ${JSON.stringify(e.value)}:`} ${e.id} for ${scopeText(e.scope)}`
+ const actText = a => (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
++    : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
++    : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
++    : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
++    : a.type === 'placeRequisition' ? `Requisition ${pct(a.params.amount)} of ${a.params.good} from ${scopeText(a.params.scope)}`
++    : a.type === 'governmentGrant' ? `Grant ${a.params.qty} ${a.params.good} to ${scopeText(a.params.scope)}`
+     : `${FORMS[a.type]?.title ?? a.type}: ${Object.entries(a.params ?? {}).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ')}`)
+ 
+ async function draw() {
+   const me = app.me(), d = debateScreen(app.client, { key: ui.key, country: me }), host = document.getElementById('modal')
+   if (!d) return close()
+-  const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, scopes = scopesFor(d), groups = debateGroups(app.client, me)
++  const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
+   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
+   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
+   const set = async acts => { await drop(); if (acts.length) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts } }); await draw() }
+   const has = act => d.acts.some(a => same(a, act))
+-  // one law per subject and scope: a newer tax law or Rights entry replaces the older one
+-  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])] : a)
+-  const add = act => set([...d.acts.filter(a => !same(subject(a), subject(act))), act])
++  // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
++  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])]
++    : a.params.good ? [a.type, a.params.good, a.params.scope] : a)
++  const addAll = acts => set([...d.acts.filter(a => !acts.some(b => same(subject(a), subject(b)))), ...acts]), add = act => addAll([act])
+   // a measure the player endorsed is green; one an AI Government put there by itself is orange
+   const mineCls = player || d.order ? 'deb-mine' : 'deb-auto'
+ 
+   const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => i.need).join(', ')}`,
+-    () => { ui.key = g.issues[0].key; ui.scope = 0; return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
++    () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
+ 
+   const chosen = d.acts.map((a, i) => h('div', { class: `deb-measure ${mineCls}` }, h('span', null, actText(a)), v?.entries?.[i] ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
+     d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null))
+@@ -53,10 +56,13 @@ async function draw() {
+   const wanted = d.suggested.length ? card('Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.join(', ')})`)),
+     has(s.act) ? badge('endorsed', 'good') : button('Endorse', () => add(s.act))))) : null
+ 
+-  const types = app.client.registry.types
+-  const addOwn = d.open ? card('Add a measure', h('label', null, 'Applies to ', h('select', { name: 'scope', onchange: e => { ui.scope = +e.target.value } }, scopes.map(([label], i) => h('option', { value: i, selected: i === ui.scope }, label)))),
+-    Object.entries(MEASURES).map(([group, list]) => h('details', null, h('summary', null, group), h('div', { class: 'row deb-compose' }, list.filter(t => FORMS[t] && types.has(t)).map(t =>
+-      button(FORMS[t].title, () => openDraft(t, {}, { scope: scopes[ui.scope]?.[1] ?? { kind: 'empire' }, take: order => add({ type: order.type, params: order.params }) }), { 'data-measure': t }))))))  : null
++  const types = app.client.registry.types, editor = d.open ? await measureEditor(d, ui, addAll) : null
++  const others = d.open ? card('Other measures', Object.entries(MEASURES).map(([group, list]) => h('details', null, h('summary', null, group), h('div', { class: 'row deb-compose' }, list.filter(t => FORMS[t] && types.has(t) && !IN_EDITOR.has(t)).map(t =>
++    button(FORMS[t].title, () => openDraft(t, {}, { scope: editor.scope(), take: order => add({ type: order.type, params: order.params }) }), { 'data-measure': t })))))) : null
++
++  // issues the package leaves alone: warned above the scrolling part
++  const unmet = d.open ? d.issues.filter(i => !i.addressed) : []
++  const warnings = unmet.length ? h('div', { class: 'deb-warn' }, unmet.map(i => h('div', null, `⚠ ${i.need} is not addressed. ${d.acts.length ? 'If this package passes' : 'If nothing is done'}, ${i.outlook.groups} groups (${i.outlook.people.toLocaleString('en')} people) gain ${i.header.inaction ? `+${i.header.inaction} unfairness` : 'no new grievance, enough was conceded'}.`))) : null
+ 
+   const n = x => x.toLocaleString('en'), line = (label, b, tone) => h('div', { class: 'deb-row' }, h('span', null, label), b.groups ? badge(`${b.groups} groups, ${n(b.people)} people`, tone) : h('span', { class: 'muted' }, 'none'))
+   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header, o = i.outlook
+@@ -82,7 +88,7 @@ async function draw() {
+   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.order ? 'Package queued; it is voted on when the next turn is calculated' : d.acts.length ? (player ? 'This package is before the assembly' : 'Proposed by this AI Government') : ''),
+     button('Discard draft', async () => { await drop(); await draw() }, { disabled: !d.order })] : badge(d.status), button(d.order ? 'Save draft and close' : 'Close', close, { class: 'primary' }))
+ 
+-  const top = host.querySelector('.sheet')?.scrollTop ?? 0
+-  host.replaceChildren(h('div', { class: 'sheet neg' }, h('h3', null, 'Debates'), tabs, h('div', { class: 'neg-body' }, h('div', null, pack, wanted, addOwn), h('div', null, vote, issues, effects)), foot))
+-  host.querySelector('.sheet').scrollTop = top
++  const top = host.querySelector('.neg-body')?.scrollTop ?? 0
++  host.replaceChildren(h('div', { class: 'sheet neg deb-sheet' }, h('div', { class: 'deb-head' }, h('h3', null, 'Debates'), tabs, warnings), h('div', { class: 'neg-body' }, h('div', null, pack, wanted, editor?.el, others), h('div', null, vote, issues, effects)), foot))
++  host.querySelector('.neg-body').scrollTop = top
+ }
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+new file mode 100644
+index 0000000..d89e4c5
+--- /dev/null
++++ b/src/ui/views/measures.js
+@@ -0,0 +1,97 @@
++// ui/views/measures.js — the measure editor of the Debate Screen (ui__kb): who it applies to (with a map), taxes, Rights and Duties, goods. No typed values: choices and number fields.
++import { h, card } from '../dom.js'
++import { app } from '../app.js'
++import { geometry, hexPath } from '../hexmap.js'
++import { parseCellKey } from '../../kernel/ids.js'
++import { estateParts } from '../../kernel/scope.js'
++
++const DIMS = ['nation', 'estate', 'region']
++export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set() }, raisers: false, values: {}, open: new Set(['who']) })
++
++/** The picked cells and the scope that names them: a shared scope when one exists, else the explicit group of cells. */
++export function targetScope(cells, pick, raisers) {
++  const has = (c, dim) => !pick[dim].size || (dim === 'estate' ? estateParts(c.estate).some(e => pick.estate.has(e)) : pick[dim].has(c[dim]))
++  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)))
++  const used = DIMS.filter(d => pick[d].size), one = d => [...pick[d]][0]
++  let scope = { kind: 'group', cells: list.map(c => c.key) }
++  if (!raisers && used.every(d => pick[d].size === 1)) {
++    const kind = { '': 'empire', nation: 'nation', estate: 'estate', region: 'region', 'nation,region': 'nationRegion', 'estate,region': 'estateRegion', 'nation,estate,region': 'cell' }[used.join(',')]
++    if (kind) scope = { kind, ...Object.fromEntries(used.map(d => [d, one(d)])) } }
++  return { scope, list }
++}
++
++export async function measureEditor(d, ui, add) {
++  const me = app.me(), [all, map] = await Promise.all([app.q('cells', { country: me }), app.q('map')])
++  const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) })), E = ui.editor, V = E.values, rules = app.rules
++  const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers())
++
++  // ---- who, with the map
++  const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
++  const canvas = h('canvas', { class: 'deb-map' }), summary = h('p', { class: 'muted' })
++  const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
++  const paint = () => {
++    const { list } = target(), hit = {}; for (const c of list) hit[c.region] = (hit[c.region] ?? 0) + c.population
++    summary.textContent = `Applies to ${list.length} groups, ${Math.round(list.reduce((s, c) => s + c.population, 0)).toLocaleString('en')} people. Orange: affected provinces (darker = more of the Region's people).`
++    if (!mine.length) return
++    const g = geometry(map.grid), at = mine.map(x => g.ctr(x.x, x.y)), xs = at.map(p => p[0]), ys = at.map(p => p[1])
++    const x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, hgt = Math.max(...ys) + g.s - y0, k = Math.min(520 / w, 300 / hgt)
++    canvas.width = Math.ceil(w * k); canvas.height = Math.ceil(hgt * k)
++    const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
++    for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
++      hexPath(c2, cx, cy, g.s); c2.fillStyle = share ? `rgba(224,110,20,${0.35 + 0.65 * share})` : '#c9c4b8'; c2.fill(); c2.strokeStyle = 'rgba(0,0,0,.3)'; c2.lineWidth = 1 / k; c2.stroke() } }
++  const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => { change(e.target.checked); paint() } }), label)
++  const dimValues = dim => [...new Set(cells.flatMap(c => (dim === 'estate' ? estateParts(c.estate) : [c[dim]])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
++  const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
++  const who = card('Who the measure applies to', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
++    DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => check(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
++    check('only the groups that raised these issues', E.raisers, on => { E.raisers = on }), summary, canvas)
++
++  // ---- inputs
++  const number = (key, { def = '', max, step = 1, name = key } = {}) => h('input', { type: 'number', name, class: 'deb-num', min: 0, max, step, value: V[key] ?? def, oninput: e => { V[key] = e.target.value } })
++  const given = key => V[key] !== undefined && V[key] !== ''
++  const problem = h('p', { class: 'bad' })
++  const submit = async acts => { problem.textContent = ''
++    if (!acts.length) { problem.textContent = 'Nothing chosen.'; return }
++    if (!target().list.length && acts.some(a => a.params.scope || a.params.entries)) { problem.textContent = 'No group matches the ticks.'; return }
++    for (const k of Object.keys(V)) delete V[k]
++    await add(acts) }
++
++  // ---- taxes
++  const pctNow = x => +(x * 100).toFixed(2)
++  const taxes = card('Taxes', h('label', null, 'Market ', number('tax.market', { def: pctNow(d.taxNow.market), max: 100 }), ' %'), h('label', null, 'Wealth ', number('tax.wealth', { def: pctNow(d.taxNow.wealth), max: 100 }), ' %'),
++    h('button', { 'data-add': 'tax', onclick: () => submit([{ type: 'setTaxLaw', params: { scope: target().scope, market: (V['tax.market'] ?? pctNow(d.taxNow.market)) / 100, wealth: (V['tax.wealth'] ?? pctNow(d.taxNow.wealth)) / 100 } }]) }, 'Add tax law'))
++
++  // ---- Rights and Duties
++  const defs = [...rules.rights.map(id => ['rights', id]), ...rules.duties.filter(id => id !== 'Taxation').map(id => ['duties', id])]
++  const type = (kind, id) => rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool')
++  const domains = rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5))
++  const lawRow = ([kind, id]) => { const key = `${kind}:${id}`, numeric = ['scalar', 'amount', 'rate'].includes(type(kind, id))
++    const control = numeric ? h('span', null, number(key, { max: 100 }), ' %')
++      : h('span', { class: 'deb-tri' }, ['add', 'neutral', 'remove'].map(v => h('label', null, h('input', { type: 'radio', name: key, value: v, checked: (V[key] ?? 'neutral') === v, onchange: () => { V[key] = v } }), v[0].toUpperCase() + v.slice(1))))
++    return h('div', { class: 'deb-row' }, h('span', null, `${kind === 'rights' ? 'Right' : 'Duty'} · ${id}`), control,
++      id === 'Council' ? h('span', { class: 'deb-checks' }, 'blocks: ', domains.map(x => check(x, !!V[`dom.${x}`], on => { V[`dom.${x}`] = on }))) : null) }
++  const lawActs = () => { const scope = target().scope, entries = []
++    for (const [kind, id] of defs) { const key = `${kind}:${id}`, v = V[key]; if (v === undefined || v === '' || v === 'neutral') continue
++      const value = v === 'add' || v === 'remove' ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
++      entries.push({ kind, id, scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains.filter(x => V[`dom.${x}`]) } : {}) }) }
++    return entries.map(e => ({ type: 'reformRightsDuties', params: { entries: [e] } })) }
++  const law = card('Rights and duties', h('div', { class: 'deb-scroll' }, defs.map(lawRow)), h('button', { 'data-add': 'law', onclick: () => submit(lawActs()) }, 'Add chosen laws'))
++
++  // ---- goods
++  const COLS = [['tariff', 'Tariff %', 100], ['subsidy', 'Subsidy per unit'], ['floor', 'Price floor'], ['ceiling', 'Price ceiling'], ['req', 'Requisition %', 100], ['grant', 'Grant quantity']]
++  const relevant = new Set(d.relevantGoods), goods = [...rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a))
++  const goodActs = () => { const scope = target().scope, out = []
++    for (const good of goods) { const k = c => `${c}:${good}`, n = c => Number(V[k(c)])
++      if (given(k('tariff'))) out.push({ type: 'setTariff', params: { good, rate: n('tariff') / 100 } })
++      if (given(k('subsidy'))) out.push({ type: 'setSubsidy', params: { good, perUnit: n('subsidy') } })
++      if (given(k('floor')) || given(k('ceiling'))) out.push({ type: 'setPriceBand', params: { good, floor: given(k('floor')) ? n('floor') : null, ceiling: given(k('ceiling')) ? n('ceiling') : null } })
++      if (given(k('req'))) out.push({ type: 'placeRequisition', params: { good, amount: n('req') / 100, scope } })
++      if (n('grant') > 0) out.push({ type: 'governmentGrant', params: { good, qty: n('grant'), scope } }) }
++    return out }
++  const goodsCard = card('Goods and tariffs', h('p', { class: 'muted' }, 'Highlighted goods answer the needs under debate. Tariff, subsidy and price band are country-wide; requisition and grant follow the choice of who.'),
++    h('div', { class: 'deb-scroll deb-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, ['Good', ...COLS.map(c => c[1])].map(x => h('th', null, x)))),
++      h('tbody', null, goods.map(g => h('tr', { class: relevant.has(g) ? 'deb-rel' : '' }, h('td', null, g), COLS.map(([c, , max]) => h('td', null, number(`${c}:${g}`, { max })))))))),
++    h('button', { 'data-add': 'goods', onclick: () => submit(goodActs()) }, 'Add chosen goods measures'))
++  paint()
++  return { el: [who, taxes, law, goodsCard, problem], scope: () => target().scope }
++}
