@@ -1,8 +1,8 @@
-// ui/views/debate.js — the Debate Screen (ui__kb): one package of measures for every debate with the same deadline. The package is the queued `proposeAnswer` order; every change re-queues it.
+// ui/views/debate.js — the Debate Screen (ui__kb): one package of measures for every debate with the same deadline. The draft is the queued `proposeAnswer` order; every change re-queues it as a draft, Accept makes it the Government's decision.
 import { h, badge, bar, card } from '../dom.js'
 import { app, renderAll, openDraft } from '../app.js'
 import { FORMS } from '../forms.js'
-import { debateScreen, debateGroups } from '../../client/debateScreen.js'
+import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
 import { PackageForecast, forecastLength, unrest } from '../../client/packageForecast.js'
 import { PANELS, openPanel, whoCard, blankEditor } from './measures.js'
 
@@ -38,7 +38,9 @@ async function draw() {
   const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
-  const set = async acts => { await drop(); if (acts.length || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts } }); await draw() }
+  const send = async (acts, state) => { const vetoes = settleVetoes(app.client, me, d.keys[0], acts, d); await drop()
+    if (acts.length || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts, vetoes, [state]: true } }) }
+  const set = async acts => { await send(acts, 'draft'); await draw() }      // any change turns an accepted package back into a draft
   const has = act => d.acts.some(a => same(a, act))
   // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
   const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])]
@@ -50,7 +52,8 @@ async function draw() {
   const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => i.need).join(', ')}`,
     () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
 
-  const chosen = d.acts.map((a, i) => h('div', { class: `deb-measure ${mineCls}` }, h('span', null, actText(a)), v?.entries?.[i]?.sized ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
+  const vetoed = i => (d.vetoes[i]?.length ? h('details', { class: 'deb-veto' }, h('summary', null, `veto by ${d.vetoes[i].slice(0, 3).map(who).join(', ')}${d.vetoes[i].length > 3 ? ` and ${d.vetoes[i].length - 3} more` : ''}`), d.vetoes[i].length > 3 ? h('div', { class: 'deb-scroll' }, d.vetoes[i].map(k => h('div', null, who(k)))) : null) : null)
+  const chosen = d.acts.map((a, i) => h('div', { class: `deb-measure ${d.vetoes[i]?.length ? 'deb-vetoed' : mineCls}` }, h('span', null, actText(a), d.owed[i] ? h('div', { class: 'deb-lack' }, `${count(d.owed[i].amount)} ${d.owed[i].unit} more than you hold: owed until paid`) : null, vetoed(i)), v?.entries?.[i]?.sized ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
     d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null))
   const carried = d.carried.map(c => h('div', { class: 'deb-measure deb-carried', title: `proposed as a solution for turn ${c.turn - 1}, but has not been implemented yet` }, h('span', null, actText(c.act)), d.open ? button('Add', () => add(c.act)) : null))
   const pack = card('Your package', chosen.length ? chosen : h('p', { class: 'muted' }, 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried)
@@ -61,19 +64,20 @@ async function draw() {
   const types = app.client.registry.types
   const openMeasure = async id => { if (PANELS[id]) return openPanel(id, d, ui.editor, addAll)
     const who = FORMS[id].scoped ? await whoCard(d, ui.editor) : null
-    return openDraft(id, {}, { ...(who ? { scope: who.scope, top: who.el } : {}), take: order => add({ type: order.type, params: order.params }) }) }
+    return openDraft(id, {}, { ...(who ? { scope: who.scope, top: who.el } : {}), answerOf: d.keys[0], take: order => add({ type: order.type, params: order.params }) }) }
   const measures = d.open ? card('Measures', h('p', { class: 'muted' }, 'Pick a measure to set its details.'), Object.entries(MEASURES).map(([group, list]) => h('div', null, h('h4', null, group), h('div', { class: 'row deb-compose' }, list.filter(t => PANELS[t] || (FORMS[t] && types.has(t))).map(t =>
     button(PANELS[t]?.title ?? FORMS[t].title, () => openMeasure(t), { 'data-measure': t })))))) : null
 
-  // issues the package leaves alone: warned above the scrolling part
-  const unmet = d.open ? d.issues.filter(i => !i.addressed) : []
-  const warnings = unmet.length ? h('div', { class: 'deb-warn' }, unmet.map(i => h('div', null, `⚠ ${i.need} is not addressed. ${d.acts.length ? 'If this package passes' : 'If nothing is done'}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain ${i.header.inaction ? `+${i.header.inaction} unfairness` : 'no new grievance, enough was conceded'}.`))) : null
+  // what happens without a decision, and whom the measures leave out: fixed above the scrolling part
+  const blocked = d.vetoes.some(v => v.length), missed = d.acts.length ? d.issues.filter(i => !i.addressed) : []
+  const lines = !d.open ? [] : [...(d.accepted ? [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.acts.length ? ' A draft is not a decision yet.' : ''}`)),
+    ...missed.map(i => `These measures do not reach most of the people who raised ${i.need}. They may stay unsatisfied.`)]
+  const warnings = lines.length ? h('div', { class: 'deb-warn' }, lines.map(x => h('div', null, x))) : null
 
   const outlook = h('div')
-  if (d.open) { const ctx = app.client.viewCtx(), needs = d.issues.map(i => i.need), now = unrest(ctx, me, needs, {})
-    for (const i of d.issues) now.needs[i.need] = unrest(ctx, me, [i.need], { [i.need]: i.header.raisers }).needs[i.need]
+  if (d.open) { const now = unrest(app.client.viewCtx(), me), acts = d.acts.filter((_, i) => !d.vetoes[i]?.length)
     if (ui.forecast?.client !== app.client) ui.forecast = new PackageForecast(app.client)
-    const show = f => outlook.replaceChildren(forecastCard(d, now, f)), request = { country: me, keys: d.keys, acts: d.acts, turns: forecastLength(d.turnsLeft) }
+    const show = f => outlook.replaceChildren(prognosis(acts, now, f, forecastLength(d.turnsLeft))), request = { country: me, keys: d.keys, acts, turns: forecastLength(d.turnsLeft) }
     show(ui.forecast.get(request, show)) }
   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header
     return h('details', { open: i.key === ui.key }, h('summary', null, `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
@@ -86,34 +90,33 @@ async function draw() {
   const effects = v?.effects ? card('Who gains, who pays', group('Gains', v.effects.gain, 'good'), group('Pays', v.effects.pay, 'bad'), !v.effects.gain.length && !v.effects.pay.length ? h('p', { class: 'muted' }, 'Nobody gains or loses a right or duty.') : null,
     v.harm.map(o => h('p', null, badge('hurts another debate', 'warn'), ` ${o.name}`))) : null
 
-  const verdict = v?.blockedBy ? badge(`refused by ${v.blockedBy.slice(0, 3).map(who).join(', ') || 'a Veto holder'}`, 'bad') : v && !v.invalid ? badge(v.passes ? 'the package passes next turn' : 'short of the majority', v.passes ? 'good' : 'warn') : null
   const list = v?.voters ?? d.voters
-  const vote = card('The vote', v?.share != null ? h('div', { class: 'deb-tally', title: `${pct(v.share)} in favour, ${pct(v.need)} needed` }, h('div', { class: 'deb-yes', style: { width: pct(v.share) } }), h('div', { class: 'deb-mark', style: { left: pct(v.need) } })) : null,
-    v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour, ${pct(v.need)} needed`) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody else votes: the Government answers alone.') : null, verdict,
+  const vote = card('What the estates think of it', v?.share != null ? h('div', { class: 'deb-tally', title: `${pct(v.share)} in favour, two thirds is marked` }, h('div', { class: 'deb-yes', style: { width: pct(v.share) } }), h('div', { class: 'deb-mark', style: { left: pct(v.need) } })) : null,
+    v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour`, h('span', { class: 'muted' }, '. You can accept without a majority; only a Veto stops you.')) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody holds a seat, a Petition Right or a Veto here.') : null,
     list.length ? h('details', null, h('summary', null, `Voters (${list.length})`), h('div', { class: 'deb-scroll' }, list.map(c => h('div', { class: 'deb-row' }, h('span', null, who(c.cell)), h('span', { class: 'muted' }, `weight ${c.weight}`), c.yes == null ? null : badge(c.yes ? 'for' : 'against', c.yes ? 'good' : 'bad'))))) : null)
 
-  const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.order ? 'Package queued; it is voted on when the next turn is calculated' : d.acts.length ? (player ? 'This package is before the assembly' : 'Proposed by this AI Government') : ''),
-    button('Discard draft', async () => { await drop(); await draw() }, { disabled: !d.order })] : badge(d.status), button(d.order ? 'Save draft and close' : 'Close', close, { class: 'primary' }))
+  const turn = app.client.state.meta.turn, why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first.' : v?.invalid ? v.invalid : null
+  const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? `Accepted: carried out in turn ${turn + 1}. Any change makes it a draft again.` : d.acts.length && !player ? 'Proposed by this AI Government' : why && d.acts.length ? why : ''),
+    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', disabled: !d.acts.length }),
+    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', title: 'Keep the measures and decide later; nothing is carried out' }),
+    button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'primary', disabled: !!why || d.accepted, title: why ?? `The debate counts as addressed; the measures are carried out in turn ${turn + 1}` }),
+    d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
 
   const top = host.querySelector('.neg-body')?.scrollTop ?? 0
   host.replaceChildren(h('div', { class: 'sheet neg deb-sheet' }, h('div', { class: 'deb-head' }, h('h3', null, 'Debates'), tabs, warnings), h('div', { class: 'neg-body' }, h('div', null, pack, wanted, measures), h('div', null, outlook, vote, issues, effects)), foot))
   host.querySelector('.neg-body').scrollTop = top
 }
 
-/** What the coming turns look like with the package as drafted (client/packageForecast.js): one row per kind of unrest, one column per turn, filled in as the turns are played. */
-const ROWS = need => [['above', `${need} above compliance`], ['unfair', 'Unfairness above compliance'], ['petition', 'Petitions and hoarding'], ['refusal', 'Tax refusal, withheld duties'], ['armed', 'Armed (rebels if they have a retinue)']]
-const compact = x => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${Math.round(x / 1e3)}k` : count(x))
-function forecastCard(d, now, f) {
-  const turn = app.client.state.meta.turn, cols = Array.from({ length: forecastLength(d.turnsLeft) }, (_, i) => f.rows[i])
-  const grid = (rows, cell) => h('div', { class: 'deb-forecast' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, h('th', null, 'People'), h('th', { class: 'num' }, 'Now'), cols.map((_, i) => h('th', { class: 'num', title: `at the start of turn ${turn + i + 1}` }, `T${turn + i + 1}`)))),
-    h('tbody', null, rows.map(([id, label]) => h('tr', { 'data-row': id }, h('td', null, label), [now, ...cols].map(c => cell(c, id)))))))
-  const people = pickRow => (c, id) => { if (!c) return h('td', { class: 'num muted' }, '…')
-    const b = pickRow(c)[id], was = pickRow(now)[id].people, step = 0.5 + 0.02 * was, tone = b.people < was - step ? 'deb-better' : b.people > was + step ? 'deb-worse' : ''
-    return h('td', { class: `num ${tone}`, title: `${b.groups} groups, ${count(b.people)} people` }, compact(b.people)) }
-  const total = (c, id) => { if (!c) return h('td', { class: 'num muted' }, '…')
-    if (id === 'ledger') return h('td', { class: 'num' }, compact(c.ledger)); if (id === 'fed') return h('td', { class: 'num' }, pct(c.fed)); return people(x => x.all)(c, id) }
-  const dropped = [...new Map(f.rows.flatMap(r => r.dropped).map(x => [x.act, x])).values()].filter(x => d.acts[x.act])
-  return card(d.acts.length ? 'If this package passes' : 'If nothing is decided', h('p', { class: 'muted' }, d.acts.length ? `The coming turns played with these measures, which take effect in turn ${turn + 1}, and no further orders of yours.` : 'The coming turns played with no measure and no further orders of yours. Add measures to see them compared.', f.done || f.error ? '' : ' Calculating…'),
-    f.error ? badge(`cannot be calculated: ${f.error}`, 'bad') : null, dropped.map(x => h('p', null, badge('would not be carried out', 'bad'), ` ${actText(d.acts[x.act])}: ${x.reason}`)),
-    d.issues.map(i => h('details', { open: i.key === ui.key }, h('summary', null, i.need.replaceAll('_', ' ')), grid(ROWS(i.need.replaceAll('_', ' ')), people(c => c.needs[i.need])))),
-    h('details', { open: true }, h('summary', null, 'Whole country, every need'), grid([...ROWS('Any need').map(([id, label]) => [id, label]), ['fed', 'Subsistence met'], ['ledger', 'Treasury']], total))) }
+/** What to expect with the measures in the draft (client/packageForecast.js), at the last turn played so far: whose mood changes, how many factions stop complying, and what forms that takes. */
+function prognosis(acts, now, f, turns) {
+  const end = f.rows.at(-1), name = need => need.replaceAll('_', ' '), cap = x => x[0].toUpperCase() + x.slice(1), size = b => `${count(b.groups)} groups, ${count(b.people)} people`
+  const line = (label, b, tone, was) => h('div', { class: 'deb-row' }, h('span', null, label), h('span', null, b.groups ? badge(size(b), tone) : h('span', { class: 'muted' }, 'none'), was ? h('span', { class: 'muted' }, ` now ${was.groups ? size(was) : 'none'}`) : null))
+  const dropped = end?.dropped.map(x => h('p', null, badge('would not be carried out', 'bad'), ` ${actText(acts[x.act])}: ${x.reason}`)), none = { groups: 0, people: 0 }
+  const last = app.client.state.meta.turn + turns, title = acts.length ? 'Prognosis with these measures' : 'Prognosis if nothing is decided'
+  if (!end) return card(title, f.error ? badge(`cannot be calculated: ${f.error}`, 'bad') : h('p', { class: 'muted' }, 'Calculating…'))
+  const before = need => now.factions.find(x => x.need === need) ?? none, factions = [...end.factions, ...now.factions.filter(x => !end.factions.some(y => y.need === x.need)).map(x => ({ need: x.need, ...none }))]
+  return card(title, h('p', { class: 'muted' }, f.done ? `By turn ${last}, if you give no further orders.` : `Calculating: turn ${end.turn} of ${last}…`), f.error ? badge(`stopped: ${f.error}`, 'bad') : null, dropped,
+    h('h4', null, 'Grievances and satisfaction'), end.mood.length ? end.mood.flatMap(m => [m.up.groups ? line(`${cap(name(m.need))} ${m.what} rises`, m.up, m.what === 'grievance' ? 'bad' : 'good') : null, m.down.groups ? line(`${cap(name(m.need))} ${m.what} falls`, m.down, m.what === 'grievance' ? 'good' : 'bad') : null]) : h('p', { class: 'muted' }, 'No noticeable change.'),
+    h('h4', null, `Factions that do not comply: ${end.factions.length} (now ${now.factions.length})`), factions.map(x => line(cap(name(x.need)), x, 'warn', before(x.need))),
+    h('h4', null, 'Forms of non-compliance'), line('Petitions and hoarding', end.forms.petition, 'warn', now.forms.petition), line('Tax refusal and withheld duties', end.forms.refusal, 'bad', now.forms.refusal), line('Armed (rebels if they have a retinue)', end.forms.armed, 'bad', now.forms.armed))
+}

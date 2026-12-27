@@ -69,7 +69,7 @@ function step2(ctx, planned) {
   for (const a of all) {
     const t = ctx.registry.get(a.type)
     const v = validate({...ctx, state: ctx.start}, a); if (!v.ok) { ctx.report.reject(a, v.reasons ?? ['invalid']); continue }
-    const g = gate(ctx, a)
+    const g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
     if (g.foreign?.length) { ctx.report.refuse(a, g); continue }                                    // a foreign Veto cannot be forced through Control
     if (g.blocked && !a.forceThroughControl) { ctx.report.refuse(a, g); continue }
     if (g.blocked) { ctx.module('polity').entitlementLoss(ctx, g.holders, a); ctx.report.entitlementLosses.push({id: a.id, holders: g.holders}) }

@@ -185,8 +185,14 @@ on decided       = the act is queued and executes as a Government action at the 
   - Voters: the voters of all its debates. A voter's stances on the measures are summed; the majority is the same two thirds.
   - One invalid or Veto-refused measure holds back the whole package.
   - A stored proposal can be replaced, or withdrawn by proposing an empty package (2026-12-27).
+  - **Accept, draft, discard (designer 2026-12-27)**: the Government decides the debates of a package itself.
+    - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run in the next turn. The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
+    - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept. The two-thirds vote above stays for answers of AI Governments.
+    - **Save draft** keeps the measures between turns and decides nothing. A debate that ends with only a draft is unaddressed.
+    - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted.
+    - A grant above what the Government holds can be accepted; the rest is a promise it owes (`internal_politics__kb.md`).
   - Adoption executes every measure and closes every debate in the group (designer 2026-12-27).
-  - An issue the package does **not address** still leaves its grievance: the raisers get the expiry modifier at adoption, unless enough was already conceded. The screen warns before that.
+  - An issue the package does **not address** still leaves its grievance when the package was adopted by vote, not by Accept: the raisers get the expiry modifier at adoption, unless enough was already conceded.
   - **Addressed** (**proposed**): the measures reach cells holding at least half of the raisers' Weight. A measure reaches a cell by relieving it (tax cut, Right granted, Duty lifted) or, for a material need, by supplying or cheapening one of its goods (subsidy, price ceiling, lower tariff, grant in kind, wealth grant or debt relief that covers it).
   - Measures proposed for an earlier deadline and not adopted are offered to later packages (the last 12 of those that lapsed are kept per Country).
   - **Wanted measures** are offered, never added by themselves: per issue a tax cut (material needs) and the Right or Duty change that gains its faction most (Rights only for non-material needs, never a Veto).
@@ -313,7 +319,7 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 2
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 7
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 8
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 9
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6

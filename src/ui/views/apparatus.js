@@ -4,7 +4,7 @@ import { dialWidget } from '../extras.js'
 import { openDraft, renderAll } from '../app.js'
 import { scopeLabel } from '../scope.js'
 import { openDebateScreen } from './debate.js'
-const STATUS_TONE = { slate: 'ok', standing: 'ok', debate: 'ok', waiting: 'warn', unaddressed: 'bad' }
+const STATUS_TONE = { addressed: 'ok', slate: 'ok', standing: 'ok', debate: 'ok', waiting: 'warn', unaddressed: 'bad' }
 /** Why a slate row has nothing to open. */
 const noDebate = r => (r.debate?.decided ? 'decided' : r.debate?.expired ? 'debate ended, not reopened yet' : r.status === 'standing' ? 'routine: handled without debate' : r.status === 'waiting' ? 'waiting for a free slot' : 'not on the slate')
 const f2 = (x, d = 2) => (typeof x === 'number' ? fmt(x, d) : '—')

@@ -305,20 +305,22 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - **Who** (measures with a target): filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
   - **Sliders** for taxes, tariffs, requisitions and sized Rights and Duties, starting at the rule in force. An untouched one, or **Don't change**, leaves the rule alone. Subsidies and price limits are number fields beside today's values; empty = don't change.
   - **Rights and Duties**: separate measures; an entry that is only granted or forbidden offers Add / Don't change / Remove.
-  - **Grant goods** shows, for the chosen people and per consumption item, how much is missing each turn, and what the Government holds. **Grant wealth** shows the wealth they need to buy what they could not afford to survive. Nothing missing: a green 0 and "This scope doesn't need help".
+  - **Grant goods** shows, for the chosen people and per consumption item, how much is missing each turn, and what the Government holds. **Grant wealth** shows the wealth they need to buy what they could not afford to survive. Both can promise more than the Government holds; the screen names the part that is owed. Nothing missing: a green 0 and "This scope doesn't need help".
     - What was bought last turn counts as covered; what was granted does not, because the grant ends.
     - A grant is split by population, so the amount that reaches everyone in need is shown too when it is larger.
     - Goods missing because the market sold out, or because the people may not use it, are listed under Grant wealth as shortages money does not mend.
     - Before the first turn the amounts are unknown, and the screen says so.
   - **Forgive debts** shows the total owed, every creditor and every debtor, with each amount against that party's income last turn.
 - Percentages are shown on 0–100 in every form.
-- **Warning**: a panel fixed above the scrolling body names each unaddressed issue and who gains grievance.
-- **Forecast** (designer 2026-12-27, replaces the consequences of deciding nothing): what happens with the package as drafted; with no measures, what happens when the issues are ignored.
-  - The real turn engine plays the coming turns, until 5 turns after the deadline, with the queued orders and no later ones. It assumes that the package passes; the vote is shown apart.
-  - Per issue and for the whole Country, turn by turn: people above compliance, above it on fairness, at petitions and hoarding, tax refusal and withheld duties, and the armed rung; for the Country also subsistence met and the treasury.
+- **Decide** (designer 2026-12-27): **Discard draft**, **Save draft** and **Accept** at the foot (`administration__kb.md`, Package). Changing an accepted package makes it a draft again.
+- **Veto**: a measure that will be vetoed is red, with "veto by" and the cells. Accept is off while one is in the package.
+- **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time, and which issues the measures do not reach.
+- **Prognosis** (designer 2026-12-27: short, no tables): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
+  - (a) which grievances and satisfactions rise or fall, for how many people; (b) how many factions do not comply; (c) the forms of non-compliance, each person counted once by the worst one. (b) and (c) stand beside today's numbers.
+  - The real turn engine plays the coming turns, until 5 turns after the deadline, with the queued orders and no later ones.
   - A measure that would not be carried out is named with the reason.
 - **Issues**: gap, people, raisers, assembly; Why by Region.
-- **Vote**: bar toward two thirds, voters, who gains and pays, harm to debates outside the package.
+- **What the estates think**: the share of the voting Weight in favour, voters, who gains and pays, harm to debates outside the package.
 - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.
 
 ### Workspace Specs
@@ -506,6 +508,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 - **2026-12-24 — designer input (UI rules 38-47)**: map click scoping, Back to Empire, fortress colours, Forts tab, building moved, absolute Leverage, dominant nations, Empire ledger, Battle Plans (`war__kb.md`). **Open**: right mouse button actions (possible, none assigned).
 - **2026-12-26 — designer input**: Debate Screen agreed; order/administration split in Apparatus. Not built.
 - **2026-12-27 — designer input (Debate Screen rev 2)**: one Measures window with details on demand, sliders, Don't change, need and debt figures beside a measure, the forecast follows the package. Built. **Proposed**: the forecast runs until 5 turns after the deadline; past grants do not count as covered.
+- **2026-12-27 — designer input (Debate Screen rev 3)**: Accept / Save draft / Discard draft, vetoes shown on the measure, short prognosis. Built. **Proposed**: Accept needs no majority.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Shell (persistent across workspaces) = 2
   - Data Structures > Workspace (top-level enum, replaces Screen) = 1
@@ -527,7 +530,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
   - Data Structures > Analysis Widgets = 3
   - Data Structures > Scope Breakdown (2026-12-27) = 2
   - Data Structures > Negotiation Screen (2026-12-25) = 1
-  - Data Structures > Debate Screen (2026-12-26) = 2
+  - Data Structures > Debate Screen (2026-12-26) = 3
   - Data Structures > Workspace Specs = 11
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2

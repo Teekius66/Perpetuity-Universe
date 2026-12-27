@@ -4,7 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { addOpinionMod } from '../polity/cellstate.js'
 import { opinionModDecay } from '../polity/transfer.js'
 import { extensions, isListed, addressed, factionOf, countryOf } from './step.js'
-import { NOT_ANSWERS, actsOf } from './decision.js'
+import { NOT_ANSWERS, actsOf, adoptPackage, debateAct, vetoOf } from './decision.js'
 import { registerEmergencyActions } from './emergency.js'
 import { registerObservationActions } from './observation.js'
 const no = m => ({ ok: false, reasons: [m] })
@@ -13,6 +13,9 @@ const liveQuestion = (ctx, key) => ctx.derive.polity.factionQuestions().find(x =
 export function persuasionCost(ctx, q, amount) {
   return ctx.T('persuade.costK') * amount * factionOf(ctx, q).cells.reduce((s, k) => s + (ctx.state.polity.cells[k]?.population ?? 0), 0) / ctx.T('persuade.popUnit') }
 const answerKeys = p => [...new Set([p?.questionKey, ...(p?.questionKeys ?? [])].filter(Boolean))]
+/** The Veto verdict of each measure: the one the order carries (settled when the measure was drafted), else as the state stands. */
+const verdicts = (ctx, a, acts) => acts.map((x, i) => a.params.vetoes?.[i] ?? vetoOf(ctx, a.actor.country, answerKeys(a.params)[0], x))
+// proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, vetoes?}: with `accept` the Government decides the debates itself, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
 export function registerAdministrationActions(reg) {
   registerObservationActions(reg)
   reg.register({ id: 'extendDebates', module: 'administration', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
@@ -61,17 +64,19 @@ export function registerAdministrationActions(reg) {
         if (countryOf(ctx, q) !== a.actor.country) return no('not a Question of your Country')
         const d = ctx.state.polity.debate?.[key]
         if (!d || !d.assembly || d.expired || d.decided || !addressed(ctx, q, ctx.state.admin?.governments?.[a.actor.country])) return no('the Question is not being debated in an assembly') }
-      if (!acts.length) return Array.isArray(a.params.acts) ? { ok: true } : no('unknown act type')      // an empty package withdraws the proposal
+      if (!acts.length) return Array.isArray(a.params.acts) && !a.params.accept ? { ok: true } : no('unknown act type')      // an empty package withdraws the proposal
       for (const act of acts) {
         if (!act || typeof act.type !== 'string' || !ctx.registry.types.has(act.type)) return no('unknown act type')
         if (NOT_ANSWERS.has(act.type)) return no('this is not an answer to vote on')
-        const v = ctx.registry.get(act.type).validate?.(ctx, { actor: a.actor, type: act.type, params: act.params ?? {}, visibility: 'public' })
+        const v = ctx.registry.get(act.type).validate?.(ctx, debateAct(a.actor.country, keys[0], act))
         if (v && v.ok === false) return no(`the proposed act is invalid: ${(v.reasons ?? []).join('; ')}`) }
+      if (a.params.accept) { const by = verdicts(ctx, a, acts).flat(); if (by.length) return no(`veto by ${[...new Set(by)].join(', ')}`) }
       return { ok: true } },
     apply: (ctx, a) => { const acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
+      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
         if (!acts.length) { delete d.proposal; continue }
-        d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), turn: ctx.state.meta.turn } } },
+        d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },
     affectedCells: () => [] })
   registerEmergencyActions(reg)
 }

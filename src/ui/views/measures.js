@@ -50,15 +50,15 @@ export async function whoCard(d, E, onChange = () => {}) {
 }
 const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => change(e.target.checked) }), label)
 
-/** A slider over [0, max] that leaves the rule alone until it is moved; **Don't change** puts it back. `now` = today's value (null: it differs between the chosen groups). `box` adds a number field for exact amounts. */
-function slider(V, key, { now = 0, max = 100, step = 1, unit = ' %', box = false, name = key } = {}) {
+/** A slider over [0, max] that leaves the rule alone until it is moved; **Don't change** puts it back. `now` = today's value (null: it differs between the chosen groups). `box` adds a number field for exact amounts. `held` = what the Government has: more may be promised, `max` then only sizes the slider. */
+function slider(V, key, { now = 0, max = 100, step = 1, unit = ' %', box = false, held = null, name = key } = {}) {
   const set = () => V[key] !== undefined && V[key] !== '', today = now === null ? 'varies' : `${num(now)}${unit}`
-  const out = h('output'), range = h('input', { type: 'range', name, min: 0, max, step }), exact = box ? h('input', { type: 'number', class: 'deb-num', name: `${name}.exact`, min: 0, max, step: 'any' }) : null
+  const out = h('output'), range = h('input', { type: 'range', name, min: 0, max, step }), exact = box ? h('input', { type: 'number', class: 'deb-num', name: `${name}.exact`, min: 0, max: held === null ? max : null, step: 'any' }) : null, owed = h('span', { class: 'deb-lack' })
   const back = h('button', { onclick: () => { delete V[key]; draw() } }, 'Don’t change')
   const draw = () => { range.value = set() ? V[key] : now ?? 0; if (exact) exact.value = set() ? V[key] : ''
-    out.textContent = set() ? `${today} → ${num(Number(V[key]))}${unit}` : today; back.style.visibility = set() ? 'visible' : 'hidden'; el.className = set() ? 'deb-slide' : 'deb-slide deb-same' }
-  const el = h('div', {}, range, exact, out, back)
-  range.addEventListener('input', () => { V[key] = range.value; draw() }); exact?.addEventListener('change', () => { if (exact.value === '') delete V[key]; else V[key] = String(Math.min(max, Math.max(0, Number(exact.value)))); draw() })
+    out.textContent = set() ? `${today} → ${num(Number(V[key]))}${unit}` : today; owed.textContent = held !== null && set() && Number(V[key]) > held ? `${num(Number(V[key]) - held)} more than you hold: owed until paid` : ''; back.style.visibility = set() ? 'visible' : 'hidden'; el.className = set() ? 'deb-slide' : 'deb-slide deb-same' }
+  const el = h('div', {}, range, exact, out, back, owed)
+  range.addEventListener('input', () => { V[key] = range.value; draw() }); exact?.addEventListener('change', () => { if (exact.value === '') delete V[key]; else V[key] = String(Math.min(held === null ? max : Infinity, Math.max(0, Number(exact.value)))); draw() })
   draw(); return el }
 
 const given = (V, key) => V[key] !== undefined && V[key] !== ''
@@ -114,16 +114,16 @@ export const PANELS = {
   requisition: { title: 'Requisition', scoped: true, help: 'The share of a good taken from the chosen people for the Government’s stock. A good has one requisition: a new one replaces it.',
     body: (P, V) => grid(['Good', 'Share taken'], P.goods.map(g => goodRow(P, g, slider(V, `req:${g}`, { now: P.facts.now[g] * 100 })))),
     acts: (P, V) => P.goods.filter(g => given(V, `req:${g}`)).map(good => ({ type: 'placeRequisition', params: { good, amount: Number(V[`req:${good}`]) / 100, scope: P.scope } })) },
-  grantGoods: { title: 'Grant goods in kind', scoped: true, help: 'Goods from the Government’s stock, shared among the chosen people by population and used before anything they buy.',
+  grantGoods: { title: 'Grant goods in kind', scoped: true, help: 'Goods from the Government’s stock, shared among the chosen people by population and used before anything they buy. You may promise more than you hold: the rest is owed, and the people resent it until it is paid.',
     body: (P, V) => [...P.facts.needs].sort((a, b) => (b.missing > 0) - (a.missing > 0)).map(r => h('div', { class: 'deb-need', 'data-need': r.goods.join('|') }, h('h4', null, r.goods.join(' or ')), h('p', null, lackText(r)),
-      r.goods.map(g => { const have = P.facts.stock[g]; return h('div', { class: 'deb-row' }, h('span', null, g, h('span', { class: 'muted' }, ` (in stock: ${num(have)})`)), have > 0 ? slider(V, `grant:${g}`, { max: have, step: 'any', unit: '', box: true }) : h('span', { class: 'muted' }, 'nothing to give')) }))),
+      r.goods.map(g => { const have = P.facts.stock[g]; return h('div', { class: 'deb-row' }, h('span', null, g, h('span', { class: 'muted' }, ` (in stock: ${num(have)})`)), slider(V, `grant:${g}`, { max: Math.max(have, Math.ceil(r.toAll ?? 0), 100), step: 'any', unit: '', box: true, held: have })) }))),
     acts: (P, V) => P.goods.filter(g => Number(V[`grant:${g}`]) > 0).map(good => ({ type: 'governmentGrant', params: { good, qty: Number(V[`grant:${good}`]), scope: P.scope } })) },
-  grantWealth: { title: 'Grant wealth', scoped: true, help: 'Money from the treasury, shared among the chosen people by population.',
+  grantWealth: { title: 'Grant wealth', scoped: true, help: 'Money from the treasury, shared among the chosen people by population. You may promise more than you hold: the rest is owed, and the people resent it until it is paid.',
     body: (P, V) => { const f = P.facts, held = f.blocked.map(b => h('p', { class: 'deb-lack' }, b.why === 'barred' ? `${b.groups} groups lack ${num(b.missing)} ${b.goods} because they may not use the market. Money does not help them.` : `${b.groups} groups lack ${num(b.missing)} ${b.goods} because the market has sold out. Money does not help them.`))
       return h('div', null, h('p', { id: 'wealth-need' }, !f.known ? h('span', { class: 'muted' }, 'What they can afford is known after the first turn.')
         : f.need > 0 ? h('span', { class: 'deb-lack' }, `${num(f.need)} wealth needed to survive, in ${f.groups} groups`, h('span', { class: 'muted' }, ` (goods worth ${num(f.goodsCost)}; people spend ${pct(f.spendShare)} of their wealth a turn${f.toAll > f.need * 1.1 ? `; a grant is split by population: ${num(f.toAll)} reaches everyone in need` : ''})`))
           : h('span', { class: held.length ? 'muted' : 'deb-ok' }, held.length ? '0 wealth needed: nobody goes without for lack of money.' : `0 wealth needed. ${NO_HELP}`)), held,
-        f.ledger > 0 ? slider(V, 'wealth', { max: Math.floor(f.ledger), unit: '', box: true }) : h('p', { class: 'muted' }, 'The treasury is empty.'), h('p', { class: 'muted' }, `In the treasury: ${num(f.ledger)}`)) },
+        slider(V, 'wealth', { max: Math.max(Math.floor(f.ledger), Math.ceil(f.toAll ?? 0), 100), unit: '', box: true, held: Math.max(0, f.ledger) }), h('p', { class: 'muted' }, `In the treasury: ${num(f.ledger)}`)) },
     acts: (P, V) => (Number(V.wealth) > 0 ? [{ type: 'grantWealth', params: { scope: P.scope, amount: Number(V.wealth) } }] : []) },
   forgiveDebts: { title: 'Forgive debts', scoped: true, help: 'Voids what the chosen people owe. The Government pays nothing: the creditors lose the money and resent it.',
     body: P => { const f = P.facts, rate = (x, who) => (x === null ? `${who} had no income last turn` : `${pct(x)} of the ${who}’ income last turn`)

@@ -1,9 +1,8 @@
 // client/debateScreen.js — the Debate Screen's read side (ui__kb, Debate Screen): header, Why drill-down, the drafted answer with who pays and who gains, and the vote as it would fall now. Derived only.
-import { gate } from '../engine/engine.js'
 import { stance, approves } from '../kernel/stance.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
-import { votersOf, entitlementSize, actsOf, addresses } from '../modules/administration/decision.js'
+import { votersOf, entitlementSize, actsOf, addresses, debateAct, vetoOf } from '../modules/administration/decision.js'
 import { answerFor } from '../modules/ai/aiAnswer.js'
 
 const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 0)
@@ -30,6 +29,7 @@ export function debateScreen(client, { key, country }) {
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
   const group = open ? openOf(ctx, country).filter(o => dueOf(ctx, S.polity.debate[o.key]) === dueOf(ctx, d)) : [q]
   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
+  const saved = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => saved?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
   const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
@@ -38,8 +38,20 @@ export function debateScreen(client, { key, country }) {
   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
-    order: order?.id ?? null, act: acts[0] ?? null, acts, vote: open && acts.length ? forecast(client, ctx, { group, acts, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+    order: order?.id ?? null, accepted: !!order?.params.accept, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), vote: open && acts.length ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
+
+/** What each measure promises beyond what the Government holds, after the measures before it: null or {unit: 'wealth' | good, amount}. Such an act becomes a promise when it runs (economics/promises.js). */
+function owedBy(ctx, country, acts) {
+  const g = ctx.state.admin.governments[country] ?? {}, left = {}
+  return acts.map(x => { const spec = ctx.registry.types.has(x.type) ? ctx.registry.get(x.type).obligation : null; if (!spec) return null
+    const unit = spec.unit(x.params), total = spec.total(x.params), have = left[unit] ?? Math.max(0, (unit === 'wealth' ? g.ledger : g.inventory?.[unit]) ?? 0)
+    left[unit] = Math.max(0, have - total); return total > have + 1e-6 ? { unit, amount: total - have } : null }) }
+
+/** Veto verdict of each measure: the known one for a measure already in the draft, a new one for a measure being added. */
+export function settleVetoes(client, country, key, acts, { acts: drafted = [], vetoes = [] } = {}) {
+  const ctx = client.viewCtx(), known = new Map(drafted.map((a, i) => [JSON.stringify(a), vetoes[i]]))
+  return acts.map(x => known.get(JSON.stringify(x)) ?? vetoOf(ctx, country, key, x)) }
 
 function issueOf(ctx, q) {
   const S = ctx.state, d = S.polity.debate?.[q.key] ?? null, cells = S.polity.cells
@@ -79,10 +91,10 @@ function suggestions(ctx, group, country) {
 const blank = country => ({ actor: { kind: 'government', country }, type: 'reformRightsDuties', params: { entries: [] } })
 
 /** The vote and the effects of the package as the state stands: the same checks as administration/decision.js, so stances and shares are exact today. */
-function forecast(client, ctx, { group, acts, country, weight }) {
-  const list = acts.map(x => ({ actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public' }))
+function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
+  const list = acts.map(x => debateAct(country, group[0].key, x)), refused = [...new Set(vetoes.flat())]
   for (const a of list) { const check = ctx.registry.get(a.type)?.validate?.(ctx, a); if (!ctx.registry.types.has(a.type) || check?.ok === false) return { invalid: `${a.type}: ${(check?.reasons ?? ['unknown']).join('; ')}` } }
-  const gates = list.map(a => gate(ctx, a)), refused = gates.filter(g => g.blocked), fns = list.map(a => ctx.module('polity').stanceFns(ctx, a.type))
+  const fns = list.map(a => ctx.module('polity').stanceFns(ctx, a.type))
   const raisers = new Set(group.flatMap(q => q.cells))
   const voters = [...new Set(group.flatMap(q => list.flatMap(a => votersOf(ctx, ctx.state.polity.debate[q.key], a))))].sort()
     .map(k => ({ cell: k, weight: r2(weight(k)), raiser: raisers.has(k), yes: approves(sum(list.map((a, i) => stance(k, a, ctx, fns[i]))), ctx) }))
@@ -94,5 +106,5 @@ function forecast(client, ctx, { group, acts, country, weight }) {
   const losers = new Set(effects.pay.map(x => x.cell)), inGroup = new Set(group.map(q => q.key))
   const harm = openOf(ctx, country).filter(o => !inGroup.has(o.key)).map(o => ({ key: o.key, name: o.name, cells: o.cells.filter(k => losers.has(k)) })).filter(o => o.cells.length)
   const entries = sizes.map((s, i) => ({ act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length }))
-  return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused.flatMap(g => g.holders ?? []) : null, effects, entries, harm }
+  return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused : null, effects, entries, harm }
 }

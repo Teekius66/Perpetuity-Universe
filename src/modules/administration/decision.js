@@ -32,6 +32,13 @@ export function addresses(ctx, q, country, acts) {
 /** The measures of a proposal: a package (`acts`) or one act. */
 export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
 
+/** A measure of a debate as the Government action it becomes. `answerOf` marks it: a grant above what the Government holds is then a promise, not an error. */
+export const debateAct = (country, key, x) => ({ actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public', answerOf: key })
+/** Who refuses a measure by Veto as the state stands: cell keys and, for a foreign Veto, Countries. [] = nobody. Asked once, when the measure is put in the draft; the draft keeps the answer. */
+export function vetoOf(ctx, country, key, x) {
+  const a = debateAct(country, key, x); if (!ctx.registry.types.has(a.type)) return []
+  const g = gate(ctx, a); return g.blocked ? [...(g.holders ?? [])] : [] }
+
 /** Acts that cannot be an answer to vote on: Persuasion is applied at once; the others manage the debate itself. */
 export const NOT_ANSWERS = new Set(['proposeAnswer', 'persuade', 'extendDebates', 'liftExtendDebates'])
 
@@ -56,12 +63,12 @@ export function votersOf(ctx, d, act) {
 export function decideDebates(ctx) {
   const P = ctx.state.polity, byKey = Object.fromEntries(ctx.derive.polity.factionQuestions().map(q => [q.key, q])), packages = new Map(), decided = []
   for (const [key, d] of Object.entries(P.debate ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const q = byKey[key]; if (!q || !d.proposal || !d.assembly || d.decided || d.expired) continue
+    const q = byKey[key]; if (!q || !d.proposal || d.proposal.draft || !d.assembly || d.decided || d.expired) continue
     const country = countryOf(ctx, q), id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(actsOf(d.proposal))}`
     if (!packages.has(id)) packages.set(id, { country, proposal: d.proposal, debates: [] })
     packages.get(id).debates.push({ key, d }) }
   for (const { country, proposal, debates } of packages.values()) {
-    const acts = actsOf(proposal).map(a => ({ actor: { kind: 'government', country }, type: a.type, params: a.params ?? {}, visibility: 'public', answerOf: debates[0].key }))
+    const acts = actsOf(proposal).map(a => debateAct(country, debates[0].key, a))
     // one invalid or refused measure holds back the whole package: it stays a proposal until the debates end
     if (acts.some(act => ctx.registry.get(act.type).validate?.(ctx, act)?.ok === false || gate(ctx, act).blocked)) continue
     const voters = [...new Set(debates.flatMap(({ d }) => acts.flatMap(a => votersOf(ctx, d, a))))].sort(), W = k => ctx.derive.polity.weight(k)
@@ -71,19 +78,18 @@ export function decideDebates(ctx) {
     adoptPackage(ctx, { country, proposal, debates, byKey }); decided.push(...debates.map(x => x.key)) }
   return decided }
 
-/** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key. Also used by the forecast of the Debate Screen (client/packageForecast.js).
- *  Returns the ids the acts will run under. */
-export function adoptPackage(ctx, { country, proposal, debates, byKey }) {
-  const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ actor: { kind: 'government', country }, type: a.type, params: a.params ?? {}, visibility: 'public', answerOf: debates[0].key }))
+/** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key, needed for a package that was voted on.
+ *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again. */
+export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false }) {
+  const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : {}) }))
   const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
   for (const { key, d } of debates) {
-    const q = byKey[key], missed = !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+    const q = byKey?.[key], missed = !accepted && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
     if (missed) expiryModifier(ctx, key, q.cells, d)
-    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(missed ? { unaddressed: true } : {}) }
+    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
   if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
-  ctx.bump()
-  return ids }
+  ctx.bump() }
 
 /** Module hook, called by the engine before an action is applied: a Rights/Duties act taken by the Government while a Question of its Country is being debated counts as a concession
  *  for every such debate whose faction gains from it (kb internal politics, Question handling: "a Right granted during a debate counts"). */

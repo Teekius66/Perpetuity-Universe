@@ -21,8 +21,8 @@ test('every live Question of the demo yields a screen with a header and a Why tr
 })
 
 // ---- the forecast and the facts beside a measure (2026-12-27)
-import { debateGroups } from '../src/client/debateScreen.js'
-import { forecastTurns, forecastLength, unrest, PackageForecast } from '../src/client/packageForecast.js'
+import { debateGroups, settleVetoes } from '../src/client/debateScreen.js'
+import { forecastTurns, forecastLength, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
 import { measureFacts, shortages, wealthNeed, debtsOf } from '../src/client/measureFacts.js'
 
 const gov = { kind: 'government', country: 'vantiria' }
@@ -35,32 +35,76 @@ async function debating() {
     c.version++; c._view = null }
   await c.endTurn(); await c.endTurn(); press(); await c.endTurn(); press()
   const d = debateScreen(c, { key: debateGroups(c, me)[0].issues[0].key, country: me })
-  return { c, me, d, raisers: Object.fromEntries(d.issues.map(i => [i.need, i.header.raisers])), deps: { modules: c.modules, registry: c.registry } } }
+  return { c, me, d, deps: { modules: c.modules, registry: c.registry } } }
 const run = (w, acts, turns) => [...forecastTurns({ state: w.c.state, ruleset: w.c.ruleset, orders: w.c.orders, turns, forecast: { country: w.me, keys: w.d.keys, acts } }, w.deps)]
 const ACTS = [{ type: 'governmentGrant', params: { good: 'Bread', qty: 4000, scope: { kind: 'empire' } } }, { type: 'grantWealth', params: { scope: { kind: 'estate', estate: 'peasants' }, amount: 500 } }]
 
-test('the forecast of a package that passes is what then really happens, turn by turn, and it changes nothing', async () => {
-  const w = await debating(), n = 4, before = JSON.stringify(w.c.state), rows = run(w, ACTS, n); assert.equal(JSON.stringify(w.c.state), before)
-  await w.c.submit({ actor: gov, type: 'proposeAnswer', params: { questionKey: w.d.keys[0], questionKeys: w.d.keys, acts: ACTS } })
-  assert.equal(debateScreen(w.c, { key: w.d.keys[0], country: w.me }).vote.passes, true)
-  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, ...figures } = rows[i]
-    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(w.c.viewCtx(), w.me, w.d.issues.map(i => i.need), w.raisers)) }
+const order = (w, state, acts = ACTS) => ({ actor: gov, type: 'proposeAnswer', params: { questionKey: w.d.keys[0], questionKeys: w.d.keys, acts, vetoes: acts.map(() => []), [state]: true } })
+
+test('the prognosis of a package is what then really happens after Accept, turn by turn, and it changes nothing', async () => {
+  const w = await debating(), n = 4, before = JSON.stringify(w.c.state), start = w.c.viewCtx(), rows = run(w, ACTS, n); assert.equal(JSON.stringify(w.c.state), before)
+  await w.c.submit(order(w, 'accept'))
+  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, mood, ...figures } = rows[i], ctx = w.c.viewCtx()
+    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(ctx, w.me)); assert.deepEqual(mood, moodChange(start, ctx, w.me)) }
 })
 
 test('an empty package forecasts an ignored debate: the queued and the stored proposal are left out, the other orders are kept', async () => {
-  const w = await debating(), n = 3, none = run(w, [], n)
-  await w.c.submit({ actor: gov, type: 'proposeAnswer', params: { questionKey: w.d.keys[0], questionKeys: w.d.keys, acts: ACTS } }); assert.deepEqual(run(w, [], n), none)
+  const w = await debating(), n = 3, none = run(w, [], n), out = { ...order(w, 'accept') }
+  await w.c.submit(out); assert.deepEqual(run(w, [], n), none)
   w.c.state.polity.debate[w.d.keys[0]].proposal = { act: ACTS[0], acts: ACTS, turn: 1 }; assert.deepEqual(run(w, [], n), none)
-  await w.c.submit({ actor: gov, type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 500 } }); assert.ok(run(w, [], 1)[0].ledger < none[0].ledger - 400)
+  await w.c.submit({ actor: gov, type: 'governmentGrant', params: { good: 'Bread', qty: 5000, scope: { kind: 'empire' } } }); assert.notDeepEqual(run(w, [], n), none)
 })
 
-test('a measure the engine would refuse is named with the reason; the page side fills in turn by turn and keeps results', async () => {
-  const w = await debating(), bad = { type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 0 } }
-  assert.deepEqual(run(w, [bad], 2)[1].dropped, [{ act: 0, reason: 'the amount must be above 0' }])
+test('a measure the engine would refuse is named with the reason and the others go on; the page side fills in turn by turn and keeps results', async () => {
+  const w = await debating(), bad = { type: 'governmentGrant', params: { good: 'No such good', qty: 1, scope: { kind: 'empire' } } }, rows = run(w, [bad, ...ACTS], 2)
+  assert.deepEqual(rows[1].dropped, [{ act: 0, reason: 'unknown good' }]); assert.deepEqual({ ...rows[1], dropped: [] }, run(w, ACTS, 2)[1])
   const f = new PackageForecast(w.c), request = { country: w.me, keys: w.d.keys, acts: [], turns: 2 }, seen = []
   await new Promise(resolve => f.get(request, x => { seen.push(x.rows.length); if (x.done) resolve() }))
   assert.deepEqual(seen, [1, 2]); assert.equal(f.get(request, () => {}).done, true); w.c.version++; assert.equal(f.get(request, () => {}).done, false); f.stop()
   assert.equal(forecastLength(0), 6); assert.equal(forecastLength(5), 10)
+})
+
+test('unrest counts each person once, by the worst form; moodChange tells who rises and who falls', () => {
+  const cell = (key, population, grievance, satisfaction) => ({ key, region: 'r', population, grievance, satisfaction }), ctx = cells => ({ ruleset: { needs: { subsistence: {}, fairness: {} } }, state: { polity: { cells, rung: { 'a|subsistence': 1, 'a|fairness': 2, 'b|subsistence': 4 } } },
+    derive: { worldmap: { regionOwner: () => 'A' }, polity: { factionQuestions: () => [{ country: 'A', need: 'subsistence', cells: ['a', 'b'] }, { country: 'B', need: 'fairness', cells: ['a'] }] } } })
+  const from = ctx({ a: cell('a', 10, { subsistence: 0.5 }, { subsistence: 0.2 }), b: cell('b', 5, { subsistence: 0.5 }, {}) }), to = ctx({ a: cell('a', 10, { subsistence: 0.3 }, { subsistence: 0.6 }), b: cell('b', 5, { subsistence: 0.505, fairness: 0.4 }, { subsistence: 1 }) })
+  const u = unrest(to, 'A'); assert.deepEqual(u.factions, [{ need: 'subsistence', groups: 2, people: 15 }]); assert.deepEqual(Object.values(u.forms).map(x => x.people), [0, 10, 5])
+  const none = { groups: 0, people: 0 }, a = { groups: 1, people: 10 }
+  assert.deepEqual(moodChange(from, to, 'A'), [{ need: 'subsistence', what: 'grievance', up: none, down: a }, { need: 'subsistence', what: 'satisfaction', up: a, down: none }, { need: 'fairness', what: 'grievance', up: { groups: 1, people: 5 }, down: none }])
+})
+
+test('Accept: the debates read "addressed" at once and afterwards, leave no unfairness, and the measures run in the next turn; no majority is asked', async () => {
+  const w = await debating(), tiny = [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }], mods = () => Object.values(w.c.state.polity.cells).flatMap(c => (c.fairnessMods ?? []).filter(m => m.source === 'debate')).length, before = mods()
+  await w.c.submit(order(w, 'accept', tiny)); await w.c.endTurn()
+  const status = async () => (await w.c.query('slate', { country: w.me })).questions.filter(q => w.d.keys.includes(q.key)).map(q => q.status)
+  assert.ok(w.d.keys.every(k => w.c.state.polity.debate[k].decided.accepted)); assert.ok((await status()).every(x => x === 'addressed')); assert.equal(w.c.state.economy.goodTariffs?.[w.me]?.Bread, undefined)
+  await w.c.endTurn(); assert.equal(w.c.state.economy.goodTariffs[w.me].Bread, 0.01); assert.ok((await status()).every(x => x === 'addressed')); assert.equal(mods(), before)
+})
+
+test('Save draft keeps the measures and decides nothing, whatever the estates think; Discard withdraws them', async () => {
+  const w = await debating(), key = w.d.keys[0]; await w.c.submit(order(w, 'draft')); await w.c.endTurn()
+  const d = debateScreen(w.c, { key, country: w.me }); assert.equal(d.open, true); assert.deepEqual(d.acts, ACTS); assert.equal(d.accepted, false); assert.equal(w.c.state.polity.debate[key].decided, undefined)
+  await w.c.submit(order(w, 'draft', [])); await w.c.endTurn(); assert.equal(w.c.state.polity.debate[key]?.proposal, undefined)
+})
+
+test('Accept takes a grant above what the Government holds: the draft names the shortfall over all its measures, and the rest becomes a promise', async () => {
+  const w = await debating(), held = w.c.state.admin.governments[w.me].inventory.Bread, grant = qty => ({ type: 'governmentGrant', params: { good: 'Bread', qty, scope: { kind: 'estate', estate: 'peasants' } } }), acts = [grant(held - 1000), grant(3000)]
+  await w.c.submit(order(w, 'accept', acts)); assert.deepEqual(debateScreen(w.c, { key: w.d.keys[0], country: w.me }).owed, [null, { unit: 'Bread', amount: 2000 }])
+  await w.c.endTurn(); w.c.state.admin.governments[w.me].inventory.Bread = 0; await w.c.endTurn()
+  assert.ok(w.c.state.admin.governments[w.me].promises.some(p => p.question === w.d.keys[0] && p.unit === 'Bread'))
+})
+
+test('a Veto is settled when a measure is drafted: a vetoed one names its holders and cannot be accepted; a clear one is not asked again when it runs', async () => {
+  const w = await debating(), ctx = w.c.ctx(), t = w.c.registry.get('proposeAnswer'), holder = Object.keys(ctx.state.polity.cells).find(k => ctx.derive.worldmap.regionOwner(k.split('|')[2]) === w.me), [nation, estate, region] = holder.split('|')
+  const law = s => { (s.polity.law[w.me].rights['Veto.market'] = [{ scope: { kind: 'cell', nation, estate, region }, value: true, declaredTurn: 0 }]) }, act = { type: 'setTaxLaw', params: { scope: { kind: 'empire' }, market: 1, wealth: 1 } }
+  w.c.state.polity.law[w.me].rights = { ...w.c.state.polity.law[w.me].rights }; law(w.c.state); w.c.version++; w.c._view = null
+  const domain = w.c.registry.get('setTaxLaw').gateDomain(w.c.viewCtx(), act); if (domain !== 'market') w.c.state.polity.law[w.me].rights[`Veto.${domain}`] = w.c.state.polity.law[w.me].rights['Veto.market']; w.c._view = null
+  assert.deepEqual(settleVetoes(w.c, w.me, w.d.keys[0], [act]), [[holder]]); assert.deepEqual(settleVetoes(w.c, w.me, w.d.keys[0], [act], { acts: [act], vetoes: [[]] }), [[]], 'the verdict given when it was added stays')
+  const o = { id: 'x', ...order(w, 'accept', [act]) }, vetoed = { ...o, params: { ...o.params, vetoes: [[holder]] } }, unasked = { ...o, params: { ...o.params, vetoes: undefined } }
+  for (const a of [vetoed, unasked]) assert.match(t.validate(w.c.viewCtx(), a).reasons[0], /^veto by /)
+  await w.c.submit(vetoed); assert.deepEqual(debateScreen(w.c, { key: w.d.keys[0], country: w.me }).vetoes, [[holder]]); await w.c.clearOrders()
+  await w.c.submit(order(w, 'accept', [act])); await w.c.endTurn(); const { report } = await w.c.endTurn(); assert.equal(report.refused.some(x => x.id.startsWith('ans')), false)
+  assert.equal(w.c.state.polity.law[w.me].duties.Taxation.at(-1).value.market, 1)
 })
 
 test('shortages: what is bought counts, a past grant does not, what is left of it does; a scope that lacks nothing needs nothing', () => {

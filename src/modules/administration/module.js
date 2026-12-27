@@ -17,13 +17,14 @@ const gov = (ctx, c) => ctx.state.admin.governments[c]
 const TIER = { existential: 0, structural: 1, routine: 2 }
 /** Readout of the Government's slate and assemblies (derived, nothing stored): every live Question of the Country with its tier, priority, scope, HANDLING (ignored | consulted | debated, Internal Politics) and STATUS —
  *  'slate' (on attention and debated), 'standing' (routine, handled by standing administration), 'debate' (the debate is open or extended though the slate no longer lists it),
+ *  'addressed' (decided: its measures are adopted, though the faction may still be unsatisfied),
  *  'waiting' (on the slate but its assembly has no free slot: not addressed), 'unaddressed' (its faction may escalate); and the assemblies in play: cap, slots, open debates.
  *  A row's `debate` is the debate record, including the Government's proposed answer (`proposal`) and, once adopted, `decided`. */
 export function slateReadout(ctx, country) {
   const g = gov(ctx, country) ?? {}, att = new Set((g.attention ?? []).map(a => a.questionKey)), std = new Set(g.standing ?? []), D = ctx.state.polity.debate ?? {}, Wt = ctx.state.polity.waiting ?? {}
   const questions = ctx.derive.polity.factionQuestions().filter(q => q.country === country).map(q => { const on = addressed(ctx, q, g)
-    return { key: q.key, name: q.name, need: q.need, cells: q.cells, tier: q.tier, gap: q.gap, priority: q.priority, scope: questionScope(ctx, q), petition: q.petition, handling: !on ? 'ignored' : q.petition ? 'debated' : 'consulted',
-      status: !on ? (Wt[q.key] ? 'waiting' : 'unaddressed') : att.has(q.key) ? 'slate' : std.has(q.key) ? 'standing' : 'debate', debate: D[q.key] ?? null } })
+    return { key: q.key, name: q.name, need: q.need, cells: q.cells, tier: q.tier, gap: q.gap, priority: q.priority, scope: questionScope(ctx, q), petition: q.petition, handling: !on && !D[q.key]?.decided ? 'ignored' : q.petition ? 'debated' : 'consulted',
+      status: D[q.key]?.decided && !D[q.key].decided.unaddressed ? 'addressed' : !on ? (Wt[q.key] ? 'waiting' : 'unaddressed') : att.has(q.key) ? 'slate' : std.has(q.key) ? 'standing' : 'debate', debate: D[q.key] ?? null } })
     .sort((a, b) => TIER[a.tier] - TIER[b.tier] || b.priority - a.priority || a.key.localeCompare(b.key))
   const asms = [...new Set([...questions.map(q => (q.scope === 'region' ? `region:${q.cells[0].split('|')[2]}` : `empire:${country}`)), ...Object.values(D).map(d => d.assembly).filter(a => a && a.endsWith(`:${country}`))])].sort()
   return { attention: g.attention ?? [], standing: g.standing ?? [], questions, unaddressed: questions.filter(q => q.status === 'unaddressed').map(q => q.key), waiting: questions.filter(q => q.status === 'waiting').map(q => q.key),

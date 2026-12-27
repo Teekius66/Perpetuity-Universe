@@ -50,7 +50,8 @@ export const extendedNow = (ctx, q) => { const country = countryOf(ctx, q), key 
  *  or the Government extends it. A Question on the slate that the queue has not given a slot (`polity.waiting`) is NOT addressed. After the debate ends the Question is not addressed again until it stops being live (kb 2026-11-19/20). */
 export function addressed(ctx, q, g) {
   const P = ctx.state.polity, key = questionKeyOf(ctx, q), d = P.debate?.[key]
-  const open = d ? !d.decided && ctx.state.meta.turn - d.since < debateLength(ctx, d) : (isListed(ctx, q, g) && !P.waiting?.[key])
+  const settled = d?.decided?.accepted && d.decided.turn === ctx.state.meta.turn      // accepted this turn: the freeze lasts to its end
+  const open = settled || (d ? !d.decided && ctx.state.meta.turn - d.since < debateLength(ctx, d) : (isListed(ctx, q, g) && !P.waiting?.[key]))
   return open || extendedNow(ctx, q) }
 
 export function step6(ctx) {
