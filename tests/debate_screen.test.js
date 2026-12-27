@@ -22,7 +22,7 @@ test('every live Question of the demo yields a screen with a header and a Why tr
 
 // ---- the forecast and the facts beside a measure (2026-12-27)
 import { debateGroups, settleVetoes } from '../src/client/debateScreen.js'
-import { forecastTurns, forecastLength, effectOf, snapshot, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
+import { forecastTurns, forecastLength, effectOf, sideOf, peopleOf, snapshot, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
 import { measureFacts, shortages, wealthNeed, debtsOf } from '../src/client/measureFacts.js'
 
 const gov = { kind: 'government', country: 'vantiria' }
@@ -44,8 +44,8 @@ const order = (w, state, acts = ACTS) => ({ actor: gov, type: 'proposeAnswer', p
 test('the prognosis of a package is what then really happens after Accept, turn by turn, and it changes nothing', async () => {
   const w = await debating(), n = 4, before = JSON.stringify(w.c.state), start = w.c.viewCtx(), rows = run(w, ACTS, n); assert.equal(JSON.stringify(w.c.state), before)
   await w.c.submit(order(w, 'accept'))
-  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, mood, cells, ...figures } = rows[i], ctx = w.c.viewCtx()
-    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(ctx, w.me)); assert.deepEqual(mood, moodChange(start, ctx, w.me)); assert.deepEqual(cells, i === n - 1 ? snapshot(ctx, w.me) : null) }
+  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, mood, cells, people, ...figures } = rows[i], ctx = w.c.viewCtx()
+    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(ctx, w.me)); assert.deepEqual(mood, moodChange(start, ctx, w.me)); assert.deepEqual(people, peopleOf(ctx, w.me)); assert.deepEqual(cells, i === n - 1 ? snapshot(ctx, w.me) : null) }
 })
 
 test('an empty package forecasts an ignored debate: the queued and the stored proposal are left out, the other orders are kept', async () => {
@@ -218,4 +218,34 @@ test('a measure opens with the values it was made with, and unchanged values mak
 test('subsidyEffect: half goes to the buyers, as far as the makers cover the market; what it takes until people can pay', () => {
   const F = { goods: { Bread: { made: 100, need: { gap: 0.25 } } }, makers: { Bread: { price: 1, normal: 1, cut: 0 } }, cover: { Bread: 1 }, pass: 0.5, least: 0.1, cap: 1000 }, e = subsidyEffect(F, 'Bread', 1)
   assert.deepEqual([e.price, e.makers, e.cost, e.feeds], [0.5, 1.5, 100, 0.5]); assert.equal(subsidyEffect({ ...F, cap: 50 }, 'Bread', 1).price, 0.75); assert.equal(subsidyEffect({ ...F, cover: { Bread: 0.5 } }, 'Bread', 1).price, 0.75)
+})
+
+// ---- round 5 (2026-12-27): the prognosis in people, demobilization as a demand
+import { demobWish } from '../src/client/debateScreen.js'
+import { fieldablePools } from '../src/modules/war/pools.js'
+import { DEMOB, threatsTo, demobClaims, levyMen } from '../src/modules/polity/demobilize.js'
+
+test('peopleOf: everyone is satisfied, not satisfied or not complying, and only those who do not comply act', () => {
+  const cell = (key, population, grievance) => ({ key, region: key.split('|')[2], population, grievance }), cells = Object.fromEntries([cell('A|p|r', 10, { x: 0.05 }), cell('A|q|r', 20, { x: 0.3 }), cell('B|p|r', 40, { x: 0.9 }), cell('B|q|r', 5, { x: 0.9, y: 0.9 })].map(c => [c.key, c]))
+  const ctx = { ruleset: { needs: { x: {}, y: {} } }, state: { polity: { cells, rung: { 'A|q|r|x': 2, 'B|q|r|x': 1, 'B|q|r|y': 4 } } }, derive: { worldmap: { regionOwner: () => 'V' }, polity: { questions: () => [['B|p|r', 'x'], ['B|q|r', 'x'], ['B|q|r', 'y']].map(([cell, need]) => ({ key: `${cell}|${need}`, cell, need })) } } }
+  const p = peopleOf(ctx, 'V'); assert.deepEqual([p.satisfied.people, p.unsatisfied.people, p.defiant.people], [10, 20, 45]); assert.deepEqual(Object.values(p.acts).map(a => a.people), [40, 0, 0, 5]); assert.deepEqual(p.defiant.by, { 'B p': 40, 'B q': 5 })
+})
+
+test('sideOf: grievances decide who is better off, then opinion, then wealth', () => {
+  const c = (g, opinion = 0, wealth = 100) => ({ population: 10, grievance: { x: g }, satisfaction: {}, opinion, wealth }), base = { a: c(0.5), b: c(0.5), d: c(0.5), e: c(0.5) }
+  const r = sideOf(base, { a: c(0.4, -1), b: c(0.5, 0.2, 0), d: c(0.5, 0, 50), e: c(0.5) }); assert.deepEqual([r.better.people, r.worse.people], [20, 10])
+})
+
+test('demobilization: a Request in peace without a threat, a wanted measure while the army weighs on people in need, and it ends when the levy is home', async () => {
+  const w = await debating(), S = w.c.state, me = w.me, fresh = () => { w.c.version++; w.c._view = null; return w.c.viewCtx() }
+  const home = Object.values(S.polity.cells).filter(c => c.estate === 'peasants' && w.c.viewCtx().derive.worldmap.regionOwner(c.region) === me).sort((a, b) => b.population - a.population)[0], n = Math.ceil(home.population * 0.1), pool = fieldablePools(w.c.viewCtx())[0]
+  S.war.wars = []; S.diplomacy.cbs = []; S.diplomacy.leverage = {}; home.labour[pool] = 2 * n; home.labourCommitted[pool] = n
+  const at = w.c.viewCtx().derive.worldmap.regionProvinces(home.region)[0], u = S.war.units.t1 = { id: 't1', army: 'ta', originCell: home.key, pool, n, mustered: n, armorInvested: 0, kind: 'levy', cohesion: 0.7, supply: 1, wounded: [] }, units = [u]
+  S.war.armies.ta = { id: 'ta', owner: me, units: ['t1'], position: at, prev: at, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
+  let ctx = fresh(); assert.deepEqual(threatsTo(ctx, me), []); assert.ok(levyMen(ctx)[me][u.originCell] >= u.n); assert.ok(demobClaims(ctx).some(q => q.cell === u.originCell))
+  const ask = ctx.derive.polity.requests().find(q => q.key === `${me}|${DEMOB}|request`); assert.equal(ask.tier, 'request'); const wish = demobWish(ctx, ask, me); assert.equal(wish.act.type, 'demobilize'); assert.ok(wish.why.own >= u.n)
+  assert.ok(ctx.registry.get('demobilize').impact(ctx, { actor: gov, ...wish.act }, u.originCell).relief > 0)
+  const hungry = { country: me, need: 'subsistence', cells: [u.originCell] }; S.war.wars.push({ id: 'w', a: me, b: Object.keys(S.countries).find(c => c !== me), ended: false }); ctx = fresh()
+  assert.equal(threatsTo(ctx, me)[0].why, 'war'); assert.equal(demobClaims(ctx).length, 0, 'at war nobody asks for it out of the blue'); assert.equal(demobWish(ctx, hungry, me).why.threats.length, 1); assert.equal(demobWish(ctx, { ...hungry, need: 'purpose_meaning' }, me), null)
+  S.war.wars = []; await w.c.submit({ actor: gov, type: 'demobilize', params: { scope: { kind: 'group', cells: [...new Set(units.map(x => x.originCell))] } } }); await w.c.endTurn(); assert.equal(levyMen(w.c.viewCtx())[me], undefined)
 })

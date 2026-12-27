@@ -340,6 +340,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
   - **Edit** (designer 2026-12-27) opens a measure of the package with its own values: who, how much, how long. The changed measure takes its place, and vetoes, vote and prognosis are worked out again. A measure with nothing to set, or one made on another screen, has no Edit.
 - **Wanted by the estates**: orange until endorsed. Nothing is added by itself. Endorse is a toggle: a second click takes the measure out again.
+  - **Sending the levy home** (designer 2026-12-27; `internal_politics__kb.md`, Requests) stands here with its reasons in numbers: the men under arms and how many come from the raisers, the goods they use up that the raisers lack, and the Countries that threaten yours. It is also in Measures, War and peace.
 - **Measures** (designer 2026-12-27): one window with every measure, grouped by field (economy, law and estates, diplomacy, war and peace). Fields and their subgroups are **expandable**. They show names only; picking one opens its details over the screen. No typed text.
   - **Who** (measures with a target): filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
   - **Sliders** for taxes, tariffs, requisitions and sized Rights and Duties, starting at the rule in force. An untouched one, or **Don't change**, leaves the rule alone. Subsidies have a slider and an exact field; price limits are number fields beside today's values, empty = don't change.
@@ -363,13 +364,13 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Veto**: a measure that will be vetoed is red, with "veto by" and the cells. Accept is off while one is in the package.
 - **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time, and which issues the measures do not reach.
 - **Prognosis** (designer 2026-12-27: short, no tables, one turn only: **the first turn after the debate ends**, whether that is the next one or some turns away): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
-  - First **what the measures change**, against the same turn with nothing decided: grievances, satisfaction, Opinion of the Government and wealth, better or worse for how many people. Small effects count here. If there is none, the screen says so, and names what people under debate still lack and why.
-  - (a) which grievances and satisfactions rise or fall, for how many people; (b) how many factions do not comply; (c) the forms of non-compliance, each person counted once by the worst one. (b) and (c) stand beside today's numbers; (a) is folded while a package is drafted.
-  - Better is light green, worse is red.
-  - The real turn engine plays the turns with the queued orders, once with the package accepted now and once without a decision.
+  - **Numbers of people only** (designer 2026-12-27), each beside today's and, for a package, beside the number without it: **satisfied** (no grievance as large as a Request), **not satisfied, but they comply**, **not complying**. Everyone is counted once.
+  - **What those who do not comply will do**: petitions and hoarding, refuse taxes and duties, take up arms, or nothing yet; each group counted by the worst form it may use. A row opens to the groups by Nation and Estate.
+  - One closing line: how many people the package leaves better or worse off than no decision. If nobody, the screen says so and names what people under debate still lack and why.
+  - The screen does not tell how the numbers are found and shows no progress; a number that is not ready is dots. (The real turn engine plays the turns with the queued orders, once with the package accepted now and once without a decision.)
   - A measure that would not be carried out is named with the reason.
 - **Issues**: gap, people, raisers, assembly; Why by Region.
-- **What the estates think** (designer 2026-12-27: first in the right half): the share of the voting Weight in favour, voters, and a **mini-map** of the Country. Greenest = the Region whose people like the measures most, reddest = those most unhappy; pale = it leaves them as they are. The colours are relative to the strongest feeling. Below: who gains and pays, harm to debates outside the package.
+- **What the estates think** (designer 2026-12-27: first in the right half): the share of the voting Weight in favour, voters, and a **mini-map** of the Country. Greenest = the Region whose people like the measures most, reddest = those most unhappy; pale = it leaves them as they are. The colours are relative to the strongest feeling. Below: gains and burdens, harm to debates outside the package.
 - **Requests** (`internal_politics__kb.md`): debated on the same screen, marked as a request, with no penalty warning and no extension. Polity > Questions lists them in a card of their own.
 - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.
 

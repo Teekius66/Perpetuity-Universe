@@ -1,9 +1,11 @@
 // client/packageForecast.js — the forecast of the Debate Screen (ui__kb): the real turn engine plays on until one turn after the debate ends, with the drafted package accepted, or with nothing decided when it is empty.
 // `forecastJob` is the pure job (page thread or client/turnWorker.js); `PackageForecast` keeps the results of one state version on the page.
 import { makeCtx } from '../engine/engine.js'
+import { parseCellKey } from '../kernel/ids.js'
 import { cloneState } from '../kernel/clone.js'
 import { runTurn } from './turnJob.js'
 import { TurnStream } from './turnStream.js'
+import { REQUEST_MIN } from '../modules/polity/derive.js'
 import { debateAct } from '../modules/administration/decision.js'
 
 /** How many turns the prognosis plays: it shows the first turn after the debate ends (designer 2026-12-27), whether that is the next one or a few turns away. `turnsLeft` counts the End Turns until the debate ends. */
@@ -20,6 +22,17 @@ export function unrest(ctx, country) {
   for (const c of cellsOf(ctx, country)) { const r = Math.max(0, ...Object.keys(ctx.ruleset.needs).map(n => P.rung?.[`${c.key}|${n}`] ?? 0))
     if (r >= 1) add(forms[r >= 4 ? 'armed' : r >= 2 ? 'refusal' : 'petition'], c) }
   return { factions: factions.sort((a, b) => b.people - a.people), forms } }
+
+/** Everyone of a Country in one of three states, and what those who do not comply do: {satisfied, unsatisfied, defiant, acts: {waiting, petition, refusal, armed}}, each {groups, people, by: {'<Nation> <Estate>': people}}.
+ *  satisfied = no grievance as large as a Request needs (`request.min`); defiant = a grievance above compliance; unsatisfied = between the two. The acts are those of `unrest`, split over the defiant only; waiting = they have not started to act. */
+export function peopleOf(ctx, country) {
+  const level = () => ({ groups: 0, people: 0, by: {} }), put = (b, c) => { b.groups++; b.people += c.population; const { nation, estate } = parseCellKey(c.key), id = `${nation} ${estate}`; b.by[id] = (b.by[id] ?? 0) + c.population }
+  const out = { satisfied: level(), unsatisfied: level(), defiant: level(), acts: { waiting: level(), petition: level(), refusal: level(), armed: level() } }
+  const min = ctx.ruleset.tuning?.['request.min']?.value ?? REQUEST_MIN, live = {}; for (const q of ctx.derive.polity.questions()) (live[q.cell] ??= []).push(ctx.state.polity.rung?.[q.key] ?? 0)
+  for (const c of cellsOf(ctx, country)) { if (!(c.population > 0)) continue
+    const rungs = live[c.key]; if (!rungs) { put(Object.values(c.grievance ?? {}).some(g => g >= min) ? out.unsatisfied : out.satisfied, c); continue }
+    const r = Math.max(...rungs); put(out.defiant, c); put(out.acts[r >= 4 ? 'armed' : r >= 2 ? 'refusal' : r >= 1 ? 'petition' : 'waiting'], c) }
+  return out }
 
 /** Whose grievance and satisfaction differ between two states, per need, by at least `CHANGE`: [{need, what: 'grievance' | 'satisfaction', up, down}], needs with no change left out. Cells that exist in both only. */
 export const CHANGE = 0.01
@@ -50,8 +63,16 @@ export function effectOf(base, end) {
   compare('opinion', c => c.opinion); compare('wealth', c => c.wealth)
   return out }
 
+/** Against no decision: the people whose grievances, all needs together, are smaller (`better`) or larger (`worse`) in snapshot `end` than in `base`; where they are equal, Opinion of the Government and then Wealth decide. */
+export function sideOf(base, end) {
+  const out = { better: level(), worse: level() }, all = c => Object.values(c.grievance).reduce((s, g) => s + g, 0)
+  for (const k of Object.keys(end)) { const a = base[k], b = end[k]; if (!a) continue
+    const by = [[all(a) - all(b), EFFECT.grievance], [b.opinion - a.opinion, EFFECT.opinion], [(b.wealth - a.wealth) / Math.max(1, a.wealth), EFFECT.wealth]].find(([x, least]) => Math.abs(x) >= least)
+    if (by) add(by[0] > 0 ? out.better : out.worse, b) }
+  return out }
+
 /** job = {state, ruleset, orders, turns, forecast: {country, keys, acts}}. The coming turn is resolved with the other queued orders and the package accepted, so its measures run in it; with no measures
- *  nothing is decided and the debate runs out. Later turns have no orders of the player. Yields `{turn, ...unrest, mood, dropped, cells}` once per turn; `mood` = the change since today, `cells` = the `snapshot` of the last turn (null before), `dropped` = measures the engine refuses, with the reason. */
+ *  nothing is decided and the debate runs out. Later turns have no orders of the player. Yields `{turn, ...unrest, people, mood, dropped, cells}` once per turn; `people` = `peopleOf`, `mood` = the change since today, `cells` = the `snapshot` of the last turn (null before), `dropped` = measures the engine refuses, with the reason. */
 export function* forecastTurns(job, deps) {
   const { country, keys, acts } = job.forecast, ruleset = job.ruleset, start = cloneState(job.state), D = start.polity.debate ?? {}
   const make = state => makeCtx(state, ruleset, { ...deps, start: state }), before = make(start), mine = o => o.type === 'proposeAnswer' && o.actor?.country === country && [o.params.questionKey, ...(o.params.questionKeys ?? [])].some(k => keys.includes(k))
@@ -63,7 +84,7 @@ export function* forecastTurns(job, deps) {
   for (let i = 0; i < job.turns; i++) {
     const r = runTurn({ state, ruleset, orders }, deps); state = r.state; orders = []
     for (const x of r.report.rejected) if (x.id.startsWith('forecast.')) dropped.push({ act: sent[Number(x.id.slice(9))], reason: x.reasons.join('; ') })
-    const ctx = make(state); yield { turn: state.meta.turn, ...unrest(ctx, country), mood: moodChange(before, ctx, country), dropped: [...dropped], cells: i === job.turns - 1 ? snapshot(ctx, country) : null } } }
+    const ctx = make(state); yield { turn: state.meta.turn, ...unrest(ctx, country), people: peopleOf(ctx, country), mood: moodChange(before, ctx, country), dropped: [...dropped], cells: i === job.turns - 1 ? snapshot(ctx, country) : null } } }
 
 /** The worker's side: one `{id, turn}` per turn, like a run of turns (client/turnStream.js). */
 export function handleForecast({ id, job }, post, deps) {

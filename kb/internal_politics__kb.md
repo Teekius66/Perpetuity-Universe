@@ -561,6 +561,10 @@ Request, one per (Country, need) without a live Question on that need:
 - A Request has no momentum and no rung: it never escalates. Ignored, refused or debated to no result, it leaves **no grievance**.
 - When any group's grievance on the need passes its compliance, the need is a Question and the Request is gone; one matter is never both.
 - When it may be debated: `administration__kb.md`, Question Active Slate. An AI Government does not take up Requests yet.
+- **Demobilization as a demand (designer 2026-12-27).** The estates may ask to send the **levy** home, in two cases:
+  1. **Peace without a threat**: a Request of its own (`country|demobilization|request`), raised by the groups with at least 1% of their people levied and under arms (`demob.min`, **proposed**); its size is that share. A Country is felt as a **threat** when it is at war with ours (rebels included), holds a CB against us, or either side thinks badly of the other (Reputational Leverage at or below `demob.threat` −0.3, **proposed**; the level at which Relations reads *wary*). A partner bound by treaty not to attack is no threat. All estates see the same threats **(proposed)**.
+  2. **Unmet needs**: in a debate on a material need, on fairness or on security, also in war, when the army weighs on the raisers: their own men serve, or the levy uses up goods they lack. It is then one of the wanted measures, for their Region if they share one, else for the whole Country.
+  - Going home counts as a relief for every group whose men return. Standing units stay. The AI sends its levy home by its own rule (`ai_war__kb.md`, Rule 10).
 
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
 ```

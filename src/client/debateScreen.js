@@ -6,6 +6,9 @@ import { votersOf, entitlementSize, actsOf, addresses, debateAct, vetoOf } from 
 import { targetCells } from '../modules/polity/reforms.js'
 import { acceptance } from '../modules/polity/behaviour.js'
 import { answerFor } from '../modules/ai/aiAnswer.js'
+import { DEMOB, levyMen, threatsTo } from '../modules/polity/demobilize.js'
+import { demobilizable } from '../modules/war/mobilization.js'
+import { needOf } from '../modules/war/logistics.js'
 
 const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 0)
 
@@ -73,6 +76,17 @@ function context(ctx, group) {
   const goods = [...new Set(group.flatMap(q => (ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)))]
   return { relevantGoods: goods } }
 
+/** Sending the levy home, when these raisers would ask for it: the Request of peace itself, or a debate on a material need, fairness or security while the army weighs on them: their own men serve in it, or it eats the goods they lack.
+ *  {act, why: {men, own, eats: {good: qty a turn}, threats}}, or null. */
+export function demobWish(ctx, q, country) {
+  const kind = ctx.ruleset.needs[q.need]?.kind; if (q.need !== DEMOB && kind !== 'material' && kind !== 'fairness' && q.need !== 'security') return null
+  const men = levyMen(ctx)[country]; if (!men) return null
+  const regions = new Set(q.cells.map(k => parseCellKey(k).region)), scope = regions.size === 1 && q.cells.some(k => men[k]) ? { kind: 'region', region: [...regions][0] } : { kind: 'empire' }
+  const units = demobilizable(ctx, country, scope); if (!units.length) return null
+  const lacked = new Set(kind === 'material' ? (ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need].tier] ?? []).flatMap(c => c.any) : []), eats = Object.fromEntries(Object.entries(needOf(ctx, units)).filter(([g, x]) => lacked.has(g) && x > 0)), own = sum(q.cells.map(k => men[k] ?? 0))
+  if (!own && !Object.keys(eats).length) return null
+  return { act: { type: 'demobilize', params: { scope } }, why: { men: sum(units.map(u => u.n)), own, eats, threats: threatsTo(ctx, country) } } }
+
 /** What the raisers would ask for: per issue, a tax cut (material needs) and the one Right or Duty change that gains their faction most. Offered, never added by itself. */
 function suggestions(ctx, group, country) {
   const actor = { kind: 'government', country }, out = new Map()
@@ -87,7 +101,8 @@ function suggestions(ctx, group, country) {
       if (ctx.registry.get(a.type).validate?.(ctx, a)?.ok === false) continue
       const { gain, loss } = entitlementSize(ctx, a, q.cells), net = sum(q.cells.map(k => gain[k] - loss[k]))
       if (net > 0 && (!best || net > best.net)) best = { act, net } }
-    if (best) offer(best.act, q.need) }
+    if (best) offer(best.act, q.need)
+    const home = demobWish(ctx, q, country); if (home) { offer(home.act, q.need); out.get(JSON.stringify(home.act)).why ??= home.why } }
   return [...out.values()]
 }
 const blank = country => ({ actor: { kind: 'government', country }, type: 'reformRightsDuties', params: { entries: [] } })

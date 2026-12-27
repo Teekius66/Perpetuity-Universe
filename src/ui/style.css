@@ -92,3 +92,5 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
 .neg-ask{display:block;padding:2px 0}
 .law-entry{padding:6px 8px;margin:3px 0;border-bottom:1px solid rgba(128,128,128,.25)}.law-entry.bf-own{background:rgba(46,139,87,.1)}.law-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.law-force{display:block;font-weight:400;color:var(--fg)}.law-total{font-weight:600}
 #lawSheet .deb-goods,#lawSheet .bf-goods{max-height:none}@media (max-width:800px){.law-line{grid-template-columns:minmax(0,1fr)}}
+/* Debate Screen, prognosis: a row that opens to its groups */
+.deb-out>summary{cursor:pointer}.deb-out>summary>span:first-child::after{content:' \25BE';color:var(--muted)}.deb-out .deb-scroll{padding-left:14px}

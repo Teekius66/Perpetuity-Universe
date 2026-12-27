@@ -8,11 +8,12 @@ import { lawWord, DOMAIN } from '../../client/lawWords.js'
 import { orderText } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
 import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
-import { PackageForecast, forecastLength, effectOf, unrest } from '../../client/packageForecast.js'
+import { PackageForecast, forecastLength, sideOf, peopleOf } from '../../client/packageForecast.js'
 import { shortages } from '../../client/measureFacts.js'
 import { editOf } from '../../client/measureEdit.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { PANELS, openPanel, whoCard, blankEditor } from './measures.js'
+import { DEMOB } from '../../modules/polity/demobilize.js'
 import { minimap } from '../minimap.js'
 
 const ui = { key: null, editor: null, forecast: null, open: new Set() }      // `open` = the measure groups the player has unfolded
@@ -34,13 +35,17 @@ export const MEASURES = {
     Nations: ['setTitularNations', 'setAssimilationPolicy', 'answerAutonomy'],
     Settlement: ['directResettlement', 'expel'] },
   Diplomacy: ['screen:talks', 'screen:acts'],
-  'War and peace': ['declareWar', 'screen:peace'],
+  'War and peace': ['declareWar', 'screen:peace', 'demobilize'],
 }
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
 const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
+const needText = n => n.replaceAll('_', ' ')
+/** Why the levy should go home, in numbers. */
+const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
 /** Measures of the ordinary forms in words. */
 const SAY = {
+  demobilize: p => `Send the levy of ${scopeText(p.scope)} home`,
   governmentBuy: p => `Buy ${count(p.qty)} ${p.good} in ${p.province}`, governmentSell: p => `Sell ${count(p.qty)} ${p.good} in ${p.province}`, buildWarehouse: p => `Build storage for ${count(p.amount)} goods in ${p.province}`,
   constructTradeInfra: p => `Build ${p.levels} levels of trade roads in ${p.province}`, fundIncentive: p => `Pay ${count(p.amount)} to draw ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`, mint: p => `Mint ${count(p.metal)} metal at ${pct(p.fineness)} fineness`,
   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
@@ -95,7 +100,7 @@ async function draw() {
   const carried = d.carried.map(c => h('div', { class: 'deb-measure deb-carried', title: `proposed as a solution for turn ${c.turn - 1}, but has not been implemented yet` }, h('span', null, actText(c.act)), d.open ? button('Add', () => add(c.act)) : null))
   const pack = card('Your package', chosen.length ? chosen : h('p', { class: 'muted' }, 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried)
 
-  const wanted = d.suggested.length ? card('Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.join(', ')})`)),
+  const wanted = d.suggested.length ? card('Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
     has(s.act) ? button('Endorsed ✓', () => set(d.acts.filter(a => !same(a, s.act))), { class: 'good', title: 'Click again to take it out of the package', 'aria-pressed': 'true' }) : button('Endorse', () => add(s.act), { 'aria-pressed': 'false' })))) : null
 
   const types = app.client.registry.types
@@ -114,24 +119,24 @@ async function draw() {
   const warnings = lines.length ? h('div', { class: 'deb-warn' }, lines.map(x => h('div', null, x))) : null
 
   const outlook = h('div')
-  if (d.open) { const now = unrest(app.client.viewCtx(), me), acts = d.acts.filter((_, i) => !d.vetoes[i]?.length)
+  if (d.open) { const now = peopleOf(app.client.viewCtx(), me), acts = d.acts.filter((_, i) => !d.vetoes[i]?.length)
     if (ui.forecast?.client !== app.client) ui.forecast = new PackageForecast(app.client)
     const turns = forecastLength(d.turnsLeft), ask = (acts, f) => ui.forecast.get({ country: me, keys: d.keys, acts, turns }, f), run = {}
-    const show = () => { if (run.end && run.base) outlook.replaceChildren(prognosis({ acts, now, turns, ...run, lacks: acts.length ? lacksOf(d) : [] })) }
+    const show = () => { if (run.end && run.base) outlook.replaceChildren(prognosis({ acts, now, ...run, lacks: acts.length ? lacksOf(d) : [] })) }
     const on = part => f => { run[part] = f; show() }
     run.base = ask([], on('base')); run.end = acts.length ? ask(acts, on('end')) : run.base
     if (!acts.length) run.base.onChange = f => { run.base = run.end = f; show() }
     show() }
   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header
-    return h('details', { open: i.key === ui.key }, h('summary', null, x.request ? `${i.need}: a request, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
-      x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a request costs nothing.') : null,
+    return h('details', { open: i.key === ui.key }, h('summary', null, i.need === DEMOB ? `Demobilization: a request of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a request, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
+      i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a request costs nothing.') : null,
       h('p', { class: 'muted' }, `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by petition' : ''}. Debated in the ${x.assembly?.replace(':', ' of ') ?? '—'} assembly.`),
       d.open ? h('div', { class: 'row' }, button('Persuade', () => openDraft('persuade', { questionKey: i.key })), x.request ? null : button('Extend', () => openDraft('extendDebates', { questionKey: i.key }))) : null,
       h('details', null, h('summary', null, `Why: by Region (${i.why.length})`), h('div', { class: 'deb-scroll' }, i.why.map(r => h('details', null, h('summary', null, h('span', null, r.region), bar(r.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${r.population} people`)),
         r.cells.map(c => h('div', { class: 'deb-row' }, h('span', null, `${c.nation} ${c.estate}`), bar(c.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${c.population}`)))))))) }))
 
   const group = (title, list, tone) => (list.length ? h('details', null, h('summary', null, `${title} (${list.length} groups)`), h('div', { class: 'deb-scroll' }, list.map(e => h('div', { class: 'deb-row' }, h('span', null, who(e.cell)), badge(`${tone === 'good' ? '+' : '−'}${e.size}`, tone))))) : null)
-  const effects = v?.effects ? card('Who gains, who pays', group('Gains', v.effects.gain, 'good'), group('Pays', v.effects.pay, 'bad'), !v.effects.gain.length && !v.effects.pay.length ? h('p', { class: 'muted' }, 'Nobody gains or loses a right or duty.') : null,
+  const effects = v?.effects ? card('Gains and burdens', group('Gains', v.effects.gain, 'good'), group('Pays', v.effects.pay, 'bad'), !v.effects.gain.length && !v.effects.pay.length ? h('p', { class: 'muted' }, 'Nobody gains or loses a right or duty.') : null,
     v.harm.map(o => h('p', null, badge('hurts another debate', 'warn'), ` ${o.name}`))) : null
 
   const list = v?.voters ?? d.voters
@@ -159,24 +164,20 @@ function lacksOf(d) {
   const ctx = app.client.viewCtx(), keys = [...new Set(d.issues.flatMap(i => i.header.raisers))], tiers = new Set(d.issues.map(i => ctx.ruleset.needs[i.need]?.tier))
   return shortages(ctx, keys).filter(r => tiers.has(r.tier) && r.missing > 0).map(r => ({ goods: r.goods.join(' or '), share: r.missing / r.need, soldOut: r.short.some(s => s.why === 'stock'), money: r.short.some(s => s.why === 'money') })) }
 
-/** What to expect from the measures in the draft in the first turn after the debate ends (client/packageForecast.js): what they change against no decision, whose mood changes, how many factions stop complying, and what forms that takes.
- *  `end` = the forecast of the package, `base` = the one without a decision (the same object when the package is empty). */
-function prognosis({ acts, now, turns, base, end: f, lacks }) {
-  const end = f.done ? f.rows.at(-1) : null, name = need => need.replaceAll('_', ' '), cap = x => x[0].toUpperCase() + x.slice(1), size = b => `${count(b.groups)} groups, ${count(b.people)} people`
-  const line = (label, b, tone, was) => h('div', { class: 'deb-row' }, h('span', null, label), h('span', null, b.groups ? badge(size(b), tone) : h('span', { class: 'muted' }, 'none'), was ? h('span', { class: 'muted' }, ` now ${was.groups ? size(was) : 'none'}`) : null))
-  const none = { groups: 0, people: 0 }, title = `First turn after the debate, ${acts.length ? 'with these measures' : 'if nothing is decided'}`
-  const wait = x => (x.error ? badge(`cannot be calculated: ${x.error}`, 'bad') : h('p', { class: 'muted' }, `Calculating: turn ${Math.min(x.rows.length + 1, turns)} of ${turns}…`))
-  if (!end) return card(title, wait(f))
-  const dropped = end.dropped.map(x => h('p', null, badge('would not be carried out', 'bad'), ` ${actText(acts[x.act])}: ${x.reason}`))
-  const LABEL = { opinion: 'Opinion of the Government', wealth: 'Wealth' }, label = m => (m.need ? `${cap(name(m.need))} ${m.what}` : LABEL[m.what])
-  const upDown = m => { const worse = m.what === 'grievance'; return [m.up.people >= 0.5 ? line(`${label(m)} rises`, m.up, worse ? 'bad' : 'good') : null, m.down.people >= 0.5 ? line(`${label(m)} falls`, m.down, worse ? 'good' : 'bad') : null] }
-  const effects = () => { const b = base.done ? base.rows.at(-1) : null; if (!b) return wait(base)
-    const list = effectOf(b.cells, end.cells); if (list.length) return list.map(m => upDown(m))
-    return h('div', null, h('p', { class: 'deb-lack' }, 'Nothing you could notice: these measures do not touch what people lack.'), lacks.map(l => h('p', null, `${pct(l.share)} of the ${l.goods} is missing${l.soldOut ? ', because the market has sold out: more must be made, bought or granted' : l.money ? ', because people cannot pay for it' : ''}.`))) }
-  const before = need => now.factions.find(x => x.need === need) ?? none, factions = [...end.factions, ...now.factions.filter(x => !end.factions.some(y => y.need === x.need)).map(x => ({ need: x.need, ...none }))]
-  return card(title, h('p', { class: 'muted' }, `Turn ${end.turn}, played ahead by the game itself.`), dropped,
-    acts.length ? [h('h4', null, 'What your measures change, against no decision'), effects()] : null,
-    h(acts.length ? 'details' : 'div', null, h(acts.length ? 'summary' : 'h4', null, 'Grievances and satisfaction, against today'), end.mood.length ? end.mood.map(upDown) : h('p', { class: 'muted' }, 'No noticeable change.')),
-    h('h4', null, `Factions that do not comply: ${end.factions.length} (now ${now.factions.length})`), factions.map(x => line(cap(name(x.need)), x, 'warn', before(x.need))),
-    h('h4', null, 'Forms of non-compliance'), line('Petitions and hoarding', end.forms.petition, 'warn', now.forms.petition), line('Tax refusal and withheld duties', end.forms.refusal, 'bad', now.forms.refusal), line('Armed (rebels if they have a retinue)', end.forms.armed, 'bad', now.forms.armed))
+/** What to expect in the first turn after the debate ends (client/packageForecast.js), in people: satisfied, not satisfied, not complying, and what those do. A row opens to the groups by Nation and Estate.
+ *  `end` = the forecast of the package, `base` = the one without a decision (the same object when the package is empty), `now` = today. While a forecast is not there yet its numbers are dots. */
+function prognosis({ acts, now, base, end: f, lacks }) {
+  const row = f.done ? f.rows.at(-1) : null, without = base.done ? base.rows.at(-1) : null, p = row?.people, w = acts.length ? without?.people : null
+  const broken = f.error ?? base.error, title = acts.length ? 'What to expect with these measures' : 'What to expect if nothing is decided'
+  if (broken) return card(title, badge(`cannot be calculated: ${broken}`, 'bad'))
+  const n = b => (b ? count(b.people) : '…'), line = (label, get, tone) => { const b = p && get(p), groups = Object.entries(b?.by ?? {}).filter(([, x]) => x >= 0.5).sort((x, y) => y[1] - x[1])
+    const head = [h('span', null, label), h('span', null, badge(`${n(b)} people`, b && b.people < 0.5 ? undefined : tone), h('span', { class: 'muted' }, ` now ${n(get(now))}${acts.length ? `, without them ${n(w && get(w))}` : ''}`))]
+    return groups.length ? h('details', { class: 'deb-out' }, h('summary', { class: 'deb-row' }, head), h('div', { class: 'deb-scroll' }, groups.map(([id, x]) => h('div', { class: 'deb-row' }, h('span', null, id), h('span', { class: 'muted' }, `${count(x)} people`))))) : h('div', { class: 'deb-row' }, head) }
+  const dropped = row?.dropped.map(x => h('p', null, badge('would not be carried out', 'bad'), ` ${actText(acts[x.act])}: ${x.reason}`))
+  const side = acts.length && row && without ? sideOf(without.cells, row.cells) : null, felt = side && (side.better.people >= 0.5 || side.worse.people >= 0.5)
+  return card(title, dropped,
+    line('Satisfied', x => x.satisfied, 'good'), line('Not satisfied, but they comply', x => x.unsatisfied, 'warn'), line('Not complying', x => x.defiant, 'bad'),
+    h('h4', null, 'What those who do not comply will do'), line('Petitions and hoarding', x => x.acts.petition, 'warn'), line('Refuse taxes and duties', x => x.acts.refusal, 'bad'), line('Take up arms', x => x.acts.armed, 'bad'), line('Nothing yet', x => x.acts.waiting, 'warn'),
+    side ? h('p', null, felt ? ['Your measures leave ', h('b', { class: 'green' }, `${count(side.better.people)} people better off`), ' and ', h('b', { class: 'red' }, `${count(side.worse.people)} worse off`), ' than no decision.'] : h('span', { class: 'deb-lack' }, 'Your measures change nothing people would notice.')) : null,
+    side && !felt ? lacks.map(l => h('p', null, `${pct(l.share)} of the ${l.goods} is missing${l.soldOut ? ', because the market has sold out: more must be made, bought or granted' : l.money ? ', because people cannot pay for it' : ''}.`)) : null)
 }

@@ -256,6 +256,8 @@ questions = for each cell and need with grievance > compliance.total: {key: `${c
 
 **Requests (2026-12-27)**: `derive.polity.requests()` = one per (Country, need), key `country|need|request`, tier `request`, the shape of a faction Question with `gap` = the grievance. Members: cells with `request.min` (`REQUEST_MIN` 0.1) ≤ grievance ≤ compliance; none while `factionQuestions` holds the need. `derive.polity.topics()` = Questions, then Requests: what the slate, the queue, the debate and the screen read. `polity/step.js` `settleRequests` ends their debates without a modifier and shelves the draft.
 
+**Demobilization (2026-12-27; `polity/demobilize.js`; tests in `tests/debate_screen.test.js`)**: `levyMen(ctx)` → `{country: {cell: men}}`; `threatsTo(ctx, country)` → `[{country, why: 'war' | 'claim' | 'hostile'}]`; `demobClaims(ctx)` feeds `requests()` with claims of the pseudo-need `DEMOB` = `demobilization` (not in `ruleset.needs`), `gap` = levied men ÷ population. Keys `demob.min` 0.01, `demob.threat` −0.3 (code defaults). `demobilize` has `impact` `{cost: 0, relief: 0.05}` on cells whose men go home, and takes any shared scope, groups included.
+
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
 Code: cell action `petition` (`polity/actions.js`); **handling, the petition clock and the expiry modifiers (2026-11-22, confirmed 2026-11-24): `polity/step.js` (`updateMomentum`, `petitionRefusal`, `expiryModifier`) and the readout `derive.administration.slate`; not yet run**
 ```js

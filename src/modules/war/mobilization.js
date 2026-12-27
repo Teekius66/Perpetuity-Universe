@@ -5,7 +5,7 @@
 //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
 //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
 //  - Not built: the standing upkeep paid by the origin cell and the Government's subsidy (the multiplier applies to the military goods demand, see kinds.js), the cell-petition route, templates (`templateId`).
-import { resolveState, cellsCovered } from '../../kernel/scope.js'
+import { resolveState, cellsCovered, SPECIFICITY } from '../../kernel/scope.js'
 import { scopeCtx } from '../administration/module.js'
 import { regionStock, takeRegionStock } from './stock.js'
 import { unitKind } from './kinds.js'
@@ -109,13 +109,17 @@ export function registerMobilizationActions(reg) {
       ctx.state.war.armies[id] = { id, owner: a.actor.country, units, position: start, prev: start, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
       autoSort(ctx, ctx.state.war.armies[id], getTemplate(ctx, a.actor.country, a.params.templateId ?? 'Default')) } } })
   reg.register({ id: 'demobilize', module: 'war', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
-    validate: (ctx, a) => (scopeValid(a.params?.scope) ? (demobilizable(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['no levy units in the scope'] }) : { ok: false, reasons: ['bad scope'] }),
+    impact: (ctx, a, key) => ({ cost: 0, relief: goingHome(ctx, a).has(key) ? 0.05 : 0 }),                          // the mirror of what a call-up costs
+    validate: (ctx, a) => (a.params?.scope?.kind in SPECIFICITY ? (demobilizable(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['no levy units in the scope'] }) : { ok: false, reasons: ['bad scope'] }),
     apply: (ctx, a) => { const W = ctx.state.war
       for (const u of demobilizable(ctx, a.actor.country, a.params.scope)) { const cell = cells(ctx)[u.originCell]
         if (cell) cell.labourCommitted[u.pool] = Math.max(0, (cell.labourCommitted[u.pool] ?? 0) - u.n - sum((u.wounded ?? []).map(w => w.n)))
         const army = W.armies[u.army]; if (army) army.units = army.units.filter(x => x !== u.id); delete W.units[u.id] }
       for (const [id, ar] of Object.entries(W.armies)) if (!ar.units.length) delete W.armies[id] } })
 }
+const homeOf = new WeakMap()      // act -> the cells whose men it sends home; asked once per cell of the Country
+const goingHome = (ctx, a) => { const hit = homeOf.get(a); if (hit?.units === ctx.state.war.units) return hit.cells
+  const cells = new Set(demobilizable(ctx, a.actor.country, a.params.scope).map(u => u.originCell)); homeOf.set(a, { units: ctx.state.war.units, cells }); return cells }
 export function demobilizable(ctx, country, scope) {
   const keys = new Set(covered(ctx, country, scope)), W = ctx.state.war
   return Object.values(W.units).filter(u => unitKind(u) === 'levy' && keys.has(u.originCell) && W.armies[u.army]?.owner === country).sort((a, b) => (a.id < b.id ? -1 : 1)) }

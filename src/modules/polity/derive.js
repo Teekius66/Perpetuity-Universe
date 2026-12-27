@@ -5,6 +5,7 @@ import { resolveState, resolveEntry } from '../../kernel/scope.js'
 import { value as stackValue } from '../../kernel/modifiers.js'
 import { scopeCtx } from '../administration/module.js'
 import { alignmentParts } from './portrait.js'
+import { demobClaims } from './demobilize.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -106,6 +107,7 @@ export function requests(ctx) {
   for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const country = countryOf(ctx, k), asks = Object.keys(ctx.ruleset.needs).filter(id => (c.grievance?.[id] ?? 0) >= min && !pressed.has(`${country}|${id}`)); if (!asks.length) continue
     const comp = ctx.derive.polity.compliance(k).total
     for (const id of asks) if (c.grievance[id] <= comp) claims.push({ cell: k, need: id, gap: c.grievance[id], tier: 'request' }) }
+  claims.push(...demobClaims(ctx))                          // in peace the levied ask to go home (demobilize.js)
   return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
 /** Everything that can be put on the slate and debated: the Questions, then the Requests. */
 export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests()]
