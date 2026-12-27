@@ -178,6 +178,10 @@ Negotiation(A, B) = { terms (each side's proposals; the Peace Conference's are s
   - **AI Countries (2026-12-04, proposed)** open a conference and put their demands with the player's own acts (`openPeaceConference`, `putTerm`; the rules are `ai_war__kb.md`); their sign-off, optional-term choices and walk-out are this file's automatic step above. AI proposals in a treaty session: `ai_diplomacy__kb.md`, Rules 12-14.
   - **Internal wars** open the same session with Concession and Secession terms (`war__kb.md`, Internal armed conflict — sizing and resolution; confirmed by the designer 2026-12-16). **Not in this shape**: a Merger or Sanction as a peace term, an AI proposing in a treaty session.
 
+  - **One bundle (2026-12-27, designer).** A side sends its changes to a table as **one act**: the terms it puts, the terms it takes back, the optional terms it accepts, and whether it signs. The act can open the session itself, so the first terms no longer wait a turn. It is checked as a whole: each term against the table as it stands with the terms before it. Signing a Peace Conference inside the act is gated by the `war` Veto like any sign-off. The single acts (open, put, remove, accept) stay for AI Countries.
+  - **Own Vetoes are known before sending (2026-12-27).** The treaty Veto holders of the sending Country judge each of its terms as they will at ratification; a term they refuse cannot be sent. What the other Country's Veto holders would do now is shown, and blocks nothing.
+  - **Ceding a dependency's land (2026-12-27, designer; the condition is proposed).** In a Peace Conference an overlord may cede provinces of its dependency when that Dependency gives it the dependency's **foreign policy**. A dependency that is a party of the conference cannot be given away in it. The dependency's belief in its overlord falls (size a placeholder).
+
   - **The negotiation screen (2026-12-25, designer; drawn by `ui__kb.md`, Negotiation Screen).**
     - A session stays **two-sided**. Around each side are shown its **participants**, which are not all its allies: in a Peace Conference the Countries fighting on that side now (one out by a separate peace, or that never joined, is absent); in a treaty session the Countries the side's terms would bind (its bloc).
     - **Draft**: the player's changes are saved as queued orders when the screen is left and take effect when the next turn is calculated; until then they can be edited or discarded.
@@ -203,6 +207,9 @@ AxisGrant = { axis, terms, scope }
 | Domain Veto (2026-11-02) | grantee holds a Veto over named Rights/Duties domains of the grantor (reuses Internal Politics' consent gating); replaces Countries' `government_form` |
 
 - **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. Economics reads it to scale the pull a neighbour exerts across the border in the trade-zone hub climb, and counts the border as closed below a floor (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
+
+- **Agreed tariff ceilings (2026-12-27, designer: "all goods decreased to 1%", or each good by itself)**: a TradeAccess term may name a ceiling for all goods and other ceilings for single goods, binding both Countries or one of them. The tariff charged across that border is never above the ceiling, whatever the State tariff or an Impose Tariff act says. A newer agreement on ceilings between the same two Countries that binds the same side replaces the older one.
+  - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(proposed; size is a placeholder)**.
 
 ### Sanction / Dependency / Alliance
 ```
@@ -257,7 +264,8 @@ The player-facing list of Diplomacy actions, grouped by axis and phrased in comm
 |---|---|---|
 | Trade Agreement | agreement | access 0–100; duration |
 | Tariff Exemption | agreement | exemption 0–100; goods (all or chosen); duration |
-| Impose Tariff | unilateral | tariff −100–0 (0 none, −100 prohibitive); goods (all or chosen); duration |
+| Impose Tariff | unilateral | tariff −100–0 (0 none, −100 prohibitive); goods (all or chosen), and a rate of its own for any single good (2026-12-27); duration |
+| **Tariff Agreement** (2026-12-27) | agreement | ceiling 0–100% for all goods, a ceiling of its own for any single good; binds both or one side; duration |
 | **Embargo** | unilateral, one or more imposers | strength −100–0; target scope: the **entire Country** or **chosen Regions**; goods: **all of the market** or **chosen goods**; duration |
 
 - **Embargo replaces "Trade Sanctions"** (they were the same thing). It writes a `Sanction` with the TradeAccess or ResourceExportBan axis: strength scales `throughput_cap` toward 0 on the affected edges and goods; a single chosen good at full strength is the old ResourceExportBan. Imposers are ad hoc or great-power-backed as before. Region-targeted embargoes scale their threshold by those Regions' own parameters. An Embargo also lowers the border's **openness** (Axis Bundle) — to 0 for the whole market at full strength.
@@ -424,6 +432,7 @@ deniability cost.
 - **2026-12-04 — proposed (Negotiation Session rev 6, Rule 31)**: AI Countries open and fill a Peace Conference with the player's own acts (designer's instruction; rules in `ai_war__kb.md`); no rule of this file changed, the pointers were corrected; the cession re-check also guards the one-shot Propose Peace (`war__kb.md`).
 - **2026-12-07 — settled (designer; Casus Belli rev 2, Rule 32)**: a Government default on a foreign creditor's debt gives the creditor's Country a **Rights-tier CB, Restitution**; **all three proposals confirmed the same day**: the CB is event-based (a decaying modifier, Rights-tier persistence), the automatic default creates it too, and "Restitution" names the consequence. No separate Reputational Leverage penalty. Code and tests written 2026-12-07 (`polity/step.js` `readPolityQueue` calls this file's `grantCB`; not run). **Open**: the CB's magnitude (`cb.mag.default`, numbers pass); whether a debt a Merger passes to a senior opens a CB for a creditor of the lesser (not designed).
 - **2026-12-25 — settled (designer)**: the player never walks out automatically; two-sided sessions with participants; draft until the next turn; AI one-shot proposals to the player arrive as sessions. Walk-out in code; the rest is a target.
+- **2026-12-27 — designer (Negotiation Session rev 11, Axis Bundle rev 3, Action Catalogue rev 4)**: terms are chosen as one bundle and sent once; "Put term" and "Accept" exist only on the negotiation and Peace Conference screens; trade terms go down to the single good; an overlord may cede a dependency's land where the Dependency allows it. **Proposed**: foreign policy as the condition for that, the dependency's lower belief in its overlord, how uneven tariff ceilings are valued.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
   - Data Structures > Casus Belli (CB) = 3
   - Data Structures > Reputational Leverage = 1
@@ -431,11 +440,11 @@ deniability cost.
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
   - Data Structures > Leverage (general) = 1
   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3
-  - Data Structures > Negotiation Session (2026-11-10) = 10
-  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 2
+  - Data Structures > Negotiation Session (2026-11-10) = 11
+  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3
   - Data Structures > Sanction / Dependency / Alliance = 3
   - Data Structures > Cooperation / Facilitation Grant = 1
   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1
-  - Data Structures > Action Catalogue (2026-11-10) = 3
+  - Data Structures > Action Catalogue (2026-11-10) = 4
   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1
   - Rules = 12

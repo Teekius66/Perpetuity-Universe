@@ -20,13 +20,24 @@ export function tariffExemption(ctx, a, b, good = null) {
 export const tradeAccess = (ctx, a, b) => (!a || !b || a === b ? 0 : Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.access > 0).map(t => clamp01(t.access / 100))))
 const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.reduce((s, g) => s + f(g), 0) / gs.length : f(null) }
 
+/** The agreed ceiling on what `country` charges on `good` crossing its border with `other`, 0..1; null without one. A term's `goodCaps[good]` stands before its `tariffCap`; `of` names the one Country it binds (absent = both). */
+export function tariffCeiling(ctx, country, other, good) {
+  const caps = tradeTerms(ctx, country, other).filter(t => !t.of || t.of === country).map(t => t.goodCaps?.[good] ?? t.tariffCap).filter(x => typeof x === 'number')
+  return caps.length ? clamp01(Math.min(...caps) / 100) : null }
+export const hasCeiling = terms => typeof terms?.tariffCap === 'number' || Object.keys(terms?.goodCaps ?? {}).length > 0
+/** How far a ceiling term would lower the mean tariff `country` charges `other` today, 0..1. */
+export function ceilingCut(ctx, country, other, terms) {
+  if (!hasCeiling(terms) || (terms.of && terms.of !== country)) return 0
+  const gs = goodsOf(ctx); return gs.reduce((s, g) => { const cap = terms.goodCaps?.[g] ?? terms.tariffCap; return s + (typeof cap === 'number' ? Math.max(0, tariffRate(ctx, country, other, g) - clamp01(cap / 100)) : 0) }, 0) / (gs.length || 1) }
+
 /** The State tariff rate `country` charges on goods crossing between it and `other`, 0..1.
  *  `role` 'export' (its own goods leaving, the dial only) or 'import' (the other's goods entering: the dial plus the live Impose Tariff acts it holds against `other`).
- *  Tariff Exemptions between the pair scale it down. `good` null = the mean over the ruleset goods. */
+ *  Tariff Exemptions between the pair scale it down; an agreed ceiling is never passed. `good` null = the mean over the ruleset goods. */
 export function tariffRate(ctx, country, other, good = null, role = 'import') {
   if (!country || !other || country === other) return 0
   const dial = ctx.state.economy?.tariffs?.[country] ?? 0
-  const one = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
+  const rate = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other).reduce((s, x) => s + (x.rates?.[g] ?? (covers(x.goods, g) ? x.rate : 0)), 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
+  const one = g => Math.min(rate(g), tariffCeiling(ctx, country, other, g) ?? 1)
   return good !== null ? one(good) : meanOver(ctx, one) }
 
 /** Turn sweep: lapsed Impose Tariff acts leave the list, lapsed agreements end (endedBy 'expiry'). */
@@ -45,10 +56,12 @@ export function registerTradeActions(reg) {
       if (!isCountry(ctx, p.target) || p.target === a.actor.country) return { ok: false, reasons: ['unknown target'] }
       if (!(typeof p.tariff === 'number' && p.tariff >= -100 && p.tariff <= 0)) return { ok: false, reasons: ['tariff must be a number from -100 (prohibitive) to 0 (lifted)'] }
       if (!goodsListOk(ctx, p.goods)) return { ok: false, reasons: ['goods must be a non-empty list of known goods'] }
+      if (!Object.entries(p.rates ?? {}).every(([g, r]) => ctx.ruleset.goods?.[g] && typeof r === 'number' && r >= -100 && r <= 0)) return { ok: false, reasons: ['a rate for a single good must name a known good and lie between -100 and 0'] }
       return durationOk(p.duration) ? { ok: true } : { ok: false, reasons: ['duration must be a whole number of turns'] } },
-    apply: (ctx, a) => { const p = a.params, turn = turnOf(ctx), list = (D(ctx).tariffActs ??= [])
+    // `rates` {good: -100..0}: a rate of its own for a single good, in place of `tariff`
+    apply: (ctx, a) => { const p = a.params, turn = turnOf(ctx), rates = Object.fromEntries(Object.entries(p.rates ?? {}).map(([g, r]) => [g, -r / 100])), list = (D(ctx).tariffActs ??= [])
       D(ctx).tariffActs = list.filter(x => !(x.imposer === a.actor.country && x.target === p.target))          // one act per (imposer, target): a new one replaces the old; 0 lifts it
-      if (p.tariff < 0) D(ctx).tariffActs.push({ id: ctx.nextId('ta'), imposer: a.actor.country, target: p.target, rate: -p.tariff / 100, goods: p.goods ?? null, since: turn, until: p.duration ? turn + p.duration : null })
+      if (p.tariff < 0 || Object.values(rates).some(r => r > 0)) D(ctx).tariffActs.push({ id: ctx.nextId('ta'), imposer: a.actor.country, target: p.target, rate: -p.tariff / 100, goods: p.goods ?? null, ...(p.rates ? { rates } : {}), since: turn, until: p.duration ? turn + p.duration : null })
       ctx.bump() } })
   // The two agreements are proposeTreaty with kind Cooperation; the wrappers only build its params so the catalogue (and the AI) have named actions.
   const agreement = (id, term, field) => { const build = a => { const p = a.params ?? {}; return { ...a, type: 'proposeTreaty', params: { to: p.to, kind: 'Cooperation', axes: [{ axis: 'TradeAccess', terms: { [field]: p[field], ...(term === 'exemption' && p.goods ? { goods: p.goods } : {}) } }], ...(p.duration ? { duration: p.duration } : {}) } } }

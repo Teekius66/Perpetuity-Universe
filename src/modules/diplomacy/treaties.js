@@ -4,6 +4,7 @@ import { goodwill, coalitionRejection } from './relations.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { D, KINDS, ALLIANCE_TIERS, NON_AGGRESSION, treatiesOf, partiesOf, isCountry, countryIds, sum } from './common.js'
 import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverreach, bestCBRank, externallyRecognised, activeCBs, treatyTier, greatPowerBacked } from './readouts.js'
+import { ceilingCut, hasCeiling } from './tradeActs.js'
 import { mergerTreatyValue, mergerCheck, executeMerger, lesserOf } from './merger.js'
 const W = ctx => ctx.state.war
 
@@ -30,7 +31,8 @@ export function treatyValue(ctx, party, p) {
       return T('treaty.pact') - T('treaty.pactBurden') + enemy - T('treaty.axisBurden') * n }
     case 'Dependency': return p.overlord === party ? T('treaty.axisGain') * n : T('treaty.depBenefit') - T('treaty.axisBurden') * n
     case 'Confederation': return T('treaty.conf') + enemy - T('treaty.axisBurden') * n * T('treaty.confAxisShare')
-    case 'Cooperation': return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length)
+    case 'Cooperation': { const caps = (p.axes ?? []).filter(g => g.axis === 'TradeAccess' && hasCeiling(g.terms))                 // tariff ceilings: what the other side cuts less what this side cuts
+      return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length) + (ctx.ruleset?.tuning?.['treaty.tariffShare']?.value ?? 2) * sum(caps.map(g => ceilingCut(ctx, other, party, g.terms) - ceilingCut(ctx, party, other, g.terms))) }
     case 'MilitaryAccess': return p.grantor === party ? enemy - (ctx.ruleset?.tuning?.['treaty.access.burden']?.value ?? 0.05) : (ctx.ruleset?.tuning?.['treaty.access.benefit']?.value ?? 0.2)
     case 'Demand': return p.to === party ? -T('treaty.axisBurden') * Math.max(1, n) : T('treaty.axisGain') * Math.max(1, n)         // a Demand: the target grants the axes, the demander gains them
     case 'Merger': return mergerTreatyValue(ctx, party, p)                                                           // the senior gains with the strategic benefits; the lesser loses its state, pressed by Leverage (merger.js)
@@ -61,6 +63,8 @@ function supersede(ctx, t) {
   const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? []])
   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))
   const twin = held.find(o => terms(o) === terms(t)); if (twin) return twin
+  const ceilings = x => (x.axes ?? []).filter(g => hasCeiling(g.terms)).map(g => g.terms.of ?? '').join('|')
+  if ((t.axes ?? []).some(g => hasCeiling(g.terms))) for (const o of held) if ((o.axes ?? []).some(g => hasCeiling(g.terms)) && ceilings(o) === ceilings(t)) o.status = 'replaced'      // new tariff ceilings for the same side
   if (ladder) for (const o of held) o.status = 'replaced'
   return null }
 
