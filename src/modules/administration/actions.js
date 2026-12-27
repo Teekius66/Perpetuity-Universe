@@ -61,7 +61,7 @@ export function registerAdministrationActions(reg) {
         if (countryOf(ctx, q) !== a.actor.country) return no('not a Question of your Country')
         const d = ctx.state.polity.debate?.[key]
         if (!d || !d.assembly || d.expired || d.decided || !addressed(ctx, q, ctx.state.admin?.governments?.[a.actor.country])) return no('the Question is not being debated in an assembly') }
-      if (!acts.length) return no('unknown act type')
+      if (!acts.length) return Array.isArray(a.params.acts) ? { ok: true } : no('unknown act type')      // an empty package withdraws the proposal
       for (const act of acts) {
         if (!act || typeof act.type !== 'string' || !ctx.registry.types.has(act.type)) return no('unknown act type')
         if (NOT_ANSWERS.has(act.type)) return no('this is not an answer to vote on')
@@ -69,7 +69,9 @@ export function registerAdministrationActions(reg) {
         if (v && v.ok === false) return no(`the proposed act is invalid: ${(v.reasons ?? []).join('; ')}`) }
       return { ok: true } },
     apply: (ctx, a) => { const acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
-      for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (d) d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), turn: ctx.state.meta.turn } } },
+      for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
+        if (!acts.length) { delete d.proposal; continue }
+        d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), turn: ctx.state.meta.turn } } },
     affectedCells: () => [] })
   registerEmergencyActions(reg)
 }

@@ -723,8 +723,8 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
 46. Control is split by the player between order (fills Security) and administration (compliance) (2026-12-26).
 
 **Government actions on cells — alpha forms (2026-12-14, numbers delegated; placeholders)**
-- **Direct intervention** (grant): Ledger to the cells of a Region or one cell by population; Opinion up to +0.2, scaled by the gift against income.
-- **Debt forgiveness**: voids the obligations owed by the targeted cells; each creditor cell loses up to 0.3 Opinion, scaled by what it lost.
+- **Direct intervention** (grant): Ledger to the cells of a scope (shared scope syntax; one cell or a Region included) by population; Opinion up to +0.2, scaled by the gift against income.
+- **Debt forgiveness**: voids the obligations owed by the cells of a scope; each creditor cell loses up to 0.3 Opinion, scaled by what it lost.
 - **Structural reform**: moves a share of the Labor Profile of a Nation's cells (optionally one Estate) to a pool at once; the fairness Grievance rises by 0.5 × the share moved. `administration` Veto.
 - **Incentive** (also the Restructuring route): Ledger spent among those cells moves their Profile by amount / population, at most 0.1 per order, without Grievance.
 - **Awareness**: Printed Goods consumption adds up to 0.1, read from the luxury tier's satisfaction.
@@ -810,4 +810,4 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3
   - Data Structures > Government Portrait (Country-level root trait bundle) = 4
   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4
-  - Rules = 5
+  - Rules = 6

@@ -5,7 +5,6 @@ import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
 import { votersOf, entitlementSize, actsOf, addresses } from '../modules/administration/decision.js'
 import { answerFor } from '../modules/ai/aiAnswer.js'
-import { rungOf } from '../modules/polity/step.js'
 
 const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 0)
 
@@ -38,7 +37,7 @@ export function debateScreen(client, { key, country }) {
     for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
-    due: open ? dueOf(ctx, d) : null, ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
+    due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
     order: order?.id ?? null, act: acts[0] ?? null, acts, vote: open && acts.length ? forecast(client, ctx, { group, acts, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
 
@@ -52,34 +51,13 @@ function issueOf(ctx, q) {
   const inaction = (d?.conceded ?? 0) >= ctx.T('petition.comparable') ? 0 : r2(ctx.T('debate.expiryGrievance') * (petition ? ctx.T('petition.expiryMult') : 1))
   const header = { key: q.key, name: q.name, need: q.need, tier: q.tier, raisers: q.cells, assembly: d?.assembly ?? null, since: d?.since ?? null, petition,
     turnsLeft: d ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, inaction, conceded: r2(d?.conceded ?? 0) }
-  return { key: q.key, need: q.need, header, why, overall: roll(members), outlook: outlook(ctx, q, inaction > 0) }
+  return { key: q.key, need: q.need, header, why, overall: roll(members) }
 }
 
-/** What the measure editor starts from: the goods of the package's material needs, and the tax the first raiser pays today. */
+/** The goods that answer the package's material needs. */
 function context(ctx, group) {
   const goods = [...new Set(group.flatMap(q => (ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)))]
-  const tax = ctx.derive.polity.duty(group[0].cells[0], 'Taxation', { market: 0, wealth: 0 })
-  return { relevantGoods: goods, taxNow: { market: tax.market ?? 0, wealth: tax.wealth ?? 0 } } }
-
-export const OUTLOOK_TURNS = 5
-/** Forecast if the debate ends unresolved: the raisers' momentum is run `OUTLOOK_TURNS` turns ahead with today's compliance and grievance (the unfairness hit decaying), and the highest rung it reaches is counted. */
-function outlook(ctx, q, hit) {
-  const P = ctx.state.polity, rise = ctx.T('mom.rise'), keep = 1 - ctx.T('mom.decay'), count = () => ({ groups: 0, people: 0 })
-  const out = { turns: OUTLOOK_TURNS, groups: q.cells.length, people: 0, newlyUnfair: count(), petition: count(), disobedience: count(), armed: count() }
-  const add = (b, c) => { b.groups++; b.people += Math.round(c.population) }
-  for (const k of q.cells) { const c = P.cells[k], comp = ctx.derive.polity.compliance(k).total
-    out.people += Math.round(c.population)
-    const extra = hit ? ctx.T('debate.expiryGrievance') * (ctx.derive.polity.right(k, 'Petition') ? ctx.T('petition.expiryMult') : 1) : 0, fair = c.grievance?.fairness ?? 0
-    if (fair <= comp && fair + extra > comp) add(out.newlyUnfair, c)
-    let top = 0
-    for (const need of new Set([q.need, 'fairness'])) { let m = P.momentum?.[`${k}|${need}`] ?? 0, r = P.rung?.[`${k}|${need}`] ?? 0
-      for (let t = 0; t < OUTLOOK_TURNS; t++) { const g = (c.grievance?.[need] ?? 0) + (need === 'fairness' ? extra * Math.exp(-ctx.T('opinion.modDecay') * t) : 0)
-        m = m * keep + rise * Math.max(0, g - comp); r = rungOf(ctx, m, r); top = Math.max(top, r) } }
-    if (top >= 1) add(out.petition, c)
-    if (top >= 2) add(out.disobedience, c)
-    if (top >= 4) add(out.armed, c) }
-  return out
-}
+  return { relevantGoods: goods } }
 
 /** What the raisers would ask for: per issue, a tax cut (material needs) and the one Right or Duty change that gains their faction most. Offered, never added by itself. */
 function suggestions(ctx, group, country) {
@@ -115,6 +93,6 @@ function forecast(client, ctx, { group, acts, country, weight }) {
   const effects = { gain: mine.filter(k => gainOf(k) > 0).map(k => ({ cell: k, size: r2(gainOf(k)) })), pay: mine.filter(k => lossOf(k) > 0).map(k => ({ cell: k, size: r2(lossOf(k)) })) }
   const losers = new Set(effects.pay.map(x => x.cell)), inGroup = new Set(group.map(q => q.key))
   const harm = openOf(ctx, country).filter(o => !inGroup.has(o.key)).map(o => ({ key: o.key, name: o.name, cells: o.cells.filter(k => losers.has(k)) })).filter(o => o.cells.length)
-  const entries = sizes.map((s, i) => ({ act: acts[i], gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length }))
+  const entries = sizes.map((s, i) => ({ act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length }))
   return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused.flatMap(g => g.holders ?? []) : null, effects, entries, harm }
 }

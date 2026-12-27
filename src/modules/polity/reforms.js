@@ -2,14 +2,15 @@
 // (kb internal_politics / administration). All numbers are placeholders.
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
+import { covers } from '../../kernel/scope.js'
 import { addOpinionMod } from './cellstate.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const REFORM_DEFAULTS = { 'gift.opinion': 0.2, 'forgive.opinion': 0.3, 'reform.grievance': 0.5, 'reform.costPerHead': 1, 'reform.maxShift': 0.1, 'persuade.standingPop': 10 }
 export const reformKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? REFORM_DEFAULTS[k]
 const cells = ctx => ctx.state.polity.cells
 const countryCells = (ctx, country) => cellsOfCountry(ctx, country).map(([k]) => k).sort()
-/** Cells of the Country inside `{cell}` or `{region}`. */
-export const targetCells = (ctx, country, p) => countryCells(ctx, country).filter(k => (p.cell ? k === p.cell : p.region ? parseCellKey(k).region === p.region : false))
+/** Cells of the Country inside `{scope}` (the shared scope syntax), `{cell}` or `{region}`. */
+export const targetCells = (ctx, country, p) => countryCells(ctx, country).filter(k => (p.scope ? covers(p.scope, k, { country, cellCountry: () => country }) : p.cell ? k === p.cell : p.region ? parseCellKey(k).region === p.region : false))
 const reformCells = (ctx, country, p) => countryCells(ctx, country).filter(k => { const x = parseCellKey(k); return x.nation === p.nation && (!p.estate || x.estate === p.estate) })
 const opinion = (ctx, c, id, value) => addOpinionMod(c, { id: `${id}.${ctx.state.meta.turn}`, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn: ctx.state.meta.turn, source: 'government' })
 /** Shifts a Profile: `pool` gains `shift` of the weight, the others shrink to match (weights keep their total). */
@@ -33,7 +34,7 @@ export function registerReformActions(reg) {
 
   add('grantWealth', 'event', null, (ctx, a) => { const g = govOf(ctx, a), p = a.params ?? {}
     if (!g) return no('a Government act'); if (!(p.amount > 0)) return no('the amount must be above 0')
-    if (!targetCells(ctx, a.actor.country, p).length) return no('name a cell or Region of the Country')
+    if (!targetCells(ctx, a.actor.country, p).length) return no('name a cell, a Region or a scope of the Country')
     return (g.ledger ?? 0) >= p.amount ? { ok: true } : no('not enough in the Ledger') },
   (ctx, a) => { const g = govOf(ctx, a), ks = targetCells(ctx, a.actor.country, a.params), pop = sum(ks.map(k => cells(ctx)[k].population)); if (!(pop > 0) || g.ledger < a.params.amount) return
     g.ledger -= a.params.amount

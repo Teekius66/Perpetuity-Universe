@@ -1,11 +1,12 @@
-// ui/views/measures.js — the measure editor of the Debate Screen (ui__kb): who it applies to (with a map), taxes, Rights and Duties, goods. No typed values: choices and number fields.
+// ui/views/measures.js — the measure panels of the Debate Screen (ui__kb): one sheet per measure, with who it applies to (and a map) where it has a target. No typed text: choices, sliders and number fields.
 import { h, card } from '../dom.js'
 import { app } from '../app.js'
 import { geometry, hexPath } from '../hexmap.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { estateParts } from '../../kernel/scope.js'
+import { measureFacts } from '../../client/measureFacts.js'
 
-const DIMS = ['nation', 'estate', 'region']
+const DIMS = ['nation', 'estate', 'region'], num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set() }, raisers: false, values: {}, open: new Set(['who']) })
 
 /** The picked cells and the scope that names them: a shared scope when one exists, else the explicit group of cells. */
@@ -20,12 +21,11 @@ export function targetScope(cells, pick, raisers) {
   return { scope, list }
 }
 
-export async function measureEditor(d, ui, add) {
+/** Who a measure applies to: filters, the raisers only, and a map. `onChange` after every tick. */
+export async function whoCard(d, E, onChange = () => {}) {
   const me = app.me(), [all, map] = await Promise.all([app.q('cells', { country: me }), app.q('map')])
-  const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) })), E = ui.editor, V = E.values, rules = app.rules
+  const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) }))
   const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers())
-
-  // ---- who, with the map
   const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
   const canvas = h('canvas', { class: 'deb-map' }), summary = h('p', { class: 'muted' })
   const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
@@ -34,64 +34,117 @@ export async function measureEditor(d, ui, add) {
     summary.textContent = `Applies to ${list.length} groups, ${Math.round(list.reduce((s, c) => s + c.population, 0)).toLocaleString('en')} people. Orange: affected provinces (darker = more of the Region's people).`
     if (!mine.length) return
     const g = geometry(map.grid), at = mine.map(x => g.ctr(x.x, x.y)), xs = at.map(p => p[0]), ys = at.map(p => p[1])
-    const x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, hgt = Math.max(...ys) + g.s - y0, k = Math.min(520 / w, 300 / hgt)
+    const x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, hgt = Math.max(...ys) + g.s - y0, k = Math.min(330 / w, 200 / hgt)
     canvas.width = Math.ceil(w * k); canvas.height = Math.ceil(hgt * k)
     const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
     for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
       hexPath(c2, cx, cy, g.s); c2.fillStyle = share ? `rgba(224,110,20,${0.35 + 0.65 * share})` : '#c9c4b8'; c2.fill(); c2.strokeStyle = 'rgba(0,0,0,.3)'; c2.lineWidth = 1 / k; c2.stroke() } }
-  const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => { change(e.target.checked); paint() } }), label)
+  const tick = (label, on, change) => check(label, on, v => { change(v); paint(); onChange() })
   const dimValues = dim => [...new Set(cells.flatMap(c => (dim === 'estate' ? estateParts(c.estate) : [c[dim]])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
   const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
-  const who = card('Who the measure applies to', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
-    DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => check(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
-    check('only the groups that raised these issues', E.raisers, on => { E.raisers = on }), summary, canvas)
-
-  // ---- inputs
-  const number = (key, { def = '', max, step = 1, name = key } = {}) => h('input', { type: 'number', name, class: 'deb-num', min: 0, max, step, value: V[key] ?? def, oninput: e => { V[key] = e.target.value } })
-  const given = key => V[key] !== undefined && V[key] !== ''
-  const problem = h('p', { class: 'bad' })
-  const submit = async acts => { problem.textContent = ''
-    if (!acts.length) { problem.textContent = 'Nothing chosen.'; return }
-    if (!target().list.length && acts.some(a => a.params.scope || a.params.entries)) { problem.textContent = 'No group matches the ticks.'; return }
-    for (const k of Object.keys(V)) delete V[k]
-    await add(acts) }
-
-  // ---- taxes
-  const pctNow = x => +(x * 100).toFixed(2)
-  const taxes = card('Taxes', h('label', null, 'Market ', number('tax.market', { def: pctNow(d.taxNow.market), max: 100 }), ' %'), h('label', null, 'Wealth ', number('tax.wealth', { def: pctNow(d.taxNow.wealth), max: 100 }), ' %'),
-    h('button', { 'data-add': 'tax', onclick: () => submit([{ type: 'setTaxLaw', params: { scope: target().scope, market: (V['tax.market'] ?? pctNow(d.taxNow.market)) / 100, wealth: (V['tax.wealth'] ?? pctNow(d.taxNow.wealth)) / 100 } }]) }, 'Add tax law'))
-
-  // ---- Rights and Duties
-  const defs = [...rules.rights.map(id => ['rights', id]), ...rules.duties.filter(id => id !== 'Taxation').map(id => ['duties', id])]
-  const type = (kind, id) => rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool')
-  const domains = rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5))
-  const lawRow = ([kind, id]) => { const key = `${kind}:${id}`, numeric = ['scalar', 'amount', 'rate'].includes(type(kind, id))
-    const control = numeric ? h('span', null, number(key, { max: 100 }), ' %')
-      : h('span', { class: 'deb-tri' }, ['add', 'neutral', 'remove'].map(v => h('label', null, h('input', { type: 'radio', name: key, value: v, checked: (V[key] ?? 'neutral') === v, onchange: () => { V[key] = v } }), v[0].toUpperCase() + v.slice(1))))
-    return h('div', { class: 'deb-row' }, h('span', null, `${kind === 'rights' ? 'Right' : 'Duty'} · ${id}`), control,
-      id === 'Council' ? h('span', { class: 'deb-checks' }, 'blocks: ', domains.map(x => check(x, !!V[`dom.${x}`], on => { V[`dom.${x}`] = on }))) : null) }
-  const lawActs = () => { const scope = target().scope, entries = []
-    for (const [kind, id] of defs) { const key = `${kind}:${id}`, v = V[key]; if (v === undefined || v === '' || v === 'neutral') continue
-      const value = v === 'add' || v === 'remove' ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
-      entries.push({ kind, id, scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains.filter(x => V[`dom.${x}`]) } : {}) }) }
-    return entries.map(e => ({ type: 'reformRightsDuties', params: { entries: [e] } })) }
-  const law = card('Rights and duties', h('div', { class: 'deb-scroll' }, defs.map(lawRow)), h('button', { 'data-add': 'law', onclick: () => submit(lawActs()) }, 'Add chosen laws'))
-
-  // ---- goods
-  const COLS = [['tariff', 'Tariff %', 100], ['subsidy', 'Subsidy per unit'], ['floor', 'Price floor'], ['ceiling', 'Price ceiling'], ['req', 'Requisition %', 100], ['grant', 'Grant quantity']]
-  const relevant = new Set(d.relevantGoods), goods = [...rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a))
-  const goodActs = () => { const scope = target().scope, out = []
-    for (const good of goods) { const k = c => `${c}:${good}`, n = c => Number(V[k(c)])
-      if (given(k('tariff'))) out.push({ type: 'setTariff', params: { good, rate: n('tariff') / 100 } })
-      if (given(k('subsidy'))) out.push({ type: 'setSubsidy', params: { good, perUnit: n('subsidy') } })
-      if (given(k('floor')) || given(k('ceiling'))) out.push({ type: 'setPriceBand', params: { good, floor: given(k('floor')) ? n('floor') : null, ceiling: given(k('ceiling')) ? n('ceiling') : null } })
-      if (given(k('req'))) out.push({ type: 'placeRequisition', params: { good, amount: n('req') / 100, scope } })
-      if (n('grant') > 0) out.push({ type: 'governmentGrant', params: { good, qty: n('grant'), scope } }) }
-    return out }
-  const goodsCard = card('Goods and tariffs', h('p', { class: 'muted' }, 'Highlighted goods answer the needs under debate. Tariff, subsidy and price band are country-wide; requisition and grant follow the choice of who.'),
-    h('div', { class: 'deb-scroll deb-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, ['Good', ...COLS.map(c => c[1])].map(x => h('th', null, x)))),
-      h('tbody', null, goods.map(g => h('tr', { class: relevant.has(g) ? 'deb-rel' : '' }, h('td', null, g), COLS.map(([c, , max]) => h('td', null, number(`${c}:${g}`, { max })))))))),
-    h('button', { 'data-add': 'goods', onclick: () => submit(goodActs()) }, 'Add chosen goods measures'))
+  const el = card('Who the measure applies to', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
+    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
+    tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }), summary), canvas))
   paint()
-  return { el: [who, taxes, law, goodsCard, problem], scope: () => target().scope }
+  return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
 }
+const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => change(e.target.checked) }), label)
+
+/** A slider over [0, max] that leaves the rule alone until it is moved; **Don't change** puts it back. `now` = today's value (null: it differs between the chosen groups). `box` adds a number field for exact amounts. */
+function slider(V, key, { now = 0, max = 100, step = 1, unit = ' %', box = false, name = key } = {}) {
+  const set = () => V[key] !== undefined && V[key] !== '', today = now === null ? 'varies' : `${num(now)}${unit}`
+  const out = h('output'), range = h('input', { type: 'range', name, min: 0, max, step }), exact = box ? h('input', { type: 'number', class: 'deb-num', name: `${name}.exact`, min: 0, max, step: 'any' }) : null
+  const back = h('button', { onclick: () => { delete V[key]; draw() } }, 'Don’t change')
+  const draw = () => { range.value = set() ? V[key] : now ?? 0; if (exact) exact.value = set() ? V[key] : ''
+    out.textContent = set() ? `${today} → ${num(Number(V[key]))}${unit}` : today; back.style.visibility = set() ? 'visible' : 'hidden'; el.className = set() ? 'deb-slide' : 'deb-slide deb-same' }
+  const el = h('div', {}, range, exact, out, back)
+  range.addEventListener('input', () => { V[key] = range.value; draw() }); exact?.addEventListener('change', () => { if (exact.value === '') delete V[key]; else V[key] = String(Math.min(max, Math.max(0, Number(exact.value)))); draw() })
+  draw(); return el }
+
+const given = (V, key) => V[key] !== undefined && V[key] !== ''
+const field = (V, key, props = {}) => h('input', { type: 'number', name: key, class: 'deb-num', min: 0, step: 'any', value: V[key] ?? '', oninput: e => { V[key] = e.target.value }, ...props })
+const grid = (head, rows) => h('div', { class: 'deb-scroll deb-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, head.map(x => h('th', null, x)))), h('tbody', null, rows)))
+const goodRow = (P, good, ...cells) => h('tr', { class: P.relevant.has(good) ? 'deb-rel' : '', 'data-good': good }, h('td', null, good), cells.map(c => h('td', null, c)))
+const NO_HELP = 'This scope doesn’t need help'
+const lawType = (rules, kind, id) => rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool')
+
+/** Rights or Duties: Add / Don't change / Remove, or a slider for the ones that have a size. */
+function lawPanel(kind) {
+  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), domains = P => P.rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5))
+  const nowText = n => (n.mixed ? 'varies' : typeof n.value === 'boolean' ? (n.value ? 'yes' : 'no') : n.value == null ? 'none' : Array.isArray(n.value) || n.value === 'all' ? (n.value === 'all' ? 'all' : `${n.value.length} allowed`) : typeof n.value === 'number' ? pct(n.value) : JSON.stringify(n.value))
+  return { scoped: true, help: 'Only what you change is put in the package.',
+    body: (P, V) => h('div', { class: 'deb-scroll' }, ids(P).map(id => { const key = `${kind}:${id}`, now = P.facts.now[key] ?? {}, numeric = ['scalar', 'amount', 'rate'].includes(lawType(P.rules, kind, id))
+      const control = numeric ? slider(V, key, { now: now.mixed ? null : typeof now.value === 'number' ? now.value * 100 : 0 })
+        : h('span', { class: 'deb-tri' }, [['add', 'Add'], ['keep', 'Don’t change'], ['remove', 'Remove']].map(([v, label]) => h('label', null, h('input', { type: 'radio', name: key, value: v, checked: (V[key] ?? 'keep') === v, onchange: () => { V[key] = v } }), label)))
+      return h('div', { class: 'deb-row' }, h('span', null, id, numeric ? null : h('span', { class: 'muted' }, ` (now: ${nowText(now)})`)), control,
+        id === 'Council' ? h('span', { class: 'deb-checks' }, 'blocks: ', domains(P).map(x => check(x, !!V[`dom.${x}`], on => { V[`dom.${x}`] = on }))) : null) })),
+    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`) && V[`${kind}:${id}`] !== 'keep').map(id => { const v = V[`${kind}:${id}`]
+      const value = v === 'add' || v === 'remove' ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
+      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains(P).filter(x => V[`dom.${x}`]) } : {}) }] } } }) } }
+
+const TIER = { subsistence: 'to survive', comfort: 'for comfort', luxury: 'for luxury' }
+/** What the chosen people lack of one consumption item each turn; green when nothing. */
+function lackText(r) {
+  if (!r.known) return h('span', { class: 'muted' }, `need ${num(r.need)} a turn ${TIER[r.tier]}; what they get is known after the first turn`)
+  if (!(r.missing > 0)) return h('span', { class: 'deb-ok' }, `0 of ${num(r.need)} missing. ${NO_HELP}`)
+  return h('span', { class: 'deb-lack' }, `${num(r.missing)} of ${num(r.need)} missing each turn ${TIER[r.tier]}, in ${r.groups} groups`,
+    r.toAll > r.missing * 1.1 ? h('span', { class: 'muted' }, ` (a grant is split by population: ${num(r.toAll)} reaches everyone in need)`) : null) }
+function debtTable(title, rows, who) {
+  return h('div', null, h('h4', null, `${title} (${rows.length})`), grid([who, 'Debt', 'Income last turn', 'Debt against income'], rows.map(r => h('tr', null, h('td', null, r.id.split('|').join(' · '), r.country && r.country !== app.me() ? h('span', { class: 'muted' }, ` (${r.country})`) : null),
+    h('td', { class: 'num' }, num(r.amount)), h('td', { class: 'num' }, num(r.income)), h('td', { class: 'num' }, r.ratio === null ? 'no income' : pct(r.ratio)))))) }
+
+/** The measures with a panel of their own. `body(P, V)` draws it from the facts, `acts(P, V)` builds the measures; `scoped` ones follow the choice of who. */
+export const PANELS = {
+  taxes: { title: 'Taxes', scoped: true, help: 'Rates on what the chosen people sell and on their wealth.',
+    body: (P, V) => ['market', 'wealth'].map(x => { const r = P.facts[x]; return h('label', { class: 'fld' }, h('span', null, x === 'market' ? 'Market sales' : 'Wealth'), slider(V, `tax.${x}`, { now: !r ? 0 : r.min === r.max ? r.min * 100 : null, step: 0.5 })) }),
+    acts: (P, V) => { if (!given(V, 'tax.market') && !given(V, 'tax.wealth')) return []
+      const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
+      if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
+      return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
+  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country. Highlighted goods answer the needs under debate.',
+    body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100 })))),
+    acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
+  subsidies: { title: 'Subsidies', help: 'Paid to producers per unit, for the whole country. Leave a field empty to keep today’s subsidy; 0 ends it.',
+    body: (P, V) => grid(['Good', 'Now', 'New, per unit'], P.goods.map(g => goodRow(P, g, num(P.facts.now[g]), field(V, `subsidy:${g}`)))),
+    acts: (P, V) => P.goods.filter(g => given(V, `subsidy:${g}`)).map(good => ({ type: 'setSubsidy', params: { good, perUnit: Number(V[`subsidy:${good}`]) } })) },
+  priceBands: { title: 'Price limits', help: 'The Government buys under the floor and sells from its stock over the ceiling, for the whole country. Leave both empty to keep today’s limits.',
+    body: (P, V) => grid(['Good', 'Price in the capital', 'Limits now', 'Floor', 'Ceiling'], P.goods.map(g => { const b = P.facts.now[g]
+      return goodRow(P, g, P.facts.price[g] === null ? '—' : num(P.facts.price[g]), b ? `${b.floor ?? 'none'} to ${b.ceiling ?? 'none'}` : 'none', field(V, `floor:${g}`), field(V, `ceiling:${g}`)) })),
+    acts: (P, V) => P.goods.filter(g => given(V, `floor:${g}`) || given(V, `ceiling:${g}`)).map(good => { const n = k => (given(V, `${k}:${good}`) ? Number(V[`${k}:${good}`]) : P.facts.now[good]?.[k] ?? null); return { type: 'setPriceBand', params: { good, floor: n('floor'), ceiling: n('ceiling') } } }) },
+  requisition: { title: 'Requisition', scoped: true, help: 'The share of a good taken from the chosen people for the Government’s stock. A good has one requisition: a new one replaces it.',
+    body: (P, V) => grid(['Good', 'Share taken'], P.goods.map(g => goodRow(P, g, slider(V, `req:${g}`, { now: P.facts.now[g] * 100 })))),
+    acts: (P, V) => P.goods.filter(g => given(V, `req:${g}`)).map(good => ({ type: 'placeRequisition', params: { good, amount: Number(V[`req:${good}`]) / 100, scope: P.scope } })) },
+  grantGoods: { title: 'Grant goods in kind', scoped: true, help: 'Goods from the Government’s stock, shared among the chosen people by population and used before anything they buy.',
+    body: (P, V) => [...P.facts.needs].sort((a, b) => (b.missing > 0) - (a.missing > 0)).map(r => h('div', { class: 'deb-need', 'data-need': r.goods.join('|') }, h('h4', null, r.goods.join(' or ')), h('p', null, lackText(r)),
+      r.goods.map(g => { const have = P.facts.stock[g]; return h('div', { class: 'deb-row' }, h('span', null, g, h('span', { class: 'muted' }, ` (in stock: ${num(have)})`)), have > 0 ? slider(V, `grant:${g}`, { max: have, step: 'any', unit: '', box: true }) : h('span', { class: 'muted' }, 'nothing to give')) }))),
+    acts: (P, V) => P.goods.filter(g => Number(V[`grant:${g}`]) > 0).map(good => ({ type: 'governmentGrant', params: { good, qty: Number(V[`grant:${good}`]), scope: P.scope } })) },
+  grantWealth: { title: 'Grant wealth', scoped: true, help: 'Money from the treasury, shared among the chosen people by population.',
+    body: (P, V) => { const f = P.facts, held = f.blocked.map(b => h('p', { class: 'deb-lack' }, b.why === 'barred' ? `${b.groups} groups lack ${num(b.missing)} ${b.goods} because they may not use the market. Money does not help them.` : `${b.groups} groups lack ${num(b.missing)} ${b.goods} because the market has sold out. Money does not help them.`))
+      return h('div', null, h('p', { id: 'wealth-need' }, !f.known ? h('span', { class: 'muted' }, 'What they can afford is known after the first turn.')
+        : f.need > 0 ? h('span', { class: 'deb-lack' }, `${num(f.need)} wealth needed to survive, in ${f.groups} groups`, h('span', { class: 'muted' }, ` (goods worth ${num(f.goodsCost)}; people spend ${pct(f.spendShare)} of their wealth a turn${f.toAll > f.need * 1.1 ? `; a grant is split by population: ${num(f.toAll)} reaches everyone in need` : ''})`))
+          : h('span', { class: held.length ? 'muted' : 'deb-ok' }, held.length ? '0 wealth needed: nobody goes without for lack of money.' : `0 wealth needed. ${NO_HELP}`)), held,
+        f.ledger > 0 ? slider(V, 'wealth', { max: Math.floor(f.ledger), unit: '', box: true }) : h('p', { class: 'muted' }, 'The treasury is empty.'), h('p', { class: 'muted' }, `In the treasury: ${num(f.ledger)}`)) },
+    acts: (P, V) => (Number(V.wealth) > 0 ? [{ type: 'grantWealth', params: { scope: P.scope, amount: Number(V.wealth) } }] : []) },
+  forgiveDebts: { title: 'Forgive debts', scoped: true, help: 'Voids what the chosen people owe. The Government pays nothing: the creditors lose the money and resent it.',
+    body: P => { const f = P.facts, rate = (x, who) => (x === null ? `${who} had no income last turn` : `${pct(x)} of the ${who}’ income last turn`)
+      return !f.records ? h('p', { class: 'deb-ok' }, `0 debt. ${NO_HELP}`) : h('div', null, h('p', { id: 'debt-total' }, h('b', null, `${num(f.total)} owed`), f.arrears > 0 ? `, ${num(f.arrears)} of it overdue` : '', `: ${rate(f.toCreditors, 'creditors')}, ${rate(f.toDebtors, 'debtors')}.`),
+        debtTable('Creditors, who lose it', f.creditors, 'Creditor'), debtTable('Debtors, who are freed', f.debtors, 'Debtor')) },
+    acts: P => (P.facts.records ? [{ type: 'forgiveDebts', params: { scope: P.scope } }] : []) },
+  rights: { title: 'Rights', ...lawPanel('rights') },
+  duties: { title: 'Duties', ...lawPanel('duties') },
+}
+
+/** Opens the sheet of one measure over the Debate Screen; `add(acts)` puts its measures into the package. */
+export async function openPanel(id, d, E, add) {
+  const sheet = document.getElementById('draft'), def = PANELS[id], V = (E.values = {}), rules = app.rules, relevant = new Set(d.relevantGoods), body = h('div'), problem = h('p', { class: 'deb-lack' })
+  let P = null
+  const refresh = () => { const keys = who?.keys() ?? []; P = { rules, relevant, scope: who?.scope(), keys, goods: [...rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: measureFacts(app.client, { country: app.me(), id, keys }) }
+    problem.textContent = ''; body.replaceChildren(...[!who || keys.length ? def.body(P, V) : h('p', { class: 'muted' }, 'No group matches the ticks.')].flat()) }
+  const who = def.scoped ? await whoCard(d, E, () => refresh()) : null
+  const submit = async () => { if (who && !P.keys.length) { problem.textContent = 'No group matches the ticks.'; return }
+    let acts; try { acts = def.acts(P, V) } catch (e) { problem.textContent = e.message; return }
+    if (!acts.length) { problem.textContent = 'Nothing chosen.'; return }
+    sheet.replaceChildren(); await add(acts) }
+  refresh()
+  sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help), who?.el, body, problem,
+    h('div', { class: 'row neg-foot' }, h('button', { class: 'primary', id: 'measure-add', onclick: submit }, 'Add to package'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }

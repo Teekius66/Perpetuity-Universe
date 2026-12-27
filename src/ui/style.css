@@ -53,6 +53,9 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
 .deb-tabs{flex-wrap:wrap;gap:6px;margin-bottom:8px}.deb-scroll{max-height:220px;overflow:auto}
 .deb-measure{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:4px 0;padding:4px 8px;border:1px solid rgba(128,128,128,.3);border-left-width:5px;border-radius:4px}
 .deb-mine{border-color:#2e8b57;background:rgba(46,139,87,.16)}.deb-auto{border-color:#e08a1e;background:rgba(224,138,30,.18)}
+.deb-forecast{overflow-x:auto}.deb-forecast td,.deb-forecast th{white-space:nowrap;padding:2px 6px}.deb-better{color:#2e8b57;font-weight:600}.deb-worse{color:#c0392b;font-weight:600}
+.deb-sheet .neg-body{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.deb-who{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start}@media (max-width:800px){.deb-sheet .neg-body,.deb-who{grid-template-columns:minmax(0,1fr)}}
+.deb-slide{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.deb-slide input[type=range]{width:150px}.deb-slide output{min-width:104px}.deb-same{opacity:.65}.deb-ok{color:#2e8b57;font-weight:600}.deb-lack{color:#c0392b;font-weight:600}.deb-panel h4{margin:8px 0 2px}#draft .sheet.deb-panel{width:min(820px,96vw);max-height:84vh;bottom:auto;top:6vh}
 .deb-carried{border-style:dotted;border-width:2px;opacity:.75;cursor:help}
 .sheet.neg.deb-sheet{display:flex;flex-direction:column;overflow:hidden}.deb-sheet .neg-body{flex:1;min-height:0;overflow:auto;align-content:start}
 .deb-head{flex:none}.deb-warn{border:2px solid #c0392b;background:rgba(192,57,43,.14);color:#c0392b;font-weight:600;border-radius:4px;padding:6px 10px;margin-bottom:8px;max-height:96px;overflow:auto}

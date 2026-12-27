@@ -164,14 +164,20 @@ Code: `ui/views/negotiation.js` (`openNegotiationScreen`, `termText`), `client/n
 - **Gaps**: the simulation is not in the worker; internal-war terms are still added by the `putTerm` form; no opening from a message or the Country card.
 
 ### Debate Screen (2026-12-27)
-Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(client, {key, country})`, `draftAnswer`, `OUTLOOK_TURNS`), `ui/views/debate.js` (`openDebateScreen`, `MEASURES`); opened from the Debates card and **open debate** on the Polity Question list, and from Apparatus.
+Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(client, {key, country})`, `draftAnswer`), `ui/views/debate.js` (`openDebateScreen`, `MEASURES`); opened from the Debates card and **open debate** on the Polity Question list, and from Apparatus.
 - A group = the open debates of one Country with the same `since + debateLength`.
-- The draft is one queued `proposeAnswer {questionKey, questionKeys, acts}` order; each change removes and re-queues it. A stored proposal can be replaced, not withdrawn.
-- `openDraft(type, preset, {scope, take})` builds a measure with its ordinary form and hands the order to the package. A newer tax law or Rights entry with the same subject and scope replaces the older.
-- Editor: `ui/views/measures.js` (`measureEditor`, `targetScope`, `blankEditor`); one act per Right or Duty, good and measure kind. Number fields with `pct` in `forms.js` show 0–100 and store 0–1. `debateScreen` returns `relevantGoods`, `taxNow`, `issues[].addressed`.
+- The draft is one queued `proposeAnswer {questionKey, questionKeys, acts}` order; each change removes and re-queues it. `acts: []` withdraws a stored proposal.
+- `openDraft(type, preset, {scope, take, top})` builds a measure with its ordinary form and hands the order to the package; `scope` may be a function (read when the order is built), `top` is the who card of a scoped form. A newer measure with the same subject and scope replaces the older.
+- Measures window: `MEASURES` (`ui/views/debate.js`) lists by field either a panel of `PANELS` (`ui/views/measures.js`: taxes, tariffs, subsidies, priceBands, requisition, grantGoods, grantWealth, forgiveDebts, rights, duties) or a form of `forms.js`. Panel = `{title, help, scoped?, body(P, V), acts(P, V)}`, `P = {rules, relevant, scope, keys, goods, facts}`, `V` = the values changed (absent = don't change). `openPanel` draws the sheet in `#draft`; `whoCard(d, E, onChange) → {el, scope(), keys()}`; `targetScope`, `blankEditor`.
+- Facts beside a measure: `client/measureFacts.js`, `measureFacts(client, {country, id, keys})`.
+  - `shortages(ctx, keys)`: per consumption item `{tier, goods, known, need, missing, toAll, short: [{cell, missing, why}]}`, from `economy.lastConsumption`; missing = need × (1 − bought / needed last turn) − what is left of a grant (`cell.provision`).
+  - `wealthNeed(ctx, keys)`: Σ missing subsistence short for `money` × the cheapest alternative's price in the cell's zone, ÷ `cash.wealthFraction`; `stock` and `barred` go to `blocked`.
+  - `debtsOf(ctx, keys)`: obligations whose debtor is in `keys`; `incomeOf` = `economy.lastIncome[cell].total`, else `cell.salesValue`; for `gov:<country>` `lastRevenue`.
+- Forecast: `client/packageForecast.js`.
+  - `forecastTurns({state, ruleset, orders, turns, forecast: {country, keys, acts}}, deps)` yields per turn `{turn, needs, all, ledger, fed, dropped}` (`unrest`). It resolves the coming turn without the package's `proposeAnswer` orders or stored proposals, then calls `adoptPackage` (`decision.js`, shared with `decideDebates`) and plays on. Length `forecastLength(turnsLeft)` = max(1, turnsLeft) + 5.
+  - `PackageForecast.get(request, onChange)` runs it in the turn worker (`handleForecast`, dispatched by `turnWorker.js` on `job.forecast`), or on the page without one; results are kept until the state or the other orders change.
 - Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`.
 - Engine: `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
-- Outlook: momentum of the need and of fairness stepped 5 turns with `rungOf`; rung 1 petition/hoard, 2 refusal, 4 armed.
 
 ### Workspace Specs
 Code: `ui/views/{polity,apparatus,economy,world}.js`
@@ -299,6 +305,7 @@ Code: per-rule notes
   - Data Structures > Analysis Widgets = 3 / -
   - Data Structures > Scope Breakdown (2026-12-27) = 1 / 1
   - Data Structures > Negotiation Screen (2026-12-25) = 1 / -
+  - Data Structures > Debate Screen (2026-12-26) = 2 / 2
   - Data Structures > Workspace Specs = 7 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
   - Data Structures > Debug Mode = 1 / -

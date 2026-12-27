@@ -155,7 +155,7 @@ openDebates(ctx)   (step 6, after the slate and after decideDebates):
 // event proposeAnswer {questionKey, act: {type, params}}  — Government actor only; class event; ungated (gateDomain null); public; costs() []
 validate: the Question is live, of the actor's Country, and its debate has an assembly, has neither expired nor been decided, and is addressed;
           act.type is a registered type, not in NOT_ANSWERS {proposeAnswer, persuade, extendDebates, liftExtendDebates};  the act's own validate({actor, type, params}) is ok
-apply:    polity.debate[key].proposal = {act: {type, params: structuredClone(params ?? {})}, turn}                 // one per debate, replaceable while the debate is open
+apply:    polity.debate[key].proposal = {act: {type, params: structuredClone(params ?? {})}, turn}                 // one per debate, replaceable while the debate is open; `acts: []` deletes the proposal (2026-12-27)
 votersOf(ctx, d, act) = cells of d.assembly (a Region's or the Country's) with holderStrength > 0   ∪   polity.gateHolders(ctx, act.actor, domain)   (domain = the act type's gateDomain; none → no Veto voters)      // sorted, unique
 decideDebates(ctx) (step 6, after the slate, BEFORE openDebates), for each debate (sorted by key) with a proposal, an assembly, not decided, not expired, whose Question is live:
   act = {actor: government of the Question's Country, type, params, visibility: 'public', answerOf: key}
@@ -247,7 +247,7 @@ Code: per-rule notes
 19. **(2026-11-25)** An adopted answer is run by the engine as an ordinary Government action at the next step 2 (`state.admin.answers` → planned orders); a Right (any Government act with a gain for the faction) taken during a debate adds to its `conceded` through the module hook `onAct`, before the act applies.
 20. **(2026-11-28)** Emergency Powers raise Control and lower Coordination and Observation by factors of the declared magnitude; their legitimacy cost is derived every turn (`magnitude × (1 − acceptance)` as a Fairness modifier on every cell of the Country, step 6 before the slate), never from duration (in code, not yet run).
 
-- **2026-12-14** (`polity/reforms.js`, `tests/politics_reforms.test.js`): `grantWealth {cell|region, amount}`, `forgiveDebts {cell|region}`, `structuralReform {nation, estate?, pool, shift}`, `fundIncentive {nation, estate?, pool, amount}`, `setBorderPolicy {openness}` (`gov.borderPolicy`, read by `diplomacy/border.js`). Planning posture is in `economics/planning.js`.
+- **2026-12-14** (`polity/reforms.js`, `tests/politics_reforms.test.js`): `grantWealth {scope|cell|region, amount}`, `forgiveDebts {scope|cell|region}` (`scope` 2026-12-27), `structuralReform {nation, estate?, pool, shift}`, `fundIncentive {nation, estate?, pool, amount}`, `setBorderPolicy {openness}` (`gov.borderPolicy`, read by `diplomacy/border.js`). Planning posture is in `economics/planning.js`.
 
 - **2026-12-14** (`tests/politics_more.test.js`): `dutyWithholding` (`polity/actions.js`; `c.defiance.duty` read by `poolLabour`, requisition and Mobilization), `setStandingPersuasion {amount, estate?}` (`polity/reforms.js` `standingPersuasion`, step 5), defectors of rebel cells join the bloc army (`economics/defection.js`), `ai/aiGovern.js` (`ruleset.aiPolity`).
 
@@ -267,7 +267,7 @@ Code: per-rule notes
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 1 / -
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2 / 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 7 / 7
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 7 / 7
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 8 / 8
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1 / 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1 / 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6 / 6

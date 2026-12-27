@@ -25,7 +25,7 @@ export function addresses(ctx, q, country, acts) {
     if (!goods.size) continue
     if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < (ctx.state.economy?.goodTariffs?.[country]?.[p.good] ?? ctx.state.economy?.tariffs?.[country] ?? 0))) { if (goods.has(p.good)) reach(() => true) }
     else if (x.type === 'governmentGrant' && goods.has(p.good)) reach(inScope(p.scope))
-    else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(k => parseCellKey(k).region === p.region) }
+    else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(p.scope ? inScope(p.scope) : k => (p.cell ? k === p.cell : parseCellKey(k).region === p.region)) }
   const weight = list => sum(list.map(k => ctx.derive.polity.weight(k)))
   return reached.size > 0 && weight([...reached]) >= weight(q.cells) / 2 }
 
@@ -68,15 +68,22 @@ export function decideDebates(ctx) {
     if (voters.length) {                                                                                           // with no voters the Government answers alone
       const fns = acts.map(a => ctx.module('polity').stanceFns(ctx, a.type)), total = sum(voters.map(W))
       if (sum(voters.filter(k => approves(sum(acts.map((a, i) => stance(k, a, ctx, fns[i]))), ctx)).map(W)) < ctx.T('decision.majority') * total - 1e-9) continue }
-    const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
-    for (const { key, d } of debates) {
-      const q = byKey[key], missed = !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
-      if (missed) expiryModifier(ctx, key, q.cells, d)
-      d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(missed ? { unaddressed: true } : {}) }; decided.push(key)
-      ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
-    if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
-    ctx.bump() }
+    adoptPackage(ctx, { country, proposal, debates, byKey }); decided.push(...debates.map(x => x.key)) }
   return decided }
+
+/** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key. Also used by the forecast of the Debate Screen (client/packageForecast.js).
+ *  Returns the ids the acts will run under. */
+export function adoptPackage(ctx, { country, proposal, debates, byKey }) {
+  const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ actor: { kind: 'government', country }, type: a.type, params: a.params ?? {}, visibility: 'public', answerOf: debates[0].key }))
+  const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
+  for (const { key, d } of debates) {
+    const q = byKey[key], missed = !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+    if (missed) expiryModifier(ctx, key, q.cells, d)
+    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(missed ? { unaddressed: true } : {}) }
+    ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
+  if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
+  ctx.bump()
+  return ids }
 
 /** Module hook, called by the engine before an action is applied: a Rights/Duties act taken by the Government while a Question of its Country is being debated counts as a concession
  *  for every such debate whose faction gains from it (kb internal politics, Question handling: "a Right granted during a debate counts"). */
