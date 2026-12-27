@@ -30,8 +30,8 @@ Designer. They hold on every screen where the player decides something (debates,
 8. **Every action shows a medium-detailed breakdown**: which numbers change, from what to what, and, where it helps, one sentence on what this leads to in the game. A map or mini-map is added when the effect has a place.
    - A number the player has to choose stands beside the numbers that tell how much is enough (price, need, what is held).
    - An effect the game cannot compute is said in words, never invented as a number.
-9. **Lines are named by the thing, not by a question** (2026-12-27): "Spending", "Production", "Tariffs received by", never "Who spends" or any other "Who…". It holds for titles, columns, fields and buttons on every screen.
 9. **A button that settles a decision has the colour of the decision** (2026-12-27): green accepts, signs or sends; red refuses, cancels, leaves or breaks off; cyan is a third way out, such as saving a draft. Buttons that settle nothing keep the plain colour.
+10. **Lines are named by the thing, not by a question** (2026-12-27): "Spending", "Production", "Tariffs received by", never "Who spends" or any other "Who…". It holds for titles, columns, fields and buttons on every screen.
 
 ### Shell (persistent across workspaces)
 ```
@@ -577,9 +577,9 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-27 — designer input, round 5 (Workspace Specs, Rule 53a)**: Mirror merged into Relations as rows that open, opinion from −100% to 100%, War tab in Diplomacy. Built. Proposed: the weights of the balance of power.
 - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
-  - Data Structures > Interaction Principles (2026-12-27) = 2
+  - Data Structures > Interaction Principles (2026-12-27) = 3
   - Data Structures > Shell (persistent across workspaces) = 2
-  - Data Structures > Workspace (top-level enum, replaces Screen) = 2
+  - Data Structures > Workspace (top-level enum, replaces Screen) = 3
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3
@@ -595,13 +595,13 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Allocation Dial (the generic dial widget — settled 2026-11-03) = 1
   - Data Structures > Threshold Meter (fixed-threshold actions) = 1
   - Data Structures > Event Draft (staged pipeline for events) = 1
-  - Data Structures > Analysis Widgets = 4
+  - Data Structures > Analysis Widgets = 5
   - Data Structures > Scope Breakdown (2026-12-27) = 3
   - Data Structures > Negotiation Screen (2026-12-25) = 3
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
-  - Data Structures > Debate Screen (2026-12-26) = 5
-  - Data Structures > Workspace Specs = 13
+  - Data Structures > Debate Screen (2026-12-26) = 6
+  - Data Structures > Workspace Specs = 14
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4
-  - Rules = 16
+  - Rules = 17

@@ -488,7 +488,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Battle Resolution (sequential, state carries forward) = 1 / 1
   - Data Structures > Battle Report (resolution trace — 2026-11-10) = 1 / -
   - Data Structures > Army Tactics = 3 / 3
-  - Data Structures > Battle Plans (2026-12-24) = 4 / 4
+  - Data Structures > Battle Plans (2026-12-24) = 5 / 5
   - Data Structures > Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01) = 1 / 1
   - Data Structures > Show of Force (formerly Troop Training — 2026-11-10) = 1 / 1
   - Data Structures > Occupation (canonical — War-triggered, consequences owned elsewhere) = 3 / 3
