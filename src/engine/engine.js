@@ -4,6 +4,7 @@ import { makeRng } from '../kernel/rng.js'
 import { makeMemo } from '../kernel/derive.js'
 import { ClaimLedger } from '../kernel/claims.js'
 import { stance, approves } from '../kernel/stance.js'
+import { openBooks, closeBooks, watchLedgers } from '../kernel/books.js'
 
 export class ActionRegistry {
   constructor() { this.types = new Map() }
@@ -75,7 +76,7 @@ function step2(ctx, planned) {
     if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); continue }
     const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change
     for (const m of ctx.modules) m.onAct?.(ctx, a, t)                                         // module hook, BEFORE apply (it reads the state the act is about to change): a Right granted during a debate is a concession
-    t.apply(ctx, a); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump()
+    watchLedgers(ctx, a.type, () => t.apply(ctx, a)); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump()
   }
 }
 
@@ -85,11 +86,13 @@ export function resolveTurn(state0, ruleset, orders, {modules, registry, viewer,
   ctx.report = new TurnReport(); ctx.dryRun = dryRun
   const answers = state.admin?.answers ?? []; if (state.admin) state.admin.answers = []           // answers adopted by the holders of an assembly last turn (administration/decision.js) run as ordinary Government actions now
   const planned = dryRun ? [...orders, ...answers.filter(a => a.actor?.country === viewer)] : [...orders, ...aiOrders(state0, ruleset), ...answers]      // dry run (preview): the viewer's own acts only
-  for (let n = 1; n <= 8; n++) {
+  openBooks(ctx)
+  for (let n = 1; n <= 8; n++) watchLedgers(ctx, 'other', () => {
     ctx.bump(); runDue(ctx, n)
     if (n === 2) step2(ctx, planned)
     else if (!(dryRun && n === 1)) for (const m of modules) m.steps?.[n]?.(ctx)                    // dry run: no shocks
-  }
+  })
+  closeBooks(ctx)
   state.meta.turn += 1; state.meta.rng = ctx.rng.state()
   return {state, report: ctx.report}
 }

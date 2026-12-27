@@ -1,13 +1,15 @@
 // economics/levers.js — the Government's levers on supply (economics__kb "Supply response", Government levers, confirmed 2026-12-19): a standing price band per good
 // (buy below a floor, sell above a ceiling) and a per-unit production subsidy. The third lever, the planning-posture tilt of the profit signal, is in adapt.js.
-// Both levers spend only a share of the start-of-turn Ledger (so they cannot starve the mandatory upkeep): `ctx.scratch.lever[country] = {spend, proceeds}`, read by ledgerUpdate. All numbers are placeholders.
+// Both levers spend only a share of the start-of-turn Ledger (so they cannot starve the mandatory upkeep): `ctx.scratch.lever[country] = {subsidies, bands, proceeds}`, read by ledgerUpdate; the spending priorities (budget.js) may allow less. All numbers are placeholders.
 import { purchase, buyQuote } from './trade.js'
+import { planned } from './budget.js'
+import { parseCellKey } from '../../kernel/ids.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const LEVER_DEFAULTS = { 'band.step': 0.25, 'band.budgetShare': 0.2, 'subsidy.budgetShare': 0.3 }
 export const leverKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? LEVER_DEFAULTS[k]
 const gov = (ctx, c) => ctx.state.admin.governments[c]
 export const subsidyOf = (ctx, country, good) => gov(ctx, country)?.subsidies?.[good] ?? 0
-const book = (ctx, country) => ((ctx.scratch.lever ??= {})[country] ??= { spend: 0, proceeds: 0 })
+const book = (ctx, country) => ((ctx.scratch.lever ??= {})[country] ??= { subsidies: 0, bands: 0, proceeds: 0 })
 const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
 
 export function registerLeverActions(reg) {
@@ -32,16 +34,21 @@ export function registerLeverActions(reg) {
 export function applyPriceBands(ctx, h, L0) {
   for (const country of Object.keys(ctx.state.admin.governments).sort()) { const g = gov(ctx, country), bands = g.priceBands; if (!bands || !Object.keys(bands).length) continue
     const p = capitalOf(ctx, country); if (!p) continue
-    const zone = ctx.derive.economics.zoneOf(p), b = book(ctx, country), room = () => Math.max(0, leverKey(ctx, 'band.budgetShare') * (L0[country] ?? 0) - b.spend), step = leverKey(ctx, 'band.step')
+    const zone = ctx.derive.economics.zoneOf(p), b = book(ctx, country), room = () => Math.max(0, Math.min(leverKey(ctx, 'band.budgetShare') * (L0[country] ?? 0) - b.subsidies, planned(ctx, country, 'priceBands')) - b.bands), step = leverKey(ctx, 'band.step')
     for (const good of Object.keys(bands).sort()) { const { floor, ceiling } = bands[good], m = ctx.state.economy.lastMarket?.[zone]?.[good]; if (!m) continue
-      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * Math.max(0, m.stock - m.demand), p, room()); b.spend += got.cost }
+      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * Math.max(0, m.stock - m.demand), p, room()); b.bands += got.cost }
       else if (ceiling != null && m.price > ceiling) { const q = Math.min(g.inventory?.[good] ?? 0, step * Math.max(0, m.demand - m.stock)); if (q > 1e-9) { g.inventory[good] -= q; h.add(zone, good, q); b.proceeds += q * buyQuote(ctx, p, good).price } } } } }
 
+const ownerOfCell = ctx => k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
+/** [cell key, what the subsidies promise it for this turn's production]. */
+export function subsidyDues(ctx, country, countryOfCell = ownerOfCell(ctx)) {
+  const subs = gov(ctx, country).subsidies ?? {}, out = []
+  for (const [k, goods] of Object.entries(ctx.scratch.prod)) if (countryOfCell(k) === country) { const due = sum(Object.entries(goods).map(([good, q]) => (subs[good] ?? 0) * Math.max(0, q))); if (due > 0) out.push([k, due]) }
+  return out }
 /** Before Requisition: each producing cell of a Country is paid the Country's subsidy per unit it produced, from the Ledger share `subsidy.budgetShare` (pro rata when the share is short). */
-export function paySubsidies(ctx, L0, countryOfCell) {
+export function paySubsidies(ctx, L0, countryOfCell = ownerOfCell(ctx)) {
   for (const country of Object.keys(ctx.state.admin.governments).sort()) { const g = gov(ctx, country), subs = g.subsidies; if (!subs || !Object.keys(subs).length) continue
-    const dues = []; for (const [k, goods] of Object.entries(ctx.scratch.prod)) if (countryOfCell(k) === country) { const due = sum(Object.entries(goods).map(([good, q]) => (subs[good] ?? 0) * Math.max(0, q))); if (due > 0) dues.push([k, due]) }
-    const total = sum(dues.map(x => x[1])), b = book(ctx, country), cap = Math.max(0, leverKey(ctx, 'subsidy.budgetShare') * (L0[country] ?? 0)), f = total > cap ? cap / total : 1
+    const dues = subsidyDues(ctx, country, countryOfCell), total = sum(dues.map(x => x[1])), b = book(ctx, country), cap = Math.max(0, Math.min(leverKey(ctx, 'subsidy.budgetShare') * (L0[country] ?? 0), planned(ctx, country, 'subsidies'))), f = total > cap ? cap / total : 1
     if (!(total > 0)) continue
     for (const [k, due] of dues) ctx.state.polity.cells[k].wealth += due * f
-    b.spend += total * f } }
+    b.subsidies += total * f } }

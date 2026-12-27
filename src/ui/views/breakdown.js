@@ -1,9 +1,10 @@
-// ui/views/breakdown.js — what makes up the needs, the Opinion and the income of a cell, a Region or the Empire (ui__kb, Scope Breakdown). Drawn in Polity > Estates and in the docked cards.
+// ui/views/breakdown.js — what makes up the needs, the Opinion and the income of a cell, a Region or the Empire (ui__kb, Scope Breakdown). Drawn in the right window: the docked cards, and the global Scope on the Map and in Polity > Estates.
 import { h, bar, fmt } from '../dom.js'
 import { select } from '../app.js'
 const NAMES = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury', identity_autonomy: 'Identity and autonomy', solidarity: 'Solidarity', purpose_meaning: 'Purpose', faith_cosmology: 'Faith', security: 'Security', excellence: 'Excellence', superiority: 'Superiority', pleasure: 'Pleasure', fairness: 'Fairness' }
 const WHY = { stock: 'sold out', money: 'could not afford', barred: 'no market access' }
-const name = id => NAMES[id] ?? id, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
+export const needName = id => NAMES[id] ?? id
+const name = needName, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
 const signed = x => `${x > 0 ? '+' : '\u2212'}${Math.abs(x).toFixed(Math.abs(x) < 0.01 ? 3 : 2)}`
 const MET = 0.995
 // what the player opened or closed survives re-renders (UI-local, as for cards)
@@ -46,12 +47,12 @@ function income(i, whole) {
       sect('Taxes'), h('tr', null, h('td', null, h('b', null, 'Taxes paid')), h('td', { class: 'num' }, h('b', null, `${num(t.paid)} (${t.ofIncome == null ? '\u2014' : pct(t.ofIncome)} of income)`))),
       line('Required by law', num(t.due), t.due - t.paid > 0.5 ? 'bd-bad' : ''), t.market > 0 ? line('  of it on sales', num(t.market)) : null, t.wealth > 0 ? line('  of it on wealth', num(t.wealth)) : null, !whole && t.ofRevenue != null ? line('Share of the Country\u2019s tax revenue', pct(t.ofRevenue)) : null,
       sect('Other spending'), i.spent.map(s => line(s.label, share(s.value))), i.requisition > 0 ? line('Requisitioned goods (base value)', num(i.requisition)) : null, i.borrowed > 0 ? line('Newly borrowed', num(i.borrowed)) : null, i.lent > 0 ? line('Newly lent', num(i.lent)) : null),
-    muted('Percentages are of income. Gifts, resettlement and other orders are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
+    muted('Percentages are of income. Grants by order and resettlement are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
 
-/** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}; `columns` lays them side by side. */
-export async function breakdown(app, scope, { columns = false } = {}) {
+/** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}. */
+export async function breakdown(app, scope) {
   const b = await app.q('breakdown', scope); if (!b.cells) return muted('No people here.')
   const whole = !scope.nation && !scope.estate && !scope.region
-  return h('div', { class: `breakdown ${columns ? 'bd-cols' : ''}` }, fold('needs', h('b', null, 'Needs'), needs(b), true),
+  return h('div', { class: 'breakdown' }, fold('needs', h('b', null, 'Needs'), needs(b), true),
     fold('opinion', h('span', { class: 'bd-head' }, h('b', null, 'Opinion of the Government'), bar(b.opinion.value, { min: -1, max: 1, signed: true, tone: b.opinion.value < 0 ? 'bad' : 'ok' }), fmt(b.opinion.value)), opinion(b.opinion), true),
     fold('income', h('span', { class: 'bd-head' }, h('b', null, 'Income and taxes'), b.income ? h('span', { class: 'muted' }, num(b.income.total)) : null), income(b.income, whole), true)) }

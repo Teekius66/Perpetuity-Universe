@@ -1,14 +1,15 @@
 // economics/step.js — step 3, fixed resolution order. Scratch state lives on ctx.scratch only.
 import { parseCellKey } from '../../kernel/ids.js'
 import { resolveState, covers } from '../../kernel/scope.js'
-import { resolveAllocation } from '../../kernel/allocation.js'
 import { scopeCtx } from '../administration/module.js'
 import * as D from './derive.js'
 import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
 import { ritualDemand, harvestBonus, resolveRituals, collectEstateTariffs } from './ritual.js'
-import { upkeepInKind, dialPurchases, borrowRoom } from './treasury.js'
+import { borrowRoom } from './treasury.js'
 import { capacityOf, spoilage, warehouseUpkeep, tariffOf, rateOn, collectTariffs } from './trade.js'
-import { poolUnmetFrom } from './upkeep.js'
+import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
+import { closePromises } from './promises.js'
+import { bookTax } from '../../kernel/books.js'
 import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies } from './levers.js'
@@ -239,6 +240,13 @@ function taxation(ctx) {
     const rec = ctx.scratch.income?.[k]; if (rec) { rec.purchases = c.purchases; rec.tax = { market: rate.market * c.salesValue, wealth: rate.wealth * c.wealth, due, paid } }
     c.cash -= paid; c.wealth = c.wealth + c.salesValue - c.purchases - paid; if (c.wealth < 0) c.wealth = 0       // Wealth never negative
     ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + paid } }
+/** For the books: what the tax law brought in, before tariffs join the sum, by its two rates and by who paid. */
+function recordTaxes(ctx) {
+  ctx.scratch.taxOnly = { ...ctx.scratch.tax }; const by = {}
+  for (const [k, { tax }] of Object.entries(ctx.scratch.income)) { if (!(tax.paid > 0)) continue
+    const b = (by[countryOfCell(ctx, k)] ??= { market: 0, wealth: 0, estate: {}, region: {} }), { estate, region } = parseCellKey(k), market = tax.paid * tax.market / tax.due
+    b.market += market; b.wealth += tax.paid - market; b.estate[estate] = (b.estate[estate] ?? 0) + tax.paid; b.region[region] = (b.region[region] ?? 0) + tax.paid }
+  for (const [country, b] of Object.entries(by)) bookTax(ctx, country, b) }
 const govOfDebtor = d => (String(d).startsWith('gov:') ? String(d).slice(4) : null)         // a Government debtor is the id `gov:<country>` (2026-11-29)
 /** Loans are tracked only for cells holding at least `debt.trackMinPopShare` of their Country's people; smaller ones neither borrow nor lend. 0 = every cell. */
 export function loanTracked(ctx) {
@@ -255,7 +263,7 @@ function debtService(ctx) {
     if (!gc && owed < min) { const back = Math.min(owed, debtor.wealth); debtor.wealth -= back; creditor.wealth += back; continue }   // a debt too small to carry is repaid and closed
     const z = D.cellZone(ctx, gc ? o.creditor : o.debtor), rate = e.lastRate?.[z] ?? ctx.T('credit.r0'), due = o.principal * rate
     let paid
-    if (gc) { paid = Math.min(due, Math.max(0, (debtor.ledger ?? 0) - (ctx.scratch.govService[gc] ?? 0))); ctx.scratch.govService[gc] = (ctx.scratch.govService[gc] ?? 0) + paid }   // a Government pays from the start-of-turn Ledger (ledgerUpdate deducts it)
+    if (gc) { paid = Math.min(due, Math.max(0, Math.min(debtor.ledger ?? 0, planned(ctx, gc, 'debt')) - (ctx.scratch.govService[gc] ?? 0))); ctx.scratch.govService[gc] = (ctx.scratch.govService[gc] ?? 0) + paid }   // a Government pays from the start-of-turn Ledger (ledgerUpdate deducts it)
     else { paid = Math.min(due, debtor.wealth); debtor.wealth -= paid }
     creditor.wealth += paid; o.arrears += due - paid
     if (o.arrears > ctx.T('debt.arrearsLimit') * o.principal) ctx.polityQueue.defaults ??= [], ctx.polityQueue.defaults.push({ creditor: o.creditor, debtor: o.debtor, principal: o.principal })
@@ -285,20 +293,6 @@ function creditClearing(ctx) {                                         // greedy
       if (!loan) { open.set(k, loan = { id: `o${e.obligations.length}.${ctx.state.meta.turn}`, creditor: l.k, debtor: b.k, principal: 0, arrears: 0 }); e.obligations.push(loan) }
       loan.principal += amt } } }
   for (const g of Object.values(ctx.state.admin.governments)) g.borrowRequest = 0 }                  // a request is for this turn only; the unmet part lapses
-function ledgerUpdate(ctx, L0) {
-  for (const country of Object.keys(ctx.state.admin.governments)) { const g = gov(ctx, country), start = L0[country]
-    const kind = upkeepInKind(ctx, country, g.spendingDial)                              // upkeep paid from the inventory first counts as extra budget
-    const lv = ctx.scratch.lever?.[country] ?? { spend: 0, proceeds: 0 }                  // price band purchases and subsidies came off the start-of-turn Ledger first (levers.js)
-    const r = resolveAllocation(g.spendingDial ?? { entries: [] }, Math.max(0, start + kind - lv.spend), scopeCtx(ctx, country))
-    for (const row of r.rows) if (typeof row.u === 'string' && row.u.startsWith('item:') && row.grant > 0) { const m = ((ctx.scratch.itemGrants ??= {})[country] ??= {}), id = row.u.slice(5); m[id] = (m[id] ?? 0) + row.grant }   // read by War (standingSubsidy)
-    const spent = sum(r.rows.map(x => x.grant)); const mand = r.rows.filter(x => x.mandatory), need = sum(mand.map(x => x.floor))
-    g.upkeepFraction = need > 0 ? clamp01(1 - sum(mand.map(x => x.grant)) / need) : 0
-    g.poolUnmet = poolUnmetFrom(r.rows)                                 // per-pool upkeep shortfall (kb rev 2); replaces last turn's value, read by produceCCO next turn
-    const refund = dialPurchases(ctx, country, r.rows); g.lastRevenue = ctx.scratch.tax[country] ?? 0
-    g.ledger = Math.max(0, start + kind - lv.spend + lv.proceeds - spent + refund - (ctx.scratch.govService?.[country] ?? 0) + (ctx.scratch.tax[country] ?? 0) + (g.borrowedThisTurn ?? 0)); g.borrowedThisTurn = 0
-    if (ctx.report?.ledger) ctx.report.ledger[country] = { start, inKind: kind, spent, end: g.ledger, upkeepUnmet: g.upkeepFraction,   // read by engine/preview.js
-      entries: (g.spendingDial?.entries ?? []).map((e, i) => { const rs = r.rows.filter(x => x.i === i); return { target: e.target, mandatory: !!e.mandatory, floor: sum(rs.map(x => x.floor)), grant: sum(rs.map(x => x.grant)) } }) } } }      // Government debt service comes out of the start-of-turn Ledger too
-
 import { stepTeaching } from './teaching.js'
 import { stepNonMaterial } from './nonmaterial.js'
 import { stepDefection } from './defection.js'
@@ -309,8 +303,8 @@ export function step3(ctx) {
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
   openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
-  production(ctx); landSplit(ctx); flow('subsidies', () => paySubsidies(ctx, L0, k => countryOfCell(ctx, k))); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx)
-  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
+  production(ctx); landSplit(ctx); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); recordTaxes(ctx)
+  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))

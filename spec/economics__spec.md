@@ -169,17 +169,28 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
 Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
 ```js
 step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
-  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0)
+  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
 requisition (pre-cascade): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
   delivered = min(have, claimed × polity.compliance(k).involuntary);  prod[k][good] −= delivered;  gov.inventory[good] += delivered
   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
 taxation (post-cascade): rate = polity.duty(key, 'Taxation', {market, wealth}) per cell;  due = rate.market × salesValue + rate.wealth × wealth
   paid = min(due × involuntary × (1 − defiance.tax), cash);  cash −= paid;  wealth = wealth + salesValue − purchases − paid (floored at 0);  tax[country] += paid
-ledgerUpdate: r = resolveAllocation(g.spendingDial ?? {entries: []}, L0[country], scopeCtx);  spent = Σ grants;  mandatory = rows with `mandatory`
+planBudget (budget.js, after landSplit): resolves the whole list against L0 -> scratch.plan[country] = {debt, subsidies, priceBands}, the ceilings of debtService, paySubsidies and applyPriceBands
+ledgerUpdate (budget.js): lines = budgetLines(country, L0) without those three;  before = what they actually took;  r = resolveAllocation(lines, L0 + upkeep in kind − before);  mandatory = the player's rows with `mandatory`
   g.upkeepFraction = need > 0 ? clamp01(1 − Σ mandatory grants / Σ mandatory floors) : 0
   g.poolUnmet = poolUnmetFrom(r.rows)                                                  // per-pool shortfall, see below
-  g.ledger = max(0, L0 − spent − (scratch.govService[country] ?? 0) + tax[country] + (g.borrowedThisTurn ?? 0));  g.borrowedThisTurn = 0           // this turn's taxes land for next turn's spending; Government debt service and a fresh loan land here
+  g.ledger = max(0, L0 + kind − before + band sales − cost of the lines + tax[country] + g.borrowedThisTurn);  g.borrowedThisTurn = 0           // this turn's taxes land for next turn's spending
+payPromises -> closePromises (promises.js): hands over what was set aside, drops kept promises, renews the `promise.<id>` Fairness modifier of the open ones
+```
+- **Spending list, promises and books (2026-12-27; `budget.js`, `promises.js`, `kernel/books.js`; test `tests/ledger.test.js`)**
+```js
+budgetLines(ctx, country, start) -> [{id, entry, stored, due /*null = the player's own line*/}] by priority     // ids: debt, subsidies, priceBands, promise:<id>, warehouses, persuasion, keep, or the stored item / scope
+  owed line: floor = min(due, entry.floor ?? due), cap = due; `keep` and items nothing pays for stay in the Ledger; warehouses and persuasion only set scratch.keptBack[country][id] once their floor is a number
+governments[c].promises = [{id, type, params, unit: 'wealth' | good, total, paid, since, question}]
+action type .obligation = {unit(params), total(params), pay(ctx, country, params, amount, total), targets(ctx, country, params)}      // grantWealth, fundIncentive, governmentGrant; only acts with `answerOf` may exceed what there is
+shortfallOf(ctx, act) -> null | {unit, need, have}
+state.admin.books = {turn, by: {[country]: {start, end, flows: {label: signed}, lines: {id: {due, paid}}, tax?: {market, wealth, estate, region}}}}     // the engine books each act under its type; what nobody named is `other`
 ```
 - **Upkeep shortfall per pool (kb rev 2; implemented and tested 2026-11-15)** — in `ledgerUpdate`, after `resolveAllocation`:
 ```js
@@ -189,7 +200,7 @@ g.poolUnmet = that object          // replaces last turn's value every turn, nev
 ```
   `produceCCO` reads it next turn (one-turn lag, like taxation landing). Defection of a deeply unmet pool (`administration__kb.md`, leaderless defection) is in code since 2026-12-12 (`economics/defection.js`, step 3 after `ledgerUpdate`; proposed, no test; shape in `administration__spec.md`). A `Government needs` generator that emits the mandatory rows is **(spec decision)**: today a scenario must author rows with `mandatory: true` and a `pool`. **Since 2026-11-21 the same one-turn lag also reaches the assembly caps**: `produceCCOByRegion` reads `poolUnmet`, so a Region assembly's cap falls with unmet upkeep of the pools staffed from its cells.
 - Requisition scope is enforced through Control (`administration__spec.md` `controlGrant`). **Hand-off consumed (2026-11-15)**: polity step 5 reads `polityQueue.requisitionHits` (`readPolityQueue`) and writes the direct Opinion-toward-Government hit (`req.opinionHit × burden`, `internal_politics__spec.md` Requisition Duty). **The structural hit (Extraction↔Investment alignment) is implemented since 2026-11-16 through the Government's action record, not in this module** (`placeRequisition.axisShift`, `internal_politics__spec.md`). Not implemented: essentialness weighting and crisis-acceptance softening of the direct hit.
-- **(code-led)** the Ledger update only subtracts spending; it does **not** buy goods or labour at zone prices for Government items, nor add State tariffs or enterprises. (`persuade`, 2026-11-22, debits the Ledger from the Administration module's `apply`, not from `ledgerUpdate`; it is paid out of the start-of-turn-or-current balance in step 2 and `ledgerUpdate` then resolves the rest from `L0`: **not verified which balance `L0` reads**, to check when the Persuasion tests are run. Since 2026-11-29 `L0` is read at the start of step 3, so every step-2 change to the Ledger (`persuade`, a sale, a mint) is already in it; `governmentSell` and `mint` credit the Ledger in step 2 on that basis.)
+- **(code-led)** the Ledger update buys goods only for `buy:<good>` lines and promised goods; it does not buy labour for Government items, nor add enterprises. (`persuade`, 2026-11-22, debits the Ledger from the Administration module's `apply`, not from `ledgerUpdate`; it is paid out of the start-of-turn-or-current balance in step 2 and `ledgerUpdate` then resolves the rest from `L0`: **not verified which balance `L0` reads**, to check when the Persuasion tests are run. Since 2026-11-29 `L0` is read at the start of step 3, so every step-2 change to the Ledger (`persuade`, a sale, a mint) is already in it; `governmentSell` and `mint` credit the Ledger in step 2 on that basis.)
 - **Government as seller / grantor (code 2026-11-29, written, tests not run)**: `actions.js` — events `governmentSell`, `governmentGrant` (Government actor only, class event, ungated, public, `costs()` `[]`):
 ```js
 // governmentSell {good, qty, province}

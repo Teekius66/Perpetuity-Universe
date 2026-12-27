@@ -3,6 +3,7 @@
 // and no Dependency that forbids the lesser its sovereignty. It is not an enduring treaty: on ratification (step 7) `executeMerger` runs once and leaves a record with status 'executed'. Regions re-derive at step 8.
 // ALPHA FORMS (spec decisions, proposed, awaiting OK; numbers pass): the Leverage Categories are never summed, so each is compared with its OWN threshold and a count of categories is required; the strategic benefit is three readouts, again a count.
 // The thirteen `merger.*` keys fall back to MERGER_DEFAULTS until they are in the tuning file.
+import { watchLedgers } from '../../kernel/books.js'
 import { D, treatiesOf, partiesOf, isCountry, sum } from './common.js'
 import { leverage, armyMen } from './readouts.js'
 import { lawChangeCost } from '../polity/remaining.js'
@@ -89,7 +90,7 @@ export function executeMerger(ctx, { senior: S, lesser: L }) {
   D(ctx).cbs = (D(ctx).cbs ?? []).map(c => ({ ...c, holder: remap(c.holder), target: remap(c.target) })).filter(c => c.holder !== c.target)
   for (const x of D(ctx).proposals) if (x.status === 'pending' && [x.from, x.to].includes(L)) { x.status = 'rejected'; x.reason = 'merged' }
   const gS = st.admin.governments[S], gL = st.admin.governments[L]
-  if (gS && gL) { gS.ledger = (gS.ledger ?? 0) + (gL.ledger ?? 0); gL.ledger = 0; for (const [g, q] of Object.entries(gL.inventory ?? {})) (gS.inventory ??= {})[g] = (gS.inventory[g] ?? 0) + q; gL.inventory = {}; gL.borrowRequest = 0 }
+  if (gS && gL) { watchLedgers(ctx, 'merger', () => { gS.ledger = (gS.ledger ?? 0) + (gL.ledger ?? 0); gL.ledger = 0 }); for (const [g, q] of Object.entries(gL.inventory ?? {})) (gS.inventory ??= {})[g] = (gS.inventory[g] ?? 0) + q; gL.inventory = {}; gL.borrowRequest = 0 }
   rec.inherited.debts = rekeyGovernmentDebts(ctx, S, L)                                                                            // the absorbed Government's debts become the senior's (debt service no longer drops them)
   st.commitments = (st.commitments ?? []).filter(c => !(c.actor?.kind === 'government' && c.actor.country === L))                // the absorbed Government's standing commitments lapse with it
   const cS = st.countries[S], cL = st.countries[L]

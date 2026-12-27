@@ -44,10 +44,9 @@ export async function preflightSheet(app, go) {
       h('button', { id: 'preflight-go', class: 'primary', onclick: () => { close(); go() } }, 'End turn anyway'), h('button', { onclick: close }, 'Back')))) }
 
 // ---- Allocation Dial: priority stack with waterline, floors, linked surplus sliders, locks
-export function dialWidget(app, title, type, dial, supply, ests, items = []) {
+export function dialWidget(app, title, type, dial, supply, ests) {
   let es = structuredClone(dial.entries ?? []).sort((a, b) => a.priority - b.priority); const locks = new Set(), box = h('div')
   const cellsIn = t => (t.kind === 'item' ? 1 : t.kind === 'empire' ? ests.length : ests.filter(e => covers(t, e.key, {})).length)
-  const spend = type === 'setSpendingDial', reserve = h('input', { type: 'number', min: 0, value: dial.reserve ?? 0 })
   const link = (e, v) => { const free = es.filter(x => x !== e && !locks.has(x)), room = 100 - es.filter(x => locks.has(x) && x !== e).reduce((s, x) => s + x.surplusWeight, 0), mine = free.length ? Math.min(v, room) : room, old = free.reduce((s, x) => s + x.surplusWeight, 0)
     e.surplusWeight = mine; for (const x of free) x.surplusWeight = old ? (x.surplusWeight / old) * (room - mine) : (room - mine) / free.length }
   const tot = es.reduce((s, e) => s + (e.surplusWeight ?? 0), 0); for (const e of es) e.surplusWeight = tot ? ((e.surplusWeight ?? 0) / tot) * 100 : 100 / es.length
@@ -60,9 +59,8 @@ export function dialWidget(app, title, type, dial, supply, ests, items = []) {
         h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
       h('p', { class: used > supply ? 'err' : 'muted' }, es.length ? `Headroom: ${fmt(supply - used, 0)} (supply ${fmt(supply, 0)} − floors ${fmt(used, 0)})` : 'No entries.')) }
   draw()
-  return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es, ...(spend ? { reserve: +reserve.value, sink: dial.sink ?? 'keep' } : {}) } }); await renderAll() } }, 'Apply'),
-    spend ? [h('label', null, 'Reserve floor ', reserve), h('select', { title: 'Add a standing spending item', onchange: ev => { if (ev.target.value) { es.push({ target: { kind: 'item', id: ev.target.value }, floor: 0, priority: es.length + 1, surplusWeight: 0 }); ev.target.value = ''; draw() } } }, h('option', { value: '' }, 'Add item…'), ['constructTradeInfra', 'setSubsidy', 'setPriceBand', ...items].map(i => h('option', { value: i }, i)))]
-      : h('button', { id: type === 'setControlAllocation' ? 'draft-control' : 'draft-observation', onclick: () => openDraft(type) }, 'Add entry for current Scope'))) }
+  return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es } }); await renderAll() } }, 'Apply'),
+    h('button', { id: type === 'setControlAllocation' ? 'draft-control' : 'draft-observation', onclick: () => openDraft(type) }, 'Add entry for current Scope'))) }
 
 // ---- explorer: any readout, opened level by level, six children at a time
 export function explore(value, label = 'Explore everything') {

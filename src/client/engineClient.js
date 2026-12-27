@@ -8,6 +8,7 @@ import { effectiveRuleset } from '../data/loaders/readPackage.js'
 import * as D from '../modules/economics/derive.js'
 import { cloneState } from '../kernel/clone.js'
 import { debugDeclareWar } from './debugWar.js'
+import { debugSetGrievance } from './debugGrievance.js'
 import { TurnStream } from './turnStream.js'
 import { runTurn, summarize } from './turnJob.js'
 import { Precompute } from './precompute.js'
@@ -15,8 +16,9 @@ import { readouts } from './readouts.js'
 import { adminReadouts } from './readoutsAdmin.js'
 import { diplomacyReadouts } from './readoutsDiplomacy.js'
 import { breakdownReadouts } from './readoutsBreakdown.js'
+import { ledgerReadouts } from './readoutsLedger.js'
 import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/lifecycle.js'
-const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts }
+const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts }
 export class EngineClient {
   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
   async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
@@ -60,6 +62,11 @@ export class EngineClient {
     const out = debugDeclareWar(ctx, targets)
     if (out.declared.length) { this.state = state; this.version = (this.version ?? 0) + 1; this._view = null; this.stale(); this.prepare() }
     return out }
+  /** DEBUG ONLY (client/debugGrievance.js): takes effect at once. Returns how many cells were set. */
+  async debugSetGrievance(scope, need, value) { this.guard()
+    const state = cloneState(this.state), n = debugSetGrievance(state, this.ruleset, this.viewCtx(), scope, need, value)
+    if (n) { this.state = state; this.version = (this.version ?? 0) + 1; this._view = null; this.stale(); this.prepare() }
+    return n }
   async setOrders(orders) { this.guard(); this.orders = orders.map(o => this.orderFrom(o)); this.prepare(); return this.orders.length }
   async getOrders() { return structuredClone(this.orders) }
   async clearOrders() { this.guard(); this.orders = []; this.prepare() }

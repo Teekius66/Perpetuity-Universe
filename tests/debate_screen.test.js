@@ -55,8 +55,8 @@ test('an empty package forecasts an ignored debate: the queued and the stored pr
 })
 
 test('a measure the engine would refuse is named with the reason; the page side fills in turn by turn and keeps results', async () => {
-  const w = await debating(), bad = { type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 1e9 } }
-  assert.deepEqual(run(w, [bad], 2)[1].dropped, [{ act: 0, reason: 'not enough in the Ledger' }])
+  const w = await debating(), bad = { type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 0 } }
+  assert.deepEqual(run(w, [bad], 2)[1].dropped, [{ act: 0, reason: 'the amount must be above 0' }])
   const f = new PackageForecast(w.c), request = { country: w.me, keys: w.d.keys, acts: [], turns: 2 }, seen = []
   await new Promise(resolve => f.get(request, x => { seen.push(x.rows.length); if (x.done) resolve() }))
   assert.deepEqual(seen, [1, 2]); assert.equal(f.get(request, () => {}).done, true); w.c.version++; assert.equal(f.get(request, () => {}).done, false); f.stop()

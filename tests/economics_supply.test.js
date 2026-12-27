@@ -68,9 +68,9 @@ test('levers: price band and subsidy are Government dials with checked parameter
 })
 test('subsidy: paid per unit produced to the producing cells, within a share of the start-of-turn Ledger, pro rata when short', () => {
   const c = leverCtx(); c.state.admin.governments.a.subsidies = { Grain: 0.5 }
-  paySubsidies(c, { a: 100 }, () => 'a'); close(c.state.polity.cells.c1.wealth, 5); close(c.state.polity.cells.c2.wealth, 15); close(c.scratch.lever.a.spend, 20)
+  paySubsidies(c, { a: 100 }, () => 'a'); close(c.state.polity.cells.c1.wealth, 5); close(c.state.polity.cells.c2.wealth, 15); close(c.scratch.lever.a.subsidies, 20)
   const s = leverCtx(); s.state.admin.governments.a.subsidies = { Grain: 0.5 }; paySubsidies(s, { a: 10 }, () => 'a')                                  // share 0.3 x 10 = 3 of 20 due
-  close(s.state.polity.cells.c1.wealth, 5 * 3 / 20); close(s.scratch.lever.a.spend, 3)
+  close(s.state.polity.cells.c1.wealth, 5 * 3 / 20); close(s.scratch.lever.a.subsidies, 3)
 })
 test('price band, in the engine: a floor above the price makes the Government buy (within the budget share), a ceiling below it sells inventory', () => {
   const play = (setup, n = 2) => { let s = makeState({ labour: 300 }); setup(s.admin.governments.A); for (let i = 0; i < n; i++) s = resolveTurn(s, ruleset, [], { modules, registry }).state; return s.admin.governments.A }

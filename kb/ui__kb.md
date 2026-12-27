@@ -278,7 +278,7 @@ Decision Log visibility (public / covert).
   - **White Peace (2026-12-03, designer)**: when the table holds no obligatory term and no accepted optional term, the row is headed **White Peace** instead of an empty list, with the explanation: *"Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."* It can be signed off like any other table. A table that holds only optional terms reads **White Peace unless an optional term is accepted**. The label is drawn from War's derived `white_peace` readout; the UI never shows this case as a lack of terms and never explains the shared session mechanic (Rule 13).
 
 ### Scope Breakdown (2026-12-27)
-Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in **Polity > Estates** (for the global Scope) and in the **right window of the Map** (nothing selected: the Scope; a province: the people of its Region; a Region; a cell).
+Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in the **right window**, on the Map and in **Polity > Estates**, never above the Estates table (nothing selected: the global Scope; a province: the people of its Region; a Region; a cell).
 - **Needs**: a material need lists every good it consumes as *got / required*, which alternative was eaten, and why the rest is missing (sold out, could not afford, no market access). A non-material need lists what raises or eases it. A need that nothing in the game moves yet is named as **not simulated**, never shown as satisfied.
 - **Opinion**: the 5 causes that raise it most and the 5 that lower it most; they are parts of the real value, not estimates.
 - **Income**: gross income of the last turn by good sold and by other source; **taxes paid as an amount and as a share of income**, against what the law requires, and as a share of the Country's tax revenue; other spending. New loans are not income.
@@ -342,6 +342,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - **Pending-law lighting**: a Laws cell whose entry has a queued reform lights up for the scope it was drafted against — **green** if the preview says it will apply next turn, **orange** if the preview says a Veto holder would refuse it (it only passes if forced through Control). **(proposed reading of green/orange)**
   - **Predefined value choices**: the Value control is generated from the entry's declared value type in the ruleset — boolean Rights → Granted / Forbidden / Inherit; enumerations → dropdown of the declared options; scalars → slider over the declared range; **Veto** → per-domain checkboxes from the Veto domain list. No free text; raw JSON only under Debug Mode. The offered choices and the scopes offered are exactly those the entry declares for its scope group. **(proposed reading of "same as the right/duty scope group has")**
   - **Narrative description**: the reform popup shows, for the selected Right/Duty, **one narrative paragraph, without mechanics**, saying what the entry changes in the world. Authored as `narrative` text on each `ruleset.rights[id]` / `ruleset.duties[id]` entry (content still to be written).
+- *Government ledger* (designer, 2026-12-27; on the Government tab): last turn's **income and spending** by cause, each with its share, and the **taxes received** by tax, Estate and Region. Below it the **obligations**: every line the Government pays (`actions__kb.md`, Government spending), in the order it is paid. The order changes by drag and drop or arrows, the guaranteed amount is a number (empty = all that is due), the share of the rest a slider; when the shares pass 100% the other lines give way in proportion. Moving the slider of a line paid in full turns it into one paid by share. **Every change applies at once; there is no Apply button.** Each line shows what it would get now and what it got last turn; a promise shows what is still owed and since when. This replaces the Spending Dial in Apparatus.
 - *Government*: Ledger summary, observed Portrait (action record), amalgam
   readout (whose wishes the record serves), Emergency Powers status.
 
@@ -405,7 +406,7 @@ DebugMode = boolean, global session toggle
 ```
 Adds a **View Raw** control to every panel/card/dashboard element, exposing the
 exact live object already rendering it as formatted JSON — never a separate
-copy. Visibility-only, no gameplay effect. Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
+copy. Visibility-only, no gameplay effect, except the acts marked Debug (declare war at once; **raise grievance**, 2026-12-27: a slider in Polity > Estates that sets the grievance over one need for the global Scope, with the compliance it has to pass). Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
 
 ### Actions (UI-level)
 Set Scope / SliceOrder · Scope Back / Forward · Toggle Lens (domain, metric, parameter) · Switch render

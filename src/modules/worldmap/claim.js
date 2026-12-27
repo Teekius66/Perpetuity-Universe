@@ -5,6 +5,7 @@
 import { once } from '../../kernel/still.js'
 import { dropRegionIndex } from './regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
+import { bookFlow } from '../../kernel/books.js'
 import { neighbors, parseId } from './hex.js'
 import { canSettle, moveCohort, queueMove } from './migration.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), POOL = 'Builders'
@@ -81,7 +82,7 @@ export const claimLandUtility = (ctx, key) => claimMotive(ctx, key) - ctx.T('cla
 export function runClaim(ctx, m, used) {
   if (m.kind === 'claim') {
     const plan = planClaim(ctx, m.country, m.province, used); if (!plan.ok) return null
-    const cost = ctx.T('claim.cost'); ctx.state.admin.governments[m.country].ledger -= cost
+    const cost = ctx.T('claim.cost'); ctx.state.admin.governments[m.country].ledger -= cost; bookFlow(ctx, m.country, 'landClaims', -cost)
     hire(ctx, plan.region, cost, used); take(ctx, m.province, m.country, plan.region); ctx.bump?.()
     return { kind: 'claim', country: m.country, province: m.province, region: plan.region, cost } }
   const check = checkClaimLand(ctx, m.cell, m, used); if (!check.ok) return null

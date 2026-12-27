@@ -9,6 +9,7 @@ import { registerLeverActions } from './levers.js'
 import { registerCellEconomy } from './cellActs.js'
 import { scopeCtx } from '../administration/module.js'
 import { addOpinionMod } from '../polity/cellstate.js'
+import { payOrPromise } from './promises.js'
 import { opinionModDecay } from '../polity/transfer.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const METAL = 'Refined Precious Metals'
@@ -32,15 +33,17 @@ export function sellGoods(ctx, country, good, qty, province) {
   g.inventory[good] -= sold; store.stock[good] = (store.stock[good] ?? 0) + sold; g.ledger = (g.ledger ?? 0) + sold * price
   return { sold, price, proceeds: sold * price } }
 
-/** Grant `qty` of `good` in kind to the cells of `scope`, shared by population: goods go to `cell.provision` (eaten first by the cascade) and each cell gets a decaying positive Opinion modifier sized like a loss share. No Ledger flow. Returns the number of cells served. */
-export function grantGoods(ctx, country, good, qty, scope) {
+/** Grant `qty` of `good` in kind to the cells of `scope`, shared by population: goods go to `cell.provision` (eaten first by the cascade) and each cell gets a decaying positive Opinion modifier sized like a loss share. No Ledger flow. `shareGoods` leaves the inventory to its caller. Returns the number of cells served. */
+function shareGoods(ctx, country, good, qty, scope) {
   const cells = ctx.state.polity.cells, ks = grantTargets(ctx, country, scope), tot = sum(ks.map(k => cells[k].population)), base = ctx.ruleset.goods[good].baseValue, turn = ctx.state.meta.turn
   if (!ks.length || !(tot > 0)) return 0
   for (const k of ks) { const c = cells[k], q = qty * c.population / tot, v = q * base
     ;(c.provision ??= {})[good] = (c.provision[good] ?? 0) + q
     addOpinionMod(c, { id: `grant.${turn}.${good}`, value: econGovKey(ctx, 'grant.opinion') * v / ((c.wealth ?? 0) + v + 1e-9), decay: opinionModDecay, turn, source: 'grant' }) }
-  ctx.state.admin.governments[country].inventory[good] -= qty
   return ks.length }
+export function grantGoods(ctx, country, good, qty, scope) { const served = shareGoods(ctx, country, good, qty, scope); if (served) ctx.state.admin.governments[country].inventory[good] -= qty; return served }
+/** How a grant answers a debate when the inventory is short (promises.js). */
+const GRANT = { unit: p => p.good, total: p => p.qty, pay: (ctx, country, p, qty) => shareGoods(ctx, country, p.good, qty, p.scope), targets: (ctx, country, p) => grantTargets(ctx, country, p.scope) }
 
 /** Mint: coin `q` of the money metal from the Government inventory at `fineness` f: F = q × base / f of face value goes to the Ledger and to the coinage supply; the issuer's record is the face-weighted mean fineness. Returns {face, seigniorage}. */
 export function mintCoin(ctx, country, q, f) {
@@ -79,9 +82,9 @@ export function registerEconomicsActions(reg) {
       if (!g) return no('a Government act')
       if (!ctx.ruleset.goods[p.good]) return no('unknown good'); if (!(p.qty > 0)) return no('the quantity must be above 0')
       if (!p.scope || typeof p.scope !== 'object') return no('a scope is required')
-      if ((g.inventory?.[p.good] ?? 0) < p.qty - 1e-9) return no('not enough of the good in the Government inventory')
+      if (!a.answerOf && (g.inventory?.[p.good] ?? 0) < p.qty - 1e-9) return no('not enough of the good in the Government inventory')
       return grantTargets(ctx, a.actor.country, p.scope).length ? { ok: true } : no('the scope covers no populated cell of the Country') },
-    apply: (ctx, a) => { grantGoods(ctx, a.actor.country, a.params.good, a.params.qty, a.params.scope) } })
+    apply: (ctx, a) => payOrPromise(ctx, a, GRANT), obligation: GRANT })
   reg.register({ id: 'mint', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const p = a.params ?? {}, g = govOf(ctx, a)
       if (!g) return no('a Government act')

@@ -7,6 +7,7 @@ import { covers } from '../../kernel/scope.js'
 import { transferCohort, opinionModDecay, withDebtIndex } from '../polity/transfer.js'
 import { addOpinionMod } from '../polity/cellstate.js'
 import { neighbors, parseId } from './hex.js'
+import { watchLedgers } from '../../kernel/books.js'
 import { growthFactor } from './population.js'
 import { runClaim } from './claim.js'
 import { provincesOfRegion } from './regions.js'
@@ -75,7 +76,7 @@ export function colonizeIncentive(ctx, country) {
 /** Pay `amount` from the Government's ledger to the Nation's cells in the arrival Region, by population; false (nothing taken) when no cell can receive it. */
 function payArrivals(ctx, g, region, nation, amount) {
   const cs = Object.values(ctx.state.polity.cells).filter(c => c.region === region && c.nation === nation), tot = sum(cs.map(c => c.population)); if (!(tot > 0)) return false
-  g.ledger -= amount; for (const c of cs) c.wealth += amount * c.population / tot
+  watchLedgers(ctx, 'settlers', () => { g.ledger -= amount }); for (const c of cs) c.wealth += amount * c.population / tot
   return true }
 
 // ---------------------------------------------------------------- gradual migration (derived; nothing stored)

@@ -2,6 +2,8 @@
 import { regionCells as keysIn } from './derive.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
+import { bookFlow, bookLine } from '../../kernel/books.js'
+import { keptBack } from './budget.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20 }
 export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEFAULTS[k]
@@ -21,12 +23,15 @@ export function spoilage(ctx) {
     for (const g of goods) { const good = ctx.ruleset.goods[g]
       w.stock[g] *= 1 - clamp01(over * scale * (good.decayRate ?? 0) * (good.perishable ? 1 : slow))
       if (!good.perishable) w.stock[g] *= 1 - theft } } }
+export const warehouseDues = (ctx, country) => sum(Object.entries(ctx.state.economy.warehouses).filter(([p, w]) => w.built > 0 && ctx.state.world.provinces[p]?.owner === country).map(([, w]) => w.built * tradeKey(ctx, 'warehouse.upkeep')))
 /** Built capacity costs upkeep from the Ledger; the unpaid share of it falls down. */
 export function warehouseUpkeep(ctx) {
+  const total = {}
   for (const [p, w] of Object.entries(ctx.state.economy.warehouses)) { if (w.private > 0) w.private *= 1 - tradeKey(ctx, 'warehouse.upkeep')      // private granaries wear out
     if (!(w.built > 0)) continue
-    const g = ctx.state.admin.governments[ctx.state.world.provinces[p]?.owner]; const due = w.built * tradeKey(ctx, 'warehouse.upkeep'); if (!g) continue
-    const paid = Math.min(due, Math.max(0, g.ledger ?? 0)); g.ledger = (g.ledger ?? 0) - paid; if (due > 0) w.built *= paid / due } }
+    const country = ctx.state.world.provinces[p]?.owner, g = ctx.state.admin.governments[country], due = w.built * tradeKey(ctx, 'warehouse.upkeep'); if (!g) continue
+    const t = (total[country] ??= { due: 0, paid: 0 }), paid = Math.min(due, Math.max(0, Math.min(g.ledger ?? 0, keptBack(ctx, country, 'warehouses') - t.paid))); g.ledger = (g.ledger ?? 0) - paid; t.due += due; t.paid += paid; if (due > 0) w.built *= paid / due }
+  for (const [c, t] of Object.entries(total)) { bookFlow(ctx, c, 'warehouses', -t.paid); bookLine(ctx, c, 'warehouses', t.due, t.paid) } }
 
 // ---- State tariffs: one rate per Country on goods crossing its border between zones
 export const tariffOf = (ctx, country) => ctx.state.economy?.tariffs?.[country] ?? 0
