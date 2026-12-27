@@ -449,7 +449,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
 - Diplomacy: treaty kind `MilitaryAccess {grantor}`; AI value for the grantor is shared enemies − `treaty.access.burden`, so it rarely grants in peace.
 
 ### Plan areas and merging (2026-12-24)
-- `war/plans.js`: `target` of `defend` / `capture_region` = `{regions:[...]}` (a single id still accepted); `capture_country` = country id; `defend_country` = `{countries:[...]}` or null (`defendedCountries`); `borderOf` treats those Countries and the owner as friendly.
+- `war/plans.js`: `target` of `defend` / `capture_region` = `{regions:[...]}` (a single id still accepted); `capture_country` = `{countries:[...]}` (a single id still accepted, `targetCountries`); attack targets must be in `enemiesOf(ctx, me)` (wars with no `ended`, blocs included) unless the stored plan had them already (`targetProblem`); the `plans` readout lists `enemies`; `defend_country` = `{countries:[...]}` or null (`defendedCountries`); `borderOf` treats those Countries and the owner as friendly.
 - UI (`ui/views/plans.js`): **Edit goals** re-sends `setBattlePlan` with the same id; `splitArmies(plans, pool, armies)` drives Auto-assign through `assignBattlePlan` (strength = `men`). `frontLength`, `armiesWanted`, `consolidate`.
 - `orderMerge {armyIds, at}` / `cancelMerge {armyId}` (dials); `army.merge = {group, at}`. `runMerges` runs before and after movement in step 4; `formation.mergeInto`, `formation.canJoin`.
 

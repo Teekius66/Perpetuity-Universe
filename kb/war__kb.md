@@ -462,7 +462,7 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
 ```
 plan  = { id, owner, objective, target, setting, name? } // a player's standing instruction; army.plan = id
 objective ∈ defend(Regions) | defend_country(Countries) | screen_plan(another plan) | capture_province(province)
-          | capture_region(Regions) | capture_country(Country) | eliminate(countries X, Y, …; Regions D, E, …)
+          | capture_region(Regions) | capture_country(Countries) | eliminate(countries X, Y, …; Regions D, E, …)
 setting   ∈ aggressive | balanced | cautious
 ```
 The player adds armies to a plan and AI control moves them. **A manual move order supersedes the plan until the army has completed it**; the army then follows the plan again. Tactics stay the player's dials. A plan issues no war declaration, siege order or mobilization. A split army stays in its parent's plan. Removing an army or deleting a plan halts the army and returns it to Balanced.
@@ -481,6 +481,8 @@ The player adds armies to a plan and AI control moves them. **A manual move orde
 Plans run at the start of step 4, before movement, only against Countries the owner is at war with.
 - **Several Regions, whole countries (2026-12-24)**: defend and capture_region take any number of Regions and treat them as one area; defend_country is every land province the listed Countries hold by law; capture_country is every land province of the chosen Country.
 - **Editing and auto-assign (2026-12-25)**: a plan's objective and targets are changed in place; it keeps its id, setting and armies. One order assigns every army under manual command to the plans shown, splitting their strength as evenly as whole armies allow (strongest first, to the plan that has received least).
+- **Attacks name enemies only (2026-12-27, designer)**: capture and eliminate plans may aim only at Countries (and, to eliminate, rebels) the owner is at war with, a war just declared included; a province or Region must be owned or held by one. When that war ends, the plan stays and waits; its other settings can still be changed.
+- **Several whole Countries (2026-12-27, designer)**: capture_country takes any number of Countries and treats their land as one area.
 - **Name (2026-12-27, designer)**: the player may name a plan when creating it and rename it at any time; an unnamed plan is called "Battle plan 1", "Battle plan 2" and so on. The name has no effect on the plan and stays when its goal changes.
 - **Defend the whole country (2026-12-25)** takes a list of Countries to defend, the owner preselected (and the default if none is named): every land province those Countries hold by law; the front is where it borders land controlled by neither them nor the owner.
 - **Armies of a plan merge (2026-12-24)** until few enough for the task: a plan keeps 1 to 3 armies by front length. Alpha numbers (placeholders): one army per `war.plan.frontPerArmy` = 4 provinces of front, at most `war.plan.maxArmies` = 3. Front = border provinces (defence), wanted provinces already touched (capture), enemy army positions (eliminate), otherwise 1. Surplus armies march to the nearest of the strongest ones and join it.

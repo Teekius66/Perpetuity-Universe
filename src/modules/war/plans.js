@@ -6,6 +6,8 @@ import { mergeInto, canJoin } from './formation.js'
 export const OBJECTIVES = ['defend', 'defend_country', 'screen_plan', 'capture_province', 'capture_region', 'capture_country', 'eliminate']
 /** `defend` and `capture_region` take one Region id or `{regions:[...]}`. */
 export const targetRegions = t => (typeof t === 'string' ? [t] : t?.regions ?? [])
+/** `capture_country` takes one Country id or `{countries:[...]}`. */
+export const targetCountries = t => (typeof t === 'string' ? [t] : t?.countries ?? [])
 /** The Countries a `defend_country` plan protects: `{countries:[...]}`; none named = the owner. */
 export const defendedCountries = plan => (plan.target?.countries?.length ? plan.target.countries : [plan.owner])
 /** ratio: own / enemy strength needed to attack; stance: given to every Contingent the plan controls. */
@@ -19,16 +21,22 @@ const ctrl = (ctx, p) => W(ctx).occupations[p]?.occupier ?? P(ctx)[p]?.owner
 const regionOf = (ctx, p) => ctx.state.world.regionSnapshot.assignment[p]
 const ids = list => [...list].sort()
 
+/** Everyone `me` has a war with that has not ended, a declared one included: Countries and rebel blocs. */
+export const enemiesOf = (ctx, me) => ids(new Set((W(ctx).wars ?? []).filter(w => w.ended == null && (w.a === me || w.b === me)).map(w => (w.a === me ? w.b : w.a))))
 function targetProblem(ctx, me, id, objective, target) {
   const isRegion = r => ctx.derive.worldmap.regionProvinces(r)?.length > 0, regions = targetRegions(target)
+  // An attack names only enemies. What the plan aimed at before may stay when the war is over: the plan then waits.
+  const old = W(ctx).plans?.[id], foes = new Set(enemiesOf(ctx, me)), hostile = p => foes.has(P(ctx)[p]?.owner) || foes.has(ctrl(ctx, p)), peace = 'you are not at war with them'
+  const keptCountry = c => ['capture_country', 'eliminate'].includes(old?.objective) && targetCountries(old.target).includes(c), keptRegion = r => old?.objective === 'capture_region' && targetRegions(old.target).includes(r)
   if (objective === 'defend') return regions.length && regions.every(r => ctx.derive.worldmap.regionOwner(r) === me) ? null : 'defend needs your own Regions'
   if (objective === 'defend_country') return target == null || (target.countries?.length && target.countries.every(c => c === me || ctx.state.countries[c])) ? null : 'name the Countries to defend'
   if (objective === 'screen_plan') return target !== id && String(target).startsWith(`bp.${me}.`) ? null : 'pick another of your plans'
-  if (objective === 'capture_province') return P(ctx)[target] ? null : 'no such province'
-  if (objective === 'capture_region') return regions.length && regions.every(isRegion) ? null : 'no such Region'
-  if (objective === 'capture_country') return target !== me && ctx.state.countries[target] ? null : 'pick another Country'
+  if (objective === 'capture_province') { if (!P(ctx)[target]) return 'no such province'; return hostile(target) || ctrl(ctx, target) === me || (old?.objective === objective && old.target === target) ? null : peace }
+  if (objective === 'capture_region') { if (!regions.length || !regions.every(isRegion)) return 'no such Region'; return regions.every(r => keptRegion(r) || ctx.derive.worldmap.regionProvinces(r).some(hostile)) ? null : peace }
+  if (objective === 'capture_country') { const cs = targetCountries(target); if (!cs.length || cs.some(c => c === me || !ctx.state.countries[c])) return 'pick at least one other Country'; return cs.every(c => foes.has(c) || keptCountry(c)) ? null : peace }
   const { countries = [], regions: within = [] } = target ?? {}
   if (!countries.length || !countries.every(c => c !== me && (ctx.state.countries[c] || W(ctx).blocs?.[c]))) return 'pick at least one enemy'
+  if (!countries.every(c => foes.has(c) || keptCountry(c))) return peace
   return within.every(isRegion) ? null : 'no such Region' }
 
 export function registerPlanActions(reg) {
@@ -83,7 +91,7 @@ const isLand = (ctx, p) => P(ctx)[p] && P(ctx)[p].terrain !== 'Sea'
 /** The provinces a plan is about. */
 function area(ctx, plan) {
   if (plan.objective === 'defend_country') { const of = new Set(defendedCountries(plan)); return ids(Object.keys(P(ctx)).filter(p => of.has(P(ctx)[p].owner) && isLand(ctx, p))) }
-  if (plan.objective === 'capture_country') return ids(Object.keys(P(ctx)).filter(p => P(ctx)[p].owner === plan.target && isLand(ctx, p)))
+  if (plan.objective === 'capture_country') { const of = new Set(targetCountries(plan.target)); return ids(Object.keys(P(ctx)).filter(p => of.has(P(ctx)[p].owner) && isLand(ctx, p))) }
   if (plan.objective === 'capture_province') return [plan.target]
   return ids([...new Set(targetRegions(plan.target).flatMap(r => ctx.derive.worldmap.regionProvinces(r)))]) }
 /** Provinces of `land` next to owned land controlled by neither the owner nor a Country the plan defends. */

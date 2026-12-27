@@ -4,6 +4,7 @@ import { validate, gate } from '../engine/engine.js'
 import { needOf } from '../modules/war/logistics.js'
 import { mobilizationPlan } from '../modules/war/mobilization.js'
 import { findPath } from '../modules/war/graph.js'
+import { enemiesOf } from '../modules/war/plans.js'
 import { fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
 import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
 import { covers } from '../kernel/scope.js'
@@ -225,10 +226,10 @@ export const readouts = {
       return { id, borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
         type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
         men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) },
-  /** Battle Plans of the Country and the plan each of its armies is in. */
+  /** Battle Plans of the Country, the plan each of its armies is in, and whom an attack may name. */
   plans(client, ctx, { country }) {
     const W = ctx.state.war
-    return { plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
+    return { enemies: enemiesOf(ctx, country), plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
   /** Stock, production and demand per good in a province, a Region, several `regions` of the Country (none = all of it) or the Country. Stock is the area's warehouses; raw production is by province, crafted production and demand by Region, both shared out by population. */
   balance(client, ctx, { country, province, region, regions }) {
     const some = !province && !region && regions?.length ? pickRegions(ctx, country, regions).picked : null

@@ -42,6 +42,8 @@ test('dominant nations: each within 10 points of the one above, at most three', 
 test('eliminate takes several enemies and optional Regions', () => {
   const w = setup(), foe = 'Z', region = w.s.world.regionSnapshot.assignment[w.from]
   const check = target => registry.get('setBattlePlan').validate(w.ctx, { actor: { country: w.me }, params: { planId: w.id, objective: 'eliminate', target, setting: 'balanced' } }).ok
+  assert.equal(check({ countries: [foe], regions: [] }), false, 'not at war')
+  w.s.war.wars = [{ id: 'w1', a: foe, b: w.me, active: false }]                    // declared on us, not yet begun
   assert.equal(check({ countries: [foe], regions: [] }), true); assert.equal(check({ countries: [foe], regions: [region] }), true)
   assert.equal(check({ countries: [], regions: [region] }), false); assert.equal(check({ countries: [w.me], regions: [] }), false)
 })
@@ -69,4 +71,19 @@ test('auto-assign splits loose armies by strength', () => {
   const armies = [{ id: 'a', men: 100, plan: null }, { id: 'b', men: 60, plan: null }, { id: 'c', men: 50, plan: null }, { id: 'd', men: 10, plan: 'p1' }]
   assert.deepEqual(splitArmies([{ id: 'p1' }, { id: 'p2' }], armies.slice(0, 3), armies), [['a', 'p2'], ['b', 'p1'], ['c', 'p1']])
   assert.deepEqual(splitArmies([], armies, armies), [])
+})
+
+test('attacks name enemies only; several whole Countries form one area; a plan keeps its old goal when the war ends', () => {
+  const w = setup(), P = w.s.world.provinces, foe = 'B', plan = () => w.s.war.plans[w.id]
+  w.s.countries[foe] ??= {}; P[Object.keys(P).at(-1)].owner = foe
+  const check = (objective, target, setting = 'balanced') => registry.get('setBattlePlan').validate(w.ctx, { actor: { country: w.me }, params: { planId: w.id, objective, target, setting } }).ok
+  const p = Object.keys(P).at(-1), region = w.s.world.regionSnapshot.assignment[p], goals = [['capture_country', { countries: [foe] }], ['capture_province', p], ['capture_region', { regions: [region] }], ['eliminate', { countries: [foe], regions: [] }]]
+  w.s.war.wars = []; for (const [o, t] of goals) assert.equal(check(o, t), false, `${o} in peace`)
+  w.s.war.wars = [{ id: 'w1', a: w.me, b: foe, active: true }]; for (const [o, t] of goals) assert.equal(check(o, t), true, `${o} at war`)
+  assert.equal(check('capture_country', foe), true, 'a single id as in older saves'); assert.equal(check('capture_country', { countries: [] }), false); assert.equal(check('capture_country', { countries: [foe, 'Z'] }), false, 'one of them is not an enemy')
+  w.s.war.wars.push({ id: 'w2', a: 'Z', b: w.me, active: true }); P[w.to].owner = 'Z'
+  w.run('setBattlePlan', { planId: w.id, objective: 'capture_country', target: { countries: [foe, 'Z'] }, setting: 'aggressive' }); w.run('assignBattlePlan', { armyId: 'a1', planId: w.id })
+  runBattlePlans(w.ctx); assert.equal(w.army.destination, w.to, 'the second Country is attacked too')
+  for (const x of w.s.war.wars) x.ended = 5
+  assert.equal(check('capture_country', plan().target, 'cautious'), true, 'its setting can still change'); assert.equal(check('eliminate', { countries: [foe], regions: [] }), true); assert.equal(check('capture_province', p), false)
 })

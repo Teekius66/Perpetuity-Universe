@@ -2,6 +2,7 @@
 import { h } from './dom.js'
 import { FORMS, SCREENS, ACTION_MENU } from './forms.js'
 import { TIPS } from './pickers.js'
+import { enemiesOf } from '../modules/war/plans.js'
 import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
 import { openTalks, warWith, talkTitle } from './views/negotiation.js'
 import { openActs } from './views/foreignActs.js'
@@ -24,7 +25,8 @@ export function openContextMenu({ id, province, region, x, y }) {
   const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
     onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
-  const plan = (label, objective, target) => h('button', { onclick: run(async () => {
+  const foes = foreign ? enemiesOf({ state: app.client.state }, me) : [], peace = foreign && !foes.includes(owner) ? 'You are not at war with them' : null
+  const plan = (label, objective, target, off) => h('button', { disabled: !!off, title: off || null, onclick: run(async () => {
     const { plans } = await app.q('plans', { country: me }); let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++
     await app.client.submit({ actor: { kind: 'government', country: me }, type: 'setBattlePlan', params: { planId: `bp.${me}.${n}`, objective, target, setting: 'balanced' } })
     app.ui.workspace = 'Military'; app.ui.tab.Military = 'Plans'; await renderAll() }) }, label)
@@ -32,8 +34,8 @@ export function openContextMenu({ id, province, region, x, y }) {
     own && region ? h('button', { id: 'ctx-transfer', onclick: run(() => startPaint(region)) }, `Transfer provinces into ${region}…`) : null,
     own && region ? plan(`Battle plan: defend ${region}`, 'defend', { regions: [region] }) : null,
     own ? plan('Battle plan: defend the whole country', 'defend_country', null) : null,
-    !own && region ? plan(`Battle plan: capture ${region}`, 'capture_region', { regions: [region] }) : null,
-    foreign ? plan('Battle plan: capture the whole country', 'capture_country', owner) : null]
+    foreign && region ? plan(`Battle plan: capture ${region}`, 'capture_region', { regions: [region] }, peace) : null,
+    foreign ? plan('Battle plan: capture the whole country', 'capture_country', { countries: [owner] }, peace) : null]
   const menu = h('div', { id: 'ctxmenu' }, h('h3', null, `${id} · ${own ? 'your land' : owner ? app.pkg.countries.countries[owner]?.name ?? owner : 'unclaimed'}`), quick,
     Object.entries(menuFor(own)).map(([group, cats]) => sub(group, Object.entries(cats).filter(([, ids]) => ids.length).map(([cat, ids]) => sub(cat, ids.map(item))))))
   document.body.append(menu)

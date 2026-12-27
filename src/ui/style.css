@@ -94,3 +94,4 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
 #lawSheet .deb-goods,#lawSheet .bf-goods{max-height:none}@media (max-width:800px){.law-line{grid-template-columns:minmax(0,1fr)}}
 /* Debate Screen, prognosis: a row that opens to its groups */
 .deb-out>summary{cursor:pointer}.deb-out>summary>span:first-child::after{content:' \25BE';color:var(--muted)}.deb-out .deb-scroll{padding-left:14px}
+.plan-title button:disabled{opacity:.45;cursor:not-allowed}
