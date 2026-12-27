@@ -3,7 +3,7 @@ import { gate } from '../engine/engine.js'
 import { stance, approves } from '../kernel/stance.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
-import { votersOf, entitlementSize, actsOf } from '../modules/administration/decision.js'
+import { votersOf, entitlementSize, actsOf, addresses } from '../modules/administration/decision.js'
 import { answerFor } from '../modules/ai/aiAnswer.js'
 import { rungOf } from '../modules/polity/step.js'
 
@@ -31,14 +31,14 @@ export function debateScreen(client, { key, country }) {
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
   const group = open ? openOf(ctx, country).filter(o => dueOf(ctx, S.polity.debate[o.key]) === dueOf(ctx, d)) : [q]
   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
-  const issues = group.map(o => issueOf(ctx, o)), mine = issues.find(i => i.key === key)
+  const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
   if (open) { for (const x of S.polity.shelved?.[country] ?? []) carry(x.act, x.turn)
     for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
-    due: open ? dueOf(ctx, d) : null, keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
+    due: open ? dueOf(ctx, d) : null, ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
     order: order?.id ?? null, act: acts[0] ?? null, acts, vote: open && acts.length ? forecast(client, ctx, { group, acts, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
 
@@ -54,6 +54,12 @@ function issueOf(ctx, q) {
     turnsLeft: d ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, inaction, conceded: r2(d?.conceded ?? 0) }
   return { key: q.key, need: q.need, header, why, overall: roll(members), outlook: outlook(ctx, q, inaction > 0) }
 }
+
+/** What the measure editor starts from: the goods of the package's material needs, and the tax the first raiser pays today. */
+function context(ctx, group) {
+  const goods = [...new Set(group.flatMap(q => (ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)))]
+  const tax = ctx.derive.polity.duty(group[0].cells[0], 'Taxation', { market: 0, wealth: 0 })
+  return { relevantGoods: goods, taxNow: { market: tax.market ?? 0, wealth: tax.wealth ?? 0 } } }
 
 export const OUTLOOK_TURNS = 5
 /** Forecast if the debate ends unresolved: the raisers' momentum is run `OUTLOOK_TURNS` turns ahead with today's compliance and grievance (the unfairness hit decaying), and the highest rung it reaches is counted. */

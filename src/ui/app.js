@@ -172,6 +172,7 @@ export async function openDraft(type, preset = {}, { scope, take } = {}) {      
       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
+      : fd.pct ? h('span', null, h('input', { type: 'number', name: fd.name, min: 0, max: 100, step: 1, value: +((vals[fd.name] ?? 0) * 100).toFixed(2), onchange: e => on(fd.name, e.target.value === '' ? '' : String(e.target.value / 100)) }), ' %')
       : h('input', { type: fd.type === 'number' ? 'number' : 'text', name: fd.name, value: vals[fd.name] ?? '', min: fd.min, max: fd.max, step: fd.step, onchange: e => on(fd.name, e.target.value) })
     return h(fd.type === 'wall' ? 'div' : 'label', { class: 'fld' }, h('span', null, fd.label), input) }
   const build = () => buildOrder(type, vals, o)

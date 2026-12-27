@@ -4,7 +4,7 @@ import { parseCellKey } from './ids.js'
 /** @typedef {{kind:'cell',nation:string,estate:string,region:string}
  *  | {kind:'nationRegion',nation:string,region:string} | {kind:'estateRegion',estate:string,region:string}
  *  | {kind:'estate',estate:string} | {kind:'nation',nation:string} | {kind:'region',region:string}
- *  | {kind:'empire'}} Scope */
+ *  | {kind:'empire'} | {kind:'group',cells:string[]}} Scope */   // `group` = the cells a player picked with filters (below a single cell, above Nation)
 /** @typedef {{kind:'group',cells:string[]}} GroupTarget  (allocation-local, not part of the shared syntax) */
 
 /** ctx must provide: country (Id), cellKeys():CellKey[] (cells of ctx.country), cellCountry(CellKey):Id */
@@ -32,7 +32,7 @@ export function cellsCovered(scope, ctx) {
 }
 
 // The scope ladder, narrowest first (kb 2026-11-09): Cell < Nation < Regional-Estate < Region < Estate < Empire. A Nation inside a Region and a Nation-wide entry share the Nation rung.
-export const SPECIFICITY = { cell: 5, nationRegion: 4, nation: 4, estateRegion: 3, region: 2, estate: 1, empire: 0 }
+export const SPECIFICITY = { cell: 5, group: 4.5, nationRegion: 4, nation: 4, estateRegion: 3, region: 2, estate: 1, empire: 0 }
 export const specificity = scope => SPECIFICITY[scope.kind]
 
 /** Rights/Duties are STATES: the narrowest covering scope wins (Autonomy); two entries on one rung -> latest declared wins.

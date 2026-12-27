@@ -184,7 +184,9 @@ on decided       = the act is queued and executes as a Government action at the 
 - **Package (designer 2026-12-27)**: the open debates of a Country that end on the same turn take **one package of measures** (several acts) and **one vote**.
   - Voters: the voters of all its debates. A voter's stances on the measures are summed; the majority is the same two thirds.
   - One invalid or Veto-refused measure holds back the whole package.
-  - Adoption executes every measure and resolves every debate in the group (**proposed**: whether or not a measure helps that issue).
+  - Adoption executes every measure and closes every debate in the group (designer 2026-12-27).
+  - An issue the package does **not address** still leaves its grievance: the raisers get the expiry modifier at adoption, unless enough was already conceded. The screen warns before that.
+  - **Addressed** (**proposed**): the measures reach cells holding at least half of the raisers' Weight. A measure reaches a cell by relieving it (tax cut, Right granted, Duty lifted) or, for a material need, by supplying or cheapening one of its goods (subsidy, price ceiling, lower tariff, grant in kind, wealth grant or debt relief in its Region).
   - Measures proposed for an earlier deadline and not adopted are offered to later packages (the last 12 of those that lapsed are kept per Country).
   - **Wanted measures** are offered, never added by themselves: per issue a tax cut (material needs) and the Right or Duty change that gains its faction most (Rights only for non-material needs, never a Veto).
 - **Extending a debate (designer input 2026-11-20, shape confirmed the same day)**: the Government can prolong the debate of a Question beyond its natural timespan with the action **`extendDebates`** (one commitment per extended Question), which holds **a share of the Country's produced Control and the same share of its Coordination**:

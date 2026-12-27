@@ -155,7 +155,9 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
 - A group = the open debates of one Country with the same `since + debateLength`.
 - The draft is one queued `proposeAnswer {questionKey, questionKeys, acts}` order; each change removes and re-queues it. A stored proposal can be replaced, not withdrawn.
 - `openDraft(type, preset, {scope, take})` builds a measure with its ordinary form and hands the order to the package. A newer tax law or Rights entry with the same subject and scope replaces the older.
-- Engine: `decision.js` `actsOf`; `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
+- Editor: `ui/views/measures.js` (`measureEditor`, `targetScope`, `blankEditor`); one act per Right or Duty, good and measure kind. Number fields with `pct` in `forms.js` show 0–100 and store 0–1. `debateScreen` returns `relevantGoods`, `taxNow`, `issues[].addressed`.
+- Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`.
+- Engine: `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
 - Outlook: momentum of the need and of fairness stepped 5 turns with `rungOf`; rung 1 petition/hoard, 2 refusal, 4 armed.
 
 ### Workspace Specs

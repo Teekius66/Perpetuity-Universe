@@ -1,6 +1,6 @@
 {"file":"kb/ui__kb.md","headings":[
-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":499},
-  {"l":2,"t":"Data Structures","s":17,"e":382},
+  {"l":1,"t":"UI — Knowledge Base","s":1,"e":506},
+  {"l":2,"t":"Data Structures","s":17,"e":389},
   {"l":3,"t":"Shell (persistent across workspaces)","s":19,"e":44},
   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":45,"e":57},
   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":58,"e":84},
@@ -20,12 +20,12 @@
   {"l":3,"t":"Event Draft (staged pipeline for events)","s":244,"e":257},
   {"l":3,"t":"Analysis Widgets","s":258,"e":279},
   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":280,"e":289},
-  {"l":3,"t":"Debate Screen (2026-12-26)","s":290,"e":299},
-  {"l":3,"t":"Workspace Specs","s":300,"e":360},
-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":361,"e":367},
-  {"l":3,"t":"Debug Mode","s":368,"e":375},
-  {"l":3,"t":"Actions (UI-level)","s":376,"e":382},
-  {"l":2,"t":"Rules","s":383,"e":445},
-  {"l":2,"t":"Cross-references","s":446,"e":456},
-  {"l":2,"t":"Status","s":457,"e":499}
+  {"l":3,"t":"Debate Screen (2026-12-26)","s":290,"e":306},
+  {"l":3,"t":"Workspace Specs","s":307,"e":367},
+  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":368,"e":374},
+  {"l":3,"t":"Debug Mode","s":375,"e":382},
+  {"l":3,"t":"Actions (UI-level)","s":383,"e":389},
+  {"l":2,"t":"Rules","s":390,"e":452},
+  {"l":2,"t":"Cross-references","s":453,"e":463},
+  {"l":2,"t":"Status","s":464,"e":506}
 ]}

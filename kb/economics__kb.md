@@ -231,6 +231,8 @@ investment. Cross-Empire edges additionally gated by Diplomacy.
 shipment_value_realized = base_value − State_tariff(origin) − Σ estate_tariff(transit) − State_tariff(destination)
 ```
 **Alpha form (2026-12-13)**: State tariffs only, one rate per Country in [0, 1] (a dial, `taxLaw` Veto). On goods crossing its border between zones the rate cuts throughput and the zone hub pull; the origin zone's sellers and the destination zone's people pay it from Wealth into the two Ledgers.
+
+**Per-good tariffs (designer 2026-12-27)**: a Government may set a rate for a single good; it replaces the Country-wide rate for that good.
 **Estate-tariffs, alpha form (designer, 2026-12-14)**: cells holding Local Jurisdiction levy on goods **entering the zone where they rule**: 5% of the inbound value, paid from Wealth by the zone's other cells, shared by population. Throughput is unchanged.
 Levied by any Actor/Estate-cell holding Local Jurisdiction over a transited
 province. Affects extracted value only, never `throughput_cap`.

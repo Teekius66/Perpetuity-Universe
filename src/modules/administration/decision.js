@@ -4,12 +4,30 @@
 // A debated Question can be decided on ANY turn of its debate when (a) two thirds of the voting Weight (`decision.majority`) supports the Government's answer and (b) nothing gates it (no covering Veto holder refuses).
 // The answer is `polity.debate[key].proposal = {act: {type, params}, turn}` (event `proposeAnswer`, actions.js). Checked at step 6 for every open debate that has one; an adopted act is queued in
 // `state.admin.answers` and the engine runs it as an ordinary Government action at the NEXT step 2 (resolveTurn); the debate ends RESOLVED (`decided`): no expiry modifier, the freeze ends, the slot frees.
+import { expiryModifier } from '../polity/step.js'
+import { scopeCtx } from './module.js'
+import { covers } from '../../kernel/scope.js'
 import { gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { addressed, factionOf, countryOf, debateLength } from './step.js'
 import { parseAssembly, holderStrength } from './queue.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
+
+/** Does this package address the Question? A measure reaches a raising cell when it relieves it (tax cut, Right granted, Duty lifted) or, for a material need, supplies or cheapens a good of that need.
+ *  Addressed = the reached cells hold at least half of the raisers' Weight. */
+export function addresses(ctx, q, country, acts) {
+  const goods = new Set((ctx.ruleset.consumption?.[ctx.ruleset.needs[q.need]?.tier] ?? []).flatMap(c => c.any)), reached = new Set(), sc = scopeCtx(ctx, country)
+  const reach = test => { for (const k of q.cells) if (test(k)) reached.add(k) }, inScope = scope => k => covers(scope ?? { kind: 'empire' }, k, sc)
+  for (const x of acts) {
+    const a = { actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public' }, t = ctx.registry.types.has(x.type) ? ctx.registry.get(x.type) : null, p = a.params
+    if (t?.impact) reach(k => t.impact(ctx, a, k).relief > 0)
+    if (!goods.size) continue
+    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < (ctx.state.economy?.goodTariffs?.[country]?.[p.good] ?? ctx.state.economy?.tariffs?.[country] ?? 0))) { if (goods.has(p.good)) reach(() => true) }
+    else if (x.type === 'governmentGrant' && goods.has(p.good)) reach(inScope(p.scope))
+    else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(k => parseCellKey(k).region === p.region) }
+  const weight = list => sum(list.map(k => ctx.derive.polity.weight(k)))
+  return reached.size > 0 && weight([...reached]) >= weight(q.cells) / 2 }
 
 /** The measures of a proposal: a package (`acts`) or one act. */
 export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
@@ -52,7 +70,9 @@ export function decideDebates(ctx) {
       if (sum(voters.filter(k => approves(sum(acts.map((a, i) => stance(k, a, ctx, fns[i]))), ctx)).map(W)) < ctx.T('decision.majority') * total - 1e-9) continue }
     const ids = acts.map(act => { const id = ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
     for (const { key, d } of debates) {
-      d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0] }; decided.push(key)
+      const q = byKey[key], missed = !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+      if (missed) expiryModifier(ctx, key, q.cells, d)
+      d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(missed ? { unaddressed: true } : {}) }; decided.push(key)
       ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
     if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
     ctx.bump() }

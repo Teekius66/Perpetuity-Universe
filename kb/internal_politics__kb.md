@@ -133,6 +133,7 @@ Seed mechanic for a possible future medieval→modern class-transition system
 
 ### Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)
 - **Scope syntax and ladder**: Rights/Duties, Requisition and Control share one scope filter. Control and Requisition stack additively. Rights and Duties are states, so conflicts resolve by the **scope ladder**, narrowest first:
+- **Chosen group (designer 2026-12-27)**: a player may target any set of cells picked with filters. When no shared scope names the set, the scope lists the cells (`group`), and ranks below a single cell and above Nation (**proposed**).
 ```
 Cell (Nation,Estate,Region)  <  Nation  <  Regional-Estate (Estate,Region)  <  Region  <  Estate  <  Empire
 ```

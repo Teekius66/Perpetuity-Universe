@@ -61,8 +61,9 @@ export function registerTradeActions(reg) {
   const govOf = (ctx, a) => (a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] ?? null : null), no = r => ({ ok: false, reasons: [r] })
   const mine = (ctx, a, p) => ctx.state.world.provinces[p]?.owner === a.actor.country
   reg.register({ id: 'setTariff', module: 'economics', class: 'dial', gateDomain: () => 'taxLaw', defaultVisibility: 'public', costs: () => [],
-    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
-    apply: (ctx, a) => { (ctx.state.economy.tariffs ??= {})[a.actor.country] = a.params.rate } })
+    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.good && !ctx.ruleset.goods?.[a.params.good] ? no('unknown good') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
+    apply: (ctx, a) => { const { rate, good } = a.params                       // with a good: that good's own rate, replacing the general one for it
+      if (good) ((ctx.state.economy.goodTariffs ??= {})[a.actor.country] ??= {})[good] = rate; else (ctx.state.economy.tariffs ??= {})[a.actor.country] = rate } })
   reg.register({ id: 'buildWarehouse', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const g = govOf(ctx, a), p = a.params ?? {}
       if (!g) return no('a Government act'); if (!mine(ctx, a, p.province)) return no('the province must belong to the Country'); if (!(p.amount > 0)) return no('the capacity must be above 0')

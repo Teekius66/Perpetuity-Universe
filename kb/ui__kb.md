@@ -292,7 +292,14 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
 - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
 - **Wanted by the estates**: orange until endorsed. Nothing is added by itself.
-- **Add a measure**: grouped Economy / Law and estates / Diplomacy / War and peace, with one "applies to" scope.
+- **Measure editor** (designer 2026-12-27): no typed values.
+  - **Who**: filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
+  - **Taxes**: market and wealth fields, 0–100 %.
+  - **Rights and duties**: Add / Neutral / Remove per entry; scalar entries take 0–100 %.
+  - **Goods**: one table of tariff, subsidy, price floor and ceiling, requisition and grant, with the goods of the debated needs on top.
+  - **Other measures**: the ordinary forms, by field.
+- Percentages are shown on 0–100 in every form.
+- **Warning**: a panel fixed above the scrolling body names each unaddressed issue and who gains grievance.
 - **Issues**: per issue the consequences of deciding nothing: unfairness added, and how many groups and people exceed compliance or reach petition and hoarding, tax refusal and withheld duties, or the armed rung within 5 turns (a forecast holding compliance and grievance at today's values); Why by Region.
 - **Vote**: bar toward two thirds, voters, who gains and pays, harm to debates outside the package.
 - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.

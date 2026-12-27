@@ -26,7 +26,7 @@ const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.re
 export function tariffRate(ctx, country, other, good = null, role = 'import') {
   if (!country || !other || country === other) return 0
   const dial = ctx.state.economy?.tariffs?.[country] ?? 0
-  const one = g => clamp01(dial + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
+  const one = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
   return good !== null ? one(good) : meanOver(ctx, one) }
 
 /** Turn sweep: lapsed Impose Tariff acts leave the list, lapsed agreements end (endedBy 'expiry'). */

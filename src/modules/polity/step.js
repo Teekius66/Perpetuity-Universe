@@ -62,10 +62,10 @@ export const rungOf = (ctx, m, prev) => { const en = ctx.T('rung.enter'), ex = c
  *  satisfied — the cells of the faction that raised it (administration/step.js `factionOf`) — take a minor, decaying Fairness-type grievance modifier; a cell that holds the Petition Right takes it multiplied
  *  (`petition.expiryMult`: moderate instead of minor, Question handling). A debate that reached a comparable concession (Persuasion or a Right granted, `petition.comparable`) leaves no modifier;
  *  neither does a debate that was DECIDED by an adopted answer (kb 2026-11-24, administration/decision.js). */
-function expiryModifier(ctx, q, d) {
+export function expiryModifier(ctx, key, cells, d) {
   if ((d.conceded ?? 0) >= ctx.T('petition.comparable')) return
-  const P = ctx.state.polity, turn = ctx.state.meta.turn, key = questionKeyOf(ctx, q)
-  for (const k of factionOf(ctx, q).cells) { const c = P.cells[k]; if (!c) continue
+  const P = ctx.state.polity, turn = ctx.state.meta.turn
+  for (const k of cells) { const c = P.cells[k]; if (!c) continue
     const mult = ctx.derive.polity.right(k, 'Petition') ? ctx.T('petition.expiryMult') : 1
     ;(c.fairnessMods ??= []).push({ id: `debate.${key}`, value: ctx.T('debate.expiryGrievance') * mult, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'debate' }) } }
 /** A petitioning cell asked to be heard and nobody listens (kb 2026-11-22, confirmed 2026-11-24): after `petition.grace` turns without being discussed its Question takes a LARGE, slowly decaying Fairness modifier on that cell, once. */
@@ -88,7 +88,7 @@ export function updateMomentum(ctx, q) {      // q = one cell's claim; its debat
   const P = ctx.state.polity, m0 = P.momentum[q.key] ?? 0, g = ctx.state.admin?.governments?.[ctx.derive.worldmap.regionOwner(parseCellKey(q.cell).region)], key = questionKeyOf(ctx, q)
   if (g && (g.attention ?? []).some(a => a.questionKey === key) && !P.debate?.[key] && !P.waiting?.[key]) (P.debate ??= {})[key] = { since: ctx.state.meta.turn, duration: ctx.T('question.turns.region') }      // on the slate without a queue record (a direct call); never for standing administration
   const on = addressed(ctx, q, g), d = P.debate?.[key]
-  if (d && !d.expired && !on) { d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) { expiryModifier(ctx, q, d); shelve(ctx, key, d) } }                         // the debate ended: once for the whole faction; a decided debate was resolved, so it leaves no modifier
+  if (d && !d.expired && !on) { d.expired = true; d.ended = ctx.state.meta.turn; if (!d.decided) { expiryModifier(ctx, key, factionOf(ctx, q).cells, d); shelve(ctx, key, d) } }                         // the debate ended: once for the whole faction; a decided debate was resolved, so it leaves no modifier
   if (on) delete P.petitionClock?.[q.key]; else if (!d && ctx.derive.polity.right(q.cell, 'Petition')) petitionRefusal(ctx, q)      // heard, or asked and refused
   const rise = ctx.T('mom.rise') * q.gap * (on ? ctx.T('slate.addressedRise') : 1)
   const m = m0 * (1 - ctx.T('mom.decay')) + rise

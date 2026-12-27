@@ -3,13 +3,15 @@ import { h, badge, bar, card } from '../dom.js'
 import { app, renderAll, openDraft } from '../app.js'
 import { FORMS } from '../forms.js'
 import { debateScreen, debateGroups } from '../../client/debateScreen.js'
+import { measureEditor, blankEditor } from './measures.js'
 
-const ui = { key: null, scope: 0 }
+const ui = { key: null, editor: blankEditor() }
 const who = k => k.split('|').join(' · '), pct = x => `${Math.round(x * 100)}%`, same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-export function openDebateScreen(key) { Object.assign(ui, { key, scope: 0 }); return draw() }
+export function openDebateScreen(key) { Object.assign(ui, { key, editor: blankEditor() }); return draw() }
 const close = async () => { ui.key = null; document.getElementById('draft').replaceChildren(); document.getElementById('modal').replaceChildren(); await renderAll() }
 
 /** The measures the player can add, by field. A type missing from the registry or the forms is left out. */
+const IN_EDITOR = new Set(['setTaxLaw', 'reformRightsDuties', 'setTariff', 'setSubsidy', 'setPriceBand', 'placeRequisition', 'governmentGrant'])
 export const MEASURES = {
   Economy: ['setTaxLaw', 'grantWealth', 'forgiveDebts', 'governmentGrant', 'setSubsidy', 'setPriceBand', 'governmentBuy', 'governmentSell', 'placeRequisition', 'setTariff', 'buildWarehouse', 'constructTradeInfra', 'fundIncentive', 'mint', 'borrow', 'setBorderPolicy'],
   'Law and estates': ['reformRightsDuties', 'setMobilityGap', 'structuralReform', 'setTitularNations', 'setAssimilationPolicy', 'answerAutonomy', 'directResettlement', 'expel'],
@@ -17,33 +19,34 @@ export const MEASURES = {
   'War and peace': ['declareWar', 'proposePeace', 'openPeaceConference'],
 }
 
-function scopesFor(d) {
-  const cells = d.issues.flatMap(i => i.why.flatMap(r => r.cells)), uniq = f => [...new Set(cells.map(f))].sort()
-  return [['the whole country', { kind: 'empire' }], ...[...new Set(d.issues.flatMap(i => i.why.map(r => r.region)))].map(region => [`region ${region}`, { kind: 'region', region }]),
-    ...uniq(c => c.estate).map(estate => [`estate ${estate}`, { kind: 'estate', estate }]), ...uniq(c => c.nation).map(nation => [`nation ${nation}`, { kind: 'nation', nation }])]
-}
-const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
 const entryText = e => `${e.value === null ? 'Lift the law on' : e.value === true ? 'Grant' : e.value === false ? 'Forbid' : `Set to ${JSON.stringify(e.value)}:`} ${e.id} for ${scopeText(e.scope)}`
 const actText = a => (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
+    : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
+    : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
+    : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
+    : a.type === 'placeRequisition' ? `Requisition ${pct(a.params.amount)} of ${a.params.good} from ${scopeText(a.params.scope)}`
+    : a.type === 'governmentGrant' ? `Grant ${a.params.qty} ${a.params.good} to ${scopeText(a.params.scope)}`
     : `${FORMS[a.type]?.title ?? a.type}: ${Object.entries(a.params ?? {}).map(([k, v]) => `${k} ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(', ')}`)
 
 async function draw() {
   const me = app.me(), d = debateScreen(app.client, { key: ui.key, country: me }), host = document.getElementById('modal')
   if (!d) return close()
-  const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, scopes = scopesFor(d), groups = debateGroups(app.client, me)
+  const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
   const set = async acts => { await drop(); if (acts.length) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts } }); await draw() }
   const has = act => d.acts.some(a => same(a, act))
-  // one law per subject and scope: a newer tax law or Rights entry replaces the older one
-  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])] : a)
-  const add = act => set([...d.acts.filter(a => !same(subject(a), subject(act))), act])
+  // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
+  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])]
+    : a.params.good ? [a.type, a.params.good, a.params.scope] : a)
+  const addAll = acts => set([...d.acts.filter(a => !acts.some(b => same(subject(a), subject(b)))), ...acts]), add = act => addAll([act])
   // a measure the player endorsed is green; one an AI Government put there by itself is orange
   const mineCls = player || d.order ? 'deb-mine' : 'deb-auto'
 
   const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => i.need).join(', ')}`,
-    () => { ui.key = g.issues[0].key; ui.scope = 0; return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
+    () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
 
   const chosen = d.acts.map((a, i) => h('div', { class: `deb-measure ${mineCls}` }, h('span', null, actText(a)), v?.entries?.[i] ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
     d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null))
@@ -53,10 +56,13 @@ async function draw() {
   const wanted = d.suggested.length ? card('Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.join(', ')})`)),
     has(s.act) ? badge('endorsed', 'good') : button('Endorse', () => add(s.act))))) : null
 
-  const types = app.client.registry.types
-  const addOwn = d.open ? card('Add a measure', h('label', null, 'Applies to ', h('select', { name: 'scope', onchange: e => { ui.scope = +e.target.value } }, scopes.map(([label], i) => h('option', { value: i, selected: i === ui.scope }, label)))),
-    Object.entries(MEASURES).map(([group, list]) => h('details', null, h('summary', null, group), h('div', { class: 'row deb-compose' }, list.filter(t => FORMS[t] && types.has(t)).map(t =>
-      button(FORMS[t].title, () => openDraft(t, {}, { scope: scopes[ui.scope]?.[1] ?? { kind: 'empire' }, take: order => add({ type: order.type, params: order.params }) }), { 'data-measure': t }))))))  : null
+  const types = app.client.registry.types, editor = d.open ? await measureEditor(d, ui, addAll) : null
+  const others = d.open ? card('Other measures', Object.entries(MEASURES).map(([group, list]) => h('details', null, h('summary', null, group), h('div', { class: 'row deb-compose' }, list.filter(t => FORMS[t] && types.has(t) && !IN_EDITOR.has(t)).map(t =>
+    button(FORMS[t].title, () => openDraft(t, {}, { scope: editor.scope(), take: order => add({ type: order.type, params: order.params }) }), { 'data-measure': t })))))) : null
+
+  // issues the package leaves alone: warned above the scrolling part
+  const unmet = d.open ? d.issues.filter(i => !i.addressed) : []
+  const warnings = unmet.length ? h('div', { class: 'deb-warn' }, unmet.map(i => h('div', null, `⚠ ${i.need} is not addressed. ${d.acts.length ? 'If this package passes' : 'If nothing is done'}, ${i.outlook.groups} groups (${i.outlook.people.toLocaleString('en')} people) gain ${i.header.inaction ? `+${i.header.inaction} unfairness` : 'no new grievance, enough was conceded'}.`))) : null
 
   const n = x => x.toLocaleString('en'), line = (label, b, tone) => h('div', { class: 'deb-row' }, h('span', null, label), b.groups ? badge(`${b.groups} groups, ${n(b.people)} people`, tone) : h('span', { class: 'muted' }, 'none'))
   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header, o = i.outlook
@@ -82,7 +88,7 @@ async function draw() {
   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.order ? 'Package queued; it is voted on when the next turn is calculated' : d.acts.length ? (player ? 'This package is before the assembly' : 'Proposed by this AI Government') : ''),
     button('Discard draft', async () => { await drop(); await draw() }, { disabled: !d.order })] : badge(d.status), button(d.order ? 'Save draft and close' : 'Close', close, { class: 'primary' }))
 
-  const top = host.querySelector('.sheet')?.scrollTop ?? 0
-  host.replaceChildren(h('div', { class: 'sheet neg' }, h('h3', null, 'Debates'), tabs, h('div', { class: 'neg-body' }, h('div', null, pack, wanted, addOwn), h('div', null, vote, issues, effects)), foot))
-  host.querySelector('.sheet').scrollTop = top
+  const top = host.querySelector('.neg-body')?.scrollTop ?? 0
+  host.replaceChildren(h('div', { class: 'sheet neg deb-sheet' }, h('div', { class: 'deb-head' }, h('h3', null, 'Debates'), tabs, warnings), h('div', { class: 'neg-body' }, h('div', null, pack, wanted, editor?.el, others), h('div', null, vote, issues, effects)), foot))
+  host.querySelector('.neg-body').scrollTop = top
 }
