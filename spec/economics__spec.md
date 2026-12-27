@@ -190,7 +190,7 @@ budgetLines(ctx, country, start) -> [{id, entry, stored, due /*null = the player
 governments[c].promises = [{id, type, params, unit: 'wealth' | good, total, paid, since, question}]
 action type .obligation = {unit(params), total(params), pay(ctx, country, params, amount, total), targets(ctx, country, params)}      // grantWealth, fundIncentive, governmentGrant; only acts with `answerOf` may exceed what there is
 shortfallOf(ctx, act) -> null | {unit, need, have}
-state.admin.books = {turn, by: {[country]: {start, end, flows: {label: signed}, lines: {id: {due, paid}}, tax?: {market, wealth, estate, region}}}}     // the engine books each act under its type; what nobody named is `other`
+state.admin.books = {turn, by: {[country]: {start, end, flows: {label: signed}, lines: {id: {due, paid}}, tax?: {market, wealth, due, uncollected: {control, refused, cash}, estate|region|nation: {id: {paid, due, income}}}}}}     // the engine books each act under its type; what nobody named is `other`
 ```
 - **Upkeep shortfall per pool (kb rev 2; implemented and tested 2026-11-15)** — in `ledgerUpdate`, after `resolveAllocation`:
 ```js

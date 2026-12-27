@@ -1,7 +1,7 @@
 // economics/income.js — what every cell earned and paid in the last market phase (step 3). A record for the UI: nothing in the game reads it back.
 // state.economy.lastIncome[cellKey] = { total, sales: {good: value}, purchases, tax: {market, wealth, due, paid}, requisition, flows: {<stage>: signed change of Wealth} }
 //   total = gross income: market sales plus what the other stages paid to the cell; new loans are not income.
-//   tax.market / tax.wealth = the two parts of what the law asks; paid = what was collected. requisition = base value of the goods taken before they could be sold.
+//   tax.market / tax.wealth = the two parts of what the law asks (`due`); paid = what was collected; weak = out of the Government's reach (Control), refused = withheld by refusal; what is left was not there in cash. requisition = base value of the goods taken before they could be sold.
 import * as D from './derive.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const NOT_INCOME = ['loans']

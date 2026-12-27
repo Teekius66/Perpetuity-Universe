@@ -7,15 +7,19 @@ const sum = a => a.reduce((s, x) => s + x, 0)
 export const cellsOfScope = (ctx, { country, nation, estate, region }) => Object.values(ctx.state.polity.cells).filter(c => c.population > 0 && (!country || ctx.derive.worldmap.regionOwner(c.region) === country)
   && (!nation || c.nation === nation) && (!estate || c.estate.split('+').includes(estate)) && (!region || c.region === region))
 const rows = by => Object.entries(by ?? {}).map(([id, value]) => ({ id, value })).sort((a, b) => b.value - a.value)
+const payers = by => Object.entries(by).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.paid - a.paid)
+const taxOf = b => { const t = b.tax, tariffs = b.flows.tariffs ?? 0; if (!t && !tariffs) return null
+  return { paid: (t?.market ?? 0) + (t?.wealth ?? 0), due: t?.due ?? 0, market: t?.market ?? 0, wealth: t?.wealth ?? 0, tariffs, uncollected: t?.uncollected ?? { control: 0, refused: 0, cash: 0 }, estates: payers(t?.estate ?? {}), regions: payers(t?.region ?? {}), nations: payers(t?.nation ?? {}) } }
 
 export const ledgerReadouts = {
-  /** `last` = null before the first turn: {start, end, in/out: [{id, value}], tax: {market, wealth, estates, regions}}, ids as in kernel/books.js.
+  /** `last` = the last turn: {start, end, in/out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, uncollected, estates|regions|nations: [{id, paid, due, income}]}}, ids as in kernel/books.js.
+   *  When no turn is on record yet (a new game, an old save) it is the coming turn by dry run, with `estimate: true`.
    *  `lines` in the order they are paid: {id, target, floor (null = all that is due), share (0-100 of the rest), need, grant, owed, last: {due, paid}}; `kept` = the share that stays in the Ledger. */
   ledgerBook(client, ctx, { country }) {
-    const g = ctx.state.admin.governments[country], b = ctx.state.admin.books?.by[country], all = forecastBudget(ctx, country), total = sum(all.map(l => l.entry.surplusWeight ?? 0)), flows = sign => rows(Object.fromEntries(Object.entries(b?.flows ?? {}).filter(([, v]) => v * sign > 0.005).map(([k, v]) => [k, v * sign])))
+    const g = ctx.state.admin.governments[country], known = ctx.state.admin.books?.by[country], recorded = known && (!known.tax || known.tax.due !== undefined), b = recorded ? known : client.booksAhead(country), all = forecastBudget(ctx, country), total = sum(all.map(l => l.entry.surplusWeight ?? 0)), flows = sign => rows(Object.fromEntries(Object.entries(b?.flows ?? {}).filter(([, v]) => v * sign > 0.005).map(([k, v]) => [k, v * sign])))
     const share = l => (total > 0 ? 100 * (l.entry.surplusWeight ?? 0) / total : 0)
-    return { country, ledger: g.ledger ?? 0, reserve: g.spendingDial?.reserve ?? 0, sink: g.spendingDial?.sink ?? 'keep', last: b ? { start: b.start, end: b.end, in: flows(1), out: flows(-1), tax: b.tax ? { market: b.tax.market, wealth: b.tax.wealth, estates: rows(b.tax.estate), regions: rows(b.tax.region) } : null } : null,
-      lines: all.filter(l => l.id !== 'keep').map(l => ({ id: l.id, target: l.entry.target, entry: l.entry, floor: l.due === null ? l.entry.floor ?? 0 : l.entry.floor ?? null, share: share(l), need: l.need, grant: l.grant, owed: l.due !== null, last: b?.lines[l.id] ?? null })),
+    return { country, ledger: g.ledger ?? 0, reserve: g.spendingDial?.reserve ?? 0, sink: g.spendingDial?.sink ?? 'keep', last: { estimate: !recorded, start: b.start, end: b.end, in: flows(1), out: flows(-1), tax: taxOf(b) },
+      lines: all.filter(l => l.id !== 'keep').map(l => ({ id: l.id, target: l.entry.target, entry: l.entry, floor: l.due === null ? l.entry.floor ?? 0 : l.entry.floor ?? null, share: share(l), need: l.need, grant: l.grant, owed: l.due !== null, last: recorded ? b.lines[l.id] ?? null : null })),
       kept: total > 0 ? sum(all.filter(l => l.id === 'keep').map(share)) : 100,
       promises: openPromises(g).map(p => ({ id: p.id, type: p.type, params: p.params, unit: p.unit, total: p.total, paid: p.paid, owed: owedOn(p), since: p.since })) } },
   /** For the debug slider: how the scope stands on one need. */

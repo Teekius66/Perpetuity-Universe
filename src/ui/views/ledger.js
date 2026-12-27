@@ -10,13 +10,23 @@ const LABEL = { tax: 'Taxes', tariffs: 'State tariffs', loans: 'New loans', band
   grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', improveRelations: 'Gifts to other Countries', performRitual: 'Rituals', other: 'Other' }
 export const flowLabel = id => LABEL[id] ?? (id.startsWith('buy:') ? `Standing purchase of ${id.slice(4)}` : words(id))
 
-export function ledgerCard(b) {
-  if (!b.last) return card('Income and spending', muted('Appears after the next turn is played.'))
-  const { last } = b, side = (title, rows) => { const total = rows.reduce((s, r) => s + r.value, 0), sums = [{ key: 'id', label: title, render: r => r.id }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, { key: 'share', label: 'share', num: true, sort: r => r.value, render: r => pct(total > 0 ? r.value / total : 0) }]
-    return h('div', null, table(sums, rows.map(r => ({ ...r, id: flowLabel(r.id) })), { empty: 'nothing' }), h('p', null, h('b', null, `${title} in total: ${num(total)}`))) }
-  const t = last.tax, taxed = (title, rows, all) => h('div', null, table([{ key: 'id', label: title }, { key: 'value', label: 'taxes paid', num: true, render: r => num(r.value) }, { key: 'share', label: 'share', num: true, sort: r => r.value, render: r => pct(all > 0 ? r.value / all : 0) }], rows, { page: 12 }))
-  return card('Income and spending', h('p', null, `Last turn the Ledger went from ${num(last.start)} to ${num(last.end)}.`), h('div', { class: 'led-cols' }, side('Income', last.in), side('Spending', last.out)),
-    t ? [h('h4', null, 'Taxes received'), h('div', { class: 'led-cols' }, taxed('By tax', [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }], t.market + t.wealth), taxed('By Estate', t.estates, t.market + t.wealth), taxed('By Region', t.regions, t.market + t.wealth))] : muted('No taxes were collected.')) }
+const share = (key, of) => ({ key, label: 'share', num: true, sort: r => r.value ?? r.paid, render: r => pct(of > 0 ? (r.value ?? r.paid) / of : 0) })
+const when = last => (last.estimate ? 'No turn is on record yet. This is an estimate for the coming turn with your current laws and orders.' : null)
+
+export function ledgerCard({ last }) {
+  const side = (title, rows) => { const total = rows.reduce((s, r) => s + r.value, 0)
+    return h('div', null, table([{ key: 'id', label: title }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', total)], rows.map(r => ({ ...r, id: flowLabel(r.id) })), { empty: 'nothing' }), h('p', null, h('b', null, `${title} in total: ${num(total)}`))) }
+  return card('Income and spending', last.estimate ? muted(when(last)) : null, h('p', null, `${last.estimate ? 'The Ledger would go' : 'Last turn the Ledger went'} from ${num(last.start)} to ${num(last.end)}.`), h('div', { class: 'led-cols' }, side('Income', last.in), side('Spending', last.out))) }
+
+/** What the tax law brought in: how much of what it asks, by which tax, and who paid. */
+export function taxCard({ last }) {
+  const t = last.tax, title = 'Taxes received'; if (!t) return card(title, last.estimate ? muted(when(last)) : null, muted('No taxes: no tax law asks for any, or nobody had sales or wealth to tax.'))
+  const all = t.paid + t.tariffs, lost = [['Out of the Government\u2019s reach (more Control collects it)', t.uncollected.control], ['Refused by protesting people', t.uncollected.refused], ['Not there in cash', t.uncollected.cash]].filter(([, v]) => v > 0.5)
+  const paid = { key: 'paid', label: 'paid', num: true, render: r => num(r.paid) }, who = (label, rows) => h('div', null, table([{ key: 'id', label }, paid, { key: 'due', label: 'required', num: true, render: r => num(r.due) }, share('share', t.paid), { key: 'burden', label: 'of their income', num: true, sort: r => r.paid / (r.income || 1), render: r => (r.income > 0 ? pct(r.paid / r.income) : '\u2014') }], rows, { page: 12 }))
+  return card(title, last.estimate ? muted(when(last)) : null, h('p', null, h('b', null, `${num(all)} ${last.estimate ? 'expected' : 'received last turn'}`), t.due > 0 ? `. The tax law asks ${num(t.due)}; ${pct(t.paid / t.due)} of it is collected.` : '.'),
+    h('div', { class: 'led-cols' }, h('div', null, table([{ key: 'id', label: 'Tax' }, { key: 'value', label: 'received', num: true, render: r => num(r.value) }, share('share', all)], [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }, { id: 'State tariffs', value: t.tariffs }])),
+      lost.length ? h('div', null, table([{ key: 'id', label: 'Not collected' }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', t.due)], lost.map(([id, value]) => ({ id, value })))) : null),
+    h('div', { class: 'led-cols led-wide' }, who('Estate', t.estates), who('Nation', t.nations), who('Region', t.regions))) }
 
 const scopeText = p => (p.scope ? (p.scope.kind === 'group' ? `${p.scope.cells.length} chosen cells` : scopeLabel(p.scope)) : [p.cell?.split('|').join(' · '), p.nation, p.estate, p.region].filter(Boolean).join(' · '))
 function lineTitle(l, promises) {

@@ -65,3 +65,5 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
 .bd-ok{color:var(--ok)}.bd-bad{color:var(--bad)}.bd-head>*{display:inline-block;margin-right:8px}.bd-fold{margin:4px 0}.bd-fold>summary{cursor:pointer}.bd-fold .bd-fold{margin-left:10px}
 /* Government ledger (views/ledger.js) */
 .led-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px;align-items:start}.led-name{flex:1 1 200px}.led-grip{cursor:grab;padding:0 4px}.led-rank{min-width:1.4em;text-align:right}.led-line.drop{border-top:2px solid var(--accent)}
+/* Polity > Government, taxes */
+.led-wide{margin-top:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}

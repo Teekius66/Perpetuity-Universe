@@ -4,7 +4,7 @@ import { nationsTab } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { openDebateScreen } from './debate.js'
 import { debateGroups } from '../../client/debateScreen.js'
-import { ledgerCard, obligationsCard } from './ledger.js'
+import { ledgerCard, taxCard, obligationsCard } from './ledger.js'
 import { grievanceDebug } from './debugGrievance.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
 const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
@@ -35,14 +35,15 @@ export async function render(app, { ests }) {
       card('Estate Convergence & Mobility', h('p', null, L.convergence.length ? `${L.convergence.length} candidate pair(s) with checklist distance 0: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
         h('p', null, 'Mobility gaps: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setMobilityGap') }, 'Set Mobility gap'), h('button', { onclick: () => openDraft('declareConvergence') }, 'Declare Convergence')))) }
   const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
-  return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': g.upkeepFraction, 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
-    ledgerCard(book), obligationsCard(app, book),
-    card('Tax law (by Scope)', g.tax.length ? h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['scope', 'market', 'wealth', 'since'].map(x => h('th', null, x)))), h('tbody', null, g.tax.map(e => h('tr', null, h('td', null, scopeLabel(e.scope.kind === 'empire' ? { kind: 'empire' } : e.scope)), h('td', { class: 'num' }, e.value.market), h('td', { class: 'num' }, e.value.wealth), h('td', { class: 'num' }, e.declaredTurn))))) : h('p', { class: 'muted' }, 'No tax law.'),
+  return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': share(g.upkeepFraction), 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
+    ledgerCard(book), taxCard(book), obligationsCard(app, book),
+    card('Tax law (by Scope)', g.tax.length ? h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Scope', 'tax on sales', 'tax on wealth', 'since turn'].map(x => h('th', null, x)))), h('tbody', null, g.tax.map(e => h('tr', null, h('td', null, scopeLabel(e.scope.kind === 'empire' ? { kind: 'empire' } : e.scope)), h('td', { class: 'num' }, share(e.value.market)), h('td', { class: 'num' }, share(e.value.wealth)), h('td', { class: 'num' }, e.declaredTurn))))) : h('p', { class: 'muted' }, 'No tax law.'),
       h('div', { class: 'row' }, h('span', { class: 'chip' }, 'draft scope: ' + (sc.error ? '⚠ ' + sc.error : scopeLabel(sc.scope))), h('button', { id: 'draft-tax', onclick: () => openDraft('setTaxLaw') }, 'Draft tax law for this Scope'), h('button', { onclick: () => openDraft('placeRequisition') }, 'Draft requisition'))),
     card('Amalgam (Weight-weighted preference of your cells)', h('div', { class: 'col' }, Object.entries(g.amalgam).map(([a, v]) => h('div', { class: 'row' }, h('span', { class: 'lbl' }, a), bar(v, { min: -1, max: 1, signed: true }), fmt(v))))),
-    g.form ? card('Form of government (a readout; nothing depends on it)', kv({ Institutional: g.form.institutional, Personalistic: g.form.personalistic, 'Council share': g.form.councilShare, 'Veto share': g.form.vetoShare, 'Control reaching your cells': g.form.controlShare })) : null,
+    g.form ? card('Form of government (a readout; nothing depends on it)', kv({ Institutional: share(g.form.institutional), Personalistic: share(g.form.personalistic), 'Council share': share(g.form.councilShare), 'Veto share': share(g.form.vetoShare), 'Control reaching your cells': share(g.form.controlShare) })) : null,
     g.dependencies?.length ? card('Dependencies', h('ul', null, g.dependencies.map(d => h('li', null, `${d.subject} under ${d.overlord}: satisfaction ${d.value} (standing ${d.standing}, benefits \u2212 burden ${d.material}, rival offers ${d.rival})`)))) : null,
     g.autonomy?.length ? card('Demands for autonomy', h('ul', null, g.autonomy.map(d => h('li', null, `${d.nation}: ${d.status} (since turn ${d.since})`)))) : null,
     g.requisitions.length ? card('Requisitions', h('ul', null, g.requisitions.map(r => h('li', null, `${r.target?.good ?? r.good} ${r.amount}`)))) : null)
 }
+const share = x => `${+((x ?? 0) * 100).toFixed(1)}%`
 const parse = k => { const [nation, estate, region] = k.split('|'); return { nation, estate, region } }

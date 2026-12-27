@@ -14,11 +14,13 @@ const total = rows => rows.reduce((s, r) => s + r.value, 0), line = (b, id) => b
 const all = { kind: 'empire' }, item = (id, x = {}) => ({ target: { kind: 'item', id }, floor: 0, priority: 1, surplusWeight: 0, ...x })
 
 test('the books: income less spending is the change of the Ledger, and the taxes split by kind, Estate and Region add up', async () => {
-  const w = await game(); assert.equal((await w.book()).last, null)
+  const w = await game(); const e = (await w.book()).last; assert.equal(e.estimate, true); assert.ok(e.tax.paid > 0, 'the taxes of the coming turn are estimated'); assert.equal(w.c.state.meta.turn, 0)
   await w.c.submit({ ...w.act('grantWealth', { amount: 50, scope: all }) }); await w.c.submit(w.act('setSpendingDial', { entries: [item('buy:Bread', { floor: 20 })] })); await w.c.endTurn()
   const b = await w.book(), l = b.last; near(total(l.in) - total(l.out), l.end - l.start); near(l.end, w.g().ledger)
   near(l.out.find(r => r.id === 'grantWealth').value, 50); assert.ok(!l.in.concat(l.out).some(r => r.id === 'other'))
-  const paid = l.in.find(r => r.id === 'tax').value; near(l.tax.market + l.tax.wealth, paid); near(total(l.tax.estates), paid); near(total(l.tax.regions), paid)
+  const paid = l.in.find(r => r.id === 'tax').value; const sum = (rows, key) => rows.reduce((s, r) => s + r[key], 0), u = l.tax.uncollected
+  assert.equal(l.estimate, false); near(l.tax.paid, paid); near(l.tax.market + l.tax.wealth, paid); near(l.tax.paid + u.control + u.refused + u.cash, l.tax.due)
+  for (const rows of [l.tax.estates, l.tax.regions, l.tax.nations]) { near(sum(rows, 'paid'), paid); near(sum(rows, 'due'), l.tax.due) }
 })
 
 test('an order still needs the money; an answer to a debate pays what there is and owes the rest', async () => {
@@ -67,4 +69,9 @@ test('debug grievance: sets one need for the scope only, and the Question follow
   assert.equal(await w.c.debugSetGrievance({ country: w.me }, 'nope', 1), 0)
   if (level.over) assert.ok((await w.c.query('questions', { country: w.me })).questions.some(q => q.need === 'security'))
   for (const c of Object.values(w.c.state.polity.cells)) if (c.estate !== estate) assert.notEqual(c.grievance?.security, 1)
+})
+
+test('taxes: a protest and a save without the record both show where the money is', async () => {
+  const w = await game(); await w.c.endTurn(); for (const c of Object.values(w.c.state.polity.cells)) (c.defiance ??= {}).tax = 0.5
+  const { tax } = (w.c.version++, delete w.c.state.admin.books, await w.book()).last; assert.ok(tax.uncollected.refused > 0); near(tax.paid + tax.uncollected.control + tax.uncollected.refused + tax.uncollected.cash, tax.due)
 })

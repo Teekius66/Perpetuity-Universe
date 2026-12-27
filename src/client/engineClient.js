@@ -1,6 +1,6 @@
 // client/engineClient.js — async API, main-thread implementation (a Worker can implement the same interface later).
 import { makeCtx, gate, validate, writeLog } from '../engine/engine.js'
-import { preview, preflight, listActions } from '../engine/preview.js'
+import { preview, previewBooks, preflight, listActions } from '../engine/preview.js'
 import { makeSnapshot, readSnapshot } from './saveGames.js'
 import { createModules, createRegistry } from '../modules/index.js'
 import { buildState } from '../data/loaders/buildState.js'
@@ -106,6 +106,10 @@ export class EngineClient {
   /** Dry run of the queued (or given) orders for one Country, the player's by default. Nothing is changed. */
   async preview(orders = this.orders, viewer = this.state.player) { return preview(this.state, this.ruleset, orders, viewer, { modules: this.modules, registry: this.registry }) }
   async preflight(viewer = this.state.player) { return preflight(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
+  /** The books of the coming turn, estimated; kept until the state or the orders change. */
+  booksAhead(viewer) { const key = JSON.stringify([this.version, viewer, this.orders])
+    if (this._books?.key !== key) this._books = { key, books: previewBooks(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
+    return this._books.books }
   async listActions(actor = { kind: 'government', country: this.state.player }) { return listActions(this.viewCtx(), actor) }
   /** A plain-JSON snapshot; storage is the caller's (client/saveGames.js). */
   async switchPlayer(country) { this.guard(); const r = switchPlayer(this.state, country); if (r.ok) { this.orders = []; this.version++; this._view = null; this.stale(); this.prepare() } return r }

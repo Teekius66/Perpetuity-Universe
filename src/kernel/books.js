@@ -1,5 +1,5 @@
 // kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back.
-// state.admin.books = { turn, by: { [country]: { start, end, flows: {label: signed amount}, tax: {market, wealth, estate, region}, lines: {id: {due, paid}} } } }, replaced every turn.
+// state.admin.books = { turn, by: { [country]: { start, end, flows: {label: signed amount}, tax: {market, wealth, due, uncollected: {control, refused, cash}, estate|region|nation: {id: {paid, due, income}}}, lines: {id: {due, paid}} } } }, replaced every turn.
 // A label is an action type (`grantWealth`), a spending line (`buy:Grain`, `debt`) or a source (`tax`, `tariffs`, `loans`); `other` is what no code booked by name.
 const EPS = 1e-9
 const govs = ctx => ctx.state.admin?.governments ?? {}

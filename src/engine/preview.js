@@ -49,6 +49,9 @@ function summarise({ all, report, ctx }, viewer) {
     dials, operations }
 }
 
+/** The viewer's books (kernel/books.js) of the coming turn, by the same dry run. */
+export const previewBooks = (state, ruleset, orders, viewer, { modules, registry }) => resolveTurn(state, ruleset, orders.filter(o => o.actor?.country === viewer).map((o, i) => ({ id: `preview.${i}`, ...o })), { modules, registry, viewer, dryRun: true }).state.admin.books.by[viewer]
+
 export const preview = (state, ruleset, orders, viewer, deps) => summarise(dryRun(state, ruleset, orders, viewer, deps), viewer)
 
 /** Advisory warnings for End Turn; they never block. */
