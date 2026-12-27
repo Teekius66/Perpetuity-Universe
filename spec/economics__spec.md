@@ -365,7 +365,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2 / 2
   - Data Structures > Trade-Zone Network = 4 / 4
-  - Data Structures > Trade-Zone Edges = 2 / 2
+  - Data Structures > Trade-Zone Edges = 3 / 3
   - Data Structures > Estate-Tariffs = 3 / 3
   - Data Structures > Warehousing (per province) = 3 / 3
   - Rules = 7 / 7

@@ -527,8 +527,8 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
   - Data Structures > Scope Breakdown (2026-12-27) = 1
   - Data Structures > Negotiation Screen (2026-12-25) = 1
   - Data Structures > Debate Screen (2026-12-26) = 2
-  - Data Structures > Workspace Specs = 9
+  - Data Structures > Workspace Specs = 10
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 1
   - Data Structures > Actions (UI-level) = 3
-  - Rules = 12
+  - Rules = 13
