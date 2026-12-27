@@ -336,8 +336,8 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - **Numbers to go by** (designer 2026-12-27): every measure with an amount shows what the amount is chosen against, and what the chosen one does. What the game does not compute is said, not guessed.
     - Taxes: what the people sell and own, what the tax brought, the most the new rate brings, how many groups already lack money to survive.
     - Tariffs: price, what crossed the border last turn, what the rate brings and how much of it the own people pay.
-    - Subsidies and price limits: price, amount made, the share of the need that is missing and why, the price at which those short of money could buy all of it (half missing = half the price), cost per turn, the treasury share they may use.
-    - A subsidy goes to those who make the good; it does not lower the price. The screen says so.
+    - Price limits: price, amount made, the share of the need that is missing and why, the price at which those short of money could buy all of it (half missing = half the price), the treasury share they may use.
+    - Subsidies: what the makers got for a unit, the normal price (neither scarce nor in excess), the subsidy that makes up the difference, cost per turn, the treasury share. The screen says that a subsidy helps the makers and does not lower the price (`economics__kb.md`, Government levers).
     - Requisition: what the people made and what the share takes. Levy: the men who can be called up. Duties without an effect beyond Prestige say so.
     - Buying, selling, storage, trade roads, incentives, labour reform, minting, loans, border, mobility, policy toward a Nation, resettlement, expulsion, persuasion: today's value, the result, the cost against the treasury, and the limit that stops it.
   - **Rights and Duties**: separate measures; an entry that is only granted or forbidden offers Add / Don't change / Remove.

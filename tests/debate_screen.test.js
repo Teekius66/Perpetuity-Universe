@@ -178,3 +178,10 @@ test('form hints follow the values, name what is missing, and change nothing', a
   for (const [type, values] of [['buildWarehouse', { province, amount: 100 }], ['constructTradeInfra', { province, levels: 5 }], ['borrow', { amount: 50 }], ['directResettlement', { province, share: 0.1 }]]) assert.ok(say(type, values).length, type)
   assert.equal(JSON.stringify(w.c.state), before)
 })
+
+import { makersFacts } from '../src/client/measureFacts.js'
+test('makersFacts: the price the makers got and the normal one, weighted by what each made', () => {
+  const T = { 'scar.max': 10, 'scar.min': 0.1, 'scar.eps': 0, 'scar.elasticity': 1 }, ctx = { T: k => T[k], ruleset: { goods: { Bread: {}, Toy: {} } }, derive: { economics: { cellZone: k => `z${k}` } },
+    state: { economy: { lastMarket: { za: { Bread: { stock: 20, demand: 10, price: 1 } }, zb: { Bread: { stock: 10, demand: 10, price: 2 } } }, lastTrade: { cells: { a: { Bread: 30 }, b: { Bread: 10 } } } } } }
+  assert.deepEqual(makersFacts(ctx, ['a', 'b']), { Bread: { price: 1.25, normal: 2 }, Toy: null }); assert.equal(makersFacts({ ...ctx, state: { economy: {} } }, ['a']).Bread, null)
+})

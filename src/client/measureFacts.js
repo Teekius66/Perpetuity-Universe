@@ -2,6 +2,7 @@
 import { parseCellKey } from '../kernel/ids.js'
 import { leverKey } from '../modules/economics/levers.js'
 import { fieldablePools } from '../modules/war/pools.js'
+import { scarcity } from '../modules/economics/derive.js'
 import { tradeZones } from './readoutsGoods.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
@@ -48,6 +49,14 @@ export function goodsFacts(ctx, keys) {
         fair: want > 0 ? spent / want : null, gap: want > 0 ? (full - spent) / want : null } } }
   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => [good, { price: range(zones.map(z => zonePrice(ctx, z, good))), made: E.lastTrade ? sum(keys.map(k => E.lastTrade.cells?.[k]?.[good] ?? 0)) : null, need: need[good] ?? null }])) }
 
+/** What the makers `keys` got for a unit of each good last turn, and what they get when it is neither scarce nor in excess (the price without the market's scarcity), both averaged over what they made; null when they made none. */
+export function makersFacts(ctx, keys) {
+  const E = ctx.state.economy, sums = {}
+  for (const k of keys) { const market = E.lastMarket?.[ctx.derive.economics.cellZone(k)]
+    for (const [good, q] of Object.entries(E.lastTrade?.cells?.[k] ?? {})) { const m = market?.[good]; if (!m || !(q > 0)) continue
+      const s = (sums[good] ??= { made: 0, got: 0, normal: 0 }); s.made += q; s.got += q * m.price; s.normal += q * m.price / scarcity(ctx, m.stock, m.demand) } }
+  return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => { const s = sums[good]; return [good, s ? { price: s.got / s.made, normal: s.normal / s.made } : null] })) }
+
 /** Per good, what crossed the border of the Country last turn: {in, out: {qty, value}}; null before the first turn. */
 export function borderFacts(ctx, country) {
   const E = ctx.state.economy; if (!E.lastTrade) return null
@@ -87,7 +96,7 @@ export function measureFacts(client, { country, id, keys }) {
   const all = () => Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
   if (id === 'taxes') { const rates = keys.map(k => ctx.derive.polity.duty(k, 'Taxation', { market: 0, wealth: 0 })); return { market: range(rates.map(r => r.market ?? 0)), wealth: range(rates.map(r => r.wealth ?? 0)), base: taxBase(ctx, keys) } }
   if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country) }
-  if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare') }
+  if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare') }
   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => (zone && e.lastMarket?.[zone]?.[x]) || null), stock: perGood(x => g.inventory?.[x] ?? 0),
     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
   if (id === 'requisition') return { now: perGood(x => ctx.state.polity.law[country]?.requisitions?.find(r => r.target.good === x)?.amount ?? 0), goods: goodsFacts(ctx, keys), stock: perGood(x => g.inventory?.[x] ?? 0) }

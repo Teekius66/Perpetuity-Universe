@@ -379,4 +379,4 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Trade-Zone Edges = 3 / 3
   - Data Structures > Estate-Tariffs = 3 / 3
   - Data Structures > Warehousing (per province) = 3 / 3
-  - Rules = 7 / 7
+  - Rules = 8 / 8

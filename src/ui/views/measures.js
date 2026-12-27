@@ -117,10 +117,13 @@ const taxNote = (b, x, v, changed) => { const from = x === 'market' ? b.sales : 
 const tariffNote = (F, g, v) => { const N = F.goods[g], b = F.border?.[g], worth = b ? b.in.value + b.out.value : 0
   return [`Price ${span(N.price)}. ${!F.border ? 'Trade is known after the first turn.' : b ? `Last turn ${num(b.in.qty)} came in (worth ${num(b.in.value)}) and ${num(b.out.qty)} went out (worth ${num(b.out.value)}); ${num(v)} % brings at most ${num(worth * v / 100)} a turn.` : 'None crossed the border last turn: a tariff brings nothing now.'}`,
     b?.in.value > 0 && v > 0 ? `Your own people pay ${num(b.in.value * v / 100)} of it, on what they import.` : null, N.need?.missing > 0 ? lackLine(N) : null] }
-const subsidyNote = (F, g, v) => { const N = F.goods[g], cost = N.made === null ? null : N.made * v
-  return [`Price ${span(N.price)}. ${N.made === null ? 'What is made is known after the first turn.' : `${num(N.made)} made last turn: ${price(v)} a unit costs ${num(cost)} a turn.`}`, lackLine(N), fairLine(N),
-    N.need?.gap > 0 && N.made > 0 ? `A subsidy of that size (${price(N.need.gap)}) would cost ${num(N.need.gap * N.made)} a turn.` : null,
-    cost > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
+const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost = M ? M.normal - M.price : 0
+  if (N.made === null) return [`Price ${span(N.price)}. What is made is known after the first turn.`]
+  if (!M) return ['Nobody in your Country made any last turn: a subsidy has nobody to go to.', lackLine(N)]
+  return [`${num(N.made)} made last turn. The makers got ${price(M.price)} a unit${v > 0 ? `; with this subsidy ${price(M.price + v)}, ${pct(v / M.price)} more. It costs ${num(N.made * v)} a turn` : ''}.`,
+    lost > 0.01 * M.normal ? `That is ${pct(lost / M.normal)} below the normal price of ${price(M.normal)}, because there is more than people buy. ${price(lost)} a unit makes up for it, for ${num(lost * N.made)} a turn.` : h('span', { class: 'deb-ok' }, lost < -0.01 * M.normal ? `That is above the normal price of ${price(M.normal)}: the makers do not need help.` : 'That is the normal price: the makers do not need help.'),
+    N.need?.missing > 0 ? lackLine(N) : null,
+    N.made * v > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
 const reqNote = (F, g, v) => { const N = F.goods[g]
   return [`${N.made === null ? 'What they make is known after the first turn.' : `The chosen people made ${num(N.made)} last turn: ${num(v)} % takes at most ${num(N.made * v / 100)} a turn, worth ${num(N.made * v / 100 * (N.price?.max ?? 0))}.`} You hold ${num(F.stock[g])}.`, N.need?.missing > 0 ? lackLine(N) : null] }
 const bandNote = (F, g) => { const N = F.goods[g], m = F.market[g]
@@ -138,8 +141,8 @@ export const PANELS = {
   tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country. Highlighted goods answer the needs under debate.',
     body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) })))),
     acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
-  subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. It makes the makers richer; it does not lower the price in the market. To feed people who make nothing, grant wealth or goods. 0 ends a subsidy.',
-    body: (P, V) => grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), N.need?.gap ?? 0, P.facts.now[g])
+  subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. It keeps the makers afloat when they earn too little; it does not lower the price. To feed people who cannot pay, grant wealth or goods. 0 ends a subsidy.',
+    body: (P, V) => grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), P.facts.makers[g]?.normal ?? 0, P.facts.now[g])
       return goodRow(P, g, slider(V, `subsidy:${g}`, { now: P.facts.now[g], max: +top.toPrecision(2), step: 'any', unit: '', box: true, digits: price, note: v => subsidyNote(P.facts, g, v) })) })),
     acts: (P, V) => P.goods.filter(g => given(V, `subsidy:${g}`)).map(good => ({ type: 'setSubsidy', params: { good, perUnit: Number(V[`subsidy:${good}`]) } })) },
   priceBands: { title: 'Price limits', help: 'The Government buys under the floor and sells from its stock over the ceiling, for the whole country. Leave both empty to keep today’s limits.',
