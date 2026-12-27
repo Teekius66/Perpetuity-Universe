@@ -119,6 +119,7 @@ Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army la
   each covered cell contributes share × its own Levy obligation × involuntary_compliance
 ```
 - **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
+- **Never more than the levy (2026-12-27, designer)**: a cell's men already under arms count toward its obligation, so all orders together call up at most 100% of the levy. The obligation is measured on the cell's trained men, those at work and those serving. If it falls below the number serving, nobody is sent home by that alone; no more are called.
 
 The **Region** scope is the default act, **Empire** mobilizes every cell by its own obligation (cells are not equal: obligations differ by Rights/Duties), and a single **cell** may be mobilized on its own. Mobilized levy and standing units may be combined in one army; multi-origin stacking Coordination cost applies as before.
 - Standing and levy units use the same Combat Envelope, Supply and Casualty rules; only the claim on labour, the upkeep and the persistence differ. Class of Mobilize/Demobilize and the `standing_share` change follows `actions__kb.md` (commitment / dial).

@@ -35,6 +35,14 @@ test('each Region takes its own share; scarce Cold Weapons limit the men after t
   if (!none.men) assert.match(none.why, /Cold Weapons/); assert.ok(none.men < q.lines[0].men)
 })
 
+test('repeated orders never call up more than the full levy; men sent home can be called again', async () => {
+  const c = await boot(), [region] = regionsOf(c), left = () => menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(region))), full = left()
+  const serving = () => Object.values(c.state.war.units).reduce((s, u) => s + u.n, 0), order = async (type, params = {}) => { await c.submit({ actor: V, type, params: { scope: scope(region), ...params } }); return (await c.endTurn()).report }
+  await order('mobilize', { share: 0.5 }); const half = serving(); assert.ok(Math.abs(left() + half - full) <= full * 0.1 + 2, `${half} serving, ${left()} left of ${full}`)
+  await order('mobilize'); for (let i = 0; i < 3; i++) await order('mobilize'); assert.ok(serving() <= full * 1.05 + 1, `${serving()} of ${full}`)
+  await order('demobilize'); assert.ok(left() > full * 0.9)
+})
+
 test('a share outside (0, 1] is refused; none given means the whole levy', async () => {
   const c = await boot(), [region] = regionsOf(c), check = share => c.registry.get('mobilize').validate(c.ctx(), { actor: V, params: { scope: scope(region), ...(share === undefined ? {} : { share }) } }).ok
   assert.deepEqual([0, -0.1, 1.1, '0.5', null].map(check), [false, false, false, false, false]); assert.deepEqual([undefined, 0.3, 1].map(check), [true, true, true])
