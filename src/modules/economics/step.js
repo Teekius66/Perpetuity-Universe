@@ -52,7 +52,7 @@ function production(ctx) {
   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
   const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
-  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
+  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
   ritualDemand(ctx)
   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
@@ -126,7 +126,7 @@ function production(ctx) {
       })
     }
   }
-  for (const [k, gs] of Object.entries(prod)) for (const [g, q] of Object.entries(gs)) book(trade.supply, D.cellZone(ctx, k), parseCellKey(k).region, g, q)
+  for (const [k, gs] of Object.entries(prod)) for (const [g, q] of Object.entries(gs)) if (q > 0) { book(trade.supply, D.cellZone(ctx, k), parseCellKey(k).region, g, q); (trade.cells[k] ??= {})[g] = q }
   ctx.scratch.prod = prod; delete ctx.state.economy.harvest                  // a rain ritual serves one harvest
 }
 function landSplit(ctx) {                                              // holders take their share of a province's output first (Σ shares ≤ 1)
@@ -179,6 +179,7 @@ function pricePass(ctx) {
       if (q > 0) { zoneTake(ctx, zs, lo, g, q); zoneAdd(ctx, zs, hi, g, q); S[lo][g] -= q; S[hi][g] += q
         ctx.scratch.flows.push({ to: hi, value: q * pre(lo, g) })
         ;((ctx.state.economy.currentFlow[`${lo}~${hi}`] ??= {})[g] = q)                 // the edge record: what moved this turn
+        if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[`${lo}~${hi}`] ??= {})[g] = q * pre(lo, g)      // and what it was worth where it came from
         if (border) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: q * pre(lo, g) }) } } }
   ctx.scratch.price = (g, z) => base(g) * (ctx.ruleset.goods[g].numeraire ? 1 : D.scarcity(ctx, S[z][g], Dm[z][g])) * lvl      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
   ctx.state.economy.lastMarket = Object.fromEntries(Object.keys(zs).map(z => [z, Object.fromEntries(goods.map(g => [g, { stock: S[z][g], demand: Dm[z][g], price: ctx.scratch.price(g, z) }]))]))   // @cache: the Economy workspace's Goods & Prices (rederivable)
@@ -316,4 +317,7 @@ export function step3(ctx) {
 }
 
 /** service for other modules (War supply): draw goods from the trade zone that contains `province`; returns the quantity actually taken */
-export function drawFromZone(ctx, province, good, qty) { const zs = D.zones(ctx); return zoneTake(ctx, zs, D.zoneOf(ctx, province), good, qty) }
+export function drawFromZone(ctx, province, good, qty) {
+  const z = D.zoneOf(ctx, province), got = zoneTake(ctx, D.zones(ctx), z, good, qty), drawn = ctx.state.economy.lastTrade?.drawn
+  if (drawn && got > 0) { const r = ((drawn[z] ??= {})[ctx.state.world.regionSnapshot?.assignment?.[province] ?? province] ??= {}); r[good] = (r[good] ?? 0) + got }      // what the armies received
+  return got }

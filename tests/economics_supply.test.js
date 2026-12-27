@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { refocusDelta, tilt, adaptKey } from '../src/modules/economics/adapt.js'
 import { teachCell } from '../src/modules/economics/teaching.js'
 import { poolLabour } from '../src/modules/economics/derive.js'
-import { resolveTurn } from '../src/engine/engine.js'
+import { makeCtx, resolveTurn } from '../src/engine/engine.js'
 import { ruleset, modules, registry, makeState } from './fixtures.js'
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0), close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m ?? ''} ${a} vs ${b}`)
 const O = { rate: 0.5, cap: 0.15, reach: 0.25, eff: 0.6 }
@@ -95,7 +95,7 @@ test('planning tilt of the signal: posture 0 returns the market signal untouched
 })
 
 // ---- what every cell consumed last turn (state.economy.lastConsumption), 2026-12-27
-import { buyAlternatives } from '../src/modules/economics/step.js'
+import { buyAlternatives, drawFromZone } from '../src/modules/economics/step.js'
 import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
@@ -119,22 +119,48 @@ test('consumption record: every cell has one entry per item, and it reproduces t
 })
 
 // ---- where a good comes from and who uses it (client/readoutsGoods.js), 2026-12-27
-import { level } from '../src/client/readoutsGoods.js'
+import { level, netRoutes } from '../src/client/readoutsGoods.js'
 const total = (rows, k = 'qty') => rows.reduce((s, r) => s + r[k], 0), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${m ?? ''} ${a} vs ${b}`)
 test('goods queries: before the first turn nothing is claimed; a bad Region list means the whole Empire', async () => {
   const c = await demo(0), q = { country: 'vantiria', good: 'Bread' }, s = await c.query('goodSupply', q), d = await c.query('goodDemand', q)
   assert.equal(s.recorded, false); assert.equal(d.recorded, false); assert.equal(s.totals.production, 0); assert.ok(d.regions.length > 1)
   assert.deepEqual((await c.query('goodDemand', { ...q, regions: ['nowhere'] })).picked, d.regions)
 })
-test('supply: trade is the recorded flow, split by the zones\' Countries; the Regions of an Empire add up to it', async () => {
-  const c = await demo(4), E = c.state.economy, zoneOwner = z => E.lastTrade.zones[z].owner; let checked = 0
-  for (const good of Object.keys(c.ruleset.goods)) { const s = await c.query('goodSupply', { country: 'vantiria', good })
-    for (const r of [...s.internal, ...s.external]) { checked++; near(r.qty, E.currentFlow[`${r.from}~${r.to}`][good]) }
-    assert.ok(s.internal.every(r => zoneOwner(r.from) === 'vantiria' && zoneOwner(r.to) === 'vantiria')); assert.ok(s.external.every(r => zoneOwner(r.from) !== 'vantiria' || zoneOwner(r.to) !== 'vantiria'))
-    assert.ok(s.sharedForeign.every(r => r.country !== 'vantiria'))
-    let parts = 0; for (const r of s.regions) parts += (await c.query('goodSupply', { country: 'vantiria', good, regions: [r] })).totals.production
-    near(parts, s.totals.production, good) }
-  assert.ok(checked > 0, 'the demo trades')
+test('breakdown: trade is the recorded flow split by the zones\' Countries, the total adds up, and the Regions of an Empire add up to it', async () => {
+  const c = await demo(4), E = c.state.economy, zoneOwner = z => E.lastTrade.zones[z].owner, all = await c.query('goodsBreakdown', { country: 'vantiria' }); let moved = 0
+  for (const r of all.rows) near(r.total, r.produced - r.consumed + r.internal + r.external, r.id)
+  assert.ok(all.internal.every(r => zoneOwner(r.from) === 'vantiria' && zoneOwner(r.to) === 'vantiria')); assert.ok(all.externalZones.every(r => zoneOwner(r.from) !== 'vantiria' || zoneOwner(r.to) !== 'vantiria'))
+  for (const row of all.rows) { const one = await c.query('goodsBreakdown', { country: 'vantiria', good: row.id })
+    assert.deepEqual(one.rows, [row])
+    for (const r of [...one.internal, ...one.externalZones]) { moved++; near(r.there.qty, E.currentFlow[`${r.from}~${r.to}`][row.id]); near(r.back.qty, E.currentFlow[`${r.to}~${r.from}`]?.[row.id] ?? 0) }
+    near(total([...one.internal, ...one.externalZones].map(r => ({ qty: r.there.qty + r.back.qty }))), row.internalMoved + row.externalMoved, row.id)
+    const s = await c.query('goodSupply', { country: 'vantiria', good: row.id }); near(s.totals.production, row.produced, row.id); assert.ok(s.sharedForeign.every(r => r.country !== 'vantiria'))
+    for (const by of ['cell', 'nation', 'estate']) near((await c.query('goodSupply', { country: 'vantiria', good: row.id, by })).totals.production, row.produced, `${row.id} by ${by}`) }
+  assert.ok(moved > 0, 'the demo trades')
+  const sums = {}; for (const region of all.regions) for (const r of (await c.query('goodsBreakdown', { country: 'vantiria', regions: [region] })).rows) for (const k of ['produced', 'consumed', 'generated', 'taxed']) { const m = (sums[r.id] ??= {}); m[k] = (m[k] ?? 0) + r[k] }
+  for (const r of all.rows) for (const k of ['produced', 'consumed', 'generated', 'taxed']) near(sums[r.id]?.[k] ?? 0, r[k], `${r.id} ${k}`)
+})
+test('breakdown: the Wealth taxed is the market tax collected, spread over the goods, plus tariffs', async () => {
+  const c = await demo(0), gov = { kind: 'government', country: 'vantiria' }
+  await c.submit({ actor: gov, type: 'setTaxLaw', params: { market: 0.2, wealth: 0.01 } }); await c.submit({ actor: gov, type: 'setTariff', params: { rate: 0.2 } })
+  let tariffs = 0
+  for (let i = 0; i < 4; i++) { await c.endTurn()
+    const E = c.state.economy, d = await c.query('goodsBreakdown', { country: 'vantiria' }), own = new Set(d.regions), mine = Object.entries(E.lastIncome).filter(([k]) => own.has(k.split('|')[2])).map(([, v]) => v), paid = sum(Object.values(E.lastTrade.tariffs).flatMap(rs => Object.entries(rs).filter(([r]) => own.has(r)).map(([, gs]) => sum(gs))))
+    tariffs += paid; near(total(d.rows, 'taxed'), mine.reduce((s, r) => s + (r.tax.due > 0 ? r.tax.paid * r.tax.market / r.tax.due : 0), 0) + paid); assert.ok(total(d.rows, 'taxed') > 0)
+    near(total(d.rows, 'generated'), mine.reduce((s, r) => s + sum(r.sales), 0)) }
+  assert.ok(tariffs > 0, 'tariffs were paid and recorded')
+})
+test('routes: flows both ways between two ends become one route with a balance, by amount for one good and by Wealth for several', () => {
+  const flow = (from, to, good, qty, value) => ({ from, to, good, qty, value }), ends = f => [f.from, f.to]
+  const [one] = netRoutes([flow('a', 'b', 'Coal', 10, 1), flow('b', 'a', 'Coal', 25, 2)], ends, true)
+  assert.deepEqual([one.from, one.to, one.net.qty, one.there.qty, one.back.qty], ['b', 'a', 15, 25, 10])
+  const [many, other, ...rest] = netRoutes([flow('b', 'a', 'Coal', 100, 5), flow('a', 'b', 'Wine', 2, 20), flow('c', 'a', 'Coal', 1, 1)], ends, false)
+  assert.deepEqual([many.from, many.to, many.net.value, rest.length, other.from], ['a', 'b', 15, 0, 'c']); assert.deepEqual(many.goods, [{ good: 'Coal', qty: -100 }, { good: 'Wine', qty: 2 }])
+})
+test('army supply drawn from a zone is recorded for the Region it came from', () => {
+  const s = makeState(); s.economy.lastTrade = { drawn: {} }; const p = Object.keys(s.world.provinces)[0]; for (const q of Object.keys(s.world.provinces)) s.economy.warehouses[q] = { capacity: null, stock: { Grain: 5 } }
+  const ctx = makeCtx(s, ruleset, { modules, registry, start: s }), got = drawFromZone(ctx, p, 'Grain', 3)
+  assert.equal(got, 3); assert.deepEqual(Object.values(s.economy.lastTrade.drawn), [{ [s.world.regionSnapshot.assignment[p]]: { Grain: 3 } }])
 })
 test('supply and use: what workshops make and use up in the record matches the goods that moved', async () => {
   const c = await demo(4), T = c.state.economy.lastTrade, all = (m, g) => Object.values(m).flatMap(rs => Object.values(rs)).reduce((s, gs) => s + (gs[g] ?? 0), 0), goods = c.ruleset.goods; let made = 0

@@ -351,16 +351,19 @@ per-turn cost, Government propaganda draw on Coordination, audit/investigation
 events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
 
 **Economy** — Pools: 20 pools as stacked bars across production/admin/army with
-the claim priority stack; Goods & Prices: Balance, Supply and Demand (below); Trade Zones:
+the claim priority stack; Goods & Prices: Balance, Supply & Demand (below); Trade Zones:
 zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
 Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretionary, reserve floor, sink = keep), Borrow/Default drafts, obligation records, net position;
 Money: `price_level`, fineness per issuer, Mint draft.
 
-**Goods & Prices (2026-12-27)**, all for the last turn:
-- *Balance*: stock, production, demand and average price per good. The balance (production minus demand) stands in brackets beside the stock, green for a surplus and red for a shortage; there is no separate balance column. Demand = what people consumed and lacked + what workshops used up + what armies asked for. Clicking a good opens its Supply.
-- *Supply* of one good: production by Region; internal trade (zones under one Country, plus your other Regions selling in the same zones); external trade (the zones and the other Countries in them, plus other Countries selling in zones you share).
-- *Demand* for one good: per need it serves, rows by cell, Nation, Estate or Region with the need, the amount consumed, what is missing, its cause and a state; then workshops and armies.
-- Supply and Demand cover the whole Empire or any number of ticked Regions. Trade is recorded per zone, so a ticked Region shows its zones' whole trade.
+**Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
+- *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people consumed and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab.
+- *Supply & Demand*:
+  - **What to show** stays at the top of the screen while the page scrolls: the good (or all goods), the Regions (any number; none = the whole Empire), what the details are listed by (cell, Nation, Estate, Region), and a **minimap** of the Country with the shown Regions highlighted; clicking a Region on it ticks it.
+  - **Breakdown table**, one row per good: total, produced, consumed, internal trade, external trade, wealth generated, wealth taxed. Total = produced − consumed + trade **(proposed reading)**. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
+  - Clicking a good makes it the active filter: the table shows it alone, and the details list who produces it, who consumes it (need, amount, what is missing, its cause and a state), workshops and armies, and who else sells it in the same zones.
+  - **Internal trade** and **External trade** boxes at the bottom: one row per route between two trade zones, and for external trade also between two Countries. Trade both ways is netted into one row pointing the way the balance goes, with both sides shown: by amount for one good, by Wealth for all goods.
+- Trade is recorded per zone, so a ticked Region shows its zones' whole trade.
 - State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
 - What the game does not record is said on the screen, never estimated (Economics, Trade-Zone Edges).
 
@@ -446,7 +449,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 31. **Nothing is typed except numbers (2026-12-23): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip.**
 32. **Ledgers (2026-12-24): Polity has Region, Nation and Estate ledgers (population, grievance, compliance and other key values); Diplomacy (renamed from World) has a Country ledger (population, military strength, output, all four Leverages).**
 33. **Military is its own workspace (2026-12-24): armies, strength per army, detachment and army type, compositions, resource consumption, mobilization potential. A mobilization line shows the current state first and bold (mobilized red, demobilized green), the other state after it; the standing army is always red.**
-34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
+34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) and as its own column after demand (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
 35. **Fortresses are drawn in the Terrain, Owner and Military lenses (and any other) at every zoom (2026-12-24).**
 36. **Focus and forts (2026-12-24): one control drops the selection and Scope back to the Empire; a fortress is placed by choosing a border on a six-sided rose; a province card lists its fortresses; "Explore everything" lists every entry (no 4-6 limit).**
 37. **Goods are shown as stock, production and demand for the selected province, Region or the Empire (replaces the supply column of Rule 34, 2026-12-24).**
