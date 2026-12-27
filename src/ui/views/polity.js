@@ -6,6 +6,7 @@ import { openDebateScreen } from './debate.js'
 import { debateGroups } from '../../client/debateScreen.js'
 import { ledgerCard, taxCard, obligationsCard } from './ledger.js'
 import { ordersCard } from './orders.js'
+import { grantsCard } from './grants.js'
 import { grievanceDebug } from './debugGrievance.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
 const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
@@ -39,7 +40,7 @@ export async function render(app, { ests }) {
         h('p', null, 'Mobility gaps: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setMobilityGap') }, 'Set Mobility gap'), h('button', { onclick: () => openDraft('declareConvergence') }, 'Declare Convergence')))) }
   const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
   return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': share(g.upkeepFraction), 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
-    ledgerCard(book), taxCard(book), await ordersCard(app, book), obligationsCard(app, book),
+    ledgerCard(book), taxCard(book), await ordersCard(app, book), grantsCard(app), obligationsCard(app, book),
     card('Tax law (by Scope)', g.tax.length ? h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Scope', 'tax on sales', 'tax on wealth', 'since turn'].map(x => h('th', null, x)))), h('tbody', null, g.tax.map(e => h('tr', null, h('td', null, scopeLabel(e.scope.kind === 'empire' ? { kind: 'empire' } : e.scope)), h('td', { class: 'num' }, share(e.value.market)), h('td', { class: 'num' }, share(e.value.wealth)), h('td', { class: 'num' }, e.declaredTurn))))) : h('p', { class: 'muted' }, 'No tax law.'),
       h('div', { class: 'row' }, h('span', { class: 'chip' }, 'draft scope: ' + (sc.error ? '⚠ ' + sc.error : scopeLabel(sc.scope))), h('button', { id: 'draft-tax', onclick: () => openDraft('setTaxLaw') }, 'Draft tax law for this Scope'), h('button', { onclick: () => openDraft('placeRequisition') }, 'Draft requisition'))),
     card('Amalgam (Weight-weighted preference of your cells)', h('div', { class: 'col' }, Object.entries(g.amalgam).map(([a, v]) => h('div', { class: 'row' }, h('span', { class: 'lbl' }, a), bar(v, { min: -1, max: 1, signed: true }), fmt(v))))),

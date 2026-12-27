@@ -7,7 +7,7 @@
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
 import { postureOf, tierPriorities } from './planning.js'
-import { subsidyOf } from './levers.js'
+import { keptSubsidy } from './levers.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const ADAPT_DEFAULTS = { 'refocus.rate': 0.5, 'refocus.cap': 0.15, 'refocus.reach': 0.25, 'refocus.efficiency': 0.6, 'adapt.bound': 0.3, 'adapt.selfRetrain': 0.00002 }
 export const adaptKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? ADAPT_DEFAULTS[k]
@@ -24,7 +24,7 @@ export function poolProfit(ctx, key, live = true) {
 /** Holds pool profits per (Region, zone, live) while `fn` runs: cells of one Region in one zone share them. ONLY for loops that move no stocks, subsidies, owners or land. */
 export function withProfitCache(ctx, fn) { ctx._profit = new Map(); try { return fn() } finally { ctx._profit = null } }
 function profitOf(ctx, region, z, live) {
-  const sc = ctx.scratch, goods = ctx.ruleset.goods, out = {}, owner = ctx.derive.worldmap.regionOwner(region), sub = g => (live ? subsidyOf(ctx, owner, g) : 0)      // a Country's production subsidy counts as profit
+  const sc = ctx.scratch, goods = ctx.ruleset.goods, out = {}, owner = ctx.derive.worldmap.regionOwner(region), sub = g => (live ? keptSubsidy(ctx, owner, g) : 0)      // what the makers keep of their Country's production subsidy counts as profit
   const put = (pool, v) => { out[pool] = Math.max(out[pool] ?? 0, v) }
   for (const p of ctx.derive.worldmap.regionProvinces(region)) { const prov = ctx.state.world.provinces[p]; if (prov.habitability === 'Wasteland') continue
     for (const [g, d] of Object.entries(goods)) { if (d.tier !== 'raw') continue

@@ -5,10 +5,18 @@ import { purchase, buyQuote } from './trade.js'
 import { planned } from './budget.js'
 import { parseCellKey } from '../../kernel/ids.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
-export const LEVER_DEFAULTS = { 'band.step': 0.25, 'band.budgetShare': 0.2, 'subsidy.budgetShare': 0.3 }
+export const LEVER_DEFAULTS = { 'band.step': 0.25, 'band.budgetShare': 0.2, 'subsidy.budgetShare': 0.3, 'subsidy.passThrough': 0.5, 'subsidy.minPrice': 0.1 }
 export const leverKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? LEVER_DEFAULTS[k]
 const gov = (ctx, c) => ctx.state.admin.governments[c]
 export const subsidyOf = (ctx, country, good) => gov(ctx, country)?.subsidies?.[good] ?? 0
+/** What a maker keeps of the subsidy on one unit, in base values (the measure of the profit signal): the part that does not go into a lower price, freed of the general price level. */
+export const keptSubsidy = (ctx, country, good) => { const s = subsidyOf(ctx, country, good); return s > 0 ? (1 - leverKey(ctx, 'subsidy.passThrough')) * s / (ctx.derive.economics?.priceLevel?.() || 1) : 0 }
+/** What the subsidies of the turn take off the price of a good on every market of the Country (designer 2026-12-27): the makers pass `subsidy.passThrough` of what they were paid per unit on to the buyers, as far as the subsidised output covers
+ *  the Country's `demand`; the price keeps at least `subsidy.minPrice` of itself. `lot` = {paid, made} of the good in the Country (`ctx.scratch.subsidised`, booked by `paySubsidies`). */
+export function priceCut(ctx, lot, demand, price) {
+  if (!(lot?.made > 0) || !(price > 0)) return 0
+  const cover = demand > 0 ? Math.min(1, lot.made / demand) : 1
+  return Math.min(leverKey(ctx, 'subsidy.passThrough') * lot.paid / lot.made * cover, (1 - leverKey(ctx, 'subsidy.minPrice')) * price) }
 const book = (ctx, country) => ((ctx.scratch.lever ??= {})[country] ??= { subsidies: 0, bands: 0, proceeds: 0 })
 const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
 
@@ -47,8 +55,10 @@ export function subsidyDues(ctx, country, countryOfCell = ownerOfCell(ctx)) {
   return out }
 /** Before Requisition: each producing cell of a Country is paid the Country's subsidy per unit it produced, from the Ledger share `subsidy.budgetShare` (pro rata when the share is short). */
 export function paySubsidies(ctx, L0, countryOfCell = ownerOfCell(ctx)) {
+  const lots = ctx.scratch.subsidised = {}
   for (const country of Object.keys(ctx.state.admin.governments).sort()) { const g = gov(ctx, country), subs = g.subsidies; if (!subs || !Object.keys(subs).length) continue
     const dues = subsidyDues(ctx, country, countryOfCell), total = sum(dues.map(x => x[1])), b = book(ctx, country), cap = Math.max(0, Math.min(leverKey(ctx, 'subsidy.budgetShare') * (L0[country] ?? 0), planned(ctx, country, 'subsidies'))), f = total > cap ? cap / total : 1
     if (!(total > 0)) continue
-    for (const [k, due] of dues) ctx.state.polity.cells[k].wealth += due * f
+    for (const [k, due] of dues) { ctx.state.polity.cells[k].wealth += due * f
+      for (const [good, q] of Object.entries(ctx.scratch.prod[k])) if (subs[good] > 0 && q > 0) { const lot = ((lots[country] ??= {})[good] ??= { paid: 0, made: 0 }); lot.paid += q * subs[good] * f; lot.made += q } }
     b.subsidies += total * f } }

@@ -10,6 +10,7 @@ import { registerCellEconomy } from './cellActs.js'
 import { scopeCtx } from '../administration/module.js'
 import { addOpinionMod } from '../polity/cellstate.js'
 import { registerOrderActions } from './orders.js'
+import { grantTermsError, holdGrant, registerGrantActions } from './grants.js'
 import { payOrPromise } from './promises.js'
 import { opinionModDecay } from '../polity/transfer.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
@@ -44,7 +45,7 @@ function shareGoods(ctx, country, good, qty, scope) {
   return ks.length }
 export function grantGoods(ctx, country, good, qty, scope) { const served = shareGoods(ctx, country, good, qty, scope); if (served) ctx.state.admin.governments[country].inventory[good] -= qty; return served }
 /** How a grant answers a debate when the inventory is short (promises.js). */
-const GRANT = { unit: p => p.good, total: p => p.qty, pay: (ctx, country, p, qty) => shareGoods(ctx, country, p.good, qty, p.scope), targets: (ctx, country, p) => grantTargets(ctx, country, p.scope) }
+export const GRANT = { unit: p => p.good, total: p => p.qty, pay: (ctx, country, p, qty) => shareGoods(ctx, country, p.good, qty, p.scope), targets: (ctx, country, p) => grantTargets(ctx, country, p.scope) }
 
 /** Mint: coin `q` of the money metal from the Government inventory at `fineness` f: F = q × base / f of face value goes to the Ledger and to the coinage supply; the issuer's record is the face-weighted mean fineness. Returns {face, seigniorage}. */
 export function mintCoin(ctx, country, q, f) {
@@ -69,6 +70,7 @@ export function registerEconomicsActions(reg) {
   registerPlanningActions(reg)
   registerTreasuryActions(reg)
   registerOrderActions(reg)
+  registerGrantActions(reg)
   registerLeverActions(reg)
   registerRitualActions(reg)
   registerCellEconomy(reg)
@@ -84,9 +86,10 @@ export function registerEconomicsActions(reg) {
       if (!g) return no('a Government act')
       if (!ctx.ruleset.goods[p.good]) return no('unknown good'); if (!(p.qty > 0)) return no('the quantity must be above 0')
       if (!p.scope || typeof p.scope !== 'object') return no('a scope is required')
+      const terms = grantTermsError(p); if (terms) return no(terms)
       if (!a.answerOf && (g.inventory?.[p.good] ?? 0) < p.qty - 1e-9) return no('not enough of the good in the Government inventory')
       return grantTargets(ctx, a.actor.country, p.scope).length ? { ok: true } : no('the scope covers no populated cell of the Country') },
-    apply: (ctx, a) => payOrPromise(ctx, a, GRANT), obligation: GRANT })
+    apply: (ctx, a) => { payOrPromise(ctx, a, GRANT); holdGrant(ctx, a) }, obligation: GRANT })
   reg.register({ id: 'mint', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const p = a.params ?? {}, g = govOf(ctx, a)
       if (!g) return no('a Government act')

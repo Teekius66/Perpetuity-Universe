@@ -22,7 +22,7 @@ test('every live Question of the demo yields a screen with a header and a Why tr
 
 // ---- the forecast and the facts beside a measure (2026-12-27)
 import { debateGroups, settleVetoes } from '../src/client/debateScreen.js'
-import { forecastTurns, FORECAST_TURNS, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
+import { forecastTurns, forecastLength, effectOf, snapshot, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
 import { measureFacts, shortages, wealthNeed, debtsOf } from '../src/client/measureFacts.js'
 
 const gov = { kind: 'government', country: 'vantiria' }
@@ -44,8 +44,8 @@ const order = (w, state, acts = ACTS) => ({ actor: gov, type: 'proposeAnswer', p
 test('the prognosis of a package is what then really happens after Accept, turn by turn, and it changes nothing', async () => {
   const w = await debating(), n = 4, before = JSON.stringify(w.c.state), start = w.c.viewCtx(), rows = run(w, ACTS, n); assert.equal(JSON.stringify(w.c.state), before)
   await w.c.submit(order(w, 'accept'))
-  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, mood, ...figures } = rows[i], ctx = w.c.viewCtx()
-    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(ctx, w.me)); assert.deepEqual(mood, moodChange(start, ctx, w.me)) }
+  for (let i = 0; i < n; i++) { await w.c.endTurn(); const { turn, dropped, mood, cells, ...figures } = rows[i], ctx = w.c.viewCtx()
+    assert.equal(turn, w.c.state.meta.turn); assert.deepEqual(dropped, []); assert.deepEqual(figures, unrest(ctx, w.me)); assert.deepEqual(mood, moodChange(start, ctx, w.me)); assert.deepEqual(cells, i === n - 1 ? snapshot(ctx, w.me) : null) }
 })
 
 test('an empty package forecasts an ignored debate: the queued and the stored proposal are left out, the other orders are kept', async () => {
@@ -61,7 +61,9 @@ test('a measure the engine would refuse is named with the reason and the others 
   const f = new PackageForecast(w.c), request = { country: w.me, keys: w.d.keys, acts: [], turns: 2 }, seen = []
   await new Promise(resolve => f.get(request, x => { seen.push(x.rows.length); if (x.done) resolve() }))
   assert.deepEqual(seen, [1, 2]); assert.equal(f.get(request, () => {}).done, true); w.c.version++; assert.equal(f.get(request, () => {}).done, false); f.stop()
-  assert.equal(FORECAST_TURNS, 1, 'the screen asks for the next turn only')
+  assert.deepEqual([0, 1, 4].map(forecastLength), [2, 2, 5], 'the first turn after the debate ends')
+  const both = new PackageForecast(w.c), done = acts => new Promise(resolve => both.get({ ...request, acts }, x => { if (x.done) resolve(x) })), [none, some] = await Promise.all([done([]), done(ACTS)])
+  assert.ok(effectOf(none.rows[1].cells, some.rows[1].cells).length, 'the forecast without a decision runs beside the one of the package')
 })
 
 test('unrest counts each person once, by the worst form; moodChange tells who rises and who falls', () => {
@@ -183,5 +185,37 @@ import { makersFacts } from '../src/client/measureFacts.js'
 test('makersFacts: the price the makers got and the normal one, weighted by what each made', () => {
   const T = { 'scar.max': 10, 'scar.min': 0.1, 'scar.eps': 0, 'scar.elasticity': 1 }, ctx = { T: k => T[k], ruleset: { goods: { Bread: {}, Toy: {} } }, derive: { economics: { cellZone: k => `z${k}` } },
     state: { economy: { lastMarket: { za: { Bread: { stock: 20, demand: 10, price: 1 } }, zb: { Bread: { stock: 10, demand: 10, price: 2 } } }, lastTrade: { cells: { a: { Bread: 30 }, b: { Bread: 10 } } } } } }
-  assert.deepEqual(makersFacts(ctx, ['a', 'b']), { Bread: { price: 1.25, normal: 2 }, Toy: null }); assert.equal(makersFacts({ ...ctx, state: { economy: {} } }, ['a']).Bread, null)
+  assert.deepEqual(makersFacts(ctx, ['a', 'b']), { Bread: { price: 1.25, normal: 2, cut: 0 }, Toy: null }); assert.equal(makersFacts({ ...ctx, state: { economy: {} } }, ['a']).Bread, null)
+})
+
+// ---- round 4 (2026-12-27): what the measures change, changing a measure in the package
+import { editOf, targetScope } from '../src/client/measureEdit.js'
+import { FORMS } from '../src/ui/forms.js'
+import { subsidyEffect } from '../src/client/measureFacts.js'
+globalThis.location ??= { search: '' }                       // the views read the address when they load
+await import('../src/ui/app.js')
+const { PANELS } = await import('../src/ui/views/measures.js')
+
+test('effectOf: only what differs from no decision, with who is better and who is worse off', () => {
+  const c = (population, g, opinion, wealth) => ({ population, grievance: { comfort: g }, satisfaction: { comfort: 0.5 }, opinion, wealth }), base = { a: c(10, 0.5, 0, 100), b: c(30, 0.5, 0, 100) }
+  assert.deepEqual(effectOf(base, base), [])
+  assert.deepEqual(effectOf(base, { a: c(10, 0.4, 0, 100), b: c(30, 0.5, 0.2, 50), gone: c(1, 1, 1, 1) }).map(x => [x.need, x.what, x.up.people, x.down.people, Math.round(x.by * 100) / 100]), [['comfort', 'grievance', 0, 10, -0.1], [undefined, 'opinion', 30, 0, 0.2], [undefined, 'wealth', 0, 30, -0.5]])
+})
+
+test('a measure opens with the values it was made with, and unchanged values make the same measure', () => {
+  const cells = ['A|peasants|r1', 'A|merchants|r1', 'B|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'].map(key => { const [nation, estate, region] = key.split('|'); return { key, nation, estate, region } }), raisers = new Set(['A|merchants|r1', 'B|peasants|r2'])
+  const goods = ['Bread', 'Salt'], facts = { market: { min: 0, max: 0 }, wealth: { min: 0, max: 0 }, now: {}, records: 1 }, rules = { rights: ['Movement', 'Council', 'Veto.war'], duties: ['Levy'], defs: {} }
+  const again = act => { const e = editOf(act, { cells, raisers, forms: FORMS }); if (e.form) return { type: e.form, params: FORMS[e.form].build(e.values, { scope: act.params.scope }).params }
+    const P = { goods, facts, rules, scope: targetScope(cells, e.pick, e.raisers ? raisers : null, e.fixed).scope }, [made] = PANELS[e.panel].acts(P, e.values); return made }
+  const scopes = [{ kind: 'empire' }, { kind: 'estateRegion', estate: 'peasants', region: 'r2' }, { kind: 'group', cells: ['A|peasants|r1', 'B|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'].filter(k => !k.startsWith('A|peasants|r1')) }, { kind: 'group', cells: [...raisers] }]
+  for (const scope of scopes) for (const act of [{ type: 'governmentGrant', params: { good: 'Bread', qty: 120, scope, turns: 4, order: { qty: 50, turns: 2 } } }, { type: 'governmentGrant', params: { good: 'Salt', qty: 1.5, scope, order: { turns: 3 } } }, { type: 'setTaxLaw', params: { scope, market: 0.07, wealth: 0.005 } },
+    { type: 'placeRequisition', params: { good: 'Salt', amount: 0.15, scope } }, { type: 'grantWealth', params: { scope, amount: 33 } }, { type: 'forgiveDebts', params: { scope } }, { type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id: 'Movement', scope, value: false }] } }]) assert.deepEqual(again(act), act)
+  for (const act of [{ type: 'setTariff', params: { good: 'Bread', rate: 0.29 } }, { type: 'setSubsidy', params: { good: 'Salt', perUnit: 0.013 } }, { type: 'mint', params: { metal: 5, fineness: 0.8 } }, { type: 'setTitularNations', params: { nations: ['A', 'B'] } }]) assert.deepEqual(again(act), act)
+  assert.equal(editOf({ type: 'proposeTreaty', params: { to: 'x' } }, { cells, raisers, forms: FORMS }), null)
+  assert.equal(editOf({ type: 'grantWealth', params: { region: 'r1', amount: 5 } }, { cells, raisers, forms: FORMS }), null)
+})
+
+test('subsidyEffect: half goes to the buyers, as far as the makers cover the market; what it takes until people can pay', () => {
+  const F = { goods: { Bread: { made: 100, need: { gap: 0.25 } } }, makers: { Bread: { price: 1, normal: 1, cut: 0 } }, cover: { Bread: 1 }, pass: 0.5, least: 0.1, cap: 1000 }, e = subsidyEffect(F, 'Bread', 1)
+  assert.deepEqual([e.price, e.makers, e.cost, e.feeds], [0.5, 1.5, 100, 0.5]); assert.equal(subsidyEffect({ ...F, cap: 50 }, 'Bread', 1).price, 0.75); assert.equal(subsidyEffect({ ...F, cover: { Bread: 0.5 } }, 'Bread', 1).price, 0.75)
 })

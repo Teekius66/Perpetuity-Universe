@@ -329,7 +329,8 @@ A modal screen for everything your Country does toward another one **without its
 A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Apparatus.
 - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
 - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
-- **Wanted by the estates**: orange until endorsed. Nothing is added by itself.
+  - **Edit** (designer 2026-12-27) opens a measure of the package with its own values: who, how much, how long. The changed measure takes its place, and vetoes, vote and prognosis are worked out again. A measure with nothing to set, or one made on another screen, has no Edit.
+- **Wanted by the estates**: orange until endorsed. Nothing is added by itself. Endorse is a toggle: a second click takes the measure out again.
 - **Measures** (designer 2026-12-27): one window with every measure, grouped by field (economy, law and estates, diplomacy, war and peace). Fields and their subgroups are **expandable**. They show names only; picking one opens its details over the screen. No typed text.
   - **Who** (measures with a target): filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
   - **Sliders** for taxes, tariffs, requisitions and sized Rights and Duties, starting at the rule in force. An untouched one, or **Don't change**, leaves the rule alone. Subsidies have a slider and an exact field; price limits are number fields beside today's values, empty = don't change.
@@ -337,12 +338,13 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
     - Taxes: what the people sell and own, what the tax brought, the most the new rate brings, how many groups already lack money to survive.
     - Tariffs: price, what crossed the border last turn, what the rate brings and how much of it the own people pay.
     - Price limits: price, amount made, the share of the need that is missing and why, the price at which those short of money could buy all of it (half missing = half the price), the treasury share they may use.
-    - Subsidies: what the makers got for a unit, the normal price (neither scarce nor in excess), the subsidy that makes up the difference, cost per turn, the treasury share. The screen says that a subsidy helps the makers and does not lower the price (`economics__kb.md`, Government levers).
+    - Subsidies: what people would pay and what the makers would get, how much of the demand these makers cover, the subsidy at which those short of money could buy all they need, cost per turn, the treasury share (`economics__kb.md`, Government levers). Where the market has sold out, the screen says that a lower price does not help.
     - Requisition: what the people made and what the share takes. Levy: the men who can be called up. Duties without an effect beyond Prestige say so.
     - Buying, selling, storage, trade roads, incentives, labour reform, minting, loans, border, mobility, policy toward a Nation, resettlement, expulsion, persuasion: today's value, the result, the cost against the treasury, and the limit that stops it.
   - **Rights and Duties**: separate measures; an entry that is only granted or forbidden offers Add / Don't change / Remove.
   - **Grant goods** shows, for the chosen people and per consumption item, how much is missing each turn, and what the Government holds. **Grant wealth** shows the wealth they need to buy what they could not afford to survive. Both can promise more than the Government holds; the screen names the part that is owed. Nothing missing: a green 0 and "This scope doesn't need help".
     - What was bought last turn counts as covered; what was granted does not, because the grant ends.
+    - **How long, and an order** (designer 2026-12-27; `actions__kb.md`, Government spending): the number of turns, 0 = only once; a box **Place government order**, empty by default, with "as much as is needed" or a set number, over a number of turns. Per good the screen shows the total, the stock, what is promised and on order, and what must still be bought at what cost. Running grants are listed in Polity > Government, each with Stop.
     - A grant is split by population, so the amount that reaches everyone in need is shown too when it is larger.
     - Goods missing because the market sold out, or because the people may not use it, are listed under Grant wealth as shortages money does not mend.
     - Before the first turn the amounts are unknown, and the screen says so.
@@ -351,9 +353,11 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Decide** (designer 2026-12-27): **Discard draft**, **Save draft** and **Accept** at the foot (`administration__kb.md`, Package). Changing an accepted package makes it a draft again.
 - **Veto**: a measure that will be vetoed is red, with "veto by" and the cells. Accept is off while one is in the package.
 - **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time, and which issues the measures do not reach.
-- **Prognosis** (designer 2026-12-27: short, no tables, the **next turn only**): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
-  - (a) which grievances and satisfactions rise or fall, for how many people; (b) how many factions do not comply; (c) the forms of non-compliance, each person counted once by the worst one. (b) and (c) stand beside today's numbers.
-  - The real turn engine plays the next turn with the queued orders.
+- **Prognosis** (designer 2026-12-27: short, no tables, one turn only: **the first turn after the debate ends**, whether that is the next one or some turns away): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
+  - First **what the measures change**, against the same turn with nothing decided: grievances, satisfaction, Opinion of the Government and wealth, better or worse for how many people. Small effects count here. If there is none, the screen says so, and names what people under debate still lack and why.
+  - (a) which grievances and satisfactions rise or fall, for how many people; (b) how many factions do not comply; (c) the forms of non-compliance, each person counted once by the worst one. (b) and (c) stand beside today's numbers; (a) is folded while a package is drafted.
+  - Better is light green, worse is red.
+  - The real turn engine plays the turns with the queued orders, once with the package accepted now and once without a decision.
   - A measure that would not be carried out is named with the reason.
 - **Issues**: gap, people, raisers, assembly; Why by Region.
 - **What the estates think** (designer 2026-12-27: first in the right half): the share of the voting Weight in favour, voters, and a **mini-map** of the Country. Greenest = the Region whose people like the measures most, reddest = those most unhappy; pale = it leaves them as they are. The colours are relative to the strongest feeling. Below: who gains and pays, harm to debates outside the package.

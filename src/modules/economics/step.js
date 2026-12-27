@@ -10,10 +10,12 @@ import { capacityOf, spoilage, warehouseUpkeep, tariffOf, rateOn, collectTariffs
 import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
 import { closePromises } from './promises.js'
 import { closeOrders } from './orders.js'
+import { stepGrants } from './grants.js'
+import { GRANT } from './actions.js'
 import { bookTax } from '../../kernel/books.js'
 import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
-import { applyPriceBands, paySubsidies } from './levers.js'
+import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
 import { openIncome, stage, recordSales, closeIncome } from './income.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
@@ -106,7 +108,7 @@ function production(ctx) {
       if (!recs.length || labLeft[key] <= 1e-9) continue
       const pick = (inp) => inp.any.map(a => [a, zoneStock(ctx, zs, z, a)]).sort((a, b) => b[1] - a[1])[0]
       const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => pick(inp)[1] > 1e-9))
-      const value = (g) => goodsDef[g].baseValue * D.scarcity(ctx, zoneStock(ctx, zs, z, g), need[z][g] ?? 0 + 0)   // live value: authored base x scarcity
+      const value = (g) => goodsDef[g].baseValue * D.scarcity(ctx, zoneStock(ctx, zs, z, g), need[z][g] ?? 0 + 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
       const margin = ([g, d]) => Math.max(1e-6, value(g) * d.recipe.outQty - sum(d.recipe.inputs.map(i => Math.min(...i.any.map(a => goodsDef[a].baseValue)) * i.qty)))
       const planner = ctx.state.world.provinces[ps[0]]?.owner                                             // the zone follows its hub owner's planning posture
       const ws = blendWeights(ctx, planner, feasible.map(([g]) => g), feasible.map(r => margin(r) ** ctx.T('prod.theta')), need[z], ctx.scratch.mil[z])
@@ -184,8 +186,10 @@ function pricePass(ctx) {
         ;((ctx.state.economy.currentFlow[`${lo}~${hi}`] ??= {})[g] = q)                 // the edge record: what moved this turn
         if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[`${lo}~${hi}`] ??= {})[g] = q * pre(lo, g)      // and what it was worth where it came from
         if (border) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: q * pre(lo, g) }) } } }
-  ctx.scratch.price = (g, z) => base(g) * (ctx.ruleset.goods[g].numeraire ? 1 : D.scarcity(ctx, S[z][g], Dm[z][g])) * lvl      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
-  ctx.state.economy.lastMarket = Object.fromEntries(Object.keys(zs).map(z => [z, Object.fromEntries(goods.map(g => [g, { stock: S[z][g], demand: Dm[z][g], price: ctx.scratch.price(g, z) }]))]))   // @cache: the Economy workspace's Goods & Prices (rederivable)
+  const wanted = {}; for (const z of Object.keys(zs)) for (const g of goods) { const w = (wanted[ownerOf(z)] ??= {}); w[g] = (w[g] ?? 0) + Dm[z][g] }
+  const full = (g, z) => base(g) * (ctx.ruleset.goods[g].numeraire ? 1 : D.scarcity(ctx, S[z][g], Dm[z][g])) * lvl, cut = (g, z) => { const c = ownerOf(z), lot = ctx.scratch.subsidised?.[c]?.[g]; return lot ? priceCut(ctx, lot, wanted[c][g], full(g, z)) : 0 }      // a subsidy lowers what people pay (levers.js)
+  ctx.scratch.price = (g, z) => full(g, z) - cut(g, z)      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
+  ctx.state.economy.lastMarket = Object.fromEntries(Object.keys(zs).map(z => [z, Object.fromEntries(goods.map(g => [g, { stock: S[z][g], demand: Dm[z][g], price: ctx.scratch.price(g, z), ...(cut(g, z) > 0 ? { cut: cut(g, z) } : {}) }]))]))   // @cache: the Economy workspace's Goods & Prices (rederivable)
 }
 /** Goods granted in kind (Government grant, 2026-11-29) are eaten first: take from `cell.provision` over the item's alternatives, in order, up to `need`; returns the quantity taken. */
 export function inKind(c, item, need) {
@@ -306,7 +310,7 @@ export function step3(ctx) {
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
   openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
-  production(ctx); landSplit(ctx); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+  production(ctx); landSplit(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
   flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep

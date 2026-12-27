@@ -1,4 +1,4 @@
-// client/packageForecast.js — the forecast of the Debate Screen (ui__kb): the real turn engine plays the next turn with the drafted package accepted, or with nothing decided when it is empty.
+// client/packageForecast.js — the forecast of the Debate Screen (ui__kb): the real turn engine plays on until one turn after the debate ends, with the drafted package accepted, or with nothing decided when it is empty.
 // `forecastJob` is the pure job (page thread or client/turnWorker.js); `PackageForecast` keeps the results of one state version on the page.
 import { makeCtx } from '../engine/engine.js'
 import { cloneState } from '../kernel/clone.js'
@@ -6,8 +6,8 @@ import { runTurn } from './turnJob.js'
 import { TurnStream } from './turnStream.js'
 import { debateAct } from '../modules/administration/decision.js'
 
-/** The prognosis looks at the next turn only (designer 2026-12-27); the measures of an accepted package already run in it. */
-export const FORECAST_TURNS = 1
+/** How many turns the prognosis plays: it shows the first turn after the debate ends (designer 2026-12-27), whether that is the next one or a few turns away. `turnsLeft` counts the End Turns until the debate ends. */
+export const forecastLength = turnsLeft => Math.max(1, turnsLeft) + 1
 const level = () => ({ groups: 0, people: 0 }), add = (b, c) => { b.groups++; b.people += c.population }
 const cellsOf = (ctx, country) => Object.values(ctx.state.polity.cells).filter(c => ctx.derive.worldmap.regionOwner(c.region) === country)
 
@@ -31,8 +31,24 @@ export function moodChange(from, to, country) {
     if (up.groups || down.groups) out.push({ need, what, up, down }) }
   return out }
 
+/** What the prognosis keeps of every group of a Country, to set two forecasts against each other: {cell: {population, grievance, satisfaction, opinion, wealth}}. */
+export const snapshot = (ctx, country) => Object.fromEntries(cellsOf(ctx, country).filter(c => c.population > 0).map(c => [c.key, { population: c.population, grievance: { ...c.grievance }, satisfaction: { ...c.satisfaction }, opinion: ctx.derive.polity.opinionGov(c.key), wealth: c.wealth ?? 0 }]))
+/** The smallest difference that counts as an effect of the measures. Two forecasts of the same turns differ by nothing else, so it is far below `CHANGE`; wealth is a share of what the group would own. */
+export const EFFECT = { grievance: 0.001, satisfaction: 0.001, opinion: 0.005, wealth: 0.005 }
+/** What the measures do: the groups better or worse off in snapshot `end` than in `base`, where nothing was decided: [{need?, what, up, down, by}]. `by` = the average difference over the people it touches. */
+export function effectOf(base, end) {
+  const out = [], both = Object.keys(end).filter(k => base[k]), needs = [...new Set(both.flatMap(k => Object.keys(end[k].grievance)))]
+  const compare = (what, get, need) => { const up = level(), down = level(); let sum = 0
+    for (const k of both) { const a = get(base[k]), b = get(end[k]); if (a === undefined || b === undefined) continue
+      const by = what === 'wealth' ? (b - a) / Math.max(1, a) : b - a; if (Math.abs(by) < EFFECT[what]) continue
+      add(by > 0 ? up : down, end[k]); sum += by * end[k].population }
+    if (up.groups || down.groups) out.push({ ...(need ? { need } : {}), what, up, down, by: sum / (up.people + down.people) }) }
+  for (const need of needs) for (const what of ['grievance', 'satisfaction']) compare(what, c => c[what][need] ?? (what === 'grievance' ? 0 : undefined), need)
+  compare('opinion', c => c.opinion); compare('wealth', c => c.wealth)
+  return out }
+
 /** job = {state, ruleset, orders, turns, forecast: {country, keys, acts}}. The coming turn is resolved with the other queued orders and the package accepted, so its measures run in it; with no measures
- *  nothing is decided. Later turns have no orders of the player. Yields `{turn, ...unrest, mood, dropped}` once per turn; `mood` = the change since today, `dropped` = measures the engine refuses, with the reason. */
+ *  nothing is decided and the debate runs out. Later turns have no orders of the player. Yields `{turn, ...unrest, mood, dropped, cells}` once per turn; `mood` = the change since today, `cells` = the `snapshot` of the last turn (null before), `dropped` = measures the engine refuses, with the reason. */
 export function* forecastTurns(job, deps) {
   const { country, keys, acts } = job.forecast, ruleset = job.ruleset, start = cloneState(job.state), D = start.polity.debate ?? {}
   const make = state => makeCtx(state, ruleset, { ...deps, start: state }), before = make(start), mine = o => o.type === 'proposeAnswer' && o.actor?.country === country && [o.params.questionKey, ...(o.params.questionKeys ?? [])].some(k => keys.includes(k))
@@ -44,34 +60,36 @@ export function* forecastTurns(job, deps) {
   for (let i = 0; i < job.turns; i++) {
     const r = runTurn({ state, ruleset, orders }, deps); state = r.state; orders = []
     for (const x of r.report.rejected) if (x.id.startsWith('forecast.')) dropped.push({ act: sent[Number(x.id.slice(9))], reason: x.reasons.join('; ') })
-    const ctx = make(state); yield { turn: state.meta.turn, ...unrest(ctx, country), mood: moodChange(before, ctx, country), dropped: [...dropped] } } }
+    const ctx = make(state); yield { turn: state.meta.turn, ...unrest(ctx, country), mood: moodChange(before, ctx, country), dropped: [...dropped], cells: i === job.turns - 1 ? snapshot(ctx, country) : null } } }
 
 /** The worker's side: one `{id, turn}` per turn, like a run of turns (client/turnStream.js). */
 export function handleForecast({ id, job }, post, deps) {
   try { for (const turn of forecastTurns(job, deps)) post({ id, turn }) } catch (e) { post({ id, error: String(e?.stack ?? e) }) } }
 
-/** Page side: one forecast at a time, results kept until the state or the other orders change. */
+/** Page side: the forecast of the package and the one without a decision side by side, results kept until the state or the other orders change. */
 export class PackageForecast {
-  constructor(client) { Object.assign(this, { client, seen: new Map(), version: null, running: null }) }
-  /** The forecast of a package as {rows, done, error}, filled in turn by turn; `onChange(result)` after each. Asking for another package stops the running one. */
+  constructor(client) { Object.assign(this, { client, seen: new Map(), version: null, running: {} }) }
+  /** The forecast of a package as {rows, done, error}, filled in turn by turn; `onChange(result)` after each. Asking for another package stops the running one; the forecast without a decision runs beside it. */
   get({ country, keys, acts, turns }, onChange) {
-    const c = this.client, orders = c.orders.filter(o => o.type !== 'proposeAnswer')
+    const c = this.client, orders = c.orders.filter(o => o.type !== 'proposeAnswer'), lane = acts.length ? 'package' : 'nothing'
     if (this.version !== c.version) { this.stop(); this.seen.clear(); this.version = c.version }
     const id = JSON.stringify([country, keys, acts, turns, orders.map(({ id, ...o }) => o)]), hit = this.seen.get(id)
-    if (hit && (hit.done || this.running === hit)) { hit.onChange = onChange; return hit }
-    this.stop()
-    const out = { rows: [], done: false, error: null, onChange, closed: false }; this.seen.set(id, out); this.running = out
-    this.play(out, { state: c.state, ruleset: c.ruleset, orders: c.orders, turns, forecast: { country, keys, acts } })
+    if (hit && (hit.done || this.running[lane] === hit)) { hit.onChange = onChange; return hit }
+    this.stop(lane)
+    const out = { rows: [], done: false, error: null, onChange, closed: false }; this.seen.set(id, out); this.running[lane] = out
+    this.play(out, lane, { state: c.state, ruleset: c.ruleset, orders: c.orders, turns, forecast: { country, keys, acts } })
     return out }
-  async play(out, job) {
+  async play(out, lane, job) {
     await new Promise(resolve => setTimeout(resolve, 250)); if (out.closed) return      // several quick changes start one run
-    const push = row => { out.rows.push(row); out.done = out.rows.length === job.turns; if (out.done && this.running === out) this.running = null; out.onChange?.(out) }
+    const free = () => { if (this.running[lane] === out) this.running[lane] = null }
+    const push = row => { out.rows.push(row); out.done = out.rows.length === job.turns; if (out.done) free(); out.onChange?.(out) }
     try {
       if (this.client.spawn && !this.client.background?.broken) { const s = out.stream = new TurnStream(this.client.spawn, '', job)
         for (let i = 0; i < job.turns; i++) { const row = await s.turn(i); if (!row) return; push(row) }
         s.close() }
       else for (const row of forecastTurns(job, { modules: this.client.modules, registry: this.client.registry })) { if (out.closed) return; push(row); await new Promise(resolve => setTimeout(resolve)) }
-    } catch (e) { if (out.closed) return; out.error = e.message; if (this.running === out) this.running = null; out.onChange?.(out) } }
-  stop() { const r = this.running; this.running = null; if (!r) return
-    r.closed = true; r.stream?.close(); for (const [k, v] of this.seen) if (v === r) this.seen.delete(k) }
+    } catch (e) { if (out.closed) return; out.error = e.message; free(); out.onChange?.(out) } }
+  /** Stops one run ('package' or 'nothing'), or both. */
+  stop(lane = null) { for (const l of lane ? [lane] : Object.keys(this.running)) { const r = this.running[l]; this.running[l] = null; if (!r) continue
+    r.closed = true; r.stream?.close(); for (const [k, v] of this.seen) if (v === r) this.seen.delete(k) } }
 }

@@ -1,0 +1,58 @@
+// client/measureEdit.js — from a choice of people to a scope, and from a measure in the debate package back to the panel or form it was made with, so that it can be changed there (ui__kb, Debate Screen). No DOM.
+import { estateParts } from '../kernel/scope.js'
+export const DIMS = ['nation', 'estate', 'region']
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), noPick = () => ({ nation: new Set(), estate: new Set(), region: new Set() })
+
+/** The picked cells and the scope that names them: a shared scope when one exists, else the explicit group of cells. `fixed` = a Set of cells kept as they are, whatever is ticked. */
+export function targetScope(cells, pick, raisers, fixed = null) {
+  if (fixed) { const list = cells.filter(c => fixed.has(c.key)); return { scope: { kind: 'group', cells: list.map(c => c.key) }, list } }
+  const has = (c, dim) => !pick[dim].size || (dim === 'estate' ? estateParts(c.estate).some(e => pick.estate.has(e)) : pick[dim].has(c[dim]))
+  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)))
+  const used = DIMS.filter(d => pick[d].size), one = d => [...pick[d]][0]
+  let scope = { kind: 'group', cells: list.map(c => c.key) }
+  if (!raisers && used.every(d => pick[d].size === 1)) {
+    const kind = { '': 'empire', nation: 'nation', estate: 'estate', region: 'region', 'nation,region': 'nationRegion', 'estate,region': 'estateRegion', 'nation,estate,region': 'cell' }[used.join(',')]
+    if (kind) scope = { kind, ...Object.fromEntries(used.map(d => [d, one(d)])) } }
+  return { scope, list }
+}
+
+/** The ticks that choose the same people as `scope`: {pick, raisers, fixed}. A group no ticks can name is kept as it is in `fixed`. `cells` = [{key, nation, estate, region}], `raisers` = the cells behind the debate. */
+export function pickOf(scope, cells, raisers) {
+  const pick = noPick()
+  if (scope.kind !== 'group') { for (const d of DIMS) if (scope[d]) pick[d].add(scope[d]); return { pick, raisers: false, fixed: null } }
+  const want = new Set(scope.cells), chosen = cells.filter(c => want.has(c.key)), found = list => list.length === chosen.length && list.every(c => want.has(c.key))
+  const dims = d => new Set(chosen.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]]))), all = d => new Set(cells.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]])))
+  for (const d of DIMS) { const x = dims(d); if (x.size < all(d).size) pick[d] = x }
+  for (const only of [false, true]) { if (found(targetScope(cells, noPick(), only ? raisers : null).list)) return { pick: noPick(), raisers: only, fixed: null }
+    if (found(targetScope(cells, pick, only ? raisers : null).list)) return { pick, raisers: only, fixed: null } }
+  return { pick: noPick(), raisers: false, fixed: want } }
+
+const pc = x => String(+(x * 100).toFixed(6)), text = x => (x === null || x === undefined ? '' : String(x))
+/** The panel values of each measure that has a panel: {id, values}; null when the panel can not show it. */
+const VALUES = {
+  setTaxLaw: p => ({ id: 'taxes', values: { 'tax.market': pc(p.market ?? 0), 'tax.wealth': pc(p.wealth ?? 0) } }),
+  setTariff: p => (p.good ? { id: 'tariffs', values: { [`tariff:${p.good}`]: pc(p.rate) } } : null),
+  setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
+  setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
+  placeRequisition: p => ({ id: 'requisition', values: { [`req:${p.good}`]: pc(p.amount) } }),
+  governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
+  grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
+  forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
+  reformRightsDuties: p => { const values = {}, kind = p.entries[0]?.kind
+    for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
+      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else return null
+      for (const x of e.domains ?? []) values[`dom.${x}`] = true }
+    return kind ? { id: kind, values } : null },
+}
+const SCOPED = new Set(['taxes', 'requisition', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])
+/** How to change a measure of the package: {panel, values, pick, raisers, fixed} for one with a panel, {form, values, pick, ...} for one with an ordinary form, null when it has nothing to set or belongs to another screen.
+ *  A form is offered only if it builds the very same measure again from the values. */
+export function editOf(act, { cells, raisers, forms }) {
+  const p = act.params ?? {}, made = VALUES[act.type]?.(p)
+  if (made) { const scopes = act.type === 'reformRightsDuties' ? p.entries.map(e => e.scope) : [p.scope]
+    if (!SCOPED.has(made.id)) return { panel: made.id, values: made.values, ...pickOf({ kind: 'empire' }, cells, raisers) }
+    return scopes[0] && scopes.every(s => same(s, scopes[0])) ? { panel: made.id, values: made.values, ...pickOf(scopes[0], cells, raisers) } : null }
+  const f = VALUES[act.type] ? null : forms[act.type]; if (!f || !Object.keys(p).length) return null
+  let built = null; try { built = f.build({ ...p }, { scope: p.scope }) } catch { return null }
+  const sorted = o => Object.fromEntries(Object.entries(o ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)))
+  return !built.error && same(sorted(built.params), sorted(p)) ? { form: act.type, values: { ...p }, ...pickOf(p.scope ?? { kind: 'empire' }, cells, raisers) } : null }
