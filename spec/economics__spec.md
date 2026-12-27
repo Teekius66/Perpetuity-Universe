@@ -9,7 +9,8 @@ State and conventions:
 state.economy = { warehouses: Record<provId, {capacity: number|null /*null = unlimited, JSON-safe*/, stock: Record<good, number>}>,
                   tradeInfra: Record<provId, number>, obligations: Obligation[], coinage: {supply, ratio0, lastVolume, issuers?: Record<CountryId, {fineness, face, seigniorage}>},   // issuers: written by `mint` (2026-11-29)
                   land: Record<provId, {holder: CellKey, share: number}[]>, lastOutput: Record<provId, number> /*@cache*/,
-                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/ }
+                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
+                  lastConsumption: Record<CellKey, …> /*@cache, Consumption Tiers*/, lastTrade: {zones, supply, used, army} /*@cache, Trade-Zone Edges*/ }
 state.admin.governments[country].poolUnmet: Record<pool, number>          // written by ledgerUpdate every turn (replaced, never accumulated); read by produceCCO
 state.admin.governments[country].borrowRequest?: number                   // (2026-11-29) this turn's Borrow demand, written by `borrow`, cleared by creditClearing
 state.admin.governments[country].borrowedThisTurn?: number                // written by creditClearing, added to the Ledger by ledgerUpdate and reset
@@ -230,6 +231,15 @@ zoneEdges(ctx) = unique unordered zone pairs whose provinces are adjacent
 throughputCap(a, b) = T('zone.capBase') × min(tradeInfra[a], tradeInfra[b]) / 100          // indexed by the hub provinces; then × diplomacy.tradeFactor(a, b, g) in pricePass
 ```
 - kb edge `(zone_A, zone_B, throughput_cap, current_flow)`: `current_flow` is not stored in code (flows are applied directly). Cross-Empire edges are additionally gated by Diplomacy (`tradeFactor`: embargo/ResourceExportBan = 0; `diplomacy__spec.md` Axis Bundle).
+```js
+state.economy.lastTrade = {                                       // written by production() (step.js), replaced every turn; read by client/readoutsGoods.js
+  zones:  Record<hub, {owner: CountryId|null /*owner of the zone's first province, as in pricePass: decides border and tariffs*/, provinces: ProvId[]}>,
+  supply: Record<hub, Record<RegionId, Record<good, qty>>>,       // what reached the market (goods a cell hoards are not in it), before the Land split and Requisition
+  used:   Record<hub, Record<RegionId, Record<good, qty>>>,       // recipe inputs, credited by the labour of each Region like the output
+  army:   Record<hub, Record<RegionId, Record<good, qty>>> }      // derive.war.upkeepBySource: asked for, not delivered
+state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
+```
+- The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
 
 ### Estate-Tariffs
 Code: none (target)

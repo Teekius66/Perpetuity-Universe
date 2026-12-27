@@ -233,6 +233,16 @@ edge = (zone_A, zone_B, throughput_cap, current_flow)
 `throughput_cap` is a hard per-turn ceiling, raised by infrastructure
 investment. Cross-Empire edges additionally gated by Diplomacy.
 
+**Trade record (2026-12-27)**: each turn the game keeps, per trade zone, the
+zone's provinces and the Country whose tariffs apply to it; what each Region
+put on that market; what its workshops used up; and what the armies supplied
+from it asked for. Together with `current_flow` this tells internal trade (both
+zones under one Country) from external trade. It changes no result.
+**Not recorded**: the Country where goods were first made once they have passed
+through a second zone; who bought whose goods inside a zone shared by several
+Countries (goods are pooled); what armies received; Government purchases and
+sales. Paying demand still does not move goods (section above, not built).
+
 ### Estate-Tariffs
 ```
 shipment_value_realized = base_value − State_tariff(origin) − Σ estate_tariff(transit) − State_tariff(destination)

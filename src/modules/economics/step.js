@@ -50,6 +50,9 @@ function production(ctx) {
   const credit = (key, g, q) => { if (q > 0) { prod[key] ??= {}; prod[key][g] = (prod[key][g] ?? 0) + q } }
   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
+  const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
+  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
+  for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
   ritualDemand(ctx)
   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
   const goodsDef = ctx.ruleset.goods, tiersDown = ['transport', 'heavy', 'light', 'semi']
@@ -113,14 +116,16 @@ function production(ctx) {
       feasible.forEach(([g, d], i) => {
         const runs = alloc[i]
         if (runs <= 1e-9) return
-        for (const inp of d.recipe.inputs) zoneTake(ctx, zs, z, pick(inp)[0], runs * inp.qty)
+        const spent = d.recipe.inputs.map(inp => { const a = pick(inp)[0]; return [a, zoneTake(ctx, zs, z, a, runs * inp.qty)] })
         labLeft[key] -= runs * d.recipe.labourPerRun
         const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); zoneAdd(ctx, zs, z, g, out)
         const ks = zoneCells.get(z) ?? [], w = ks.map(k => D.poolLabour(ctx, k, pool)), t = sum(w) || 1
+        ks.forEach((k, j) => { for (const [a, q] of spent) book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t) })
         ks.forEach((k, j) => { credit(k, g, out * w[j] / t); const r = k.split('|')[2], mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + out * w[j] / t })
       })
     }
   }
+  for (const [k, gs] of Object.entries(prod)) for (const [g, q] of Object.entries(gs)) book(trade.supply, D.cellZone(ctx, k), parseCellKey(k).region, g, q)
   ctx.scratch.prod = prod; delete ctx.state.economy.harvest                  // a rain ritual serves one harvest
 }
 function landSplit(ctx) {                                              // holders take their share of a province's output first (Σ shares ≤ 1)

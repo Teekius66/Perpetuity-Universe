@@ -16,6 +16,7 @@ import { activeCBs, reputation, leverage, greatPowerBacked, treatyTier, power } 
 import { convergenceCandidates } from '../modules/polity/convergence.js'
 import { amalgam } from '../modules/polity/propaganda.js'
 import { governmentTypes } from '../engine/preview.js'
+import { goodsReadouts, tradeZones, demandByRegion } from './readoutsGoods.js'
 /** Diplomacy lens (ui__kb, Lens System): each other Country's opinion of `me`, and the ties between them. */
 function diplomacyLens(ctx, me) {
   const D = ctx.state.diplomacy, others = Object.keys(ctx.state.countries).filter(c => c !== me), active = D.treaties.filter(t => t.status === 'active')
@@ -227,16 +228,18 @@ export const readouts = {
   plans(client, ctx, { country }) {
     const W = ctx.state.war
     return { plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
-  /** Stock, production and demand per good in a province, a Region or the Country. Stock is the area's warehouses; raw production is by province, crafted production by Region and demand by trade zone, both shared out by population. */
+  /** Stock, production and demand per good in a province, a Region or the Country. Stock is the area's warehouses; raw production is by province, crafted production and demand by Region, both shared out by population. */
   balance(client, ctx, { country, province, region }) {
-    const zs = zones(ctx), E = ctx.state.economy, M = E.lastMarket ?? {}, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, lvl = ctx.derive.economics.priceLevel()
+    const zs = Object.fromEntries(Object.entries(tradeZones(ctx)).map(([z, v]) => [z, v.provinces])), E = ctx.state.economy, M = E.lastMarket ?? {}, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, lvl = ctx.derive.economics.priceLevel()
     const ids = Object.keys(P).filter(p => (province ? p === province : region ? asg[p] === region : P[p].owner === country)), inArea = new Set(ids), pop = ps => sum(ps.map(p => P[p].population)) || 1
     const zoneShare = Object.entries(zs).map(([z, ps]) => [z, sum(ps.filter(p => inArea.has(p)).map(p => P[p].population)) / pop(ps)]).filter(([, w]) => w > 0)
     const regionShare = [...new Set(ids.map(p => asg[p]))].map(r => [r, sum(ids.filter(p => asg[p] === r).map(p => P[p].population)) / pop(ctx.derive.worldmap.regionProvinces(r))])
+    const need = demandByRegion(ctx)
     return Object.entries(ctx.ruleset.goods).map(([id, d]) => { const made = E.lastProduced ?? {}
-      const stock = Math.round(sum(ids.map(p => E.warehouses[p]?.stock?.[id] ?? 0))), production = Math.round(sum(ids.map(p => made[p]?.[id] ?? 0)) + sum(regionShare.map(([r, w]) => (made[r]?.[id] ?? 0) * w))), demand = Math.round(sum(zoneShare.map(([z, w]) => (M[z]?.[id]?.demand ?? 0) * w)))
+      const stock = Math.round(sum(ids.map(p => E.warehouses[p]?.stock?.[id] ?? 0))), production = Math.round(sum(ids.map(p => made[p]?.[id] ?? 0)) + sum(regionShare.map(([r, w]) => (made[r]?.[id] ?? 0) * w))), demand = Math.round(sum(regionShare.map(([r, w]) => (need[r]?.[id] ?? 0) * w)))
       const prices = zoneShare.map(([z]) => M[z]?.[id]?.price ?? d.baseValue * lvl)
       return { id, tier: d.tier, stock, production, demand, diff: production - demand, price: r2(sum(prices) / (prices.length || 1)) } }).filter(g => g.stock || g.production || g.demand) },
+  ...goodsReadouts,
   orders(client) { return structuredClone(client.orders) },
   catalog(client) { return governmentTypes(client.registry).map(t => ({ id: t.id, module: t.module, class: t.class, gated: !!t.gateDomain })) },
   /** Event Draft preview: validation, class, gating verdict (who refuses) — nothing is executed. */

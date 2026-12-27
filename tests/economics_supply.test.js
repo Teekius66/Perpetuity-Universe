@@ -117,3 +117,35 @@ test('consumption record: every cell has one entry per item, and it reproduces t
       rs.forEach((r, i) => assert.equal(r.why === undefined, met[i] > 1 - 2e-6, `${k} ${tier} ${r.why} ${met[i]}`)) } }
   assert.ok(seen > 0)
 })
+
+// ---- where a good comes from and who uses it (client/readoutsGoods.js), 2026-12-27
+import { level } from '../src/client/readoutsGoods.js'
+const total = (rows, k = 'qty') => rows.reduce((s, r) => s + r[k], 0), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${m ?? ''} ${a} vs ${b}`)
+test('goods queries: before the first turn nothing is claimed; a bad Region list means the whole Empire', async () => {
+  const c = await demo(0), q = { country: 'vantiria', good: 'Bread' }, s = await c.query('goodSupply', q), d = await c.query('goodDemand', q)
+  assert.equal(s.recorded, false); assert.equal(d.recorded, false); assert.equal(s.totals.production, 0); assert.ok(d.regions.length > 1)
+  assert.deepEqual((await c.query('goodDemand', { ...q, regions: ['nowhere'] })).picked, d.regions)
+})
+test('supply: trade is the recorded flow, split by the zones\' Countries; the Regions of an Empire add up to it', async () => {
+  const c = await demo(4), E = c.state.economy, zoneOwner = z => E.lastTrade.zones[z].owner; let checked = 0
+  for (const good of Object.keys(c.ruleset.goods)) { const s = await c.query('goodSupply', { country: 'vantiria', good })
+    for (const r of [...s.internal, ...s.external]) { checked++; near(r.qty, E.currentFlow[`${r.from}~${r.to}`][good]) }
+    assert.ok(s.internal.every(r => zoneOwner(r.from) === 'vantiria' && zoneOwner(r.to) === 'vantiria')); assert.ok(s.external.every(r => zoneOwner(r.from) !== 'vantiria' || zoneOwner(r.to) !== 'vantiria'))
+    assert.ok(s.sharedForeign.every(r => r.country !== 'vantiria'))
+    let parts = 0; for (const r of s.regions) parts += (await c.query('goodSupply', { country: 'vantiria', good, regions: [r] })).totals.production
+    near(parts, s.totals.production, good) }
+  assert.ok(checked > 0, 'the demo trades')
+})
+test('supply and use: what workshops make and use up in the record matches the goods that moved', async () => {
+  const c = await demo(4), T = c.state.economy.lastTrade, all = (m, g) => Object.values(m).flatMap(rs => Object.values(rs)).reduce((s, gs) => s + (gs[g] ?? 0), 0), goods = c.ruleset.goods; let made = 0
+  const expected = {}; for (const [g, d] of Object.entries(goods)) if (d.recipe) { const runs = all(T.supply, g) / d.recipe.outQty; made += runs; for (const i of d.recipe.inputs) if (i.any.length === 1) expected[i.any[0]] = (expected[i.any[0]] ?? 0) + runs * i.qty }
+  assert.ok(made > 0); for (const [g, q] of Object.entries(expected)) assert.ok(all(T.used, g) >= q - 1e-6, `${g}: ${all(T.used, g)} used, recipes need ${q}`)
+})
+test('demand: rows by cell, Nation, Estate and Region hold the same totals, several Regions add up, and the Balance tab agrees', async () => {
+  const c = await demo(6), base = { country: 'kerinia', good: 'Bread' }, cell = await c.query('goodDemand', { ...base, by: 'cell' })
+  for (const by of ['nation', 'estate', 'region']) { const d = await c.query('goodDemand', { ...base, by }); for (const k of ['need', 'used', 'missing', 'population']) assert.ok(Math.abs(total(d.needs[0].rows, k) - total(cell.needs[0].rows, k)) <= (k === 'population' ? cell.needs[0].rows.length : 1e-6), `${by} ${k}`) }
+  const [a, b] = cell.regions, one = async regions => (await c.query('goodDemand', { ...base, regions })).totals.need; near(await one([a, b]), await one([a]) + await one([b]))
+  const row = (await c.query('balance', { country: 'kerinia' })).find(g => g.id === 'Garments'), g = await c.query('goodDemand', { country: 'kerinia', good: 'Garments' })       // no alternative to Garments: all of the need is booked on it
+  assert.ok(Math.abs(row.demand - (g.totals.need + g.totals.workshops + g.totals.armies)) <= 1, `${row.demand} vs ${g.totals.need}`); assert.equal(row.diff, row.production - row.demand)
+  assert.deepEqual([level(0.95, 'subsistence'), level(0.94, 'subsistence'), level(0.49, 'subsistence'), level(0.49, 'luxury')], ['decent', 'short', 'starvation', 'severe shortage'])
+})
