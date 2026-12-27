@@ -83,7 +83,7 @@ export function borderFacts(ctx, country) {
 
 /** What the people `keys` sold and own, what they paid in tax last turn, and how many of their groups cannot pay for what they need to survive. */
 function taxBase(ctx, keys) {
-  const cells = ctx.state.polity.cells, inc = ctx.state.economy.lastIncome, paid = x => sum(keys.map(k => inc?.[k]?.tax?.[x] ?? 0))
+  const cells = ctx.state.polity.cells, inc = ctx.state.economy.lastIncome, paid = x => sum(keys.map(k => { const t = inc?.[k]?.tax; return t?.due > 0 ? t[x] * t.paid / t.due : 0 }))      // `tax[x]` is what the law asks
   return { known: !!inc, sales: sum(keys.map(k => cells[k].salesValue ?? 0)), wealth: sum(keys.map(k => cells[k].wealth ?? 0)), paid: { market: paid('market'), wealth: paid('wealth') }, groups: keys.length,
     poor: new Set(shortages(ctx, keys).filter(r => r.tier === 'subsistence').flatMap(r => r.short.filter(s => s.why === 'money').map(s => s.cell))).size } }
 

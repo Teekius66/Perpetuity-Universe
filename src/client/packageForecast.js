@@ -31,8 +31,11 @@ export function moodChange(from, to, country) {
     if (up.groups || down.groups) out.push({ need, what, up, down }) }
   return out }
 
-/** What the prognosis keeps of every group of a Country, to set two forecasts against each other: {cell: {population, grievance, satisfaction, opinion, wealth}}. */
-export const snapshot = (ctx, country) => Object.fromEntries(cellsOf(ctx, country).filter(c => c.population > 0).map(c => [c.key, { population: c.population, grievance: { ...c.grievance }, satisfaction: { ...c.satisfaction }, opinion: ctx.derive.polity.opinionGov(c.key), wealth: c.wealth ?? 0 }]))
+/** What a group made last turn, at base prices, and what the Government took of it in taxes and goods. */
+const workOf = (ctx, k) => { const E = ctx.state.economy, x = E.lastIncome?.[k]
+  return { output: Object.entries(E.lastTrade?.cells?.[k] ?? {}).reduce((s, [g, q]) => s + q * (ctx.ruleset.goods[g]?.baseValue ?? 0), 0), burden: (x?.tax?.paid ?? 0) + (x?.requisition ?? 0) } }
+/** What the prognosis keeps of every group of a Country, to set two forecasts against each other: {cell: {population, grievance, satisfaction, opinion, wealth, output, burden}}. */
+export const snapshot = (ctx, country) => Object.fromEntries(cellsOf(ctx, country).filter(c => c.population > 0).map(c => [c.key, { population: c.population, grievance: { ...c.grievance }, satisfaction: { ...c.satisfaction }, opinion: ctx.derive.polity.opinionGov(c.key), wealth: c.wealth ?? 0, ...workOf(ctx, c.key) }]))
 /** The smallest difference that counts as an effect of the measures. Two forecasts of the same turns differ by nothing else, so it is far below `CHANGE`; wealth is a share of what the group would own. */
 export const EFFECT = { grievance: 0.001, satisfaction: 0.001, opinion: 0.005, wealth: 0.005 }
 /** What the measures do: the groups better or worse off in snapshot `end` than in `base`, where nothing was decided: [{need?, what, up, down, by}]. `by` = the average difference over the people it touches. */

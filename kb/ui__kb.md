@@ -386,7 +386,12 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
   affecting the cell.
 - *Nations*: see the Workspace block (derived readouts only).
-- *Laws*: matrix of Rights/Duties entries (rows) × scope columns. Each
+- *Laws* (designer, 2026-12-28: every law window follows the Interaction Principles): the matrix below, and **one window for all laws**, opened by its button, by a cell of the matrix (with these people and that entry chosen) and by every law in the menus.
+  - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
+  - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so.
+  - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
+  - *Consequences next turn*, of the whole bunch and worked out by the real turn: per Estate and in all, burden (taxes and goods taken), grievance, Opinion, output and Wealth, each with the part that comes from these laws, and how many people petition, refuse or are ready to take up arms. One button enacts everything.
+- *Laws matrix*: Rights/Duties entries (rows) × scope columns. Each
   entry shows its effective value and whether it is inherited or overridden
   (per the scope ladder and Precedence flag, `internal_politics__kb.md`); silence is shown as "allowed (default)". Edits go
   through a reform draft. Convergence distance between cell pairs is a readout.
@@ -499,7 +504,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 18. Borders: Country bold + Region thin, in every lens (Owner lens: Region bold, Country heavier); foreign Countries are pale and un-subdivided in the Regions rendering.
 19. The Scope is always visible on the map (highlight); the scope tree sits under the map.
 20. Turn results are a non-modal Message Feed; attention is shown as red badges on the owning tabs.
-21. The Laws UI offers only ruleset-declared choices; free-text/JSON values exist only in Debug Mode.
+21. The Laws UI offers only ruleset-declared choices; nothing but numbers is typed.
 22. Settlement and army markers are readouts: fortress = triangle, city without fortress = square, Region capital (its stored `capital_province`) = bold circle, army = circle with an arrow for the previous turn's direction; density is threshold-gated (2026-11-10).
 23. Armies are ordered by left-clicking the army, then left-clicking the target province; the order is queued with a route preview (2026-11-10).
 24. A province held by a Country that does not own it is cross-hatched in the controller's colour; occupation and siege state is shown from War's derived readouts, never stored in the UI (2026-11-10).

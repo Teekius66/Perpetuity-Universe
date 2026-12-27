@@ -4,6 +4,7 @@ import { app, renderAll, openDraft } from '../app.js'
 import { FORMS, SCREENS } from '../forms.js'
 import { openTalks } from './negotiation.js'
 import { openActs } from './foreignActs.js'
+import { lawWord, DOMAIN } from '../../client/lawWords.js'
 import { orderText } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
 import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
@@ -37,7 +38,7 @@ export const MEASURES = {
 }
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
-const entryText = e => `${e.value === null ? 'Lift the law on' : e.value === true ? 'Grant' : e.value === false ? 'Forbid' : `Set to ${JSON.stringify(e.value)}:`} ${e.id} for ${scopeText(e.scope)}`
+const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
 /** Measures of the ordinary forms in words. */
 const SAY = {
   governmentBuy: p => `Buy ${count(p.qty)} ${p.good} in ${p.province}`, governmentSell: p => `Sell ${count(p.qty)} ${p.good} in ${p.province}`, buildWarehouse: p => `Build storage for ${count(p.amount)} goods in ${p.province}`,
@@ -45,7 +46,7 @@ const SAY = {
   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
   setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
-const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
     : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`

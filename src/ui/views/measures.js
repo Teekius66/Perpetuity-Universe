@@ -5,6 +5,7 @@ import { geometry, hexPath } from '../hexmap.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { estateParts } from '../../kernel/scope.js'
 import { measureFacts, subsidyEffect } from '../../client/measureFacts.js'
+import { lawPanel } from '../lawPanel.js'
 import { DIMS, targetScope } from '../../client/measureEdit.js'
 
 const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
@@ -34,7 +35,7 @@ export async function whoCard(d, E, onChange = () => {}) {
   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
   const el = card('Who the measure applies to', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
     h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
-    tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }), E.fixed ? keep : null, summary), canvas))
+    d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
   paint()
   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
 }
@@ -57,26 +58,6 @@ const field = (V, key, props = {}) => h('input', { type: 'number', name: key, cl
 const grid = (head, rows) => h('div', { class: 'deb-scroll deb-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, head.map(x => h('th', null, x)))), h('tbody', null, rows)))
 const goodRow = (P, good, ...cells) => h('tr', { class: P.relevant.has(good) ? 'deb-rel' : '', 'data-good': good }, h('td', null, good), cells.map(c => h('td', null, c)))
 const NO_HELP = 'This scope doesn’t need help'
-const lawType = (rules, kind, id) => rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool')
-
-/** What a Duty of a size asks of the chosen people. A Duty that only counts in Prestige and opinion says so. */
-const dutyNote = (id, v, f) => (id === 'Levy' ? `${num(f.people)} people, of whom about ${num(f.men)} trained men can be called up${v === null ? '' : `; ${num(f.men * v / 100)} at ${num(v)} %`}.`
-  : id === 'Requisition' ? 'Taken only in war, to feed armies in the Region.' : id === 'Demotion' ? null : `On ${num(f.people)} people. It lowers their Prestige and they resent a rise; it brings the Government no goods or money yet.`)
-
-/** Rights or Duties: Add / Don't change / Remove, or a slider for the ones that have a size. */
-function lawPanel(kind) {
-  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), domains = P => P.rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5))
-  const nowText = n => (n.mixed ? 'varies' : typeof n.value === 'boolean' ? (n.value ? 'yes' : 'no') : n.value == null ? 'none' : Array.isArray(n.value) || n.value === 'all' ? (n.value === 'all' ? 'all' : `${n.value.length} allowed`) : typeof n.value === 'number' ? pct(n.value) : JSON.stringify(n.value))
-  return { scoped: true, help: 'Only what you change is put in the package.',
-    body: (P, V) => h('div', { class: 'deb-scroll' }, ids(P).map(id => { const key = `${kind}:${id}`, now = P.facts.now[key] ?? {}, numeric = ['scalar', 'amount', 'rate'].includes(lawType(P.rules, kind, id))
-      const control = numeric ? slider(V, key, { now: now.mixed ? null : typeof now.value === 'number' ? now.value * 100 : 0, note: kind === 'duties' ? v => dutyNote(id, v, P.facts) : null })
-        : h('span', { class: 'deb-tri' }, [['add', 'Add'], ['keep', 'Don’t change'], ['remove', 'Remove']].map(([v, label]) => h('label', null, h('input', { type: 'radio', name: key, value: v, checked: (V[key] ?? 'keep') === v, onchange: () => { V[key] = v } }), label)))
-      return h('div', { class: 'deb-row' }, h('span', null, id, numeric ? null : h('span', { class: 'muted' }, ` (now: ${nowText(now)})`)), control,
-        id === 'Council' ? h('span', { class: 'deb-checks' }, 'blocks: ', domains(P).map(x => check(x, !!V[`dom.${x}`], on => { V[`dom.${x}`] = on }))) : null) })),
-    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`) && V[`${kind}:${id}`] !== 'keep').map(id => { const v = V[`${kind}:${id}`]
-      const value = v === 'add' || v === 'remove' ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains(P).filter(x => V[`dom.${x}`]) } : {}) }] } } }) } }
-
 /** The lack of the need a good covers, and what would mend it. `N` = one good of the facts' `goods`. */
 const span = p => (!p ? 'no market' : p.max - p.min < 0.005 * p.max ? price(p.min) : `${price(p.min)} to ${price(p.max)}`)
 const price = x => (x === 0 ? '0' : Math.abs(x) < 1 ? String(+x.toPrecision(2)) : num(x))
@@ -155,7 +136,7 @@ export const PANELS = {
       const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
       if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
       return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
-  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country. Highlighted goods answer the needs under debate.',
+  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country.',
     body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) })))),
     acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
   subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. 0 ends a subsidy.',
@@ -202,5 +183,5 @@ export async function openPanel(id, d, E, add, edit = null) {
     if (!acts.length) { problem.textContent = 'Nothing chosen.'; return }
     sheet.replaceChildren(); await add(acts) }
   refresh()
-  sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help), who?.el, body, problem,
+  sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help, id === 'tariffs' && relevant.size ? ' Highlighted goods answer the needs under debate.' : null), who?.el, body, problem,
     h('div', { class: 'row neg-foot' }, h('button', { class: 'yes', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }

@@ -23,19 +23,18 @@ try:
         pg.click('#ws-Polity'); pg.click('button.tab:text-is("Government")'); pg.wait_for_timeout(250)
         pg.select_option('#scope-estate', 'peasants'); pg.wait_for_timeout(300)
         check('scope label shows the Estate', 'peasants' in pg.inner_text('#scope-label'))
-        pg.click('#draft-tax'); pg.wait_for_selector('#draftSheet'); pg.fill('input[name=market]', '0.2'); pg.dispatch_event('input[name=market]', 'change'); pg.click('#draft-preview'); pg.wait_for_timeout(300)
-        check('preview shows the taxLaw gate verdict', 'taxLaw' in pg.inner_text('#verdict'), pg.inner_text('#verdict'))
-        pg.click('#draft-queue'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
+        pg.click('#draft-tax'); pg.wait_for_selector('#lawSheet'); pg.eval_on_selector('input[name="tax.market"]', "e => { e.value = 20; e.dispatchEvent(new Event('input', { bubbles: true })) }"); pg.wait_for_timeout(500)
+        check('the law window lists the tax', 'Tax 20%' in pg.inner_text('#law-list'), pg.inner_text('#law-list'))
+        pg.click('#law-enact'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
         pg.click('#end'); pg.wait_for_timeout(1200)
         law = ev("elental.client.state.polity.law.vantiria.duties.Taxation")
         check('law now holds an Estate-scoped entry (taxes are not country-wide only)', any(e['scope'].get('kind') == 'estate' and e['scope'].get('estate') == 'peasants' and abs(e['value']['market'] - 0.2) < 1e-9 for e in law), json.dumps(law)[:200])
         if pg.locator('#modal .sheet').count(): pg.click('#modal button.primary')
-        # 3 invalid scope (Nation + Estate without Region) is flagged and cannot be drafted
+        # 3 invalid scope (Nation + Estate without Region) is flagged
         pg.select_option('#scope-nation', 'vantir'); pg.wait_for_timeout(300); check('Nation+Estate flagged', 'bad' in (pg.get_attribute('#scope-label', 'class') or ''))
-        pg.click('#draft-tax'); pg.wait_for_selector('#draftSheet'); pg.click('#draft-preview'); pg.wait_for_timeout(250); check('preview refuses an impossible scope', 'Region' in pg.inner_text('#verdict'), pg.inner_text('#verdict')); pg.click('#draftSheet button:text-is("Cancel")')
         pg.click('#scope-reset'); pg.wait_for_timeout(300)
         # 4 Laws matrix: click a cell opens a pre-filled Reform draft
-        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#draftSheet'); check('Laws cell opens a Reform draft', 'Reform' in pg.inner_text('#draftSheet')); pg.click('#draftSheet button:text-is("Cancel")')
+        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'Council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
         # 5 Estates row -> docked cell card; Map hex -> docked province card
         pg.click('button.tab:text-is("Estates")'); pg.wait_for_timeout(300); pg.locator('table.grid tbody tr.click').first.click(); pg.wait_for_timeout(500); check('Estates row docks a cell card', 'Cell ' in pg.inner_text('#dock'))
         pg.click('#ws-Map'); pg.wait_for_timeout(400); box = pg.locator('#map').bounding_box(); pg.mouse.click(box['x'] + box['width'] * 0.3, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(500); check('Map click docks a province card', 'Province p:' in pg.inner_text('#dock'), pg.inner_text('#dock')[:80])

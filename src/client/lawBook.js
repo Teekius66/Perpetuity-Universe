@@ -1,0 +1,77 @@
+// client/lawBook.js — what the law window reads (ui__kb, Laws): the numbers beside each Right and Duty, the facts of the laws on borders, estates and nations, the check of a bunch of laws, and their consequences next turn.
+// Derived only: the consequences come from the real turn engine, played once with the laws and once without them.
+import { parseCellKey } from '../kernel/ids.js'
+import { resolveEntry } from '../kernel/scope.js'
+import { scopeCtx } from '../modules/administration/module.js'
+import { netPosition } from '../modules/polity/demotion.js'
+import { convergenceCandidates } from '../modules/polity/convergence.js'
+import { retinueScalar } from '../modules/war/internal.js'
+import { fieldablePools } from '../modules/war/pools.js'
+import { planKey, postureOf } from '../modules/economics/planning.js'
+import { titularOf } from '../modules/nations/core.js'
+import { policyOf, TKp } from '../modules/nations/policy.js'
+import { PackageForecast } from './packageForecast.js'
+import { borderFacts } from './measureFacts.js'
+
+const sum = a => a.reduce((s, x) => s + x, 0), size = v => (typeof v === 'number' ? v : v && !(Array.isArray(v) && !v.length) ? 1 : 0)
+const cellsOf = ctx => ctx.state.polity.cells, people = (ctx, keys) => sum(keys.map(k => cellsOf(ctx)[k].population))
+const mean = (ctx, keys, f) => { const n = people(ctx, keys); return n > 0 ? sum(keys.map(k => f(k) * cellsOf(ctx)[k].population)) / n : 0 }
+/** The living cells of a Country. */
+export const ownCells = (ctx, country) => Object.keys(cellsOf(ctx)).filter(k => cellsOf(ctx)[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
+const trained = (ctx, k) => { const c = cellsOf(ctx)[k]; return sum(fieldablePools(ctx).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
+
+/** The chosen cells as the Rights and Duties are weighed against them. `entries[id]` = {weight, now: the average size, held: people who have it,
+ *  reach: the share of them a law for `scope` would hold for (the others have a narrower law of their own), reachNow: the part of `now` that is theirs, own: whether `scope` has a law on it}. */
+export function entryFacts(client, { country, kind, keys, scope = { kind: 'empire' } }) {
+  const ctx = client.viewCtx(), P = ctx.derive.polity, all = people(ctx, keys), E = ctx.state.economy, mine = new Set(keys), zones = new Set(keys.map(k => ctx.derive.economics.cellZone(k)))
+  const debt = keys.filter(k => netPosition(ctx, k) < 0), read = (k, id) => (kind === 'rights' ? P.right(k, id) : P.duty(k, id, 0))
+  const sc = scopeCtx(ctx, country), at = JSON.stringify(scope), law = id => ctx.state.polity.law[country]?.[kind]?.[id] ?? [], reached = id => { const mark = {}, list = [...law(id).filter(e => JSON.stringify(e.scope) !== at), { scope, value: mark, declaredTurn: ctx.state.meta.turn, seq: Infinity }]; return keys.filter(k => resolveEntry(list, k, sc)?.value === mark) }
+  return { people: all, groups: keys.length, prestige: mean(ctx, keys, k => P.prestige(k)), trained: sum(keys.map(k => trained(ctx, k))), retinue: sum(keys.map(k => trained(ctx, k) * retinueScalar(ctx, k))),
+    called: sum(keys.map(k => trained(ctx, k) * P.compliance(k).involuntary * (1 - (cellsOf(ctx)[k].defiance?.duty ?? 0)))), indebted: { groups: debt.length, people: people(ctx, debt) },
+    lent: sum((E.obligations ?? []).filter(o => mine.has(o.creditor)).map(o => o.principal)), bought: E.lastIncome ? sum(keys.map(k => Math.abs(E.lastIncome[k]?.purchases ?? 0))) : null,
+    tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'),
+    entries: Object.fromEntries(Object.entries(ctx.ruleset[kind] ?? {}).map(([id, def]) => [id, { weight: def.prestigeWeight ?? 0, now: mean(ctx, keys, k => size(read(k, id))), held: sum(keys.filter(k => size(read(k, id)) > 0).map(k => cellsOf(ctx)[k].population)),
+      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
+
+/** The laws for the whole Country that are not Rights, Duties or rates: how open the border is, central planning, the ruling Nations and the policy toward each, and moving between Estates. */
+export function realmFacts(client, { country }) {
+  const ctx = client.viewCtx(), g = ctx.state.admin.governments[country], own = ownCells(ctx, country), total = people(ctx, own), of = f => own.filter(k => f(parseCellKey(k)))
+  const border = borderFacts(ctx, country), titular = titularOf(ctx, country), names = i => [...new Set(own.map(k => parseCellKey(k)[i]))].sort(), estates = names('estate')
+  const nations = [...new Set([...names('nation'), ...titular])].map(nation => { const ks = of(k => k.nation === nation); return { nation, people: people(ctx, ks), share: total > 0 ? people(ctx, ks) / total : 0, titular: titular.includes(nation), policy: policyOf(ctx, country, nation), demand: ctx.state.countries[country]?.autonomy?.[nation]?.status === 'demanded' } }).sort((a, b) => b.people - a.people)
+  const at = Object.fromEntries(estates.map(e => { const ks = of(k => k.estate === e); return [e, { people: people(ctx, ks), prestige: mean(ctx, ks, k => ctx.derive.polity.prestige(k)), mobility: mean(ctx, ks, k => Number(ctx.derive.polity.right(k, 'EstateMobility')) || 0) }] }))
+  const gaps = estates.flatMap(from => estates.filter(to => to !== from).map(to => ({ from, to, now: ctx.state.polity.mobilityGap?.[country]?.[`${from}>${to}`] ?? null, rise: at[to].prestige - at[from].prestige, people: at[from].people, mobility: at[from].mobility })))
+  return { openness: g.borderPolicy ?? 1, trade: border && { in: sum(Object.values(border).map(b => b.in.value)), out: sum(Object.values(border).map(b => b.out.value)) }, posture: postureOf(ctx, country), waste: planKey(ctx, 'planning.waste'),
+    nations, impact: { titular: ctx.T('titular.impact'), coordination: TKp(ctx, 'assim.accommodate.coord') }, gaps, mobilityShare: ctx.T('mob.eligibleShare'), pairs: convergenceCandidates(ctx).filter(p => own.includes(p[0])) } }
+
+/** What a law is about: two laws with the same subject replace each other. */
+export function subjectOf(a) { const p = a.params ?? {}, e = p.entries?.[0]
+  return JSON.stringify([a.type, e ? [e.kind, e.id, e.scope] : a.type === 'setTaxLaw' ? p.scope : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
+/** The check of every law of the bunch: {ok, why, refusers, foreign, dial}. `forced` = the subjects the player imposes by Control. A foreign refusal can not be imposed. */
+export async function checkLaws(client, { country, acts, forced = new Set() }) {
+  const out = []
+  for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], imposed = p.blocked && !foreign.length && forced.has(subjectOf(a))
+    out.push({ ok: p.valid && (!p.blocked || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: p.blocked ? p.holders : [], foreign, imposed: !!imposed, dial: p.class === 'dial' }) }
+  return out }
+
+/** Orders of the bunch, as they are sent. */
+export const lawOrders = (country, acts, checks = []) => acts.map((a, i) => ({ actor: { kind: 'government', country }, ...a, ...(checks[i]?.imposed ? { forceThroughControl: true } : {}) }))
+/** Two snapshots (client/packageForecast.js) set side by side, per Estate and in all, for the living cells of both: tax and goods taken, grievance (the worst need of each group), Opinion, Wealth and output. */
+export function lawEffect(base, end) {
+  const both = Object.keys(end).filter(k => base[k]), rows = {}
+  const worst = c => Math.max(0, ...Object.values(c.grievance)), add = (r, k) => { const a = base[k], b = end[k], n = b.population; r.groups++; r.people += n
+    for (const [x, f, w] of [['burden', c => c.burden, 1], ['output', c => c.output, 1], ['wealth', c => c.wealth, 1], ['grievance', worst, n], ['opinion', c => c.opinion, n]]) { r[x].from += f(a) * w; r[x].to += f(b) * w } }
+  const blank = name => ({ name, groups: 0, people: 0, ...Object.fromEntries(['burden', 'output', 'wealth', 'grievance', 'opinion'].map(x => [x, { from: 0, to: 0 }])) }), total = blank(null)
+  for (const k of both) { const e = parseCellKey(k).estate; add(rows[e] ??= blank(e), k); add(total, k) }
+  const done = r => { for (const x of ['grievance', 'opinion']) for (const s of ['from', 'to']) r[x][s] /= r.people || 1; return r }
+  return { rows: Object.values(rows).map(done).sort((a, b) => b.people - a.people), total: done(total) } }
+/** The consequences of a bunch next turn, against the same turn without it. `get(country, orders, onChange)` -> {done, error, base, end}: two forecast rows ({forms, cells}), null until they are there; `onChange` hears the same
+ *  shape again whenever one of the two runs moves on or fails (it must not ask again: a failed run would start over). */
+export class LawForecast {
+  constructor(client) { const lane = extra => new PackageForecast(new Proxy(client, { get: (t, k) => (k === 'orders' ? [...t.orders, ...extra()] : Reflect.get(t, k, t)) }))
+    Object.assign(this, { laws: [], without: lane(() => []), with: lane(() => this.laws) }) }
+  get(country, orders, onChange) {
+    this.laws = orders.map((o, i) => ({ id: `law.${String(i).padStart(3, '0')}`, ...o }))
+    const ask = { country, keys: [], acts: [], turns: 1 }, tell = () => onChange(now()), a = this.without.get(ask, tell), b = this.with.get(ask, tell)
+    const now = () => ({ done: a.done && b.done, error: a.error ?? b.error, base: a.rows[0] ?? null, end: b.rows[0] ?? null })
+    return now() }
+  stop() { this.without.stop(); this.with.stop() } }

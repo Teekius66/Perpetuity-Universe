@@ -218,6 +218,16 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
 ```
   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
 - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
+- **Polity — the law window (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; test `tests/laws.test.js`)**
+```js
+openLaws(chapter = 'rights', {scope?, focus?})      // openDraft(type) without `take` goes here for every type in LAW_CHAPTER
+entryFacts(client, {country, kind, keys, scope}) -> {people, groups, prestige, trained, called, indebted, lent, bought, tolls, rich, ..., entries: {id: {weight, now, held, reach, reachNow, own}}}
+realmFacts(client, {country}) -> {openness, trade, posture, waste, nations, gaps, pairs, ...}
+checkLaws(client, {country, acts, forced: Set<subjectOf>}) -> [{ok, why, refusers, foreign, imposed, dial}]      // from the `preview` query
+new LawForecast(client).get(country, orders, onChange) -> {done, error, base, end}      // two PackageForecast runs of one turn: with and without the laws
+lawEffect(base.cells, end.cells) -> {rows: per Estate, total: {people, burden, output, wealth, grievance, opinion}}
+```
+  Chapters are panels of the contract `{title, scoped?, help, body(P, V), acts(P, V)}`: those of `views/measures.js` and three of its own (nations, estates, border). `lawPanel(kind)` serves both windows; its values are `add | remove | inherit | <per cent>`. `snapshot` (client/packageForecast.js) also holds `output` and `burden`. `openDraft` checks while the fields change (no Preview button) and its button is off while the order can not pass; a debate package still takes a vetoed measure.
 - **Polity — Estates, Debug Mode**: `ui/views/debugGrievance.js`, query `grievanceLevel({country, nation?, estate?, region?, need})`, `EngineClient.debugSetGrievance(scope, need, value)` (`client/debugGrievance.js`).
 - **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
 - **Apparatus — Question slate and debates card** (kb `administration__kb.md` Question Active Slate, Assembly Queue; query `slate(country)` from `client/readoutsAdmin.js`):
@@ -263,7 +273,7 @@ Code: `ui/views/dock.js` (`dockContent`), readouts `provinceCard`, `cellCard`, `
 Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj, debug)`; not read), `ui/debugShell.js` (a separate debug shell; not read)
 
 **Debug war (2026-12-26)**: with Debug ticked, World > Countries has a checkbox per other Country and the button `#debug-war`. `EngineClient.debugDeclareWar(targets)` (`client/debugWar.js`) takes effect at once: it ends the active treaties that forbid that war (Confederation, non-aggression Alliance) with no breach, CB or reputation mark, then applies `declareWar` with no goals, past validation, Veto gates and costs. Sanctions and other treaties stay. Hostilities start on the normal schedule.
-- A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). **(code-led)** free-text value entry exists in every Laws/reform draft regardless of Debug Mode (kb: Debug-only).
+- A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). Free-text values in law drafts are gone since 2026-12-28.
 
 ### Actions (UI-level)
 Code: `ui/app.js` and the views above
@@ -293,7 +303,7 @@ Code: per-rule notes
 18. Borders and Regions rendering: not in code.
 19. Scope highlight: not in code. The treemap is below the map (2026-12-23).
 20. Message Feed and badges: not in code; a modal report instead.
-21. Laws UI offers only declared choices: not in code (free text).
+21. Laws UI offers only declared choices: in code (`ui/lawPanel.js`, `ui/views/laws.js`, 2026-12-28).
 22–27. Symbols, click-to-move, occupation hatch, Battle Report, Veto factors: not in code (see sections). Mobilization: `ui/views/mobilize.js`.
 28. The withdraw draft shows the restart-from-scratch warning in its help text before it can be queued (in code since 2026-12-01; not a separate confirmation step).
 29. **A Peace Conference row shows White Peace with its explanation whenever the readout's `whitePeace` is true, never an empty list; signing is a tick on the Peace Conference, blocked with the holders when the `war` gate refuses it (2026-12-27).**

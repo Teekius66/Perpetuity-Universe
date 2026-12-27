@@ -1,0 +1,50 @@
+// client/lawWords.js — every Right and Duty in human words for the law screens (ui__kb, Interaction Principle 6): its name, the group it is listed under, and what it does.
+// `inert` = the engine reads it for Prestige only so far; the screens say so instead of promising an effect.
+export const RIGHT_GROUPS = ['Say in government', 'Trade and money', 'Freedom and courts', 'Arms and land']
+const right = (group, name, doc, inert = false) => ({ group: RIGHT_GROUPS[group], name, doc, inert })
+export const RIGHT = {
+  Council: right(0, 'Council seat', 'A place in the council. The seat can refuse only the laws ticked below it.'),
+  Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more.'),
+  'Veto.war': right(0, 'Veto over war', 'They can refuse a declaration of war or an annexation.'),
+  'Veto.treaty': right(0, 'Veto over treaties', 'They can refuse what you sign with other countries.'),
+  'Veto.taxLaw': right(0, 'Veto over taxes', 'They can refuse taxes and tariffs.'),
+  'Veto.market': right(0, 'Veto over markets', 'They can refuse requisitions, border rules and limits on trade.'),
+  'Veto.skilledLabour': right(0, 'Veto over skilled labour', 'They can refuse laws on skilled trades.'),
+  'Veto.administration': right(0, 'Veto over administration', 'They can refuse changes to seats, levies, local courts, moving between estates and regions.'),
+  'Veto.retinue': right(0, 'Veto over private armies', 'They can refuse laws on private armies.'),
+  'Veto.autonomyTitular': right(0, 'Veto over ruling nations', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
+  MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
+  ForeignTradeAccess: right(1, 'Trade abroad', 'They may trade with other countries.', true),
+  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no tariffs.', true),
+  Lending: right(1, 'Lending money', 'They may lend, to people and to the Government. Without it there is less credit.'),
+  Minting: right(1, 'Minting coin', 'They buy precious metal and coin it for a profit. More coins raise prices.'),
+  TradeInfraConstruction: right(1, 'Building trade roads', 'The rich among them build roads and depots with their own money.'),
+  MovementAutonomy: right(2, 'Freedom to move', 'They may leave their region. Forcing them to resettle breaks this right.'),
+  EstateMobility: right(2, 'Moving between estates', 'How many of those who may change estate do so. The limits are set under Estates.'),
+  MarriageAutonomy: right(2, 'Freedom to marry', 'They marry without asking.', true),
+  LegalImmunity: right(2, 'Immunity from courts', 'Ordinary courts can not judge them.', true),
+  LocalJurisdiction: right(2, 'Own local courts', 'They judge their neighbours, and take a toll on the goods that enter their trade zone.'),
+  SkilledLabourPermissions: right(2, 'Access to skilled trades', 'They may take up skilled work.', true),
+  Retinue: right(3, 'Private army', 'The share of their own trained men who serve them. If they rebel, these men fight you.'),
+  Settlement: right(3, 'Settling new land', 'They may claim and settle land that nobody owns.'),
+}
+export const DUTY = {
+  Levy: { name: 'Military levy', doc: 'The share of their trained men you can call up.' },
+  Requisition: { name: 'Feeding the army', doc: 'In war, armies take food and goods from them. In peace it takes nothing.' },
+  Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
+  SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'They owe skilled work.', inert: true },
+  Corvee: { name: 'Forced labour', doc: 'They owe work on the land and on roads.', inert: true },
+  Hospitality: { name: 'Housing officials and troops', doc: 'They must house and feed those you send.', inert: true },
+  LoyaltyOath: { name: 'Oath of loyalty', doc: 'They swear to the Government.', inert: true },
+  Taxation: { name: 'Taxes', doc: 'Set under Taxes.' },
+}
+export const lawWord = (kind, id) => (kind === 'rights' ? RIGHT : DUTY)[id] ?? { name: id, doc: '', group: RIGHT_GROUPS[2] }
+/** What a seat in the council can refuse. */
+export const DOMAIN = { war: 'war', treaty: 'treaties', taxLaw: 'taxes', market: 'markets', skilledLabour: 'skilled labour', administration: 'administration', retinue: 'private armies', autonomyTitular: 'ruling nations' }
+export const POLICY = [
+  { v: 'none', l: 'No policy', doc: 'They change at their own pace.' },
+  { v: 'accommodate', l: 'Respect their ways', doc: 'They feel safer in their identity. It holds some of your Coordination every turn.' },
+  { v: 'fund_culture', l: 'Fund their culture', doc: 'They get more of the culture that is made, and become like you more slowly.' },
+  { v: 'language_policy', l: 'One official language', doc: 'They become like you faster, and their identity suffers a little.' },
+  { v: 'suppress', l: 'Suppress', doc: 'They become like you fastest, and their identity suffers much.' },
+]

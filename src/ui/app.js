@@ -8,6 +8,7 @@ import { h, bar, card, fmt, short, badge, tabs, kv, rawView, table } from './dom
 import { scopeOf, scopeLabel } from './scope.js'
 import { FORMS, buildOrder, defaults, describeOrder } from './forms.js'
 import { closeContextMenu } from './contextmenu.js'
+import { slider } from './bundleForm.js'
 import { mobilizeFrom } from './views/mobilize.js'
 import * as mapView from './views/map.js'
 import * as polityView from './views/polity.js'
@@ -16,6 +17,8 @@ import * as economyView from './views/economy.js'
 import * as militaryView from './views/military.js'
 import * as worldView from './views/world.js'
 import { pick, TIPS } from './pickers.js'
+import { openLaws, LAW_CHAPTER } from './views/laws.js'
+import { actText } from './views/debate.js'
 import { formHints } from '../client/formHints.js'
 import * as X from './extras.js'
 import { dockContent } from './views/dock.js'
@@ -120,7 +123,7 @@ async function renderTray() {
   if (app.ui.trayOpen) {
     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
     for (const o of orders) { const pv = await app.q('preview', { order: o })
-      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
+      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', LAW_CHAPTER[o.type] ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
         pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'), ' ',
         h('button', { class: 'x', onclick: async () => { await app.client.removeOrder(o.id); await renderTray() } }, '✕'))) }
     if (orders.length) body.append(h('button', { onclick: async () => { await app.client.clearOrders(); await renderTray() } }, 'Clear all')) }
@@ -157,8 +160,7 @@ async function draftOptions() {
   const me = app.me(), [est, gov, mil, rules, world, laws, slate] = await Promise.all([app.q('estates', { country: me }), app.q('govCard', { country: me }), app.q('military', { country: me }), app.q('rules'), app.q('world', { country: me }), app.q('laws', { country: me }), app.q('slate', { country: me })])
   const sc = app.scope(), sel = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null
   const world2 = await app.q('map'), held = await app.q('commitments', { country: me })
-  const all = await app.q('estates', {})
-  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(all.map(e => e.nation))].sort(), provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, owner: p.owner ?? null, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
+  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(est.map(e => e.nation))].sort(), titular: app.client.state.countries[me]?.titularNations ?? [], provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, owner: p.owner ?? null, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
     units: mil.mine.flatMap(a => (a.units ?? []).map(u => ({ v: u.id, l: `${a.id}: ${u.pool} ${u.n}` }))), covert: held.filter(c => c.kind === 'covert' || c.kind === 'counterIntel').map(c => ({ v: c.id, l: c.text })),
     me, scope: sc.scope, scopeError: sc.error, filter: app.ui.filter, gov, rights: rules.rights, duties: rules.duties, goods: rules.goods, armyPools: rules.armyPools, axisNames: rules.axisNames,
     estates: [...new Set(est.flatMap(e => e.estate.split('+')))].sort(), myCells: est.map(e => e.key), armies: mil.mine.map(a => a.id), wars: mil.wars.filter(w => w.active && !w.ended).map(w => ({ v: w.id, l: `${w.a} vs ${w.b}${w.internal ? ' (internal)' : ''}` })),
@@ -171,36 +173,42 @@ async function draftOptions() {
 
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+  if (!take && LAW_CHAPTER[type]) return openLaws(LAW_CHAPTER[type])      // laws are made in one window
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
   const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o).map(x => pick(x, o, vals)).filter(Boolean).map(field))
   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
-    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise() }
+    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
     const input = fd.type === 'wall' ? wall(vals, o) : fd.type === 'rose' ? rose(vals, o, v => on(fd.name, v)) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
       : fd.pct ? share(fd, vals, v => on(fd.name, v))
+      : fd.type === 'number' && fd.min !== undefined && fd.max !== undefined ? slider(fd, Number(vals[fd.name]) || 0, v => on(fd.name, String(v)), fd.name)
       : h('input', { type: fd.type === 'number' ? 'number' : 'text', name: fd.name, value: vals[fd.name] ?? '', min: fd.min, max: fd.max, step: fd.step, onchange: e => on(fd.name, e.target.value) })
     return h(fd.type === 'wall' ? 'div' : 'label', { class: 'fld' }, h('span', null, fd.label), input) }
   const build = () => buildOrder(type, vals, o)
-  const preview = async () => { const b = build(); result.replaceChildren(); if (b.error) { result.append(badge(b.error, 'bad')); return null }
+  const go = h('button', { id: 'draft-queue', class: 'yes', onclick: () => queue() }, take ? (save ? 'Save changes' : 'Add to package') : app.client.registry.get(type).class === 'dial' ? 'Apply' : 'Queue order')
+  let asked = 0
+  /** The live check: what is wrong or who refuses, and whether the order can be sent. A debate package takes a vetoed measure and marks it itself. */
+  const preview = async () => { const b = build(), n = ++asked; if (b.error) { result.replaceChildren(badge(b.error, 'bad')); go.disabled = true; return null }
     if (take && answerOf) b.order.answerOf = answerOf                     // a debate measure may cost more than the Government holds
-    const pv = await app.q('preview', { order: b.order }); if (!pv.valid) result.append(badge(`invalid: ${(pv.reasons ?? []).join(', ')}`, 'bad'))
-    else { result.append(badge(pv.class), ' ', pv.gateDomain ? badge(pv.blocked ? `${take ? 'veto by' : 'refused by'} ${pv.holders.join(', ')}` : `${pv.gateDomain} Veto: clear`, pv.blocked ? 'warn' : 'ok') : badge('ungated', 'ok'), ' ', badge(pv.visibility), pv.verdicts.length ? h('div', { class: 'muted' }, 'holders: ' + pv.verdicts.map(v => `${v.cell} (${v.stance})`).join(', ')) : null,
+    const pv = await app.q('preview', { order: b.order }); if (n !== asked) return b.order
+    result.replaceChildren(); go.disabled = !pv.valid || (pv.blocked && !take); if (!pv.valid) result.append(badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'))
+    else { result.append(h('div', null, pv.blocked ? badge(`${take ? 'veto by' : 'refused by'} ${pv.holders.map(k => k.split('|').join(' \u00b7 ')).join(', ')}`, 'warn') : badge('nobody refuses it', 'ok'), ' ', h('span', { class: 'muted' }, pv.class === 'dial' ? 'works at once' : 'at the end of the turn'),
       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
       pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
-      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
-  const dial = app.client.registry.get(type).class === 'dial'
+      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null)) } return b.order }
   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
     if (take) { sheet.replaceChildren(); return take(order) }
     const before = (await app.q('orders')).length, after = await app.client.submit(order); sheet.replaceChildren()
     if (after === before) return renderAll()                                   // a dial: already in force
     app.ui.trayOpen = true; await renderTray() }
   sheet.replaceChildren(h('div', { class: 'sheet', id: 'draftSheet' }, h('h3', null, f.title, ' ', f.scoped && !top ? h('span', { class: 'chip' }, 'scope: ' + (o.scopeError ? '⚠' : scopeLabel(o.scope))) : null), f.help ? h('p', { class: 'muted' }, f.help) : null, top ?? null,
-    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'yes', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, go, h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel'))))
+  await preview() }
 
 /** Merge order (ui__kb): the meeting province, then drag armies into the merge list. */
 export async function openMerge(at) {

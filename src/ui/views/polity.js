@@ -8,6 +8,8 @@ import { ledgerCard, taxCard, obligationsCard } from './ledger.js'
 import { ordersCard } from './orders.js'
 import { grantsCard } from './grants.js'
 import { grievanceDebug } from './debugGrievance.js'
+import { openLaws } from './laws.js'
+import { lawWord } from '../../client/lawWords.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
 const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
 export async function render(app, { ests }) {
@@ -32,12 +34,12 @@ export async function render(app, { ests }) {
     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
   if (tab === 'Laws') { const L = await app.q('laws', { country: me }), cols = L.columns, sc = app.scope()
     const pend = []; for (const o of (await app.q('orders')).filter(o => o.type === 'reformRightsDuties')) { const pv = await app.q('preview', { order: o }); for (const e of o.params.entries) pend.push({ ...e, ok: pv.valid && !pv.blocked }) }
-    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key], v = x.mixed ? 'mixed' : x.value === undefined || x.value === null ? '—' : x.value === true ? '✓' : x.value === false ? '✗' : JSON.stringify(x.value)
-      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${r.id} @ ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => { u.filter = c.scope.kind === 'estate' ? { estate: c.scope.estate } : c.scope.kind === 'nation' ? { nation: c.scope.nation } : {}; openDraft('reformRightsDuties', { entry: `${r.kind}:${r.id}`, value: x.value == null ? '' : String(x.value === true ? 'true' : JSON.stringify(x.value)) }) } }, v) }
-    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).map(r => h('tr', null, h('td', null, r.id, ' ', h('span', { class: 'muted' }, r.valueType ?? '')), cols.map(c => cell(r, c))))])))
-    return h('div', null, head, card('Laws matrix · click a cell to draft a reform for that scope', h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Rights default to allowed when no law speaks (silence = allowed). Highlighted cells are set at exactly that scope; the rest are inherited.')),
-      card('Estate Convergence & Mobility', h('p', null, L.convergence.length ? `${L.convergence.length} candidate pair(s) with checklist distance 0: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
-        h('p', null, 'Mobility gaps: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setMobilityGap') }, 'Set Mobility gap'), h('button', { onclick: () => openDraft('declareConvergence') }, 'Declare Convergence')))) }
+    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key], v = x.mixed ? 'varies' : lawValue(x.value)
+      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawWord(r.kind, r.id).name} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaws(r.id === 'Taxation' ? 'taxes' : r.kind, { scope: c.scope, focus: `${r.kind}:${r.id}` }) }, v) }
+    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).map(r => h('tr', null, h('td', { title: lawWord(r.kind, r.id).doc }, lawWord(r.kind, r.id).name), cols.map(c => cell(r, c))))])))
+    return h('div', null, head, card('Laws · click a cell to change that law', h('div', { class: 'row' }, h('button', { class: 'primary', id: 'open-laws', onclick: () => openLaws() }, 'Change laws')), h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Highlighted cells have a law of their own; the others follow the law of a wider group.')),
+      card('Moving between estates and merging them', h('p', null, L.convergence.length ? `${L.convergence.length} pairs of estates have the same Rights and Duties and may merge: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
+        h('p', null, 'Limits on moving: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openLaws('estates') }, 'Change')))) }
   const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
   return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': share(g.upkeepFraction), 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
     ledgerCard(book), taxCard(book), await ordersCard(app, book), grantsCard(app), obligationsCard(app, book),
@@ -49,5 +51,7 @@ export async function render(app, { ests }) {
     g.autonomy?.length ? card('Demands for autonomy', h('ul', null, g.autonomy.map(d => h('li', null, `${d.nation}: ${d.status} (since turn ${d.since})`)))) : null,
     g.requisitions.length ? card('Requisitions', h('ul', null, g.requisitions.map(r => h('li', null, `${r.target?.good ?? r.good} ${r.amount}`)))) : null)
 }
+/** The value of a law in one cell of the matrix. */
+const lawValue = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? '—' : v === true || v === 'all' ? '✓' : v === false ? '✗' : typeof v === 'number' ? share(v) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${share(x)}`).join(', ') : String(v))
 const share = x => `${+((x ?? 0) * 100).toFixed(1)}%`
 const parse = k => { const [nation, estate, region] = k.split('|'); return { nation, estate, region } }

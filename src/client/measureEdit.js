@@ -40,7 +40,7 @@ const VALUES = {
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
   reformRightsDuties: p => { const values = {}, kind = p.entries[0]?.kind
     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
-      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else return null
+      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else return null
       for (const x of e.domains ?? []) values[`dom.${x}`] = true }
     return kind ? { id: kind, values } : null },
 }
