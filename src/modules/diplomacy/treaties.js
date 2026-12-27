@@ -5,6 +5,7 @@ import { stance, approves } from '../../kernel/stance.js'
 import { D, KINDS, ALLIANCE_TIERS, NON_AGGRESSION, treatiesOf, partiesOf, isCountry, countryIds, sum } from './common.js'
 import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverreach, bestCBRank, externallyRecognised, activeCBs, treatyTier, greatPowerBacked } from './readouts.js'
 import { ceilingCut, hasCeiling } from './tradeActs.js'
+import { jointVetoes, confederationValue, dutiesTo } from './confederation.js'
 import { mergerTreatyValue, mergerCheck, executeMerger, lesserOf } from './merger.js'
 const W = ctx => ctx.state.war
 
@@ -19,7 +20,7 @@ export function tradeFactor(ctx, za, zb, good) { const P = ctx.state.world.provi
 /** Veto the grantee holds over named Rights/Duties domains of the grantor (DomainVeto axis; replaces Countries' government_form). Exercised by the grantee Government's stance. */
 export function foreignVetoes(ctx, a, domain) {
   const country = a.actor.country ?? ctx.derive.worldmap.regionOwner(ctx.state.polity.cells[a.actor.key]?.region)
-  return [...new Set(grantsOver(ctx, country, 'DomainVeto').filter(g => (g.terms.domains ?? []).includes(domain) && g.grantee !== country && isCountry(ctx, g.grantee) && reputation(ctx, g.grantee, country) < ctx.T('veto.repMin')).map(g => g.grantee))] }
+  return [...new Set(grantsOver(ctx, country, 'DomainVeto').filter(g => (g.terms.domains ?? []).includes(domain) && g.grantee !== country && isCountry(ctx, g.grantee) && reputation(ctx, g.grantee, country) < ctx.T('veto.repMin')).map(g => g.grantee).concat(jointVetoes(ctx, a, country, domain)))] }
 
 // ---- ratification: government stance (material self-interest x relationship history) + cells holding the treaty Veto (same consent machinery as any gated action)
 const sharedEnemies = (ctx, a, b) => countryIds(ctx).filter(c => c !== a && c !== b && W(ctx).wars.some(w => w.active && !w.ended && [w.a, w.b].includes(c) && [w.a, w.b].includes(a)) && W(ctx).wars.some(w => w.active && !w.ended && [w.a, w.b].includes(c) && [w.a, w.b].includes(b))).length
@@ -30,7 +31,7 @@ export function treatyValue(ctx, party, p) {
       if (p.tier === 'BenevolentNeutrality') return T('treaty.bn') + enemy
       return T('treaty.pact') - T('treaty.pactBurden') + enemy - T('treaty.axisBurden') * n }
     case 'Dependency': return p.overlord === party ? T('treaty.axisGain') * n : T('treaty.depBenefit') - T('treaty.axisBurden') * n
-    case 'Confederation': return T('treaty.conf') + enemy - T('treaty.axisBurden') * n * T('treaty.confAxisShare')
+    case 'Confederation': return T('treaty.conf') + enemy - T('treaty.axisBurden') * n * T('treaty.confAxisShare') + confederationValue(ctx, party, other, p)
     case 'Cooperation': { const caps = (p.axes ?? []).filter(g => g.axis === 'TradeAccess' && hasCeiling(g.terms))                 // tariff ceilings: what the other side cuts less what this side cuts
       return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length) + (ctx.ruleset?.tuning?.['treaty.tariffShare']?.value ?? 2) * sum(caps.map(g => ceilingCut(ctx, other, party, g.terms) - ceilingCut(ctx, party, other, g.terms))) }
     case 'MilitaryAccess': return p.grantor === party ? enemy - (ctx.ruleset?.tuning?.['treaty.access.burden']?.value ?? 0.05) : (ctx.ruleset?.tuning?.['treaty.access.benefit']?.value ?? 0.2)
@@ -59,13 +60,13 @@ function dismantleForts(ctx, t) {
  *  offering at once signs once); another ladder tier replaces the old one. Guarantees are directed and Coalitions plural, so both are left alone. */
 const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']
 function supersede(ctx, t) {
-  const ladder = t.kind === 'Alliance' && LADDER.includes(t.tier); if (!ladder && t.kind !== 'Cooperation') return null
-  const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? []])
+  const ladder = t.kind === 'Alliance' && LADDER.includes(t.tier); if (!ladder && !['Cooperation', 'Confederation'].includes(t.kind)) return null
+  const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? [], ...(x.kind === 'Confederation' ? [x.spheres ?? [], x.duties ?? []] : [])])
   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))
   const twin = held.find(o => terms(o) === terms(t)); if (twin) return twin
   const ceilings = x => (x.axes ?? []).filter(g => hasCeiling(g.terms)).map(g => g.terms.of ?? '').join('|')
   if ((t.axes ?? []).some(g => hasCeiling(g.terms))) for (const o of held) if ((o.axes ?? []).some(g => hasCeiling(g.terms)) && ceilings(o) === ceilings(t)) o.status = 'replaced'      // new tariff ceilings for the same side
-  if (ladder) for (const o of held) o.status = 'replaced'
+  if (ladder || t.kind === 'Confederation') for (const o of held) o.status = 'replaced'
   return null }
 
 export function installTreaty(ctx, spec) {
@@ -86,7 +87,7 @@ export function resolveProposals(ctx) {
     if (p.status !== 'pending') continue
     if (isCountry(ctx, p.to) && ctx.state.countries[p.to].isPlayer && !p.accepted) { if (ctx.state.meta.turn - p.turn < ctx.T('treaty.proposalTTL')) keep.push(p); continue }   // waits for the player's answer
     const r = ratify(ctx, p)
-    if (r.ok) { const spec = { kind: p.kind, tier: p.tier, axes: p.axes, cooperation: p.cooperation, stripsCB: p.stripsCB, from: p.from, to: p.to, guarantor: p.guarantor, overlord: p.overlord, grantor: p.grantor, subject: p.subject, against: p.against, duration: p.duration }
+    if (r.ok) { const spec = { kind: p.kind, tier: p.tier, axes: p.axes, cooperation: p.cooperation, stripsCB: p.stripsCB, from: p.from, to: p.to, guarantor: p.guarantor, overlord: p.overlord, grantor: p.grantor, subject: p.subject, against: p.against, duration: p.duration, ...(p.kind === 'Confederation' ? { spheres: p.spheres, duties: p.duties } : {}) }
       if (p.kind === 'Merger') executeMerger(ctx, { senior: p.senior, lesser: lesserOf(p) })                           // not an enduring treaty: executes once and leaves a record (merger.js)
       else { if (p.kind === 'Alliance' && p.tier === 'Guarantee') spec.parties = [p.guarantor, p.guarantor === p.from ? p.to : p.from]
         if (p.amend) { const old = D(ctx).treaties.find(t => t.id === p.amend); if (old) old.status = 'replaced' }
@@ -112,7 +113,7 @@ export function warChain(ctx, war) {
     if (t.tier === 'Defensive') return isAttacker ? (recognisedCB ? [other] : []) : [other]                              // defenders always; the attacker's Defensive allies need an externally recognised cause
     if (t.tier === 'StandingOffensive') return [other]
     if (t.tier === 'Coalition') return isAttacker && t.against === enemy ? [other] : []
-    return [] })
+    return [] }).concat(['army', ...(isAttacker ? [] : ['protection'])].flatMap(kind => dutiesTo(ctx, who, kind).map(d => d.by)).filter(c => isCountry(ctx, c)))        // confederates who took on the duty to fight
   for (const k of ['a', 'b']) { const queue = [...side[k]]; while (queue.length) { const who = queue.shift()
     for (const j of joins(side, who, k === 'a' ? war.b : war.a, k === 'a')) if (!side.a.has(j) && !side.b.has(j) && j !== (k === 'a' ? war.b : war.a)) { side[k].add(j); queue.push(j) } } }
   return { attackers: [...side.a], defenders: [...side.b] } }
@@ -126,7 +127,13 @@ export function joinWars(ctx, war) {
 const warForbiddenPair = (ctx, a, b) => treatiesOf(ctx).some(t => (t.kind === 'Confederation' || (t.kind === 'Alliance' && NON_AGGRESSION.includes(t.tier))) && t.parties.includes(a) && t.parties.includes(b))
 export function warDeclared(ctx, { war }) {
   const w = W(ctx).wars.find(x => x.id === war); if (!w || w.internal) return
-  w.overreach = applyOverreach(ctx, w); joinWars(ctx, w) }
+  w.overreach = applyOverreach(ctx, w); joinWars(ctx, w); ceaseTalks(ctx) }
+/** War ends the talks (kb, Negotiation Session): every open treaty session and pending proposal between two Countries at war closes, without a mark. */
+export function ceaseTalks(ctx) {
+  const atWar = (x, y) => W(ctx).wars.some(w => !w.ended && [w.a, w.b].includes(x) && [w.a, w.b].includes(y))
+  for (const n of Object.values(D(ctx).negotiations ?? {})) if (n.state === 'open' && n.kind !== 'peace' && atWar(n.a, n.b)) Object.assign(n, { state: 'withdrawn', closedBy: null, closed: ctx.state.meta.turn, reason: WAR_BROKE_OUT, mark: 0 })
+  D(ctx).proposals = (D(ctx).proposals ?? []).filter(p => p.status !== 'pending' || !atWar(p.from, p.to)) }
+export const WAR_BROKE_OUT = 'war broke out'
 
 // ---- recognition route (Countries kb): foreign Countries decide whether to recognise a rebel bloc. Backing a secession bid is CB-generating against the Country losing territory.
 export const recognizersOf = (ctx, blocId) => D(ctx).recognition[blocId]?.recognizers ?? []
@@ -137,7 +144,7 @@ export function recognize(ctx, blocId, by) {
 export function joinGuaranteedWars(ctx, t) {                                                                                // a guarantor of a rebel bloc enters the bloc's war against the parent
   const [guarantor, guaranteed] = t.parties, bloc = W(ctx).blocs?.[guaranteed]; if (!bloc || bloc.status !== 'active') return
   const iw = W(ctx).wars.find(w => w.internal && w.b === guaranteed && w.active); if (!iw || W(ctx).wars.some(w => !w.ended && w.chainedFrom === iw.id && w.a === guarantor)) return
-  const id = ctx.nextId('w'); W(ctx).wars.push({ id, a: guarantor, b: bloc.country, active: true, startedTurn: ctx.state.meta.turn, chained: true, chainedFrom: iw.id }) }
+  const id = ctx.nextId('w'); W(ctx).wars.push({ id, a: guarantor, b: bloc.country, active: true, startedTurn: ctx.state.meta.turn, chained: true, chainedFrom: iw.id }); ceaseTalks(ctx) }
 export function onBlocEnded(ctx, blocId) {                                                                                  // the cause is resolved: chained wars end with it
   for (const w of W(ctx).wars) if (w.chained && !w.ended && W(ctx).wars.find(x => x.id === w.chainedFrom)?.b === blocId) { w.active = false; w.ended = ctx.state.meta.turn; w.result = 'cause-resolved' }
   for (const t of D(ctx).treaties) if (t.status === 'active' && partiesOf(t).includes(blocId)) t.status = 'ended' }                  // treaties still naming the bloc end with it (seceded blocs were re-keyed first)

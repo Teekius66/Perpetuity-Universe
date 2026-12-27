@@ -65,7 +65,8 @@ export function writeLog(ctx, a, t, loads) {
 function step2(ctx, planned) {
   ctx.claims = new ClaimLedger(res => ctx.module(res.module ?? 'economics').produced?.(ctx, res) ?? Infinity)
   const cellActs = ctx.dryRun ? [] : ctx.module('polity')?.decideCellActions?.(ctx) ?? []      // a preview never guesses what cells will do
-  const all = [...planned, ...cellActs].sort((a, b) => (a.actor.kind + (a.actor.country ?? a.actor.key)).localeCompare(b.actor.kind + (b.actor.country ?? b.actor.key)) || a.id.localeCompare(b.id))
+  const late = a => (ctx.registry.get(a.type)?.early ? 0 : 1)
+  const all = [...planned, ...cellActs].sort((a, b) => late(a) - late(b) || (a.actor.kind + (a.actor.country ?? a.actor.key)).localeCompare(b.actor.kind + (b.actor.country ?? b.actor.key)) || a.id.localeCompare(b.id))
   for (const a of all) act(ctx, a)
   const accepted = (ctx.state.admin?.answers ?? []).filter(a => a.vetoSettled)                      // packages accepted just now run at once, after the other orders
   if (accepted.length) { ctx.state.admin.answers = ctx.state.admin.answers.filter(a => !a.vetoSettled); for (const a of accepted) act(ctx, a) }
@@ -74,8 +75,9 @@ function act(ctx, a) {
   const t = ctx.registry.get(a.type)
   const v = validate({...ctx, state: ctx.start}, a); if (!v.ok) { ctx.report.reject(a, v.reasons ?? ['invalid']); return }
   const g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
-  if (g.foreign?.length) { ctx.report.refuse(a, g); return }                                    // a foreign Veto cannot be forced through Control
-  if (g.blocked && !a.forceThroughControl) { ctx.report.refuse(a, g); return }
+  const refuse = () => { ctx.report.refuse(a, g); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
+  if (g.foreign?.length) { refuse(); return }                                    // a foreign Veto cannot be forced through Control
+  if (g.blocked && !a.forceThroughControl) { refuse(); return }
   if (g.blocked) { ctx.module('polity').entitlementLoss(ctx, g.holders, a); ctx.report.entitlementLosses.push({id: a.id, holders: g.holders}) }
   if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); return }
   const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change

@@ -3,7 +3,7 @@ import { h } from './dom.js'
 import { FORMS, SCREENS, ACTION_MENU } from './forms.js'
 import { TIPS } from './pickers.js'
 import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
-import { openTalks } from './views/negotiation.js'
+import { openTalks, warWith, talkTitle } from './views/negotiation.js'
 import { openActs } from './views/foreignActs.js'
 const DIPLOMATIC = new Set(['declareWar', 'screen:peace'])
 
@@ -21,7 +21,7 @@ export function openContextMenu({ id, province, region, x, y }) {
   const run = fn => () => { closeContextMenu(); fn() }
   const war = foreign && app.client.state.war.wars.find(w => w.active && !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(owner))
   const screens = { 'screen:talks': () => openTalks({ with: owner }), 'screen:acts': () => openActs(owner), 'screen:peace': () => openTalks({ war: war.id }) }
-  const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war), onclick: run(screens[action]) }, SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
+  const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
     onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
   const plan = (label, objective, target) => h('button', { onclick: run(async () => {

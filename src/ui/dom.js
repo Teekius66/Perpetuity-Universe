@@ -52,5 +52,13 @@ export function radar(vec, size = 150) {
   const poly = axes.map((a, i) => pt(i, vec[a]).join(',')).join(' '), ring = k => axes.map((a, i) => pt(i, k).join(',')).join(' ')
   return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: 'radar' }, svg('polygon', { points: ring(1), class: 'ring' }), svg('polygon', { points: ring(0), class: 'ring mid' }), svg('polygon', { points: poly, class: 'shape' }),
     axes.map((a, i) => { const [x, y] = pt(i, 1.25); return svg('text', { x, y, 'text-anchor': 'middle', 'font-size': 7, class: 'axlabel' }, a.split('_')[0].slice(0, 7)) })) }
+/** A rose of opposite poles: each axis is a line through the middle with a petal toward either pole. axes: [{id, lo, hi}]; vec: {id: -1..1}, +1 = `hi`. Petals show 0-100%, the two of an axis add up to 100. */
+export function rose(vec, axes, size = 400) {
+  const c = size / 2, R = size / 2 - 92, step = Math.PI / axes.length, arc = (a, r, half) => { const p = t => `${c + r * Math.cos(t)},${c + r * Math.sin(t)}`; return `M${c},${c}L${p(a - half)}A${r},${r} 0 0 1 ${p(a + half)}Z` }
+  const petals = axes.flatMap((x, i) => { const hi = Math.round(50 + 50 * clamp(vec[x.id] ?? 0, -1, 1)) / 100, a = -Math.PI / 2 + i * step; return [{ name: x.hi, share: hi, a }, { name: x.lo, share: 1 - hi, a: a + Math.PI }] })
+  return svg('svg', { viewBox: `0 0 ${size} ${size}`, width: size, height: size, class: 'rose-chart', role: 'img', 'aria-label': petals.map(p => `${p.name} ${Math.round(p.share * 100)}%`).join(', ') },
+    [0.25, 0.5, 0.75, 1].map(k => svg('circle', { cx: c, cy: c, r: R * k, class: k === 0.5 ? 'ring mid' : 'ring' })),
+    petals.map(p => svg('path', { d: arc(p.a, Math.max(1, R * p.share), step * 0.42), class: p.share > 0.5 ? 'petal lean' : 'petal' }, svg('title', null, `${p.name}: ${Math.round(p.share * 100)}%`))),
+    petals.map(p => { const x = c + (R + 14) * Math.cos(p.a), y = c + (R + 14) * Math.sin(p.a), side = Math.cos(p.a), anchor = side > 0.3 ? 'start' : side < -0.3 ? 'end' : 'middle'; return svg('text', { x: anchor === 'middle' ? x : clamp(x, 4, size - 4), y: y + (Math.sin(p.a) > 0.5 ? 8 : 0), 'text-anchor': anchor, class: `petal-name${p.share > 0.5 ? ' lean' : ''}` }, svg('tspan', null, p.name), svg('tspan', { x: anchor === 'middle' ? x : clamp(x, 4, size - 4), dy: 12 }, `${Math.round(p.share * 100)}%`)) })) }
 export const hue = s => { let x = 0; for (const ch of String(s)) x = (x * 31 + ch.charCodeAt(0)) % 360; return `hsl(${x} 55% 55%)` }
 export function ramp(t) { const a = [70, 150, 90], b = [205, 70, 45], m = a.map((v, i) => Math.round(v + (b[i] - v) * clamp(t, 0, 1))); return `rgb(${m})` }

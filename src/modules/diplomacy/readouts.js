@@ -4,6 +4,7 @@ import { tick, value as stackValue } from '../../kernel/modifiers.js'
 import { D, TIERS, rank, NON_AGGRESSION, treatiesOf, pairKey, partiesOf, countryIds, sum, clamp01 } from './common.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { effectivePref } from '../polity/cellstate.js'
+import { lentSupport } from './confederation.js'
 import { zoneEdges, throughputCap } from '../economics/derive.js'
 const W = ctx => ctx.state.war
 const ownerOf = (ctx, p) => ctx.state.world.provinces[p]?.owner
@@ -59,14 +60,14 @@ export function tradeDependency(ctx, a, b) {                                    
 export function leverage(ctx, a, bOrBloc) {                                       // bOrBloc: a Country id or an array of Country ids (an alliance bloc)
   const bs = Array.isArray(bOrBloc) ? bOrBloc : [bOrBloc], keys = Object.keys(ctx.state.polity.cells).filter(k => bs.includes(ctx.derive.worldmap.regionOwner(ctx.state.polity.cells[k].region)))
   const ideal = ctx.derive.polity.amalgam?.(a) ?? {}, tw = sum(keys.map(k => ctx.derive.polity.weight(k))) || 1
-  return { economic: sum(bs.map(b => tradeDependency(ctx, a, b))), diplomatic: sum(bs.map(b => reputation(ctx, b, a))),
+  return { economic: sum(bs.map(b => tradeDependency(ctx, a, b))), diplomatic: sum(bs.map(b => reputation(ctx, b, a))) + lentSupport(ctx, a, bs),
     military: armyMen(ctx, a) - sum(bs.map(b => armyMen(ctx, b))) - ctx.T('leverage.exhaustion') * (ctx.derive.war?.countryExhaustion?.(a) ?? 0) + (ctx.derive.war?.showOfForce?.(a, bs) ?? 0),
     cultural: sum(keys.map(k => ctx.derive.polity.weight(k) * (1 - sum(Object.entries(ideal).map(([ax, v]) => Math.abs(effectivePref(ctx.state.polity.cells[k], ax) - v) / 2)) / (Object.keys(ideal).length || 1)))) / tw } }
 
 // ---- Casus Belli: state-based + structural are DERIVED on read; only event-based are stored
 /** Militaristic disposition needs both the war record and a Ruthless Government Portrait; never stored. Without the Portrait service only the record counts. */
 export function militaristic(ctx, country) {
-  if (W(ctx).wars.filter(w => w.a === country && !w.internal && !w.chained).length < ctx.T('cb.militaristic.wars')) return false
+  if (W(ctx).wars.filter(w => w.a === country && !w.internal && !w.chained && !w.leads).length < ctx.T('cb.militaristic.wars')) return false
   const p = ctx.derive.polity?.portrait?.(country)
   return !p || (p.ruthlessness_restraint ?? 0) >= (ctx.ruleset?.tuning?.['cb.militaristic.ruthlessness']?.value ?? CB_DEFAULTS['cb.militaristic.ruthlessness']) }
 /** Nations under a `suppress` policy in `country` that still have people there. */

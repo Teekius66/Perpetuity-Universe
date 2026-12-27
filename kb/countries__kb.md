@@ -75,10 +75,10 @@ if `culture/language` is a ceded axis.
 
 ### Confederation (settled 2026-11-02)
 Treaty-bound alliance of nominal equals, **no shared central authority** —
-distinct from Dependency. It is a **symmetric axis bundle**: each member grants
-the same axes and changes need mutual consent; there is no overlord. **It has
-no teeth** beyond the axes' own effects (a broken promise costs Reputational
-Leverage like any other).
+distinct from Dependency; there is no overlord and changes need mutual consent.
+**Reworked 2026-12-27 (designer)**: members decide chosen spheres jointly, each
+with a Veto over the others' decisions there, and take on duties voluntarily.
+The rules are Diplomacy's (`diplomacy__kb.md`, Confederation).
 
 ### Country Lifecycle
 ```
@@ -119,7 +119,7 @@ for display only.
 1. Countries owns statehood; Nations owns peoplehood — never conflate.
 2. Escalation is never a global meter — the emergent sum of bilateral RelationState entries.
 3. Dependency is a freeform renegotiable axis bundle, never a fixed tier; `satisfaction` is a derived readout feeding the dependent's factions and decisions, never an automatic exit trigger.
-4. Confederation retains full sovereignty, bound only by treaty, no central authority; a symmetric axis bundle with no teeth beyond the axes' own effects.
+4. Confederation retains full sovereignty, bound only by treaty, no central authority; joint spheres with a mutual Veto and voluntary duties (2026-12-27).
 5. The Government Triangle is retired (an analogy, not a game rule); Institutional↔Personalistic is a derived readout of Rights/Control configuration, never stored or read as an input (2026-11-01).
 6. Empire and Country are the same entity.
 7. Titular Nation status survives dependency by default; only ceding culture/language permits forced change.

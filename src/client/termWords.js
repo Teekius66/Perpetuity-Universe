@@ -7,8 +7,15 @@ export const LAW = {
   Settlement: 'the right to settle new land', TariffExemption: 'freedom from tariffs', EstateMobility: 'movement between estates',
   Taxation: 'their taxes', Levy: 'their levy of soldiers', SkilledLabourDuty: 'their skilled labour duty', Requisition: 'the goods taken from them', Corvee: 'their forced labour', Hospitality: 'their duty to house the army', LoyaltyOath: 'their oath of loyalty', Demotion: 'the lowering of their estate' }
 export const DOMAINS = { war: 'war and peace', taxLaw: 'taxes', treaty: 'treaties', market: 'market rules', retinue: 'private armies', administration: 'administration' }
-export const CAUSE = { 'broken-treaty': 'a broken treaty', 'ad-hoc-sanction': 'your sanctions', 'recognized-rebels': 'recognising their rebels', 'tariff-asymmetry': 'uneven tariffs', 'covert-influence': 'exposed covert work', 'false-flag-exposed': 'an exposed false flag', 'occupied-territory': 'occupied land', 'unremedied-breach': 'an unrepaired breach', claim: 'a claim on land', nationalism: 'kin living across the border',
+/** The joint spheres of a confederation. */
+export const SPHERE = { war: { l: 'War', doc: 'Declaring war and annexing land.' }, treaty: { l: 'Foreign policy', doc: 'Treaties, sanctions and recognising rebels.' }, market: { l: 'Markets', doc: 'Rules on who may trade, and goods taken by order.' }, taxLaw: { l: 'Taxes and tariffs', doc: 'Tax law and the general tariff.' }, administration: { l: 'Administration', doc: 'Regions, control and who may move between estates.' }, retinue: { l: 'Private armies', doc: 'Retinues of the estates.' } }
+/** What a member of a confederation can take on. */
+export const DUTY = { money: { l: 'Pay money', doc: 'A sum every turn.' }, good: { l: 'Deliver goods', doc: 'From the government stock, every turn.' }, army: { l: 'Fight its wars', doc: 'Joins every war of the other.' }, protection: { l: 'Defend it', doc: 'Joins when the other is attacked.' }, information: { l: 'Share information', doc: 'Helps to find foreign agents.' }, support: { l: 'Support it in talks', doc: 'Lends its diplomatic leverage.' }, technology: { l: 'Share military technology', doc: 'The other fights with its weapons, if they are better.' } }
+export const dutyText = (d, N, to) => ({ money: `pays ${Number(d.amount).toLocaleString('en')} a turn`, good: `delivers ${Number(d.amount).toLocaleString('en')} ${d.good} a turn`, army: `joins every war of ${to}`, protection: `defends ${to}`, information: `shares ${d.amount}% of its observation`, support: `lends ${d.amount}% of its diplomatic leverage`, technology: 'shares its military technology' })[d.kind]
+export const CAUSE = { 'separate-peace': 'a separate peace', 'unmet-duty': 'unmet duties', 'cap-breach': 'an army over the agreed size', 'broken-treaty': 'a broken treaty', 'ad-hoc-sanction': 'your sanctions', 'recognized-rebels': 'recognising their rebels', 'tariff-asymmetry': 'uneven tariffs', 'covert-influence': 'exposed covert work', 'false-flag-exposed': 'an exposed false flag', 'occupied-territory': 'occupied land', 'unremedied-breach': 'an unrepaired breach', claim: 'a claim on land', nationalism: 'kin living across the border',
   'militaristic-disposition': 'a record of wars', oppression: 'an oppressed nation', 'coalition-action': 'a coalition against you', 'kin-appeal': 'an appeal from kin' }
+/** What a Country remembers of another's conduct (the reasons of the Reputational Leverage stack). */
+export const DEED = { withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition' }
 const lower = list => list.map(x => String(x).toLowerCase()).join(', ')
 const listed = (list, n = 3) => (list.length > n ? `${list.slice(0, n).join(', ')} and ${list.length - n} more` : list.join(', '))
 const perGood = o => listed(Object.entries(o ?? {}).map(([g, v]) => `${g} ${Math.round(v)}%`))
@@ -29,7 +36,8 @@ const value = e => (e.value === null ? 'as in the general law' : e.value === tru
 /** A term as a sentence about who does what. `by` put the term, `other` is the other side. */
 export function termText(spec, by, other, N) {
   const both = `${N(by)} and ${N(other)}`, axes = (S, H) => (spec.axes ?? []).map(g => axisText(g, N(S), N(H))).join('; '), also = (S, H) => (spec.axes?.length ? `: ${axes(S, H)}` : ''), time = spec.duration ? `, for ${spec.duration} turns` : ''
-  if (spec.kind === 'Cede') return `${N(spec.recipient === by ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
+  if (spec.kind === 'Demand' && spec.onBehalf && by !== spec.onBehalf) return termText({ ...spec, onBehalf: undefined }, spec.onBehalf, other, N)
+  if (spec.kind === 'Cede') return `${N(spec.recipient === by || spec.onBehalf ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
   if (spec.kind === 'Cooperation') { const t = spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
     if (t?.embargo) return `${both} stop ${embargo(t)} with ${N(t.embargo)}${time}`
     if (t?.access) return `${both} open ${t.access}% of their markets to each other${time}`
@@ -40,7 +48,7 @@ export function termText(spec, by, other, N) {
   if (spec.kind === 'MilitaryAccess') return `${N(spec.grantor)} lets the army of ${N(spec.grantor === by ? other : by)} cross its land`
   if (spec.kind === 'Alliance') return spec.tier === 'Guarantee' ? `${N(spec.guarantor)} guarantees the safety of ${N(spec.guarantor === by ? other : by)}` : `${both} agree on ${TIER[spec.tier]}${spec.against ? ` against ${N(spec.against)}` : ''}`
   if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by; return `${N(S)} becomes a dependency of ${N(spec.overlord)}${also(S, spec.overlord)}` }
-  if (spec.kind === 'Confederation') return `${both} form a confederation${spec.axes?.length ? `: ${axes(by, other)}, and the same the other way` : ''}`
+  if (spec.kind === 'Confederation') return `${both} form a confederation${spec.spheres?.length ? ` and decide together on ${lower(spec.spheres.map(s => SPHERE[s]?.l ?? s))}` : ''}${[by, other].map(c => (spec.duties ?? []).filter(d => d.by === c)).filter(l => l.length).map(l => `; ${N(l[0].by)} ${l.map(d => dutyText(d, N, N(l[0].by === by ? other : by))).join(', ')}`).join('')}${spec.axes?.length ? `: ${axes(by, other)}, and the same the other way` : ''}`
   if (spec.kind === 'Merger') return `${N(spec.senior === by ? other : by)} joins ${N(spec.senior)} and ceases to exist`
   if (spec.kind === 'Concession') return `Grant the rebels ${LAW[spec.entry?.id] ?? spec.entry?.id}: ${value(spec.entry ?? {})}`
   if (spec.kind === 'Secession') return 'Let the rebels leave with the land they hold'
@@ -72,5 +80,9 @@ export function orderText(a, N, D = {}) {
     case 'foreignPropaganda': return `Propaganda in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
     case 'covertInfluence': return `Covert influence in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
     case 'liftCovert': return 'End a covert operation'
+    case 'vetoJoint': { const e = (D.joint ?? []).find(x => x.id === p.id); return `Veto ${e ? `a decision of ${N(e.by)}: ${decisionText(e, N, D)}` : 'a decision of an ally'}` }
     case 'declareWar': return `Declare war on ${N(p.target)}`
     default: return null } }
+const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', placeRequisition: 'take goods by order', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
+/** A waiting or vetoed decision of a confederate (`state.diplomacy.joint`) as a phrase. */
+export const decisionText = (e, N, D) => orderText({ ...e.order, actor: { country: e.by } }, N, D) ?? DECISION[e.order.type] ?? e.order.type.replace(/([A-Z])/g, ' $1').toLowerCase()

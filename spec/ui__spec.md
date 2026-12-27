@@ -171,6 +171,8 @@ Code: `ui/views/negotiation.js` (`openTalks({with | war | id | peace}, {take})`)
 - Third Countries: `thirdCountries` (border, war, treaty or CB with a party). Land: `landOf`.
 - `negotiationOutlook` plays the next turn with and without the table, on a button press, on the page (about 2 s on `elental`). **Gap**: not in the worker.
 
+**2026-12-27, second pass** (`ui/views/negotiation.js`, `client/negotiationScreen.js`): `talkPartners().countries[].talking / atWar` fill the chooser `#talks-with` (open sessions and pending offers only) and `#talks-new`; `warWith`, `talkTitle`, `talkButton` turn Negotiate into Propose Peace Conference. `draft.support` holds `supportKey`s of allied demands; `talksDesk` returns `allies`, `separate` `{leads, allies}` and `failed`. The warning `#peace-failed` shows once per `war|turn`. Confederation fields: `dutyFields` in `termCatalog.js`, goods of the stock through `stockField` in `bundleForm.js`. Decision buttons: classes `yes`, `no`, `third`. News: `diploNews` (failed peace, joint decisions, talks ended by war, allies after a peace).
+
 ### Foreign Action Screen (2026-12-27)
 Code: `ui/views/foreignActs.js` (`openActs(target, {take, tick})`), `client/foreignActs.js` (`actOffers`, `actOrders`, `actsDesk`). Tests: `tests/diplomacy_screens.test.js`.
 - Ticks become existing orders: `imposeTariff` (with `rates`), `imposeSanction` (embargo, border and denied causes as **one** order), `denounceTreaty`, `improveRelations`, `grantFacilitation`, `recognizeBloc`, `foreignPropaganda`, `covertInfluence`, `forceTitularNations`.
@@ -264,6 +266,7 @@ Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj
 
 ### Actions (UI-level)
 Code: `ui/app.js` and the views above
+- **World, 2026-12-27**: Countries and Relations tables show `relationStates` (`client/readoutsDiplomacy.js` `relationState`; rivalry at a belief of −1 or lower, wary at −0.3 or with a cause for war). Mirror: `belief` is a signed bar over [−3, 3]; the selected observer's `opinionBreakdown` query `{conduct, feelings, feelingsTotal}`; `rose` in `ui/dom.js` over `AXES`. Treaties: card Joint decisions, its Veto button opens the Unilateral act screen with the act ticked.
 - In code: set Scope (filters, slice order), toggle lens and parameter, switch Map/Table/Detail, click province/row/node → docked card, open and queue drafts, remove/clear orders, Commitments ledger (release for propaganda), End Turn, Run 5, Debug toggle; **Persuade / Extend debate / Lift from the slate card (2026-11-21/22); Declare / Replace / Lift from the Emergency Powers card (2026-11-29); the Negotiation, Peace Conference and Foreign Action screens (2026-12-27); since 2026-12-07 the `defaultDebt` draft from the Draft menu (a creditor select since 2026-12-08)**. **Not in code**: Scope Back/Forward, army-then-province click, Mobilize, standing-share dial, group/aggregate dial editing, a dedicated Peace Conference stack editor (the card's table is it), Run N slider, Message Feed, bar breakdown, View Raw per element (only per card), proposing an answer from the slate card (the form is in the Draft menu) and voting on it.
 
 ## Rules

@@ -84,7 +84,7 @@ export function executeMerger(ctx, { senior: S, lesser: L }) {
     if (t.kind === 'Dependency') { end(t); continue }                                                                              // ignored: no breach, no CB (a forbidding one blocked the Merger earlier)
     if (t.kind === 'Sanction') { t.imposers = [...new Set(t.imposers.map(remap))]; if (t.target === L) t.target = S; if (t.imposers.includes(t.target)) end(t); else rec.inherited.treaties.push(t.id); continue }
     if (t.parties.includes(S)) { end(t); continue }                                                                                // a treaty between the two ends
-    t.parties = t.parties.map(remap); for (const k of ['guarantor', 'against']) if (t[k] === L) t[k] = S
+    t.parties = t.parties.map(remap); for (const k of ['guarantor', 'against']) if (t[k] === L) t[k] = S; for (const d of t.duties ?? []) d.by = remap(d.by)
     if (D(ctx).treaties.some(u => u !== t && u.status === 'active' && u.kind === t.kind && u.tier === t.tier && u.parties && key(u) === key(t))) end(t); else rec.inherited.treaties.push(t.id) }   // a duplicate of one the senior has ends
   D(ctx).claims = (D(ctx).claims ?? []).map(c => ({ ...c, holder: remap(c.holder), target: remap(c.target) })).filter(c => c.holder !== c.target)
   D(ctx).cbs = (D(ctx).cbs ?? []).map(c => ({ ...c, holder: remap(c.holder), target: remap(c.target) })).filter(c => c.holder !== c.target)

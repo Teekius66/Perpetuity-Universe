@@ -2,7 +2,9 @@
 // facts(ctx, n, me, spec, by) -> { rows: [{ label, now, then, unit? }], note }. `N(id)` gives names. A number already in force is read from the state; nothing is guessed: a term without a number has only its sentence.
 import { tariffRate, ceilingCut, tariffExemption, tradeAccess } from '../modules/diplomacy/tradeActs.js'
 import { ownerTradeFactor } from '../modules/diplomacy/border.js'
-import { armyMen, treatyTier } from '../modules/diplomacy/readouts.js'
+import { armyMen, treatyTier, leverage } from '../modules/diplomacy/readouts.js'
+import { supportedTier, turnIncome, SPHERES } from '../modules/diplomacy/confederation.js'
+import { SPHERE } from './termWords.js'
 import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
 import { pairTrade } from './termCatalog.js'
 
@@ -30,6 +32,21 @@ function axisFacts(ctx, axes, S, H, N) {
   if (bans.length) { const s = stopped(ctx, H, S, bans); rows.push({ label: 'Trade between the two', now: s.total, then: s.total - s.value }); notes.push(`${bans.length} ${bans.length === 1 ? 'good stops' : 'goods stop'} crossing the border, in both directions.`) }
   return { rows, notes } }
 
+/** What the joint spheres and duties do, side by side with what the giver has now. */
+function confederationNotes(ctx, spec, me, them, N, add) {
+  const notes = [], who = c => (c === me ? 'You' : N(c)), G = c => ctx.state.admin?.governments?.[c] ?? {}, money = {}, spheres = (spec.spheres ?? []).filter(s => SPHERES.includes(s))
+  if (spheres.length) notes.push(`On ${spheres.map(s => SPHERE[s].l.toLowerCase()).join(', ')} ${N(them)} may veto what you decide, and you may veto what it decides; you see its decisions a turn ahead.`)
+  for (const d of spec.duties ?? []) { const to = d.by === me ? them : me
+    if (d.kind === 'money') { money[d.by] = (money[d.by] ?? 0) - d.amount; money[to] = (money[to] ?? 0) + d.amount; if (turnIncome(ctx, d.by) < d.amount) notes.push(`${who(d.by)} took in less than that last turn.`) }
+    if (d.kind === 'good') { const held = Math.floor(G(d.by).inventory?.[d.good] ?? 0); add(`${who(d.by)}: ${d.good} in the government stock`, held, Math.max(0, held - d.amount)); notes.push(held < d.amount ? `The stock does not cover even one delivery of ${d.good}.` : `The ${d.good} in stock lasts ${Math.floor(held / d.amount)} ${Math.floor(held / d.amount) === 1 ? 'turn' : 'turns'} without new purchases.`) }
+    if (d.kind === 'army' || d.kind === 'protection') add(`Men beside ${to === me ? 'you' : N(to)} ${d.kind === 'army' ? 'in any war' : 'when attacked'}`, Math.round(armyMen(ctx, to)), Math.round(armyMen(ctx, to) + armyMen(ctx, d.by)))
+    if (d.kind === 'support') { const rest = Object.keys(ctx.state.countries).filter(c => c !== me && c !== them && ctx.state.countries[c].dissolved === undefined), of = c => leverage(ctx, c, rest).diplomatic; add(`${who(to)}: diplomatic leverage over the rest of the world`, Math.round(of(to) * 100) / 100, Math.round((of(to) + of(d.by) * d.amount / 100) * 100) / 100) }
+    if (d.kind === 'information') notes.push(`${N(d.by)} helps to find foreign agents in the land of ${N(to)}.`)
+    if (d.kind === 'technology') notes.push(supportedTier(ctx, d.by) === supportedTier(ctx, to) ? 'Both armies have the same technology now, so sharing it changes nothing yet.' : `The armies of ${N(to)} fight with the weapons of ${N(d.by)}.`) }
+  for (const c of [me, them]) if (money[c]) add(`${who(c)}: treasury income a turn`, Math.round(turnIncome(ctx, c)), Math.round(turnIncome(ctx, c) + money[c]))
+  if ((spec.duties ?? []).some(d => ['money', 'good'].includes(d.kind))) notes.push('A delivery that falls short makes the other side think worse of the debtor.')
+  return notes }
+
 export function termFacts(ctx, n, spec, by, me, N) {
   const other = otherOf(n, by), them = otherOf(n, me), rows = [], notes = [], add = (label, now, then, unit) => rows.push({ label, now, then, unit }), trade = spec.kind === 'Cooperation' && spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
   const mean = (x, y) => pct(tariffRate(ctx, x, y)), side = c => (c === me ? 'You' : N(c))
@@ -43,7 +60,7 @@ export function termFacts(ctx, n, spec, by, me, N) {
   if (spec.kind === 'Sanction') { const s = stopped(ctx, by, other, spec.axes); add('Trade between you', s.total, s.total - s.value); notes.push('Their markets lose your goods, and yours lose theirs.') }
   if (spec.kind === 'Demand') { const f = axisFacts(ctx, spec.axes, other, by, N); rows.push(...f.rows); notes.push(...f.notes) }
   if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by, f = axisFacts(ctx, spec.axes ?? [], S, spec.overlord, N); rows.push(...f.rows); notes.push(...f.notes, `Attacking ${N(S)} or breaking the treaty gives a strong cause for war.`) }
-  if (spec.kind === 'Confederation') { const f = axisFacts(ctx, spec.axes ?? [], them, me, N), g = axisFacts(ctx, spec.axes ?? [], me, them, N); rows.push(...f.rows, ...g.rows.filter(x => !f.rows.some(y => y.label === x.label))); notes.push('War between you is ruled out, and others negotiate with you as one side.') }
+  if (spec.kind === 'Confederation') { const f = axisFacts(ctx, spec.axes ?? [], them, me, N), g = axisFacts(ctx, spec.axes ?? [], me, them, N); rows.push(...f.rows, ...g.rows.filter(x => !f.rows.some(y => y.label === x.label))); notes.push('War between you is ruled out, and others negotiate with you as one side.', ...confederationNotes(ctx, spec, me, them, N, add)) }
   if (spec.kind === 'Alliance') { const men = c => Math.round(armyMen(ctx, c)), mine = men(me), theirs = men(them)
     if (spec.tier === 'Guarantee') { const g = spec.guarantor, o = g === me ? them : me; add(`Men who defend ${o === me ? 'you' : N(o)}`, men(o), men(o) + men(g)); notes.push(`${g === me ? 'You go' : `${N(g)} goes`} to war with whoever attacks ${o === me ? 'you' : N(o)}.`) }
     else if (spec.tier === 'BenevolentNeutrality') notes.push('War between you is ruled out while it stands.')
@@ -58,8 +75,8 @@ export function termFacts(ctx, n, spec, by, me, N) {
   return { rows, note: notes.join(' ') } }
 
 /** What a list of ceded provinces changes: land, people and Regions of both sides. */
-export function cedeFacts(ctx, n, provinces, recipient, me, N) {
-  const giver = otherOf(n, recipient), rows = [], P = ctx.state.world.provinces, given = provinces.map(p => [p, P[p]]), from = new Map(); for (const [p, x] of given) from.set(x.owner, [...(from.get(x.owner) ?? []), [p, x]])
+export function cedeFacts(ctx, n, provinces, recipient, me, N, giver = otherOf(n, recipient)) {
+  const rows = [], P = ctx.state.world.provinces, given = provinces.map(p => [p, P[p]]), from = new Map(); for (const [p, x] of given) from.set(x.owner, [...(from.get(x.owner) ?? []), [p, x]])
   const line = (c, list, k) => { const own = owned(ctx, c), name = c === me ? 'You' : N(c); rows.push({ label: `${name}: provinces`, now: own.length, then: own.length + k * list.length }, { label: `${name}: people`, now: people(own), then: people(own) + k * people(list) }) }
   line(recipient, given, 1); for (const [c, list] of from) line(c, list, -1)
   const lent = [...from.keys()].filter(c => c !== giver && landOf(ctx, giver, recipient).includes(c)), regions = new Set(provinces.map(p => ctx.state.world.regionSnapshot.assignment[p]))

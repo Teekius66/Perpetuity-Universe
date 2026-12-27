@@ -180,7 +180,13 @@ Negotiation(A, B) = { terms (each side's proposals; the Peace Conference's are s
 
   - **One bundle (2026-12-27, designer).** A side sends its changes to a table as **one act**: the terms it puts, the terms it takes back, the optional terms it accepts, and whether it signs. The act can open the session itself, so the first terms no longer wait a turn. It is checked as a whole: each term against the table as it stands with the terms before it. Signing a Peace Conference inside the act is gated by the `war` Veto like any sign-off. The single acts (open, put, remove, accept) stay for AI Countries.
   - **Own Vetoes are known before sending (2026-12-27).** The treaty Veto holders of the sending Country judge each of its terms as they will at ratification; a term they refuse cannot be sent. What the other Country's Veto holders would do now is shown, and blocks nothing.
-  - **Ceding a dependency's land (2026-12-27, designer; the condition is proposed).** In a Peace Conference an overlord may cede provinces of its dependency when that Dependency gives it the dependency's **foreign policy**. A dependency that is a party of the conference cannot be given away in it. The dependency's belief in its overlord falls (size a placeholder).
+  - **Ceding a dependency's land (2026-12-27, designer; confirmed 2026-12-27).** In a Peace Conference an overlord may cede provinces of its dependency when that Dependency gives it the dependency's **foreign policy**. A dependency that is a party of the conference cannot be given away in it. The dependency's belief in its overlord falls (size a placeholder).
+  - **War ends the talks (2026-12-27, designer).** A declaration of war closes at once every open treaty session and every pending proposal between the two Countries, and between the allies the war chain sets against each other. Nobody left them, so there is no mark. Until the war ends the pair can talk only in a Peace Conference.
+  - **Allies in a Peace Conference (2026-12-27, designer).** A Country that fights the same enemy in the same war hands its side its **demands**: obligatory ones (without them it does not accept the peace) and optional ones. The side at the table may support any of them; a supported demand is a term of the conference put **on behalf** of that ally, which receives what it gives.
+    - **Proposed**: the ally asks for enemy land it occupies. Obligatory are the provinces it has a claim to or where its titular Nation lives; when there are none, the most populous one it occupies. Optional are its other occupied provinces, and a limit on the enemy's army while that army is larger than its own.
+    - The list that counts is the one in force when the side signed.
+    - What a peace without the obligatory demands does is `war__kb.md`, Peace Conference (separate peace).
+  - **A signed peace that did not come about (2026-12-27, designer)** is remembered with its reason: the signer's own Veto holders refused, the other side's did, or the other side did not sign. The player is told once in the message log and once on opening the conference (`ui__kb.md`).
 
   - **The negotiation screen (2026-12-25, designer; drawn by `ui__kb.md`, Negotiation Screen).**
     - A session stays **two-sided**. Around each side are shown its **participants**, which are not all its allies: in a Peace Conference the Countries fighting on that side now (one out by a separate peace, or that never joined, is absent); in a treaty session the Countries the side's terms would bind (its bloc).
@@ -209,7 +215,7 @@ AxisGrant = { axis, terms, scope }
 - **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. Economics reads it to scale the pull a neighbour exerts across the border in the trade-zone hub climb, and counts the border as closed below a floor (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
 
 - **Agreed tariff ceilings (2026-12-27, designer: "all goods decreased to 1%", or each good by itself)**: a TradeAccess term may name a ceiling for all goods and other ceilings for single goods, binding both Countries or one of them. The tariff charged across that border is never above the ceiling, whatever the State tariff or an Impose Tariff act says. A newer agreement on ceilings between the same two Countries that binds the same side replaces the older one.
-  - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(proposed; size is a placeholder)**.
+  - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(confirmed 2026-12-27; size is a placeholder)**.
 
 ### Sanction / Dependency / Alliance
 ```
@@ -226,11 +232,31 @@ Merger     = { senior, lesser }              // a treaty kind that executes once
 | Defensive | + mutual defense trigger, feeds Great-War chain; gated by CB external recognition |
 | Coalition | situational offensive against a named Country (the coalition goal), expires with named conflict |
 | Standing Offensive | open-ended mutual offensive commitment |
-| Confederation | symmetric Dependency-style bundle: each member grants the same axes (any axes of the shared menu — e.g. ForeignPolicy, MilitaryCap, TradeAccess, DomainVeto — granted symmetrically; optional Common Ruler — post-alpha, Characters beyond alpha); changes need mutual consent; no overlord and **no teeth** beyond the axes' own effects |
+| Confederation | **joint spheres** with a mutual Veto and voluntary **duties** (Confederation, below; 2026-12-27); no overlord; changes need mutual consent |
 
 Dependency's dependent titular status survives by default unless
 CultureLanguageSovereignty is bundled. Active Alliance (≥Benevolent
 Neutrality) adds a standing Reputational Leverage bonus between parties.
+
+**Confederation (reworked 2026-12-27, designer; replaces the symmetric bundle of limits).** Its members do not limit each other, they **act together**.
+- **Joint spheres**: the treaty names the spheres that are decided jointly, out of the Veto domains of Internal Politics: war and peace, treaties, market rules, taxes and tariffs, administration, private armies. In a joint sphere **every member holds a Veto over the decisions of the others** and may use it whenever it dislikes one. Like every foreign Veto it cannot be forced.
+  - **An AI member** uses it when a decision hurts it: war on, or a sanction against, a Country it is bound to by treaty or thinks better of than of the ally; a treaty with a Country it is at war with; and any decision while it thinks very badly of the ally **(proposed)**.
+  - **The player** sees each decision of an ally in a joint sphere one turn before it takes effect, and may veto it. Without a Veto it goes ahead. A vetoed decision is off for some turns.
+  - Using the Veto costs a little of the ally's good opinion (size a placeholder).
+  - Signing a peace is outside the joint Veto: the ally's say there is its demands (Negotiation Session).
+- **Duties**: what a member takes on itself of its own will, usually in exchange for a duty of the other. Either side may have none, and they need not be equal.
+| Duty | What it does each turn or while in force |
+|---|---|
+| Money | an amount from the Ledger to the ally's Ledger |
+| Goods | an amount of one good from the Government stock to the ally's |
+| Army | it joins every war of the ally |
+| Protection | it joins when the ally is attacked |
+| Information | a share of its Observation also watches over the ally's Regions |
+| Diplomatic support | a share of the belief others have in it counts for the ally's Diplomatic Leverage |
+| Technological support | the ally's armies fight at its Technology Tier, when that is higher |
+- **A duty that was not met in full** (empty Ledger or stock) lowers the ally's belief in the debtor, more the larger the missing part. It opens no casus belli by itself **(proposed)**.
+- A side weighs the duties: what it receives against what it gives, measured against its own income of a turn; each joint sphere counts a little against it (sizes placeholders).
+- A new Confederation between the same two Countries replaces the old one. War between members stays ruled out.
 
 **Merger (settled 2026-11-29, designer)** is a **treaty kind**, proposed, answered and ratified like any other (counterpart Government plus the `treaty` Veto holders of each side), with one party named the **senior** and the other the **lesser**. It carries no axes and is **not an enduring treaty**: it executes once on ratification and leaves a record. It requires the senior's **high Leverage over the lesser** (the Leverage Categories readouts, compared category by category, never summed) and the **strategic benefits the lesser provides the senior**; a Dependency that forbids the lesser its sovereignty blocks it. On execution the senior inherits the lesser's open wars and obligations (treaties, claims, CBs); the lesser's Dependency treaties are ignored. The full rule, the effects on the lesser and the open items are owned by `countries__kb.md` (Country Lifecycle).
 
@@ -290,7 +316,7 @@ The player-facing list of Diplomacy actions, grouped by axis and phrased in comm
 - **Alliance actions** (a subsection of Military): **Benevolent Neutrality**, **Guarantee**, **Defensive Pact**, **Standing Offensive** and **Coalition** are five separate actions.
   - **Chain**: Benevolent Neutrality → Defensive Pact → Standing Offensive. Agreeing a higher link automatically covers the lower ones, which are **disabled during that negotiation**.
   - **Independent** (settled 2026-11-10): **Coalition** (situational offensive for one named conflict; it imitates a Defensive Pact or Standing Offensive but only for that conflict, expires with it, requires and disables nothing) and, taken the same way, **Guarantee** (one-sided; no reciprocal obligation) **(Guarantee's independence is my reading — not stated)**.
-  - **Confederation** is a symmetric Sovereignty bundle (below), not an alliance link.
+  - **Confederation** is a treaty of joint spheres and duties (above), not an alliance link.
 - **Declare War** and **Propose Peace** belong to War (`war__kb.md`; peace terms are the Peace Conference stacks); they are listed here only for completeness.
 - **Show of Force is not a diplomatic action** (confirmed 2026-11-10): troops deployed in border Regions adjacent to a Country with no war between the two produce a decaying Military Leverage modifier, derived from the deployment (`war__kb.md`).
 
@@ -301,7 +327,8 @@ The player-facing list of Diplomacy actions, grouped by axis and phrased in comm
 | Take Over Foreign Policy | demand | option: treaty consent only / consent and veto |
 | Demand a Say in Domestic Law | demand | Veto domain checklist (Internal Politics' domain list); duration |
 | Establish Dependency | demand | bundle of axes chosen from the shared menu |
-| Confederation | agreement | symmetric bundle of the same axes; mutual consent |
+| Confederation | agreement | joint spheres; the duties of each side |
+| Veto an ally's decision (2026-12-27) | unilateral act | one waiting decision in a joint sphere |
 | **Merger** (2026-11-29) | agreement | the senior (one of the two parties); no axes; needs the senior's Leverage over the lesser and the strategic benefits the lesser provides (`countries__kb.md`) |
 
 **Cooperation**
@@ -361,7 +388,7 @@ deniability cost.
 15. CB persistence classes: state-based (while the grounding fact holds), event-based (decaying, persistence scales with tier — a Veto break outlasts minor insults), structural (standing, no prior justification: nationalism/long-lasting claims, militaristic disposition).
 16. CB overreach is a per-observer Reputational Leverage penalty scaled by the observer's closeness to the victim — never global.
 17. Below-threshold Diplomacy/Espionage actions are binary with no refund; thresholds are fixed per type/tier and scaled by the target object's parameters, never by the opponent's empire size.
-18. DomainVeto is an axis in the shared menu; Confederation is a symmetric bundle with mutual consent and no teeth beyond the axes' own effects.
+18. DomainVeto is an axis in the shared menu. A Confederation has joint spheres in which every member may veto the others' decisions, and duties each member takes on voluntarily (2026-12-27).
 19. Leverage Categories are derived readouts with no stored aggregate; weighting happens only at an AI decision.
 20. Every Diplomacy/Espionage action type declares its own target-scale parameter.
 21. A negotiation has no fixed term; either side may withdraw at any time, and a later negotiation starts completely from scratch (2026-11-10).
@@ -376,6 +403,9 @@ deniability cost.
 30. **Alpha negotiation table (2026-12-01, confirmed)**: a session holds treaty terms of both sides; whoever edits the table signs off on it and clears the other's sign-off; when both have signed off every term is ratified as a proposal would be and the session closes; satisfaction is the mean treaty stance over the terms; a side below its walk-out threshold withdraws automatically; withdrawing as the stronger party (more Leverage categories won, never summed) leaves a decaying negative mark on the other Country's stack toward the withdrawer.
 31. **(2026-12-03, confirmed with changes)** A Peace Conference is a session of a second kind opened ungated for an active war between two Countries (one per war): its terms are Cede and treaty terms (no Sanction, no Merger), each obligatory or optional; a side's satisfaction is its `peace_evaluation` of the obligatory terms; optional terms are accepted one by one by their recipient; the `war` Veto domain gates signing off (not opening, not editing), editing signs nobody off and clears both sign-offs; a conference with no obligatory and no accepted optional term concludes as a White Peace; conclusion installs the accepted terms without the treaty Veto ratification (a Cede that no longer holds is struck), removes Occupation and ends the war (`war__kb.md`, Peace Conference). **(Proposed 2026-12-04)** an AI Country opens and fills a Peace Conference with the same acts (`ai_war__kb.md`); its sign-off stays this file's automatic step.
 32. **(2026-12-07, designer)** A Government's default on a debt owed to a creditor cell of another Country, automatic or voluntary, gives the creditor's Country a Rights-tier, event-based CB (Restitution) against the defaulting Country; a domestic creditor opens none, and no separate Reputational Leverage penalty is defined (`economics__kb.md`, Credit rev 3).
+
+33. **(2026-12-27, designer)** A declaration of war closes all treaty talks and proposals between the Countries it sets against each other.
+34. **(2026-12-27, designer)** Allies of a side hand it obligatory and optional demands; a peace without the obligatory ones is a separate peace (`war__kb.md`).
 
 **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
 
@@ -432,6 +462,7 @@ deniability cost.
 - **2026-12-04 — proposed (Negotiation Session rev 6, Rule 31)**: AI Countries open and fill a Peace Conference with the player's own acts (designer's instruction; rules in `ai_war__kb.md`); no rule of this file changed, the pointers were corrected; the cession re-check also guards the one-shot Propose Peace (`war__kb.md`).
 - **2026-12-07 — settled (designer; Casus Belli rev 2, Rule 32)**: a Government default on a foreign creditor's debt gives the creditor's Country a **Rights-tier CB, Restitution**; **all three proposals confirmed the same day**: the CB is event-based (a decaying modifier, Rights-tier persistence), the automatic default creates it too, and "Restitution" names the consequence. No separate Reputational Leverage penalty. Code and tests written 2026-12-07 (`polity/step.js` `readPolityQueue` calls this file's `grantCB`; not run). **Open**: the CB's magnitude (`cb.mag.default`, numbers pass); whether a debt a Merger passes to a senior opens a CB for a creditor of the lesser (not designed).
 - **2026-12-25 — settled (designer)**: the player never walks out automatically; two-sided sessions with participants; draft until the next turn; AI one-shot proposals to the player arrive as sessions. Walk-out in code; the rest is a target.
+- **2026-12-27 — settled (designer)**: ceding a dependency's land, the dependency's reaction and the weighing of tariff ceilings are confirmed. Confederation reworked: joint spheres with a mutual Veto, voluntary duties. War ends all talks. Allies' demands in a Peace Conference. A signed peace that failed is reported. Proposed: which demands an ally makes, when an AI member vetoes, what an unmet duty costs.
 - **2026-12-27 — designer (Negotiation Session rev 11, Axis Bundle rev 3, Action Catalogue rev 4)**: terms are chosen as one bundle and sent once; "Put term" and "Accept" exist only on the negotiation and Peace Conference screens; trade terms go down to the single good; an overlord may cede a dependency's land where the Dependency allows it. **Proposed**: foreign policy as the condition for that, the dependency's lower belief in its overlord, how uneven tariff ceilings are valued.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
   - Data Structures > Casus Belli (CB) = 3

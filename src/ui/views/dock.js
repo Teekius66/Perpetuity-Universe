@@ -5,7 +5,7 @@ import { select, openDraft, renderAll } from '../app.js'
 import { breakdown, breakdownTitle } from './breakdown.js'
 import { goodsFilters, goodsFiltersShown } from './goods.js'
 import { tradeMapCard, tradeShown } from './trade.js'
-import { openTalks } from './negotiation.js'
+import { talkButton } from './negotiation.js'
 import { openActs } from './foreignActs.js'
 import { belief } from './world.js'
 import { treatyText, CAUSE } from '../../client/termWords.js'
@@ -44,7 +44,7 @@ export async function dockContent(app, sel) {
       h('h4', null, 'Your causes for war'), p.cbs.aAgainstB.length ? p.cbs.aAgainstB.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}${c.recognised === false ? ' · others do not recognise it' : ''}`)) : h('p', { class: 'muted' }, 'none'),
       h('h4', null, 'Their causes for war'), p.cbs.bAgainstA.length ? p.cbs.bAgainstA.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}`)) : h('p', { class: 'muted' }, 'none'),
       h('h4', null, 'Treaties'), p.treaties.length ? p.treaties.map(t => h('div', null, treatyText(t, namer(app.client.state)))) : h('p', { class: 'muted' }, 'none'),
-      h('div', { class: 'row' }, h('button', { onclick: () => openTalks({ with: sel.id }) }, 'Negotiate\u2026'), h('button', { onclick: () => openActs(sel.id) }, 'Act without their consent\u2026'), h('button', { onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
+      h('div', { class: 'row' }, talkButton(sel.id), h('button', { onclick: () => openActs(sel.id) }, 'Unilateral act\u2026'), h('button', { class: 'no', onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
     return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }

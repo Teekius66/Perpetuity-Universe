@@ -15,7 +15,10 @@ import { aiPostureOrders } from './aiPosture.js'
 import { aiWelfareOrders } from './aiWelfare.js'
 import { aiTreasuryOrders } from './aiTreasury.js'
 import { aiPolicyOrders } from './aiPolicy.js'
-export const aiOrders = ctx => [...aiGovernOrders(ctx), ...aiEconomyOrders(ctx), ...aiSecurityOrders(ctx), ...aiRelationsOrders(ctx), ...aiPostureOrders(ctx), ...aiWelfareOrders(ctx), ...aiTreasuryOrders(ctx), ...aiPolicyOrders(ctx), ...simpleWarOrders(ctx), ...simpleDiplomacyOrders(ctx), ...(ctx.ruleset.aiDiplomacy?.enabled === true ? [...diplomacyOrders(ctx), ...aiWarOrders(ctx), ...aiPeaceOrders(ctx), ...aiTalkOrders(ctx)] : []), ...aiAnswerOrders(ctx)]
+import { heldOrders, sameDecision } from '../diplomacy/confederation.js'
+/** Decisions that waited a turn for the player's Veto are given again, instead of an equal one planned now. */
+export const aiOrders = ctx => { const held = heldOrders(ctx); return [...held, ...plannedOrders(ctx).filter(o => !held.some(h => h.actor.country === o.actor?.country && sameDecision(h, o)))] }
+const plannedOrders = ctx => [...aiGovernOrders(ctx), ...aiEconomyOrders(ctx), ...aiSecurityOrders(ctx), ...aiRelationsOrders(ctx), ...aiPostureOrders(ctx), ...aiWelfareOrders(ctx), ...aiTreasuryOrders(ctx), ...aiPolicyOrders(ctx), ...simpleWarOrders(ctx), ...simpleDiplomacyOrders(ctx), ...(ctx.ruleset.aiDiplomacy?.enabled === true ? [...diplomacyOrders(ctx), ...aiWarOrders(ctx), ...aiPeaceOrders(ctx), ...aiTalkOrders(ctx)] : []), ...aiAnswerOrders(ctx)]
 
 /** What the AI never does for the player: war and peace, land, treaties and the other diplomatic acts. */
 const PLAYER_ONLY = new Set(['declareWar', 'proposePeace', 'annexProvince', 'setStance', 'demobilize'])

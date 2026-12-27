@@ -11,6 +11,7 @@ import { scopeCtx } from '../administration/module.js'
 import { pushPreference, amalgam } from '../polity/propaganda.js'
 import { D, isCountry, sum } from './common.js'
 import { addReputation, grantCB } from './readouts.js'
+import { dutiesTo } from './confederation.js'
 const clamp01 = x => Math.min(1, Math.max(0, x)), cellsIn = (ctx, region, country) => Object.values(ctx.state.polity.cells).filter(c => c.region === region && ctx.derive.worldmap.regionOwner(c.region) === country)
 const covertCommitments = (ctx, type) => ctx.state.commitments.filter(c => c.type === type).sort((a, b) => (a.id < b.id ? -1 : 1))
 
@@ -34,7 +35,10 @@ export function observationAt(ctx, country, region) {
     return ctx.T('obs.defaultSpread') * observationSupply(ctx, country) * sum(mine.map(c => c.population)) / tp }
   const r = observationResult(ctx, country); return sum(mine.map(c => grantFor(r, c.key))) }
 export const counterIntel = (ctx, country, region) => sum(covertCommitments(ctx, 'counterIntel').filter(c => c.actor.country === country && c.params.region === region).map(c => c.params.labour))
-export const detectionStrength = (ctx, country, region) => observationAt(ctx, country, region) + counterIntel(ctx, country, region)       // additive: two ways of noticing
+export const detectionStrength = (ctx, country, region) => observationAt(ctx, country, region) + counterIntel(ctx, country, region) + lentObservation(ctx, country, region)       // additive: two ways of noticing
+/** Information owed by confederates: their share of Observation, spread over this Country's Regions by population. */
+const lentObservation = (ctx, country, region) => { const owed = dutiesTo(ctx, country, 'information'); if (!owed.length) return 0
+  const all = sum(cellsOfCountry(ctx, country).map(([, c]) => c.population)) || 1; return sum(owed.map(d => d.amount / 100 * observationSupply(ctx, d.by))) * sum(cellsIn(ctx, region, country).map(c => c.population)) / all }
 export const espionageTotal = (ctx, country) => sum(cellsOfCountry(ctx, country).map(([, c]) => c).map(c => Math.max(0, (c.labour.Espionage ?? 0) - (c.labourCommitted?.Espionage ?? 0))))
 export const espionageCommitted = (ctx, country) => sum([...covertCommitments(ctx, 'covert'), ...covertCommitments(ctx, 'counterIntel')].filter(c => c.actor.country === country).map(c => c.params.labour))
 export const espionageFree = (ctx, country) => espionageTotal(ctx, country) - espionageCommitted(ctx, country)

@@ -295,6 +295,8 @@ Code: `step.js` (`sieges`, `W.occupations`), `module.js` (`occupiedShare`, `enac
 
 **2026-12-21 (kb review, proposed; numbers are placeholders).** `war/module.js` `liberates(ctx, nation, province, occupier)` excludes a province from `occupiedShare`; `war/step.js` `welcome` pushes the bonus at capture; `diplomacy/covert.js` `martialShare` scales `opThreshold`; `war/actions.js` `annexProvince`. Tests `tests/kb_audit.test.js`.
 
+**After a peace (2026-12-27)**: `enactPeace` ends the war first, then drops an Occupation held by one of the two sides, or lying on a ceded province, unless its holder still has an active war with the owner of the province.
+
 ### Occupation garrison (soft, substitutable — settled 2026-11-02)
 Code: `garrisonDemand`, `troopsPresent`, `occupationReadout`, `occupationControlCost` in `src/modules/war/readouts.js` (2026-12-12, `tests/war_readouts.test.js`); `martialCost` still implements the civil-war variant and `derive.war.martialCost` now adds `occupationControlCost` for the occupier Country. **Alpha form, (spec decisions) awaiting OK**: computed per occupied province (not per cell); `warHarm` of the cells there (presence-weighted) stands in for `grievance.occupation`; troops present = the occupier's armies standing in it; the unmet share is paid in Control through the new key `war.occ.control` (0 = off, so existing games do not change) instead of `war.martialLaw.control`; `uprisingThreshold` is reported per cell, but no uprising rule consumes it for foreign occupation yet
 ```js
@@ -381,6 +383,8 @@ whitePeace (readout, derived, never stored) = no obligatory term and no accepted
 - **Placeholders (spec decision, 2026-12-04, to confirm)**: `neg.peace.relief` 0.2 and `neg.peace.cede` 0.3 (**in `tuning.defaults.json` since 2026-12-07**; the code defaults in `negotiation.js` remain as a fallback); the other side's optional terms count in the signer's deal only if named; the war ends even when every cession was struck.
 - **Not in the alpha shape**: a Merger or Sanction as a peace term, bloc-pair scoping, AI Countries in a **treaty** session.
 - Veto-to-declare and Veto-to-continue share one stance function: `declareWar.impact` uses `warHarm`; same `stanceFns` for `declareWar` and continue.
+
+**Allies and the separate peace (2026-12-27)**: `spec/diplomacy__spec.md`, Negotiation Session (`settleAllies`). A war that took over the main role carries `leads` and does not count for the militaristic CB.
 
 ## Rules
 Code: per-rule notes

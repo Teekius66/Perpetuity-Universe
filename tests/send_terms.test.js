@@ -8,12 +8,13 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
 
 let ids = 0
-const mk = () => {
+const mk = (inPeace = false) => {
   const gate = { gateHolders: () => [] }
   const ctx = { T: k => ({ 'stance.approve': 0 })[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => gate, ruleset: { axes: { MilitaryCap: {}, ForeignPolicy: {}, TradeAccess: {} }, goods: { Grain: {}, Iron: {} }, tuning: {} }, enacted: [],
     state: { meta: { turn: 5 }, countries: { A: { isPlayer: true }, B: {}, C: {}, V: {} }, economy: { tariffs: { A: 0.4, B: 0.2 }, goodTariffs: { A: { Iron: 0.1 } } }, polity: { cells: {} },
       world: { provinces: { a1: { owner: 'A' }, b1: { owner: 'B' }, v1: { owner: 'V' }, c1: { owner: 'C' } } }, war: { wars: [{ id: 'w1', a: 'A', b: 'B', active: true }], armies: {}, units: {}, blocs: {}, occupations: {} },
       diplomacy: { treaties: [], proposals: [], leverage: {}, cbs: [], claims: [], negotiations: {} } } }
+  if (inPeace) ctx.state.war.wars = []
   ctx.derive = { polity: gate, war: { peaceEvaluation: () => 1 } }; ctx.services = { war: { enactPeace: (w, t) => { ctx.enacted.push(t); w.active = false } } }
   return ctx }
 const types = {}; registerNegotiationActions({ register: t => { types[t.id] = t } })
@@ -22,7 +23,7 @@ const N = ctx => Object.values(ctx.state.diplomacy.negotiations)
 const coop = { kind: 'Cooperation', cooperation: ['Trade'] }, pact = { kind: 'Alliance', tier: 'Defensive' }, bn = { kind: 'Alliance', tier: 'BenevolentNeutrality' }
 
 test('sendTerms opens the talks, puts every term and signs in one order; nothing happens when one term is refused', () => {
-  const ctx = mk()
+  const ctx = mk(true)
   const bad = act(ctx, 'sendTerms', 'A', { with: 'B', put: [coop, { kind: 'Alliance', tier: 'Nope' }] })
   assert.equal(bad.ok, false); assert.equal(N(ctx).length, 0, 'a refused bundle opens nothing')
   assert.equal(act(ctx, 'sendTerms', 'A', { with: 'B', put: [coop, pact] }).ok, true)
@@ -33,7 +34,7 @@ test('sendTerms opens the talks, puts every term and signs in one order; nothing
 })
 
 test('a bundle is checked in order, on a copy: removing a term makes room for its replacement', () => {
-  const ctx = mk(); act(ctx, 'sendTerms', 'A', { with: 'B', put: [pact] }); const n = N(ctx)[0], id = n.terms.a[0].id
+  const ctx = mk(true); act(ctx, 'sendTerms', 'A', { with: 'B', put: [pact] }); const n = N(ctx)[0], id = n.terms.a[0].id
   assert.equal(act(ctx, 'sendTerms', 'A', { id: n.id, put: [bn] }).ok, false, 'a lower link of the chain')
   const copy = bundleSession(ctx, 'A', { id: n.id }).n; assert.deepEqual(layBundle(ctx, copy, 'A', { put: [bn], remove: [id] }), []); assert.equal(n.terms.a[0].id, id, 'the live table is untouched')
   assert.deepEqual(layBundle(ctx, bundleSession(ctx, 'A', { id: n.id }).n, 'A', { remove: ['nope'], put: [coop, coop] }).map(x => x.remove ?? x.put), ['nope', 1])
@@ -41,7 +42,7 @@ test('a bundle is checked in order, on a copy: removing a term makes room for it
 })
 
 test('wouldRatify names the holders whose Veto refuses a term before it is sent', () => {
-  const ctx = mk(); ctx.derive.polity = { gateHolders: () => [] }; const { n } = bundleSession(ctx, 'A', { with: 'B' }); layBundle(ctx, n, 'A', { put: [coop] })
+  const ctx = mk(true); ctx.derive.polity = { gateHolders: () => [] }; const { n } = bundleSession(ctx, 'A', { with: 'B' }); layBundle(ctx, n, 'A', { put: [coop] })
   assert.equal(wouldRatify(ctx, n, 'A', n.terms.a[0]).ok, true)
   ctx.state.diplomacy.treaties.push({ kind: 'Dependency', status: 'active', overlord: 'C', subject: 'A', parties: ['C', 'A'], axes: [{ axis: 'ForeignPolicy' }] })
   const T = ctx.T; ctx.T = k => (k === 'veto.repMin' ? 1 : T(k)); const r = wouldRatify(ctx, n, 'A', n.terms.a[0]); assert.equal(r.ok, false); assert.match(r.reason, /consent withheld by C/)

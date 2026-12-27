@@ -72,6 +72,7 @@ satisfaction(subject, overlord) = null without an active Dependency treaty of th
 - **Titular-survives-dependency**: the only outside change is `forceTitularNations {subject, nations}` (`nations/actions.js`, event, no Veto gate), valid for the overlord of an active Dependency whose axes include `CultureLanguageSovereignty`; same effects as `setTitularNations` on the subject.
 
 ### Confederation (settled 2026-11-02)
+Reworked 2026-12-27: joint spheres and duties, `spec/diplomacy__spec.md` (Sanction / Dependency / Alliance).
 Code: `state.diplomacy.treaties` with `kind: 'Confederation'` `{parties, axes}`; `readouts.js` (`treatyTier` = 'Confederation', `warForbidden`, symmetric `axisGrants`); `treaties.js`
 - Symmetric bundle: each member grants the same axes to every other member, changes need mutual consent (proposal flow), no overlord, no central authority. War between members is forbidden (`warForbidden`, same as non-aggression alliances). No teeth beyond the axes' own effects: a broken promise costs Reputational Leverage (`addReputation`, a breach on the treaty).
 - Scenario seeding: `relations.confederations[]` in the scenario (`makeDiplomacyState`). Tested in `tests/diplomacy.test.js` (test names not re-verified).

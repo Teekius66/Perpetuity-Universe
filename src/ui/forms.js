@@ -142,7 +142,7 @@ export const ACTION_MENU = {
   Foreign: { Relations: ['screen:talks', 'screen:acts'] },
 }
 /** Decisions with a screen of their own; menus and lists name them as `screen:` entries (ui__kb, Interaction Principle 3). */
-export const SCREENS = { 'screen:talks': { title: 'Negotiate\u2026', help: 'Offer and demand terms, all in one draft' }, 'screen:acts': { title: 'Act without their consent\u2026', help: 'Tariffs, embargo, gifts, treaties to end, covert work' }, 'screen:peace': { title: 'Peace Conference\u2026', help: 'Settle a war: land, treaties, demands' } }
+export const SCREENS = { 'screen:talks': { title: 'Negotiate\u2026', help: 'Offer and demand terms, all in one draft' }, 'screen:acts': { title: 'Unilateral act\u2026', help: 'Tariffs, embargo, gifts, treaties to end, covert work' }, 'screen:peace': { title: 'Peace Conference\u2026', help: 'Settle a war: land, treaties, demands' } }
 export const FORM_GROUPS = ['Government', 'Apparatus', 'War', 'Diplomacy']
 export const formsIn = group => Object.entries(FORMS).filter(([, f]) => f.group === group).map(([id, f]) => ({ id, title: f.title }))
 /** Build the order for a form. Returns { order } or { error }. */

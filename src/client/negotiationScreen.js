@@ -2,6 +2,7 @@
 // The draft is screen state; `bundleOf` turns it into the one order that is sent (`sendTerms`). Derived only; nothing here changes the game state.
 import { makeCtx, gate } from '../engine/engine.js'
 import { satisfaction, blocOf, enact, asProposal, peaceTerms, internalTerms, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
+import { alliedDemands, unmetAllies } from '../modules/diplomacy/alliedPeace.js'
 import { leverage, allianceBonus, reputation } from '../modules/diplomacy/readouts.js'
 import { treatiesOf, partiesOf } from '../modules/diplomacy/common.js'
 import { zoneEdges, throughputCap } from '../modules/economics/derive.js'
@@ -9,22 +10,29 @@ import { effectivePref } from '../modules/polity/cellstate.js'
 import { runTurn, summarize } from './turnJob.js'
 import { readouts } from './readouts.js'
 import { offers, valuesOf, goodsRows, reopen } from './termCatalog.js'
+import { DEED } from './termWords.js'
 import { termFacts, cedeFacts } from './termFacts.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
 const top = list => list.filter(f => Math.abs(f.value) > 1e-9).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 5).map(f => ({ label: f.label, value: r2(f.value) }))
 export const namer = state => id => state.countries[id]?.name ?? state.world.provinces[id]?.name ?? (String(id).startsWith('p:') ? `province ${String(id).slice(2)}` : state.war.blocs?.[id] ? 'the rebels' : String(id))
 
-/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `remove`: your terms to take off; `optional`: their optional terms you accept (null = as on the table). */
-export const blankTalks = () => ({ items: [], take: [], give: [], klass: 'obligatory', remove: [], optional: [], sign: false })
-export const isBlank = d => !d.items.length && !d.take.length && !d.give.length && !d.remove.length && !d.sign && !d.optional.length
+/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `remove`: your terms to take off; `optional`: their optional terms you accept (null = as on the table). */
+export const blankTalks = () => ({ items: [], take: [], give: [], support: [], klass: 'obligatory', remove: [], optional: [], sign: false })
+export const isBlank = d => !d.items.length && !d.take.length && !d.give.length && !d.support.length && !d.remove.length && !d.sign && !d.optional.length
 
 /** The draft as `sendTerms` params, and which draft line every put came from: {params, from: [uid | 'take' | 'give']}. */
-export function bundleOf(draft, list, where, me, them, peace) {
+export function bundleOf(draft, list, where, me, them, peace, asks = []) {
   const put = [], from = [], add = (spec, uid, klass) => { put.push(peace ? { ...spec, class: klass ?? 'obligatory' } : spec); from.push(uid) }
   for (const it of draft.items) { const o = list.find(x => x.id === it.offer); if (o) add(o.build(valuesOf(o, it.values)), it.uid, it.klass) }
   if (peace) for (const [k, recipient] of [['take', me], ['give', them]]) for (const province of draft[k]) add({ kind: 'Cede', province, recipient, axes: [] }, k, draft.klass)
+  if (peace) for (const { country, demands } of asks) for (const s of demands) if (draft.support.includes(supportKey(s))) add(s, `ally:${country}`, s.class)
   return { params: { ...where, ...(put.length ? { put } : {}), ...(draft.remove.length ? { remove: draft.remove } : {}), ...(peace && draft.sign ? { sign: true, optional: draft.optional } : !peace && draft.sign ? { sign: true } : {}) }, from } }
+
+/** One demand of an ally, as the draft remembers it. */
+export const supportKey = s => `${s.onBehalf}|${s.kind === 'Cede' ? s.province : JSON.stringify(s.axes)}`
+/** The demands the allies of `me` hand over in this conference. */
+const asksOf = (ctx, n, me) => (isPeace(n) && !isInternal(n) ? alliedDemands(ctx, ctx.state.war.wars.find(w => w.id === n.war), me) : [])
 
 /** Satisfaction as approval: 0 = the side leaves the talks, 100 = it signs. */
 export const approval = (ctx, sat) => { const yes = ctx.T('stance.approve'), gap = negKey(ctx, 'neg.walkoutGap'); return Math.round(Math.max(0, Math.min(1, (sat - yes + gap) / gap)) * 100) }
@@ -45,7 +53,7 @@ function participants(ctx, n, c) {
 function factors(ctx, a, b) {
   const S = ctx.state, owner = p => S.world.provinces[p]?.owner, name = p => S.world.provinces[p]?.name ?? String(p).replace('p:', 'province '), cname = c => S.countries[c]?.name ?? c
   const stack = S.diplomacy.leverage[`${b}>${a}`] ?? { baseline: 0, mods: [] }
-  const diplomatic = [{ label: 'Long-standing relations', value: stack.baseline ?? 0 }, ...stack.mods.map(m => ({ label: `${m.reason ?? m.id} (turn ${m.turn ?? '—'})`, value: m.value })), { label: 'Alliance between you', value: allianceBonus(ctx, b, a) }]
+  const diplomatic = [{ label: 'Long-standing relations', value: stack.baseline ?? 0 }, ...stack.mods.map(m => ({ label: `${DEED[m.reason] ?? m.reason ?? m.id} (turn ${m.turn ?? '—'})`, value: m.value })), { label: 'Alliance between you', value: allianceBonus(ctx, b, a) }]
   const economic = zoneEdges(ctx).filter(([x, y]) => [owner(x), owner(y)].includes(a) && [owner(x), owner(y)].includes(b)).map(([x, y]) => ({ label: `Trade route ${name(x)} – ${name(y)}`, value: throughputCap(ctx, x, y) }))
   const armies = (c, sign) => Object.entries(S.war.armies).filter(([, x]) => x.owner === c).map(([id, x]) => ({ label: `${cname(c)}: army at ${name(x.position)}`, value: sign * sum(x.units.map(u => S.war.units[u].n)) }))
   const military = [...armies(a, 1), ...armies(b, -1), { label: 'War exhaustion', value: -ctx.T('leverage.exhaustion') * (ctx.derive.war?.countryExhaustion?.(a) ?? 0) }, { label: 'Show of force on the border', value: ctx.derive.war?.showOfForce?.(a, [b]) ?? 0 }]
@@ -68,14 +76,17 @@ export function talkPartners(ctx, me) {
   const P = ctx.state.world.provinces, alive = new Set(Object.values(P).map(p => p.owner)), N = namer(ctx.state), near = new Set()
   for (const [id, p] of Object.entries(P)) if (p.owner === me) for (const q of ctx.derive.worldmap.neighbors(id)) near.add(P[q]?.owner)
   for (const t of treatiesOf(ctx)) if (partiesOf(t).includes(me)) partiesOf(t).forEach(c => near.add(c))
+  const D = ctx.state.diplomacy, talking = new Set(Object.values(D.negotiations ?? {}).filter(n => n.state === 'open' && !isPeace(n) && [n.a, n.b].includes(me)).map(n => otherOf(n, me)))
+  for (const p of D.proposals ?? []) if (p.status === 'pending' && [p.from, p.to].includes(me)) talking.add(p.from === me ? p.to : p.from)
+  const fighting = c => ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(c))
   const wars = ctx.state.war.wars.filter(w => w.active && !w.ended && [w.a, w.b].includes(me) && (!w.internal || (w.a === me && ctx.state.war.blocs?.[w.b]?.status === 'active')))
-  return { countries: Object.keys(ctx.state.countries).filter(c => c !== me && alive.has(c) && ctx.state.countries[c].dissolved === undefined).map(c => ({ id: c, name: N(c), near: near.has(c) })).sort((x, y) => y.near - x.near || x.name.localeCompare(y.name)),
+  return { countries: Object.keys(ctx.state.countries).filter(c => c !== me && alive.has(c) && ctx.state.countries[c].dissolved === undefined).map(c => ({ id: c, name: N(c), near: near.has(c), talking: talking.has(c), atWar: fighting(c) })).sort((x, y) => y.near - x.near || x.name.localeCompare(y.name)),
     wars: wars.map(w => ({ id: w.id, name: w.internal ? 'the rebels' : N(w.a === me ? w.b : w.a) })) } }
 
 /** The whole screen: `where` = {with} | {war}; `draft` as in `blankTalks`. null when the talks are impossible (no such Country or war). */
 export function talksDesk(client, { country: me, where, draft = blankTalks() }) {
   const ctx = client.viewCtx(), base = bundleSession(ctx, me, where).n; if (!base) return null
-  const N = namer(ctx.state), them = otherOf(base, me), peace = isPeace(base), internal = isInternal(base), list = offers(ctx, base, me, N), { params, from } = bundleOf(draft, list, where, me, them, peace)
+  const N = namer(ctx.state), them = otherOf(base, me), peace = isPeace(base), internal = isInternal(base), list = offers(ctx, base, me, N), asks = asksOf(ctx, base, me), { params, from } = bundleOf(draft, list, where, me, them, peace, asks)
   const v = bundleSession(ctx, me, where).n, bad = layBundle(ctx, v, me, params), mine = v.terms[sideOf(v, me)], reasonOf = i => bad.find(b => b.put === i)?.reason, at = i => mine.find(t => t.id === `draft:${i}`)
   const groupsOf = (terms, key) => { const m = new Map(); for (const t of terms) { const k = key(t); m.set(k, [...(m.get(k) ?? []), t]) } return [...m.values()] }
   // a line of the draft: one offer, or all provinces ceded one way
@@ -83,18 +94,22 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
     const own = reasons.length || !terms.length ? { ok: true } : wouldRatify(ctx, v, me, terms[0]), theirs = reasons.length || !terms.length || ctx.state.countries[them] === undefined ? { ok: true } : wouldRatify(ctx, v, them, terms[0])
     if (!reasons.length && !terms.length) reasons.push('replaced by a higher step of the alliance further down')
     return { uid, specs, blocked: reasons[0] ?? (own.ok ? null : own.reason === 'treaty Veto holders refused' ? 'your estates veto it' : own.reason.replace(/withheld by (\S+)/, (_, c) => `withheld by ${N(c)}`)), holders: own.holders ?? [], refusal: theirs.ok ? null : { reason: theirs.reason, holders: theirs.holders ?? [] },
-      weight: terms.length ? weights(ctx, v, terms) : null, facts: cede ? cedeFacts(ctx, base, specs.map(s => s.province), specs[0].recipient, me, N) : termFacts(ctx, base, specs[0], me, me, N) } }
+      weight: terms.length ? weights(ctx, v, terms) : null, facts: cede ? cedeFacts(ctx, base, specs.filter(s => s.kind === 'Cede').map(s => s.province), specs[0].recipient, me, N, specs[0].onBehalf ? them : undefined) : termFacts(ctx, base, specs[0], me, me, N) } }
   const drafted = [...new Set(from)].map(lineOf)
   const table = groupsOf(tableOf(base), t => (t.spec.kind === 'Cede' ? `${t.by}|${t.spec.recipient}|${t.spec.class}` : t.id)).map(g => { const kept = g.filter(t => tableOf(v).includes(t)), s = g[0].spec
     return { ids: g.map(t => t.id), by: g[0].by, specs: g.map(t => t.spec), klass: classOf(g[0]), optedIn: g.every(t => !!base.optIn?.[t.id]), removed: g.every(t => draft.remove.includes(t.id)), replaced: !kept.length && !g.every(t => draft.remove.includes(t.id)), weight: kept.length ? weights(ctx, v, kept) : null, again: g[0].by === me ? reopen(list, s) : null,
-      facts: s.kind === 'Cede' ? cedeFacts(ctx, base, g.map(t => t.spec.province), s.recipient, me, N) : termFacts(ctx, base, s, g[0].by, me, N) } })
+      facts: s.kind === 'Cede' ? cedeFacts(ctx, base, g.map(t => t.spec.province), s.recipient, me, N, s.onBehalf ? otherOf(base, g[0].by) : undefined) : termFacts(ctx, base, s, g[0].by, me, N) } })
+  // what the allies ask, and who would be left out if the war ended with this table
+  const cessions = new Map(tableOf(v).filter(t => t.spec.kind === 'Cede' && (classOf(t) === 'obligatory' || t.by === me || draft.optional.includes(t.id))).map(t => [t.spec.province, t.spec.recipient])), out = unmetAllies(ctx, Object.fromEntries(asks.map(x => [x.country, x.demands.filter(s => s.class === 'obligatory').map(s => s.province)])), cessions), w = peace ? ctx.state.war.wars.find(x => x.id === base.war) : null
+  const onTable = s => tableOf(base).some(t => t.by === me && t.spec.onBehalf === s.onBehalf && t.spec.kind === s.kind && t.spec.province === s.province && !draft.remove.includes(t.id))
+  const allies = asks.map(x => ({ country: x.country, unmet: out.includes(x.country), demands: x.demands.map(s => ({ key: supportKey(s), spec: s, must: s.class === 'obligatory', onTable: onTable(s) })) }))
   const order = { id: 'draft', actor: { kind: 'government', country: me }, type: 'sendTerms', params }, changes = !!(params.put || params.remove || params.sign)
   const signGate = peace && !bad.length ? gate(ctx, { ...order, params: { ...params, sign: true, optional: draft.optional } }) : { blocked: false }
   const before = { [me]: approval(ctx, satisfaction(ctx, base, me)), [them]: approval(ctx, satisfaction(ctx, base, them)) }, after = { [me]: approval(ctx, satisfaction(ctx, v, me)), [them]: approval(ctx, satisfaction(ctx, v, them)) }
   let effects = null, error = null
   if (!internal && tableOf(v).length) try { const c = fresh(client, v); effects = { now: { [me]: standing(ctx, me, them), [them]: standing(ctx, them, me) }, after: { [me]: standing(c, me, them), [them]: standing(c, them, me) } } } catch (e) { error = e.message }
   const blocks = [...drafted.filter(l => l.blocked).map(l => l.blocked), ...(draft.sign && signGate.blocked ? ['your estates veto signing'] : []), ...(draft.sign && !peace && !tableOf(v).length ? ['there is nothing on the table to sign'] : [])]
-  return { me, them, where, id: base.id, kind: base.kind, internal, war: base.war ?? null, accepted: base.id ? { [me]: base.accepted[sideOf(base, me)], [them]: base.accepted[sideOf(base, them)] } : null, empty: !tableOf(v).length, terms: tableOf(v).length,
+  return { me, them, where, allies, separate: out.length ? { leads: !w.chainedFrom, allies: out } : null, failed: peace ? ctx.state.diplomacy.failedPeace?.[base.war] ?? null : null, id: base.id, kind: base.kind, internal, war: base.war ?? null, accepted: base.id ? { [me]: base.accepted[sideOf(base, me)], [them]: base.accepted[sideOf(base, them)] } : null, empty: !tableOf(v).length, terms: tableOf(v).length,
     sides: [me, them].map(c => ({ id: c, participants: internal ? [] : participants(ctx, base, c) })), before, after, table, drafted,
     // a term is greyed when its plainest form cannot stand on the table as it is now
     offers: list.map(o => { const used = draft.items.some(i => i.offer === o.id), r = used ? { ok: true } : o.missing ? { ok: false, reasons: [o.missing] } : checkTerm(ctx, v, me, { axes: [], ...o.build(valuesOf(o)) }); return { ...o, blocked: r.ok || /goods|at least one axis|identical|same Alliance|covered by/.test(r.reasons?.[0] ?? '') ? null : r.reasons?.[0] } }),
@@ -105,7 +120,7 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
 
 /** One simulated turn with and without the drafted table (both with no orders of the player). Slow: a whole turn twice. */
 export function negotiationOutlook(client, { country: me, where, draft }) {
-  const ctx0 = client.viewCtx(), v = bundleSession(ctx0, me, where).n, them = otherOf(v, me), { params } = bundleOf(draft, offers(ctx0, v, me), where, me, them, isPeace(v)), deps = { modules: client.modules, registry: client.registry }; layBundle(ctx0, v, me, params)
+  const ctx0 = client.viewCtx(), v = bundleSession(ctx0, me, where).n, them = otherOf(v, me), { params } = bundleOf(draft, offers(ctx0, v, me), where, me, them, isPeace(v), asksOf(ctx0, v, me)), deps = { modules: client.modules, registry: client.registry }; layBundle(ctx0, v, me, params)
   const play = terms => { const ctx = client.ctx(); if (terms) install(ctx, v); if (v.id) ctx.state.diplomacy.negotiations[v.id].state = 'withdrawn'
     const { state } = runTurn({ state: ctx.state, ruleset: client.ruleset, orders: [] }, deps), figures = summarize(state, client.ruleset, deps).countries
     const rows = readouts.countries(client, makeCtx(state, client.ruleset, { ...deps, start: state }), { country: me })

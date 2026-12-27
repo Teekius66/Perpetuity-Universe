@@ -1,7 +1,38 @@
 // client/readoutsDiplomacy.js — the Negotiation Session as a UI query (UI Rule 4: derived readouts only). Merged into the query table by EngineClient. WRITTEN, NOT YET RUN.
 import { negKey } from '../modules/diplomacy/negotiation.js'
+import { treatiesOf, partiesOf } from '../modules/diplomacy/common.js'
+import { reputation, allianceBonus, bestCBRank } from '../modules/diplomacy/readouts.js'
+import { alignment, governmentStanding, opinion, sympathy, cellsOf } from '../modules/countries/standing.js'
+import { beliefPct, AXES } from './foreignActs.js'
+import { DEED } from './termWords.js'
+const RIVAL = -1, WARY = -0.3                                      // how badly one Country thinks of the other (Reputational Leverage; proposed)
+/** The state of affairs between two Countries, the first that applies (ui__kb, Workspace Specs, Countries); null = nothing. */
+export function relationState(ctx, me, x) {
+  const ts = treatiesOf(ctx).filter(t => partiesOf(t).includes(me) && partiesOf(t).includes(x)), low = Math.min(reputation(ctx, me, x), reputation(ctx, x, me)), has = f => ts.some(f)
+  if (ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(x))) return 'war'
+  if (has(t => t.kind === 'Dependency' && t.overlord === x)) return 'overlord'
+  if (has(t => t.kind === 'Dependency' && t.overlord === me)) return 'dependency'
+  if (has(t => t.kind === 'Confederation')) return 'confederation'
+  if (has(t => t.kind === 'Alliance')) return 'alliance'
+  if (low <= RIVAL || has(t => t.kind === 'Sanction' && [t.target].some(c => c === me || c === x))) return 'rivalry'
+  if (has(t => t.kind === 'Cooperation' || t.kind === 'MilitaryAccess')) return 'cooperation'
+  return low <= WARY || bestCBRank(ctx, me, x) || bestCBRank(ctx, x, me) ? 'wary' : null }
 const r2 = x => Math.round(x * 100) / 100
 export const diplomacyReadouts = {
+  /** {id: state} for every other Country. */
+  relationStates(client, ctx, { country }) { return Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && ctx.state.countries[c].dissolved === undefined).map(c => [c, relationState(ctx, country, c)])) },
+  /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, 0-100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
+  opinionBreakdown(client, ctx, { observer, country }) {
+    const st = ctx.state.diplomacy.leverage[`${observer}>${country}`] ?? { baseline: 0, mods: [] }, bonus = allianceBonus(ctx, observer, country), D = ctx.state.diplomacy, some = l => l.filter(r => Math.abs(r.value) > 5e-4)
+    const conduct = some([{ label: 'Long-standing relations', value: st.baseline ?? 0 }, { label: 'Allied with you', value: bonus }, ...st.mods.map(m => ({ label: DEED[m.reason] ?? m.reason ?? m.id, turn: m.turn, value: m.value }))]).sort((x, y) => Math.abs(y.value) - Math.abs(x.value))
+    const keys = cellsOf(ctx, observer), weight = keys.map(k => ctx.derive.polity.weight(k)), all = weight.reduce((s, x) => s + x, 0) || 1, kin = {}
+    keys.forEach((k, i) => { const n = ctx.state.polity.cells[k].nation; kin[n] = (kin[n] ?? 0) + weight[i] / all * sympathy(ctx, n, country) })
+    const ties = Object.values(kin).reduce((s, x) => s + x, 0), people = governmentStanding(ctx, observer, country), record = ctx.derive.polity.actionRecord(country) ?? {}, am = ctx.derive.polity.amalgam?.(observer) ?? {}, share = ctx.ruleset.tuning?.['standing.portrait']?.value ?? 0.5
+    const axes = Object.entries(record).map(([ax, r]) => { const o = r / (1 + Math.abs(r)), a = AXES.find(x => x.id === ax); return { label: `Its government on your ${(o >= 0 ? a?.hi : a?.lo) ?? ax}`, value: share * alignment(ctx, { [ax]: am[ax] ?? 0 }, { [ax]: o }) } })
+    const total = opinion(ctx, observer, country), goodwill = D.goodwill?.[`${observer}>${country}`] ?? 0, known = people + axes.reduce((s, x) => s + x.value, 0) + goodwill
+    const feelings = some([...Object.entries(kin).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 4).map(([n, value]) => ({ label: `Ties of its ${n} to you`, value })), { label: 'Ties of its other nations', value: ties - Object.values(kin).sort((x, y) => Math.abs(y) - Math.abs(x)).slice(0, 4).reduce((s, x) => s + x, 0) },
+      { label: 'Its people on what you do', value: people - ties }, ...axes, { label: 'Goodwill you paid for, less tariff quarrels', value: goodwill }, { label: 'Other', value: total - known }])
+    const value = reputation(ctx, observer, country); return { observer, country, belief: value, pct: beliefPct(value), conduct, feelings, feelingsTotal: total } },
   /** The Country's negotiation sessions, open ones first, newest first: terms (id, by, spec), sign-offs (`accepted` a/b), satisfaction and walk-out of both sides (open sessions), the same as `approval` 0-100 (0 = leaves, 100 = signs), the meter of the OTHER side (exact in alpha, stamp `live`),
    *  and for closed ones the state, who closed it, the reason, the withdrawal mark and the per-term result. `a` is the Country that opened the session. */
   negotiations(client, ctx, { country }) {

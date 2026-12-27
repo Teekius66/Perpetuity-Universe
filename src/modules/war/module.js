@@ -28,7 +28,7 @@ export function peaceEvaluation(ctx, side, enemy, terms) {                      
   const myProvs = Object.values(ctx.state.world.provinces).filter(p => p.owner === side).length || 1, cede = (terms.cede ?? []).filter(c => (c.by ?? c.from) === side).length / myProvs, gain = (terms.cede ?? []).filter(c => c.to === side).length / myProvs
   return stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
     modifier: () => 1 + ctx.T('war.peace.scoreWeight') * Math.tanh(warScore(ctx, side) / 50) }) }
-/** A ratified peace: its treaty terms are installed, its cessions change the province owner (Regions re-derive at step 8), the Occupation of both sides is removed and the war ends.
+/** A ratified peace: its treaty terms are installed, its cessions change the province owner (Regions re-derive at step 8), the Occupation between the two sides is removed and the war ends: whatever is held of a Country its holder is still at war with stays held (2026-12-27).
  *  Shared by the one-shot `proposePeace` handler and by a concluded Peace Conference session (diplomacy/negotiation.js, via `services.war.enactPeace`).
  *  A cession is carried out only if the province still belongs to the ceding side (`from`; proposed 2026-12-04, war__kb Peace Conference rev 4); a cession without `from` is not checked. Returns `{struck: [province, …]}` for the cessions that were not carried out. */
 export function enactPeace(ctx, w, terms) {
@@ -36,17 +36,19 @@ export function enactPeace(ctx, w, terms) {
   for (const t of terms.treaties ?? []) ctx.services.diplomacy?.installTreaty(t)                                 // treaty terms of the Peace Conference (e.g. Dependency, Sanction)
   for (const c of terms.cede ?? []) { const p = ctx.state.world.provinces[c.province]                           // Countries-level change; Regions re-derive at step 8
     if (p && (c.from === undefined || p.owner === c.from)) p.owner = c.to; else struck.push(c.province) }
-  for (const p of Object.keys(W(ctx).occupations)) { const o = W(ctx).occupations[p]; if ([w.a, w.b].includes(o.occupier)) delete W(ctx).occupations[p] }   // occupation removal on ratified peace
   w.active = false; w.ended = ctx.state.meta.turn
+  const ceded = new Set((terms.cede ?? []).map(c => c.province)), fights = (x, y) => W(ctx).wars.some(v => v.active && !v.ended && [v.a, v.b].includes(x) && [v.a, v.b].includes(y))
+  for (const p of Object.keys(W(ctx).occupations)) { const o = W(ctx).occupations[p]; if (([w.a, w.b].includes(o.occupier) || ceded.has(p)) && !fights(o.occupier, ctx.state.world.provinces[p]?.owner)) delete W(ctx).occupations[p] }
   return { struck } }
 const handlers = {
   'war.declared': () => {},
   'war.hostilitiesBegin': (ctx, { war }) => { const w = W(ctx).wars.find(x => x.id === war); if (w && !w.ended) w.active = true },
   'war.peaceResolve': (ctx, { war, proposer, terms }) => { const w = W(ctx).wars.find(x => x.id === war); if (!w || !w.active) return
     if (w.internal) return resolveInternalPeace(ctx, w, terms)                                                       // rebel Peace Conference: Rights/Duties terms, secession = Formation
-    const other = w.a === proposer ? w.b : w.a, ok = approves(peaceEvaluation(ctx, other, proposer, terms), ctx)      // the proposer accepts its own terms; the receiver judges them
+    const other = w.a === proposer ? w.b : w.a, ok = approves(peaceEvaluation(ctx, other, proposer, terms), ctx), D = ctx.services.diplomacy, asks = D?.obligatoryAsks ? Object.fromEntries([w.a, w.b].map(c => [c, D.obligatoryAsks(w, c)])) : null      // the proposer accepts its own terms; the receiver judges them
     w.lastProposal = { turn: ctx.state.meta.turn, accepted: ok }; if (!ok) return
-    const r = enactPeace(ctx, w, terms); if (r.struck.length) w.lastProposal.struck = r.struck } }
+    const r = enactPeace(ctx, w, terms); if (asks) D.settleAllies(w, asks, new Map((terms.cede ?? []).map(c => [c.province, c.to])))
+    if (r.struck.length) w.lastProposal.struck = r.struck } }
 /** military upkeep demand per supply-source province: [{province, good, qty}] — Economics adds it to zone demand and reserves it in the cascade */
 export function upkeepBySource(ctx) { const out = []
   for (const a of Object.values(W(ctx).armies)) for (const id of a.units) { const u = W(ctx).units[id]; for (const [g, q] of Object.entries(ctx.ruleset.pools[u.pool].combat.upkeep)) out.push({ province: a.src ?? a.position, good: g, qty: q * u.n * upkeepMult(ctx, u) }) }

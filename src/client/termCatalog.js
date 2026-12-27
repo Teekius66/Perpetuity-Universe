@@ -5,7 +5,8 @@ import { bestCBRank, armyMen } from '../modules/diplomacy/readouts.js'
 import { treatiesOf, partiesOf, countryIds, isCountry } from '../modules/diplomacy/common.js'
 import { tariffRate } from '../modules/diplomacy/tradeActs.js'
 import { isPeace, isInternal, otherOf } from '../modules/diplomacy/negotiation.js'
-import { LAW, DOMAINS } from './termWords.js'
+import { SPHERES, turnIncome } from '../modules/diplomacy/confederation.js'
+import { LAW, DOMAINS, DUTY, SPHERE } from './termWords.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0)
 const landOwners = ctx => Object.values(ctx.state.world.provinces).map(p => p.owner)
@@ -49,7 +50,7 @@ export function readEmbargo(axes) {
   const terms = axes.filter(g => g.axis === 'TradeAccess' && g.terms?.embargo).map(g => g.terms), whole = terms.find(t => !t.goods)
   return { stop: { all: whole ? Math.round((whole.strength ?? 1) * 100) : 0, by: Object.fromEntries(terms.filter(t => t.goods).flatMap(t => t.goods.map(g => [g, Math.round((t.strength ?? 1) * 100)]))) }, regions: terms[0]?.regions ?? [] } }
 
-/** The fields and the axes of a bundle of concessions (`S` gives something up): shared by a dependency and a confederation. */
+/** The fields and the axes of a bundle of concessions (`S` gives something up). */
 function axisFields(ctx, v, S) {
   const has = a => (v.axes ?? []).includes(a), men = Math.round(armyMen(ctx, S))
   return [has('MilitaryCap') && capField(men), has('DomainVeto') && DOMAIN_FIELD, has('Fortification') && FORT_FIELD, has('ResourceExportBan') && BAN_FIELD].filter(Boolean) }
@@ -63,6 +64,22 @@ function readAxes(axes = []) {
   const t = a => axes.find(g => g.axis === a)?.terms, bans = axes.filter(g => g.axis === 'ResourceExportBan'), cap = t('MilitaryCap')?.maxMen, fort = t('Fortification'), veto = t('DomainVeto')
   return { axes: [...new Set(axes.map(g => g.axis))], ...(cap != null ? { maxMen: cap } : {}), ...(veto ? { domains: veto.domains ?? [] } : {}), ...(fort ? { mode: fort.mode ?? 'ban', regions: fort.regions ?? [] } : {}),
     ...(bans.length ? { ban: { all: 0, by: Object.fromEntries(bans.map(g => [g.terms.good, Math.round((g.terms.strength ?? 1) * 100)])) } } : {}) } }
+
+// ---- a confederation: joint spheres, and what each side takes on (values are kept per side: duties_me, money_me, goods_me, ...)
+const DUTY_KINDS = Object.keys(DUTY)
+function dutyFields(ctx, v, side, c, name) {
+  const has = k => (v[`duties_${side}`] ?? []).includes(k), g = ctx.state.admin?.governments?.[c] ?? {}, ledger = Math.max(0, Math.round(g.ledger ?? 0)), income = Math.round(turnIncome(ctx, c)), top = Math.max(100, ledger, income), step = top > 2000 ? 10 : 1
+  const share = (k, label, doc) => has(k) && { name: `${k}_${side}`, label, type: 'number', min: 5, max: 100, step: 5, def: 50, unit: '%', doc }
+  return [{ name: `duties_${side}`, label: name, type: 'ticks', options: DUTY_KINDS.map(k => ({ v: k, l: DUTY[k].l, doc: DUTY[k].doc })), def: [] },
+    has('money') && { name: `money_${side}`, label: 'Money each turn', type: 'number', min: step, max: Math.ceil(top / step) * step, step, def: Math.max(step, Math.round(income / 10 / step) * step), unit: '', doc: `The treasury holds ${ledger.toLocaleString('en')} now and took in ${income.toLocaleString('en')} last turn.` },
+    has('good') && { name: `goods_${side}`, label: 'Goods each turn', type: 'goods', noAll: true, def: { all: 0, by: {} }, unit: '', stock: { ...g.inventory }, max: Math.max(100, ...Object.values(g.inventory ?? {}).map(Math.ceil)), doc: 'Taken from the government stock. What is missing there on the day is a broken promise.' },
+    share('information', 'Observation lent', 'This share of its watch also guards the other against agents.'), share('support', 'Support lent', 'This share of its good name counts for the other in talks.')].filter(Boolean) }
+const dutyList = (v, side, by) => (v[`duties_${side}`] ?? []).flatMap(kind => (kind === 'good' ? (l => (l.length ? l : [{ by, kind, amount: 0 }]))(Object.entries(v[`goods_${side}`]?.by ?? {}).filter(([, q]) => q > 0).map(([good, amount]) => ({ by, kind, good, amount })))
+  : [{ by, kind, ...(['money', 'information', 'support'].includes(kind) ? { amount: v[`${kind}_${side}`] } : {}) }]))
+function readDuties(duties = [], side, by) {
+  const mine = duties.filter(d => d.by === by), out = { [`duties_${side}`]: [...new Set(mine.map(d => d.kind))] }
+  for (const d of mine) if (d.kind === 'good') (out[`goods_${side}`] ??= { all: 0, by: {} }).by[d.good] = d.amount; else if (d.amount) out[`${d.kind}_${side}`] = d.amount
+  return out }
 
 /** The offers of the side `me` on the table `n`. `N(id)` gives names. */
 export function offers(ctx, n, me, N = x => x) {
@@ -92,8 +109,9 @@ export function offers(ctx, n, me, N = x => x) {
     ...(peace ? [] : [{ id: 'passage', group: 'Security', name: 'Passage for the army', doc: 'Armies may be supplied across the land of the side that grants it.', fields: () => [{ name: 'who', label: 'Who grants it', type: 'choice', options: side(x => x), def: them }], build: v => ({ kind: 'MilitaryAccess', grantor: v.who, axes: [] }), read: s => (s.kind === 'MilitaryAccess' ? { who: s.grantor } : null) }]),
     { id: 'dependency', group: 'Status', name: 'Dependency', doc: 'One side becomes the overlord of the other and receives the powers ticked here.', fields: v => [{ name: 'overlord', label: 'Overlord', type: 'choice', options: [{ v: me, l: 'You' }, { v: them, l: N(them) }], def: me }, { name: 'axes', label: 'Powers of the overlord', type: 'ticks', options: AXIS_OPTIONS, def: ['ForeignPolicy'] }, ...axisFields(ctx, v, v.overlord === them ? me : them)],
       build: v => ({ kind: 'Dependency', overlord: v.overlord, axes: v.axes.flatMap(a => axisSpec(a, v)) }), read: s => (s.kind === 'Dependency' ? { overlord: s.overlord, ...readAxes(s.axes) } : null) },
-    { id: 'confederation', group: 'Status', name: 'Confederation', doc: 'Neither attacks the other, and both count as one side in talks. Powers ticked here bind both.', fields: v => [{ name: 'axes', label: 'Both give up', type: 'ticks', options: AXIS_OPTIONS, def: [] }, ...axisFields(ctx, v, them)],
-      build: v => ({ kind: 'Confederation', axes: v.axes.flatMap(a => axisSpec(a, v)) }), read: s => (s.kind === 'Confederation' ? readAxes(s.axes) : null) },
+    { id: 'confederation', group: 'Status', name: 'Confederation', doc: 'Neither attacks the other, and both count as one side in talks. You decide the chosen matters together, and each side takes on what it is willing to.',
+      fields: v => [{ name: 'spheres', label: 'Decided together', type: 'ticks', options: SPHERES.map(d => ({ v: d, l: SPHERE[d].l, doc: SPHERE[d].doc })), def: ['war', 'treaty'], doc: 'In these matters each of you may veto a decision of the other.' }, ...dutyFields(ctx, v, 'me', me, 'You take on'), ...dutyFields(ctx, v, 'them', them, `${N(them)} takes on`)],
+      build: v => ({ kind: 'Confederation', axes: [], spheres: v.spheres, duties: [...dutyList(v, 'me', me), ...dutyList(v, 'them', them)] }), read: s => (s.kind === 'Confederation' ? { spheres: s.spheres ?? [], ...readDuties(s.duties, 'me', me), ...readDuties(s.duties, 'them', them) } : null) },
     ...(peace ? [] : [{ id: 'merger', group: 'Status', name: 'Merger', doc: 'The two become one country at once. It cannot be undone.', fields: () => [{ name: 'senior', label: 'Who remains', type: 'choice', options: side(x => x).reverse(), def: me }], build: v => ({ kind: 'Merger', senior: v.senior, axes: [] }), read: s => (s.kind === 'Merger' ? { senior: s.senior } : null) }]),
     demand('foreignPolicy', 'ForeignPolicy', 'Foreign policy', 'They sign no treaty you oppose.'), demand('armyCap', 'MilitaryCap', 'Limit their army', 'Their army may not pass this size.', () => [capField(Math.round(armyMen(ctx, them)))]),
     demand('forts', 'Fortification', 'Their fortresses', 'No new fortresses, or none at all.', () => [FORT_FIELD, regions]), demand('domainVeto', 'DomainVeto', 'A veto over their laws', 'You may refuse their laws in these fields.', () => [DOMAIN_FIELD]),

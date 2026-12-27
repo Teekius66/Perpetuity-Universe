@@ -16,8 +16,15 @@ export function slider(f, value, set, key) {
 
 const fold = (E, key, summary, open, ...kids) => { const el = h('details', { class: 'bf-fold' }, h('summary', null, summary), kids); el.open = E.open.has(key) || open; el.addEventListener('toggle', () => (el.open ? E.open.add(key) : E.open.delete(key))); return el }
 
+/** An amount per good beside what the giver holds of it: the goods in stock first, then the rest on demand. */
+function stockField(f, v, set, key) {
+  const goods = Object.keys(f.stock).filter(g => f.stock[g] >= 1 || g in v.by).sort((x, y) => f.stock[y] - f.stock[x]), put = (g, x) => { const by = { ...v.by }; if (x > 0) by[g] = x; else delete by[g]; set({ ...v, by }) }
+  return goods.length ? h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, ['Good', 'Each turn', 'In stock now', 'Lasts'].map(x => h('th', null, x)))),
+    h('tbody', null, goods.map(g => { const held = Math.floor(f.stock[g] ?? 0), q = v.by[g] ?? 0; return h('tr', { class: q ? 'bf-own' : '' }, h('td', null, g), h('td', null, slider({ label: g, min: 0, max: Math.max(1, held, q), step: 1 }, q, x => put(g, x), `${key}:${g}`)), h('td', null, count(held)), h('td', null, q ? `${Math.floor(held / q)} turns` : '')) })))) : h('p', { class: 'muted' }, 'The government stock is empty, so there is nothing to deliver.') }
+
 /** One value for all goods, then a line per good that follows it until it is changed. `rows`: `goodsRows` (tariffs now, last turn's trade). */
 function goodsField(f, v, set, key, { rows, E }) {
+  if (f.stock) return stockField(f, v, set, key)
   const own = Object.keys(v.by), put = (g, x) => set({ ...v, by: { ...v.by, [g]: x } }), back = g => { const by = { ...v.by }; delete by[g]; set({ ...v, by }) }
   const table = () => h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, [['Good'], [f.label], ['Your tariff', 'what you charge on their goods now'], ['Theirs', 'what they charge on your goods now'], ['Sold', 'worth of what you sold them last turn'], ['Bought', 'worth of what you bought from them last turn'], ['']].map(([x, t]) => h('th', { title: t ?? null }, x)))),
     h('tbody', null, rows.map(r => h('tr', { class: r.good in v.by ? 'bf-own' : '' }, h('td', null, r.good), h('td', null, slider({ ...f, label: r.good }, v.by[r.good] ?? v.all, x => put(r.good, x), `${key}:${r.good}`)), 

@@ -39,6 +39,7 @@ Code: `src/engine/engine.js` (`ActionRegistry`, `validate`)
 - One envelope serves Government, Country and cell actors; the AI submits the same `Action` objects (`ai_*__spec.md`). The client assigns `id = o<turn>.<seq>` and default `visibility: 'public'` to submitted orders (`EngineClient.submit`).
 - `Commitment = {id, actor, type, claims, since, renew:boolean, params?}` (stored in `GameState.commitments`).
 - **Direction (kb 2026-11-16)**: `loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads`, computed in `step2` right before `t.apply` and passed to `writeLog`. A type with neither stores no `loads`. The hook runs against the live ctx (the act is validated against `ctx.start`; direction needs the state it is about to change). Consumers: `polity/portrait.js` (`actionRecord`: `e.loads ?? registry type axisLoads` for old entries; `reinforcePortraitFromActs`). Gating still reads the static `axisLoads` through `stanceFns` (kb Status: open).
+- **Module hook `onRefused(ctx, a, g)` (2026-12-27)**: called by `step2` for every order its Veto gate stopped. An action type may be `early: true`: it runs before the other orders of the turn.
 - **Module hook `onAct` (2026-11-25)**: `step2` calls `module.onAct(ctx, a, t)` of every module before `t.apply` (it reads the state the act is about to change, like `axisShift`); Administration uses it to count a Right granted during a debate as a concession (`administration__spec.md`).
 
 ### Lifecycle classes

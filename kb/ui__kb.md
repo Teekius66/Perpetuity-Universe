@@ -30,6 +30,7 @@ Designer. They hold on every screen where the player decides something (debates,
 8. **Every action shows a medium-detailed breakdown**: which numbers change, from what to what, and, where it helps, one sentence on what this leads to in the game. A map or mini-map is added when the effect has a place.
    - A number the player has to choose stands beside the numbers that tell how much is enough (price, need, what is held).
    - An effect the game cannot compute is said in words, never invented as a number.
+9. **A button that settles a decision has the colour of the decision** (2026-12-27): green accepts, signs or sends; red refuses, cancels, leaves or breaks off; cyan is a third way out, such as saving a draft. Buttons that settle nothing keep the plain colour.
 
 ### Shell (persistent across workspaces)
 ```
@@ -306,11 +307,15 @@ Designer: when looking at a cell, a Region or the whole Empire, the player sees 
 ### Negotiation Screen (2026-12-25)
 A modal screen for the talks with one Country, or for the Peace Conference of one war. Opened from the Diplomacy workspace, the Country card, the map menu or a debate; it needs no open session, because sending the first terms opens it. **"Put term" and "Accept" exist nowhere else** (designer 2026-12-27).
 - **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session), and their approval: **0% = they leave the talks, 100% = they sign** (an AI Government signs by itself at 100%).
+- **Choosing the talks** (2026-12-27): the list holds only Countries with open negotiations, and in a second group the wars. New talks are opened from a separate control beside it, or from the Country itself (its card, the map menu).
 - **On the table**: every term, who put it, obligatory or optional (Peace Conference), and how much it moves each side's approval. Your own terms can be taken off or changed; the other side's optional terms can be accepted.
 - **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties the rebels want, and secession). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
   - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
   - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
 - **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it.
+- **Demands of your allies** (Peace Conference; 2026-12-27): for each ally in this war, its obligatory and optional demands, each with a tick that supports it. While an obligatory one is missing, the screen says that this is a separate peace, that the ally fights on, and what it will think of you.
+- **Confederation** (2026-12-27): ticks for the joint spheres, and one line per duty for either side, with the amount set beside what the giver has now.
+- **A peace that failed** (2026-12-27): when a signed peace did not come about, the message log says why, and the conference shows the same as a warning the first time it is opened after that.
 - **What this changes**: for each drafted term, its numbers now and after, and a sentence on where it leads; then for the whole table border openness and the four Leverages of both sides, and on demand a simulated next turn.
 - **Leverage**: the four categories, never summed; each expands to its five strongest factors.
 - **Terms in plain language**: each kind and axis is written as what it does to whom, never as a kind-and-axis code.
@@ -318,11 +323,12 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
 - **At the foot**: **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. In a treaty session sending terms signs them; in a Peace Conference signing is a tick of its own. **Leave the talks** shows its cost first.
 
 ### Foreign Action Screen (2026-12-27)
-A modal screen for everything your Country does toward another one **without its consent**, opened from the same places. It follows the same steps: tick, set, see the consequences, send once.
+Its name in the game is **Unilateral act** (designer 2026-12-27). A modal screen for everything your Country does toward another one **without its consent**, opened from the same places. It follows the same steps: tick, set, see the consequences, send once.
 - **Trade**: a tariff on their goods and an embargo, each for all goods with a breakdown per good; the embargo also for chosen Regions of theirs.
 - **Pressure**: close the border to workers, deny recognition of their causes for war, end treaties you have with them (each names what breaking it costs).
 - **Goodwill**: money for better relations, a gift of goods from one of your provinces. The sliders end at what you hold, and at the point where more has no effect.
 - **Rebels and dependencies**: recognise or guarantee their rebels, impose titular Nations on a dependency. Listed only where it applies.
+- **Joint decisions** (2026-12-27): decisions of a confederate waiting in a joint sphere, each with a tick to veto it. Listed only while there are some.
 - **Covert**: propaganda and influence in one of their Regions, with the labour needed to have an effect.
 - **What this changes**: the treasury, tariffs, border openness, goodwill, Leverage and the causes for war they would hold, now and after, for the whole bundle.
 - An act that a Veto holder refuses is red with their names, and Send is off until it is gone.
@@ -425,10 +431,11 @@ Money: `price_level`, fineness per issuer, Mint draft.
   sheet — Foreign Standing (`opinion`), Reputational Leverage stack, the four
   Leverage readouts (never summed), claims, CBs (tier + persistence class),
   Dependency satisfaction readout, great-power-backing predicate.
-- *Treaties* (reworked 2026-12-27, designer): treaties in force as sentences, each with **End…**, which opens the Foreign Action Screen on it; **the Negotiations card**, read only: who, what is on the table, who signed, how ready the other side is, the outcome, and White Peace. Buttons only lead to a screen: **Negotiate…**, **Peace Conference…** (while at war), **Act without consent…**, **Open**. An offer from an AI Country is a row of the card and is answered on the Negotiation Screen.
+- *Countries*: the table has a column **Relations** (2026-12-27, designer) with one state per Country: war, overlord, dependency, confederation, alliance, rivalry, cooperation, wary, or a dash. The first that applies counts. Rivalry **(proposed)**: a sanction between the two, or either thinks very badly of the other. Wary **(proposed)**: a cause for war between the two, or either thinks badly of the other.
+- *Treaties* (reworked 2026-12-27, designer): treaties in force as sentences, each with **End…**, which opens the Foreign Action Screen on it; **the Negotiations card**, read only: who, what is on the table, who signed, how ready the other side is, the outcome, and White Peace. Buttons only lead to a screen: **Negotiate…**, **Peace Conference…** (while at war), **Unilateral act…**, **Open**. Toward a Country you are at war with, **Negotiate…** reads **Propose Peace Conference…** everywhere (2026-12-27). An offer from an AI Country is a row of the card and is answered on the Negotiation Screen.
 - *Mirror*: your Country as others see it — observed Portrait, Reputational
   stacks held toward you, CBs against you (incl. structural: militaristic
-  disposition, nationalism claims).
+  disposition, nationalism claims). **2026-12-27 (designer)**: opinion is a bar from the middle, left for bad and right for good; selecting a Country opens the full breakdown (each remembered act with its turn, the alliance, how its people and its Government see your record). The Portrait is a **rose**: five axes, each with its two poles facing each other, named by the nouns of Internal Politics: Extraction and Investment, Homogenization and Pluralism, Fervor and Secularism, Ruthlessness and Restraint, Conservatism and Reformism.
 - *Military*: Army roster/fielding queue (units marked levy or standing), Mobilization controls, the standing-share dial, Supply, garrison priority (scalar dial per Region, War), Tactics/stance dials, Show of Force readout (formerly the Troop Training commitment), War Score
   ledger by cell, Exhaustion readout, a **Peace Conference…** button for each active war (Negotiation Screen).
 
@@ -521,7 +528,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 50. **A dial applies the moment it is set and counts in the calculation from this turn to the next; only other acts wait in the Orders tray (2026-12-24).**
 51. **The Plans tab has the plans on the left and the armies to drag on the right (2026-12-24).**
 52. **The Map screen has no scope tree; the map always takes the left 75% of the screen and stays zoomable (2026-12-24). Supersedes "the scope tree sits under the map" (rule 19).**
-53. **There is no Actions button: actions are a context menu on right click on the map (2026-12-24).** Your own province offers every group except Foreign; a foreign one offers Foreign and Military. Military actions are the same on both, except the diplomatic ones (declare war, Peace Conference), which show on foreign land only. Foreign holds two entries: Negotiate and Act without their consent (2026-12-27).
+53. **There is no Actions button: actions are a context menu on right click on the map (2026-12-24).** Your own province offers every group except Foreign; a foreign one offers Foreign and Military. Military actions are the same on both, except the diplomatic ones (declare war, Peace Conference), which show on foreign land only. Foreign holds two entries: Negotiate (Propose Peace Conference while at war) and Unilateral act (2026-12-27).
 54. **Merge order: pick the meeting province and drag armies into the merge list (2026-12-24).**
 55. **Provinces are moved between Regions by painting them on the map (2026-12-24)**; the veto verdict shows before the order is queued.
 56. **The Negotiation Session and the Peace Conference have their own modal screen; leaving it keeps the draft, and only a sent draft is applied by the next turn (2026-12-25; sending apart from saving 2026-12-27).**
