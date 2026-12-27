@@ -4,6 +4,7 @@ import { explore, regionCard } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { breakdown, breakdownTitle } from './breakdown.js'
 import { goodsFilters, goodsFiltersShown } from './goods.js'
+import { tradeMapCard, tradeShown } from './trade.js'
 import { openTalks } from './negotiation.js'
 import { openActs } from './foreignActs.js'
 import { belief } from './world.js'
@@ -11,6 +12,7 @@ import { treatyText, CAUSE } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
 export async function dockContent(app, sel) {
   if (goodsFiltersShown(app.ui)) return goodsFilters(app)
+  if (tradeShown(app.ui)) return tradeMapCard(app)
   if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)
     const hint = card('Details', h('p', { class: 'muted' }, onMap ? 'Select a province on the map to see its details here. The needs, opinion and income of the whole Empire are in Polity, Estates.' : 'Select a province on the Map, a row in Estates, or a Country in Diplomacy to see its card here.'))
     return (onMap && scoped) || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }

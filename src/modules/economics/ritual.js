@@ -73,4 +73,5 @@ export function collectEstateTariffs(ctx) {
     const keys = inZone[zone] ?? [], holders = keys.filter(k => ctx.derive.polity.right(k, 'LocalJurisdiction') === true), payers = keys.filter(k => !holders.includes(k)); if (!holders.length || !payers.length) continue
     const cells = ks => ks.map(k => ctx.state.polity.cells[k]), pp = sum(cells(payers).map(c => c.population)), hp = sum(cells(holders).map(c => c.population)); if (!(pp > 0 && hp > 0)) continue
     let got = 0; for (const c of cells(payers)) { const x = Math.min(c.wealth, rate * value * c.population / pp); c.wealth -= x; got += x }
-    for (const c of cells(holders)) c.wealth += got * c.population / hp } }
+    for (const c of cells(holders)) c.wealth += got * c.population / hp
+    const levies = ctx.state.economy.lastTrade?.levies; if (levies) levies[zone] = { rate, value, paid: got, to: Object.fromEntries(holders.map(k => [k, got * ctx.state.polity.cells[k].population / hp])) } } }      // the UI's record

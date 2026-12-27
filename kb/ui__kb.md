@@ -63,7 +63,7 @@ Workspace ∈ { Map, Apparatus, Polity, Economy, World }          // Apparatus b
 Map       — lens picker; renderings: map | regions | table | detail
 Apparatus — C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
 Polity    — tabs: Questions | Estates | Nations | Laws | Government
-Economy   — Pools | Goods & Prices | Trade Zones | Flow | Ledger & Credit | Money
+Economy   — Pools | Goods & Prices | Trade | Trade Zones | Flow | Ledger & Credit | Money
 World     — tabs: Relations | Treaties | Mirror | Military
 ```
 Every non-Map workspace scrolls vertically; horizontal scroll is exclusive to
@@ -391,21 +391,27 @@ per-turn cost, Government propaganda draw on Coordination, audit/investigation
 events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
 
 **Economy** — Pools: 20 pools as stacked bars across production/admin/army with
-the claim priority stack; Goods & Prices: Balance, Supply & Demand (below); Trade Zones:
+the claim priority stack; Goods & Prices: Balance, Supply & Demand (below); Trade (below); Trade Zones:
 zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
 Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretionary, reserve floor, sink = keep), Borrow/Default drafts, obligation records, net position;
 Money: `price_level`, fineness per issuer, Mint draft.
 
 **Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
-- *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people consumed and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab.
-- *Supply & Demand*:
-  - **What to show** sits in the **right window**, in place of Details, while this tab is open: the good (or all goods), the Regions (any number; none = the whole Empire), what the details are listed by (cell, Nation, Estate, Region), and a **minimap** of the Country with the shown Regions highlighted; clicking a Region on it ticks it.
-  - **Breakdown table**, one row per good: total, produced, consumed, internal trade, external trade, wealth generated, wealth taxed. Total = produced − consumed + trade **(proposed reading)**. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
-  - Clicking a good makes it the active filter: the table shows it alone, and the details list who produces it, who consumes it (need, amount, what is missing, its cause and a state), workshops and armies, and who else sells it in the same zones.
-  - **Internal trade** and **External trade** boxes at the bottom: one row per route between two trade zones, and for external trade also between two Countries. Trade both ways is netted into one row pointing the way the balance goes, with both sides shown: by amount for one good, by Wealth for all goods.
+- *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people spent and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab.
+- *Supply & Demand* (reworked by the designer 2026-12-27):
+  - The **good filter** (a good or all goods) and what the details are listed by (cell, Nation, Estate, Region) stay fixed at the top of the page.
+  - The **right window** holds, in place of Details, the Regions (any number; none = the whole Empire) and a **minimap** of the Country. Provinces are coloured by output of the selected good, or of all goods by worth: green where more is made than spent, red where less; the deeper, the larger. Ticked Regions are outlined; clicking a Region ticks it. Workshops and spending are recorded by Region and shared over its provinces by population.
+  - **Breakdown table**, one row per good: stock (second column), total, produced, spent, internal trade, external trade, wealth generated, wealth taxed. Total = produced − spent + trade. Trade is a plain number here; its routes are in the Trade tab. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
+  - **Who produces** and **Who spends**, always shown: for one good by amount, for all goods by worth with the goods listed; spending is split into the people, workshops and armies.
+  - With one good selected, also the people's need for it, what is missing, its cause and a state.
 - Trade is recorded per zone, so a ticked Region shows its zones' whole trade.
 - State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
-- What the game does not record is said on the screen, never estimated (Economics, Trade-Zone Edges).
+- What the game does not record is said on the screen. One figure is worked out instead and labelled so: trade between Countries inside a zone they share (Economics, Trade-Zone Edges).
+
+**Trade (designer 2026-12-27)**, tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
+- *Internal trade*: good, from zone, to zone, amount, worth, price at both ends, local tariff (%), tariffs paid, and the cells that receive them.
+- *External trade*: the same from Country to Country, with export, import and local tariff (%), the Countries and cells that receive them, and the zones it went through.
+- *Map*: land coloured by trade zone, Country borders as thick lines over it. An arrow per net flow between zones, and a dashed one between Countries inside one zone; red at the end the goods leave, green at the end they reach, thicker for more.
 
 **World**
 - *Relations*: ego-centred treaty graph; selecting a Country opens a pair

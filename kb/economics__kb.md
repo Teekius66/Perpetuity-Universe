@@ -237,11 +237,15 @@ investment. Cross-Empire edges additionally gated by Diplomacy.
 zone's provinces and the Country whose tariffs apply to it; what each Region
 put on that market (and which cell made it); what its workshops used up; what
 the armies supplied from it asked for and received; the tariffs its people
-paid per good; and the value of each flow between zones. Together with `current_flow` this tells internal trade (both
+paid per good; the value of each flow between zones; the export and import
+rate on each flow and what was paid; what each zone's Estate-tariff took and
+which cells received it. Together with `current_flow` this tells internal trade (both
 zones under one Country) from external trade. It changes no result.
 **Not recorded**: the Country where goods were first made once they have passed
 through a second zone; who bought whose goods inside a zone shared by several
-Countries (goods are pooled); Government purchases and sales. Paying demand still does not move goods (section above, not built).
+Countries (goods are pooled); the Trade tab works that out: a Country that
+put in more than it took out supplies those that took out more, each in
+proportion; Government purchases and sales. Paying demand still does not move goods (section above, not built).
 
 ### Estate-Tariffs
 ```

@@ -17,7 +17,7 @@ function pickRegions(ctx, country, regions) {
   const picked = own.filter(r => regions?.includes(r))
   return { own, picked: new Set(picked.length ? picked : own) } }
 
-/** Region -> good -> demand of the last turn: what the people consumed and what they lacked, what workshops used up and what armies asked for.
+/** Region -> good -> demand of the last turn: what the people spent and what they lacked, what workshops used up and what armies asked for.
  *  A lack is booked where step 3 books it: on the cheapest alternative that can be produced (`spreadDemand`). */
 export function demandByRegion(ctx) {
   const E = ctx.state.economy, gd = ctx.ruleset.goods, out = {}, add = (r, g, q) => { if (q > 0) { const m = (out[r] ??= {}); m[g] = (m[g] ?? 0) + q } }
@@ -53,30 +53,75 @@ export function netRoutes(flows, ends, oneGood) {
   return Object.values(by).map(({ x, y, there, back, goods }) => { const turn = back[m] > there[m], [t, b] = turn ? [back, there] : [there, back]
     return { from: (turn ? y : x) || null, to: (turn ? x : y) || null, there: t, back: b, net: { qty: t.qty - b.qty, value: t.value - b.value }, goods: Object.entries(goods).map(([good, q]) => ({ good, qty: turn ? -q : q })).sort((g, h) => Math.abs(h.qty) - Math.abs(g.qty)) } }).sort((r, q) => q.net[m] - r.net[m]) }
 
+/** Goods that changed hands between Countries inside a trade zone they share. The market is pooled, so nobody records who bought whose: a Country that put in more than its people, workshops
+ *  and armies took out supplies those that took out more than they put in, in proportion to both; goods taken from older stock belong to nobody. */
+export function sharedTrade(ctx) {
+  const E = ctx.state.economy, T = E.lastTrade, net = {}, owner = r => ctx.derive.worldmap.regionOwner(r) ?? null; if (!T) return []
+  const add = (z, r, g, q) => { const c = owner(r); if (z && c) { const m = ((net[z] ??= {})[g] ??= {}); m[c] = (m[c] ?? 0) + q } }
+  for (const [m, s] of [[T.supply, 1], [T.used, -1], [T.drawn, -1]]) for (const [z, rs] of Object.entries(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(z, r, g, s * q)
+  for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) for (const e of recs) for (const [g, q] of Object.entries(e.got)) add(T.home?.[key], parseCellKey(key).region, g, -q)
+  const out = []
+  for (const [zone, goods] of Object.entries(net)) for (const [good, by] of Object.entries(goods)) { const give = Object.entries(by).filter(([, q]) => q > 0), take = Object.entries(by).filter(([, q]) => q < 0); if (!give.length || !take.length) continue
+    const S = sum(give.map(x => x[1])), D = -sum(take.map(x => x[1])), moved = Math.min(S, D), price = E.lastMarket?.[zone]?.[good]?.price ?? 0
+    for (const [a, s] of give) for (const [b, d] of take) out.push({ zone, good, from: a, to: b, qty: moved * s / S * -d / D, price }) }
+  return out }
+
+/** What a unit of each good was worth to its user: the price in the zone of `region`'s market or, for a cell, of its own. */
+const priceIn = (ctx, zone, good) => ctx.state.economy.lastMarket?.[zone]?.[good]?.price ?? ctx.ruleset.goods[good].baseValue * ctx.derive.economics.priceLevel()
+
 export const goodsReadouts = {
-  /** Every good (or `good` alone) for the picked Regions: made, consumed, traded, the Wealth its sale brought and the tax taken on it; and the net trade routes. */
+  /** Every good (or `good` alone) for the picked Regions: in stock, made, spent, traded, the Wealth its sale brought and the tax taken on it. */
   goodsBreakdown(client, ctx, { country, regions, good = null }) {
-    const E = ctx.state.economy, S = tradeScope(ctx, country, regions), { T, picked } = S, rows = {}, row = g => (rows[g] ??= { id: g, tier: ctx.ruleset.goods[g].tier, produced: 0, consumed: 0, internal: 0, internalMoved: 0, external: 0, externalMoved: 0, generated: 0, taxed: 0 })
+    const E = ctx.state.economy, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, S = tradeScope(ctx, country, regions), { T, picked } = S, rows = {}, row = g => (rows[g] ??= { id: g, tier: ctx.ruleset.goods[g].tier, stock: 0, produced: 0, spent: 0, internal: 0, internalMoved: 0, external: 0, externalMoved: 0, generated: 0, taxed: 0 })
     const each = (m, fn) => { for (const rs of Object.values(m ?? {})) for (const [r, gs] of Object.entries(rs)) if (picked.has(r)) for (const [g, x] of Object.entries(gs)) fn(row(g), x) }
-    each(T?.supply, (r, x) => { r.produced += x }); each(T?.used, (r, x) => { r.consumed += x }); each(T?.drawn, (r, x) => { r.consumed += x }); each(T?.tariffs, (r, x) => { r.taxed += x })
-    for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) if (picked.has(parseCellKey(key).region)) for (const e of recs) for (const [g, x] of Object.entries(e.got)) row(g).consumed += x
+    for (const [p, w] of Object.entries(E.warehouses ?? {})) if (P[p]?.owner === country && picked.has(asg[p])) for (const [g, x] of Object.entries(w.stock)) if (x > 0 && ctx.ruleset.goods[g]) row(g).stock += x
+    each(T?.supply, (r, x) => { r.produced += x }); each(T?.used, (r, x) => { r.spent += x }); each(T?.drawn, (r, x) => { r.spent += x }); each(T?.tariffs, (r, x) => { r.taxed += x })
+    for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) if (picked.has(parseCellKey(key).region)) for (const e of recs) for (const [g, x] of Object.entries(e.got)) row(g).spent += x
     for (const [key, inc] of Object.entries(E.lastIncome ?? {})) { if (!picked.has(parseCellKey(key).region)) continue
       const sold = sum(Object.values(inc.sales)), onSales = inc.tax.due > 0 ? inc.tax.paid * inc.tax.market / inc.tax.due : 0      // the tax on sales, spread over the goods sold by their value
       for (const [g, v] of Object.entries(inc.sales)) { const r = row(g); r.generated += v; if (sold > 0) r.taxed += onSales * v / sold } }
     for (const f of S.flows) { const r = row(f.good), k = f.internal ? 'internal' : 'external'; r[k] += f.sign * f.qty; r[`${k}Moved`] += f.qty }
-    const list = Object.values(rows).filter(r => !good || r.id === good).map(r => ({ ...r, total: r.produced - r.consumed + r.internal + r.external })), fl = S.flows.filter(f => !good || f.good === good), zoneEnds = f => [f.from, f.to], out = fl.filter(f => !f.internal)
-    return { recorded: !!T, regions: S.own, picked: [...picked], rows: list, internal: netRoutes(fl.filter(f => f.internal), zoneEnds, !!good), externalZones: netRoutes(out, zoneEnds, !!good), externalCountries: netRoutes(out, f => [f.fromOwner, f.toOwner], !!good),
-      zones: Object.fromEntries([...new Set(fl.flatMap(zoneEnds))].map(z => [z, { owner: S.Z[z]?.owner ?? null, countries: S.countries[z] ?? [] }])) } },
+    return { recorded: !!T, regions: S.own, picked: [...picked], rows: Object.values(rows).filter(r => !good || r.id === good).map(r => ({ ...r, total: r.produced - r.spent + r.internal + r.external })) } },
 
-  /** One good, supply side: who makes it (by cell, Nation, Estate or Region) and who else sells it in the same trade zones. */
-  goodSupply(client, ctx, { country, good, regions, by = 'region' }) {
-    const E = ctx.state.economy, S = tradeScope(ctx, country, regions), { T, picked, mine } = S, cells = ctx.state.polity.cells, makers = {}, sharedOwn = [], sharedForeign = {}
-    for (const [key, gs] of Object.entries(T?.cells ?? {})) { if (!(gs[good] > 0) || !picked.has(parseCellKey(key).region)) continue
-      const id = by === 'cell' ? key : parseCellKey(key)[by], r = (makers[id] ??= { id, population: 0, qty: 0, wealth: 0 }); r.population += cells[key]?.population ?? 0; r.qty += gs[good]; r.wealth += E.lastIncome?.[key]?.sales[good] ?? 0 }
-    for (const [zone, rs] of Object.entries(T?.supply ?? {})) for (const [region, gs] of Object.entries(rs)) { const qty = gs[good] ?? 0, c = ctx.derive.worldmap.regionOwner(region) ?? null; if (!(qty > 0) || picked.has(region) || !mine.has(zone)) continue
-      if (c === country) sharedOwn.push({ region, zone, qty }); else (sharedForeign[`${zone}|${c}`] ??= { country: c, zone, qty: 0 }).qty += qty }
-    const list = Object.values(makers).map(r => ({ ...r, population: Math.round(r.population) })).sort(byQty)
-    return { recorded: !!T, regions: S.own, picked: [...picked], makers: list, sharedOwn: sharedOwn.sort(byQty), sharedForeign: Object.values(sharedForeign).sort(byQty), totals: { production: sum(list.map(r => r.qty)) } } },
+  /** Who makes and who spends goods (one, or all of them measured by worth), by cell, Nation, Estate or Region. Armies are listed by the Region that supplies them. */
+  goodsUsers(client, ctx, { country, good = null, regions, by = 'cell' }) {
+    const E = ctx.state.economy, T = E.lastTrade, { picked } = pickRegions(ctx, country, regions), makers = {}, spenders = {}, has = k => picked.has(parseCellKey(k).region), idOf = k => (by === 'cell' ? k : parseCellKey(k)[by])
+    const row = (m, id) => (m[id] ??= { id, cells: new Set(), qty: 0, worth: 0, people: 0, workshops: 0, armies: 0, goods: {} })
+    const add = (m, id, key, g, q, worth, as) => { if (!(q > 0) || (good && g !== good)) return; const r = row(m, id); if (key) r.cells.add(key); r.qty += q; r.worth += worth; r.goods[g] = (r.goods[g] ?? 0) + q; if (as) r[as] += good ? q : worth }
+    for (const [k, gs] of Object.entries(T?.cells ?? {})) if (has(k)) for (const [g, q] of Object.entries(gs)) add(makers, idOf(k), k, g, q, E.lastIncome?.[k]?.sales[g] ?? 0)
+    for (const [k, recs] of Object.entries(E.lastConsumption ?? {})) if (has(k)) for (const e of recs) for (const [g, q] of Object.entries(e.got)) add(spenders, idOf(k), k, g, q, q * priceIn(ctx, T?.home?.[k], g), 'people')
+    for (const [k, gs] of Object.entries(T?.usedBy ?? {})) if (has(k)) for (const [g, q] of Object.entries(gs)) add(spenders, idOf(k), k, g, q, q * priceIn(ctx, T.home[k], g), 'workshops')
+    for (const [z, rs] of Object.entries(T?.drawn ?? {})) for (const [r, gs] of Object.entries(rs)) if (picked.has(r)) for (const [g, q] of Object.entries(gs)) add(spenders, `armies supplied from ${r}`, null, g, q, q * priceIn(ctx, z, g), 'armies')
+    const list = m => Object.values(m).map(({ cells, goods, ...r }) => ({ ...r, population: Math.round(sum([...cells].map(k => ctx.state.polity.cells[k]?.population ?? 0))), goods: Object.entries(goods).map(([g, qty]) => ({ good: g, qty })).sort(byQty) })).sort((a, b) => (good ? b.qty - a.qty : b.worth - a.worth))
+    return { recorded: !!T, makers: list(makers), spenders: list(spenders) } },
+
+  /** Province -> made minus spent last turn, in units of `good` or, for all goods, in Wealth. Raw output is recorded by province; workshops and spending by Region, shared here by population. */
+  goodsMap(client, ctx, { country, good = null }) {
+    const E = ctx.state.economy, T = E.lastTrade, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, spent = {}, zoneOf = {}, W = ctx.derive.worldmap
+    for (const [z, v] of Object.entries(tradeZones(ctx))) for (const p of v.provinces) zoneOf[p] = z
+    const add = (r, z, g, q) => { if (!good || g === good) spent[r] = (spent[r] ?? 0) + (good ? q : q * priceIn(ctx, z, g)) }
+    for (const [k, recs] of Object.entries(E.lastConsumption ?? {})) for (const e of recs) for (const [g, q] of Object.entries(e.got)) add(parseCellKey(k).region, T?.home?.[k], g, q)
+    for (const m of [T?.used, T?.drawn]) for (const [z, rs] of Object.entries(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(r, z, g, q)
+    const made = (id, z) => sum(Object.entries(E.lastProduced?.[id] ?? {}).filter(([g]) => !good || g === good).map(([g, q]) => (good ? q : q * priceIn(ctx, z, g)))), people = {}, out = {}
+    for (const [p, v] of Object.entries(P)) if (v.owner === country && asg[p]) { const r = asg[p], all = (people[r] ??= sum(W.regionProvinces(r).map(q => P[q].population))), share = all > 0 ? v.population / all : 0; out[p] = made(p, zoneOf[p]) + share * (made(r, zoneOf[p]) - (spent[r] ?? 0)) }
+    return { recorded: !!T, unit: good ? 'amount' : 'wealth', provinces: out } },
+
+  /** The Trade tab: every route of the Country's goods last turn with prices and tariffs, zone to zone inside the Country and Country to Country outside, and the net arrows for the map. */
+  tradeRoutes(client, ctx, { country, good = null }) {
+    const E = ctx.state.economy, { T, Z, countries, flows: all } = tradeScope(ctx, country), flows = all.filter(f => (!good || f.good === good) && (f.fromOwner === country || f.toOwner === country) && f.fromOwner && f.toOwner)
+    const at = (z, g) => E.lastMarket?.[z]?.[g] ?? {}, levyOf = f => { const l = T?.levies?.[f.to]; return l?.value > 0 ? { rate: l.rate, paid: l.paid * f.value / l.value, to: Object.fromEntries(Object.entries(l.to).map(([k, x]) => [k, x * f.value / l.value])) } : { rate: 0, paid: 0, to: {} } }
+    const internal = flows.filter(f => f.internal).map(f => { const l = levyOf(f); return { good: f.good, from: f.from, to: f.to, qty: f.qty, value: f.value, priceFrom: at(f.from, f.good).price ?? 0, priceTo: at(f.to, f.good).price ?? 0, cut: at(f.to, f.good).cut ?? 0, rate: l.rate, paid: l.paid, gains: Object.entries(l.to).map(([id, paid]) => ({ kind: 'cell', id, paid })).filter(x => x.paid > 0).sort((a, b) => b.paid - a.paid) } })
+    const ext = {}, row = (from, to, g) => (ext[`${from}~${to}~${g}`] ??= { good: g, from, to, qty: 0, value: 0, pf: 0, pt: 0, export: { rate: 0, paid: 0 }, import: { rate: 0, paid: 0 }, local: { rate: 0, paid: 0, to: {} }, routes: [], shared: [] })
+    for (const f of flows) { if (f.internal) continue
+      const r = row(f.fromOwner, f.toOwner, f.good), d = T?.duties?.[`${f.from}~${f.to}`]?.[f.good], l = levyOf(f); r.qty += f.qty; r.value += f.value; r.pf += f.qty * (at(f.from, f.good).price ?? 0); r.pt += f.qty * (at(f.to, f.good).price ?? 0); r.routes.push({ from: f.from, to: f.to, qty: f.qty })
+      for (const k of ['export', 'import']) { r[k].rate += (d?.[k]?.rate ?? 0) * f.value; r[k].paid += d?.[k]?.paid ?? 0 }
+      r.local.rate += l.rate * f.value; r.local.paid += l.paid; for (const [k, x] of Object.entries(l.to)) r.local.to[k] = (r.local.to[k] ?? 0) + x }
+    const pooled = sharedTrade(ctx).filter(x => (!good || x.good === good) && (x.from === country || x.to === country))
+    for (const x of pooled) { const r = row(x.from, x.to, x.good); r.qty += x.qty; r.value += x.qty * x.price; r.pf += x.qty * x.price; r.pt += x.qty * x.price; r.shared.push({ zone: x.zone, qty: x.qty }) }
+    const external = Object.values(ext).map(({ pf, pt, ...r }) => { const w = r.value || 1, rate = x => ({ ...x, rate: x.rate / w }); return { ...r, priceFrom: pf / r.qty, priceTo: pt / r.qty, export: rate(r.export), import: rate(r.import), local: rate(r.local), paid: r.export.paid + r.import.paid + r.local.paid } })
+    const net = netRoutes(flows, f => [f.from, f.to], !!good).map(r => ({ ...r, kind: 'zone' })), inside = Object.values(Object.groupBy(pooled, x => x.zone)).flatMap(xs => netRoutes(xs.map(x => ({ ...x, value: x.qty * x.price })), x => [x.from, x.to], !!good).map(r => ({ ...r, kind: 'country', zone: xs[0].zone })))
+    return { recorded: !!T, internal: internal.sort((a, b) => b.value - a.value), external: external.sort((a, b) => b.value - a.value), arrows: [...net, ...inside].filter(a => a.net[good ? 'qty' : 'value'] > 0),
+      zones: Object.fromEntries(Object.entries(Z).map(([z, v]) => [z, { owner: v.owner, countries: countries[z] ?? [], provinces: v.provinces }])) } },
 
   /** One good, demand side: every need it can serve, by cell, Nation, Estate or Region (`by`), and what workshops used, and what armies asked for and received. */
   goodDemand(client, ctx, { country, good, regions, by = 'cell' }) {

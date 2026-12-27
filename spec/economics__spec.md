@@ -249,11 +249,15 @@ state.economy.lastTrade = {                                       // written by 
   zones:  Record<hub, {owner: CountryId|null /*owner of the zone's first province, as in pricePass: decides border and tariffs*/, provinces: ProvId[]}>,
   supply: Record<hub, Record<RegionId, Record<good, qty>>>,       // what reached the market (goods a cell hoards are not in it), before the Land split and Requisition
   used:   Record<hub, Record<RegionId, Record<good, qty>>>,       // recipe inputs, credited by the labour of each Region like the output
-  army:   Record<hub, Record<RegionId, Record<good, qty>>>,
+  army:   Record<hub, Record<RegionId, Record<good, qty>>>,       // derive.war.upkeepBySource: asked for, not delivered
   drawn:  Record<hub, Record<RegionId, Record<good, qty>>>,       // drawFromZone (step 4): what armies received
   tariffs: Record<hub, Record<RegionId, Record<good, wealth>>>,   // collectTariffs (trade.js): who paid
   value:  Record<`${from}~${to}`, Record<good, wealth>>,          // currentFlow at the origin's price before the flow, the base of tariffs
-  cells:  Record<CellKey, Record<good, qty>> }                    // `supply` by cell      // derive.war.upkeepBySource: asked for, not delivered
+  cells:  Record<CellKey, Record<good, qty>>,                     // `supply` by cell
+  usedBy: Record<CellKey, Record<good, qty>>,                     // `used` by cell
+  home:   Record<CellKey, hub>,                                   // the zone each cell trades in
+  duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}}>>,   // collectTariffs (trade.js); only flows between two Countries' zones
+  levies: Record<hub, {rate, value /*inbound*/, paid, to: Record<CellKey, wealth>}> }              // collectEstateTariffs (ritual.js): who received the Estate-tariff
 state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
 ```
 - The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).

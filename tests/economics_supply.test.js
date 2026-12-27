@@ -119,26 +119,55 @@ test('consumption record: every cell has one entry per item, and it reproduces t
 })
 
 // ---- where a good comes from and who uses it (client/readoutsGoods.js), 2026-12-27
-import { level, netRoutes } from '../src/client/readoutsGoods.js'
+import { level, netRoutes, sharedTrade } from '../src/client/readoutsGoods.js'
 const total = (rows, k = 'qty') => rows.reduce((s, r) => s + r[k], 0), near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${m ?? ''} ${a} vs ${b}`)
 test('goods queries: before the first turn nothing is claimed; a bad Region list means the whole Empire', async () => {
-  const c = await demo(0), q = { country: 'vantiria', good: 'Bread' }, s = await c.query('goodSupply', q), d = await c.query('goodDemand', q)
-  assert.equal(s.recorded, false); assert.equal(d.recorded, false); assert.equal(s.totals.production, 0); assert.ok(d.regions.length > 1)
+  const c = await demo(0), q = { country: 'vantiria', good: 'Bread' }, s = await c.query('goodsUsers', q), t = await c.query('tradeRoutes', q), d = await c.query('goodDemand', q)
+  assert.equal(s.recorded, false); assert.equal(d.recorded, false); assert.deepEqual([s.makers, s.spenders, t.recorded, t.internal, t.external, t.arrows], [[], [], false, [], [], []]); assert.ok(d.regions.length > 1)
   assert.deepEqual((await c.query('goodDemand', { ...q, regions: ['nowhere'] })).picked, d.regions)
 })
-test('breakdown: trade is the recorded flow split by the zones\' Countries, the total adds up, and the Regions of an Empire add up to it', async () => {
-  const c = await demo(4), E = c.state.economy, zoneOwner = z => E.lastTrade.zones[z].owner, all = await c.query('goodsBreakdown', { country: 'vantiria' }); let moved = 0
-  for (const r of all.rows) near(r.total, r.produced - r.consumed + r.internal + r.external, r.id)
-  assert.ok(all.internal.every(r => zoneOwner(r.from) === 'vantiria' && zoneOwner(r.to) === 'vantiria')); assert.ok(all.externalZones.every(r => zoneOwner(r.from) !== 'vantiria' || zoneOwner(r.to) !== 'vantiria'))
-  for (const row of all.rows) { const one = await c.query('goodsBreakdown', { country: 'vantiria', good: row.id })
-    assert.deepEqual(one.rows, [row])
-    for (const r of [...one.internal, ...one.externalZones]) { moved++; near(r.there.qty, E.currentFlow[`${r.from}~${r.to}`][row.id]); near(r.back.qty, E.currentFlow[`${r.to}~${r.from}`]?.[row.id] ?? 0) }
-    near(total([...one.internal, ...one.externalZones].map(r => ({ qty: r.there.qty + r.back.qty }))), row.internalMoved + row.externalMoved, row.id)
-    const s = await c.query('goodSupply', { country: 'vantiria', good: row.id }); near(s.totals.production, row.produced, row.id); assert.ok(s.sharedForeign.every(r => r.country !== 'vantiria'))
-    for (const by of ['cell', 'nation', 'estate']) near((await c.query('goodSupply', { country: 'vantiria', good: row.id, by })).totals.production, row.produced, `${row.id} by ${by}`) }
+test('breakdown: the total adds up, trade is the recorded flow, and the Regions of an Empire add up to it', async () => {
+  const c = await demo(4), E = c.state.economy, P = c.state.world.provinces, zoneOwner = z => E.lastTrade.zones[z].owner, all = await c.query('goodsBreakdown', { country: 'vantiria' })
+  for (const r of all.rows) near(r.total, r.produced - r.spent + r.internal + r.external, r.id)
+  for (const r of all.rows) near(r.stock, sum(Object.entries(E.warehouses).filter(([p]) => P[p].owner === 'vantiria').map(([, w]) => w.stock[r.id] ?? 0)), `${r.id} stock`)
+  const own = new Set(Object.keys(E.lastTrade.zones).filter(z => zoneOwner(z) === 'vantiria')); let moved = 0
+  for (const row of all.rows) { assert.deepEqual((await c.query('goodsBreakdown', { country: 'vantiria', good: row.id })).rows, [row])
+    let inside = 0; for (const [edge, gs] of Object.entries(E.currentFlow)) if (edge.split('~').every(z => own.has(z))) inside += gs[row.id] ?? 0
+    near(row.internalMoved, inside, row.id); moved += inside + row.externalMoved }
   assert.ok(moved > 0, 'the demo trades')
-  const sums = {}; for (const region of all.regions) for (const r of (await c.query('goodsBreakdown', { country: 'vantiria', regions: [region] })).rows) for (const k of ['produced', 'consumed', 'generated', 'taxed']) { const m = (sums[r.id] ??= {}); m[k] = (m[k] ?? 0) + r[k] }
-  for (const r of all.rows) for (const k of ['produced', 'consumed', 'generated', 'taxed']) near(sums[r.id]?.[k] ?? 0, r[k], `${r.id} ${k}`)
+  const keys = ['stock', 'produced', 'spent', 'generated', 'taxed'], sums = {}; for (const region of all.regions) for (const r of (await c.query('goodsBreakdown', { country: 'vantiria', regions: [region] })).rows) for (const k of keys) { const m = (sums[r.id] ??= {}); m[k] = (m[k] ?? 0) + r[k] }
+  for (const r of all.rows) for (const k of keys) near(sums[r.id]?.[k] ?? 0, r[k], `${r.id} ${k}`)
+})
+test('who makes and who spends: the rows add up to the breakdown however they are listed, and so does the map', async () => {
+  const c = await demo(4), q = { country: 'vantiria' }, all = await c.query('goodsBreakdown', q)
+  for (const row of all.rows) { for (const by of ['cell', 'nation', 'estate', 'region']) { const u = await c.query('goodsUsers', { ...q, good: row.id, by }); near(total(u.makers), row.produced, `${row.id} made by ${by}`); near(total(u.spenders), row.spent, `${row.id} spent by ${by}`)
+    for (const r of u.spenders) near(r.people + r.workshops + r.armies, r.qty, r.id) }
+    near(sum((await c.query('goodsMap', { ...q, good: row.id })).provinces), row.produced - row.spent, `${row.id} map`) }
+  const u = await c.query('goodsUsers', q); near(total(u.makers, 'worth'), total(all.rows, 'generated')); for (const r of u.spenders) near(r.people + r.workshops + r.armies, r.worth, r.id)
+})
+test('routes of the Trade tab: every recorded flow of the Country is there once, with the tariff rates in force and what each side received', async () => {
+  const c = await demo(0); for (const [country, rate] of [['vantiria', 0.2], ['kerinia', 0.1]]) await c.submit({ actor: { kind: 'government', country }, type: 'setTariff', params: { rate } })
+  let paid = 0, seen = 0
+  for (let i = 0; i < 4; i++) { await c.endTurn(); const E = c.state.economy, Z = E.lastTrade.zones, t = await c.query('tradeRoutes', { country: 'vantiria' }), mine = z => Z[z].owner === 'vantiria'
+    const flows = Object.entries(E.currentFlow).flatMap(([edge, gs]) => Object.entries(gs).filter(([, x]) => x > 0).map(([good, x]) => ({ good, from: edge.split('~')[0], to: edge.split('~')[1], qty: x }))).filter(f => (mine(f.from) || mine(f.to)) && Z[f.from].owner && Z[f.to].owner)
+    near(total(t.internal), total(flows.filter(f => mine(f.from) && mine(f.to)))); near(total(t.external.flatMap(r => r.routes)), total(flows.filter(f => !(mine(f.from) && mine(f.to))))); seen += t.external.length
+    for (const r of t.external) { near(r.qty, total(r.routes) + total(r.shared), r.good); assert.ok(r.from !== r.to && [r.from, r.to].includes('vantiria')); near(r.paid, r.export.paid + r.import.paid + sum(r.local.to))
+      if (r.routes.length && !r.shared.length) { near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1); near(r.import.rate, r.to === 'vantiria' ? 0.2 : 0.1) } if (!r.routes.length) assert.equal(r.paid, 0) }
+    const got = Object.entries(E.lastTrade.duties).flatMap(([edge, gs]) => edge.split('~').some(mine) ? Object.values(gs).flatMap(d => [d.export?.paid ?? 0, d.import?.paid ?? 0]) : []).reduce((a, b) => a + b, 0)
+    near(total(t.external.map(r => ({ qty: r.export.paid + r.import.paid }))), got); paid += got
+    for (const a of t.arrows) assert.ok(a.net.value > 0 && (a.kind === 'zone' || a.zone)) }
+  assert.ok(seen > 0 && paid > 0, 'foreign trade paid tariffs')
+})
+test('the Estate-tariff on a route goes to the cells that hold Local Jurisdiction', async () => {
+  const c = await demo(4), T = c.state.economy.lastTrade, [edge, gs] = Object.entries(T.value).find(([e, g]) => e.split('~').every(z => T.zones[z].owner === 'vantiria') && sum(g) > 0), to = edge.split('~')[1]
+  const inbound = Object.entries(T.value).filter(([e]) => e.split('~')[1] === to).reduce((s, [, g]) => s + sum(g), 0); T.levies = { [to]: { rate: 0.05, value: inbound, paid: 2, to: { 'a|b|c': 0.5, 'd|e|f': 1.5 } } }
+  const rows = (await c.query('tradeRoutes', { country: 'vantiria' })).internal.filter(r => `${r.from}~${r.to}` === edge); assert.equal(rows.length, Object.values(gs).filter(x => x > 0).length)
+  for (const r of rows) { near(r.rate, 0.05); near(r.paid, 2 * r.value / inbound); near(total(r.gains, 'paid'), r.paid); assert.equal(r.gains[0].id, 'd|e|f') }
+})
+test('trade inside a shared zone: those who put in more than they took out supply the others, each in proportion', () => {
+  const ctx = { state: { economy: { lastTrade: { supply: { z: { r1: { Grain: 30 }, r2: { Grain: 10 }, r3: { Grain: 5 } } }, used: { z: { r3: { Grain: 25 } } }, drawn: {}, home: { 'n|e|r1': 'z', 'n|e|r2': 'z' } },
+    lastConsumption: { 'n|e|r1': [{ got: { Grain: 0 } }], 'n|e|r2': [{ got: { Grain: 0 } }] }, lastMarket: { z: { Grain: { price: 2 } } } } }, derive: { worldmap: { regionOwner: r => ({ r1: 'A', r2: 'B', r3: 'C' })[r] } } }
+  assert.deepEqual(sharedTrade(ctx), [{ zone: 'z', good: 'Grain', from: 'A', to: 'C', qty: 15, price: 2 }, { zone: 'z', good: 'Grain', from: 'B', to: 'C', qty: 5, price: 2 }])      // 40 to spare, 20 short
 })
 test('breakdown: the Wealth taxed is the market tax collected, spread over the goods, plus tariffs', async () => {
   const c = await demo(0), gov = { kind: 'government', country: 'vantiria' }
