@@ -297,6 +297,7 @@ Code: per-rule notes
   - Data Structures > Threshold Meter (fixed-threshold actions) = 1 / -
   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
   - Data Structures > Analysis Widgets = 3 / -
+  - Data Structures > Scope Breakdown (2026-12-27) = 1 / 1
   - Data Structures > Negotiation Screen (2026-12-25) = 1 / -
   - Data Structures > Workspace Specs = 7 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
