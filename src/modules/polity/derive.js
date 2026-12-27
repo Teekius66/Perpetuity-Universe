@@ -11,23 +11,26 @@ const cell = (ctx, k) => ctx.state.polity.cells[k]
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
 
 export function right(ctx, key, id) {                              // silence = allowed (silentDefault)
-  const country = countryOf(ctx, key), entries = ctx.state.polity.law[country]?.rights?.[id] ?? []
-  return resolveState(entries, key, scopeCtx(ctx, country)) ?? ctx.ruleset.rights?.[id]?.silentDefault }
+  return rightIn(ctx, countryOf(ctx, key), key, id) }
+const rightIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.rights?.[id]
+  return (entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined) ?? ctx.ruleset.rights?.[id]?.silentDefault }
 /** The domains the Council law covering this cell names (none when it holds no seat): the only acts its Council seat can block. */
 export const councilDomains = (ctx, key) => { const country = countryOf(ctx, key), e = resolveEntry(ctx.state.polity.law[country]?.rights?.Council ?? [], key, scopeCtx(ctx, country))
   return e?.value === true ? e.domains ?? [] : [] }
-export function duty(ctx, key, id, dflt) { const country = countryOf(ctx, key); return resolveState(ctx.state.polity.law[country]?.duties?.[id] ?? [], key, scopeCtx(ctx, country)) ?? dflt }
+const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; return entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined }
+export const duty = (ctx, key, id, dflt) => dutyIn(ctx, countryOf(ctx, key), key, id) ?? dflt
 export const marketAccess = (ctx, key) => right(ctx, key, 'MarketAccess') !== false
 export const canLend = (ctx, key) => right(ctx, key, 'Lending') !== false
 /** Population-weighted urbanization of a Region's provinces (an awareness input, kb internal_politics__kb.md). */
 const urbanizationOf = (ctx, region) => { const P = ctx.state.world?.provinces; if (!P || !ctx.derive.worldmap?.regionProvinces) return 0
   const ps = ctx.derive.worldmap.regionProvinces(region).filter(p => P[p]), pop = sum(ps.map(p => P[p].population))
   return pop > 0 ? sum(ps.map(p => (P[p].urbanization ?? 0) * P[p].population)) / pop : 0 }
+const LEARNED = ['Teaching', 'Culture', 'Bureaucrats', 'Diplomacy', 'Trade/Commerce'], vetoes = new WeakMap()      // rights table -> the ids of its Vetoes
+const vetoIds = ruleset => { const R = ruleset.rights; if (!R) return []; let v = vetoes.get(R); if (!v) vetoes.set(R, v = Object.keys(R).filter(id => id.startsWith('Veto.'))); return v }
 export const awareness = (ctx, key) => { const c = cell(ctx, key), tot = sum(Object.values(c.labour)) || 1
-  const share = sum(['Teaching', 'Culture', 'Bureaucrats', 'Diplomacy', 'Trade/Commerce'].map(p => (c.labour[p] ?? 0) / tot))
-  const R = ctx.derive?.polity?.right, held = !R ? 0 : ['Council', 'Petition'].filter(id => R(key, id) === true).length
-    + (Object.keys(ctx.ruleset.rights ?? {}).some(id => id.startsWith('Veto.') && R(key, id) === true) ? 1 : 0)      // political Rights held: Council seat / Petition / any Veto
-  return clamp01((ctx.ruleset.tuning?.['aware.rights']?.value ?? 0.03) * held + ctx.T('aware.base') + ctx.T('aware.k') * share + (ctx.ruleset.tuning?.['aware.print']?.value ?? 0.1) * (c.satisfaction?.luxury ?? 0) + (ctx.ruleset.tuning?.['aware.urban']?.value ?? 0) * urbanizationOf(ctx, c.region)) }   // printed goods are a luxury-tier good
+  let share = 0; for (const p of LEARNED) share += (c.labour[p] ?? 0) / tot
+  const R = ctx.derive?.polity?.right, held = !R ? 0 : (R(key, 'Council') === true ? 1 : 0) + (R(key, 'Petition') === true ? 1 : 0) + (vetoIds(ctx.ruleset).some(id => R(key, id) === true) ? 1 : 0)      // political Rights held: Council seat / Petition / any Veto
+  return clamp01((ctx.ruleset.tuning?.['aware.rights']?.value ?? 0.03) * held + ctx.T('aware.base') + ctx.T('aware.k') * share + (ctx.ruleset.tuning?.['aware.print']?.value ?? 0.1) * (c.satisfaction?.luxury ?? 0) + (ctx.ruleset.tuning?.['aware.urban']?.value ?? 0) * (ctx.derive.polity?.urbanization?.(c.region) ?? urbanizationOf(ctx, c.region))) }   // printed goods are a luxury-tier good
 /** kb Pressure(Country): Σ severity × Population × Weight over the Country's cells; severity = the sum of the grievance buckets (proposed). `mean` is that severity averaged by Population × Weight. */
 export function pressure(ctx, country) {
   let total = 0, base = 0
@@ -35,9 +38,9 @@ export function pressure(ctx, country) {
     const w = c.population * ctx.derive.polity.weight(k); base += w; total += w * sum(Object.values(c.grievance ?? {})) }
   return { total, mean: base > 0 ? total / base : 0 } }
 export const prestige = (ctx, key) => { const c = cell(ctx, key), R = ctx.ruleset.rights ?? {}, Du = ctx.ruleset.duties ?? {}
-  let p = 0; for (const id of Object.keys(R)) { const v = right(ctx, key, id); p += (R[id].prestigeWeight ?? 0) * (typeof v === 'number' ? v : v ? 1 : 0) }
   const country = countryOf(ctx, key)
-  for (const id of Object.keys(Du)) { const v = resolveState(ctx.state.polity.law[country]?.duties?.[id] ?? [], key, scopeCtx(ctx, country)); const burden = typeof v === 'number' ? v : v && typeof v === 'object' ? sum(Object.values(v)) : v ? 1 : 0; p -= (Du[id].prestigeWeight ?? 0) * burden }
+  let p = 0; for (const id of Object.keys(R)) { const v = rightIn(ctx, country, key, id); p += (R[id].prestigeWeight ?? 0) * (typeof v === 'number' ? v : v ? 1 : 0) }
+  for (const id of Object.keys(Du)) { const v = dutyIn(ctx, country, key, id); const burden = typeof v === 'number' ? v : v && typeof v === 'object' ? sum(Object.values(v)) : v ? 1 : 0; p -= (Du[id].prestigeWeight ?? 0) * burden }
   return p + (c.prestigeMods ? stackValue({ baseline: 0, mods: c.prestigeMods }) : 0) }
 export const weight = (ctx, key) => cell(ctx, key).population * Math.max(ctx.T('eps.prestige'), ctx.derive.polity.prestige(key))
 export function fairnessGap(ctx, key) {                            // >0: under-rewarded relative to standing
@@ -45,7 +48,7 @@ export function fairnessGap(ctx, key) {                            // >0: under-
   return t.contribs[i] / t.tc - t.weights[i] / t.tw }
 /** Per Country, once per derive epoch: every cell's contribution and Weight with their sums. */
 export function fairnessTotals(ctx, country) {
-  const keys = Object.keys(ctx.state.polity.cells).filter(k => countryOf(ctx, k) === country)
+  const keys = cellsOfCountry(ctx, country).map(([k]) => k)
   const contribs = keys.map(k => ctx.derive.economics.contribution(k)), weights = keys.map(k => ctx.derive.polity.weight(k))
   return { index: new Map(keys.map((k, i) => [k, i])), contribs, weights, tc: sum(contribs) || 1, tw: sum(weights) || 1 } }
 /** Opinion-toward-Government = performance + opinion.align x alignment (portrait.js: -distance(effective_pref, observed_portrait) <= 0) + the modifier stack. */
@@ -113,4 +116,4 @@ export function requests(ctx) {
 export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests()]
 export const cellLabel = k => k.split('|').join(' ')
 export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
-export const politySvc = { factionQuestions, requests, topics, duty, councilDomains, right, marketAccess, canLend, awareness, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }
+export const politySvc = { factionQuestions, requests, topics, duty, councilDomains, right, marketAccess, canLend, awareness, urbanization: urbanizationOf, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }

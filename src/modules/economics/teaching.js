@@ -2,11 +2,12 @@
 // (a target only). Slow, target-pool-specific, no direct conversion. The Nation's pool affinity biases conversion INTO a pool. Permanent loss: a pool with zero labour
 // country-wide cannot be trained back unless teachers are imported (LaborMigrationBan gates). Directed Teaching (education propaganda) is not available for retraining.
 import { countryOfKey } from '../polity/cellstate.js'
+import { cellsOfCountry } from '../worldmap/regions.js'
 import { adaptKey, tiltedTarget, withProfitCache } from './adapt.js'
 /** Profile weights are shares of the cell's headcount (as seeded by the Estate's labourShare); normalisation is open in the kb. */
 export const targetLabour = c => Object.fromEntries(Object.entries(c.laborProfile ?? {}).map(([p, w]) => [p, w * c.population]))
 export function extinctPools(ctx, country) {
-  const sum = {}; for (const [k, c] of Object.entries(ctx.state.polity.cells)) if (countryOfKey(ctx, k) === country) for (const [p, v] of Object.entries(c.labour)) sum[p] = (sum[p] ?? 0) + v
+  const sum = {}; for (const [, c] of cellsOfCountry(ctx, country)) for (const [p, v] of Object.entries(c.labour)) sum[p] = (sum[p] ?? 0) + v
   return new Set(Object.keys(ctx.ruleset.pools).filter(p => !(sum[p] > 0))) }
 /** Moves up to `capacity` people from uncommitted pools above target into pools below it (not extinct), weighted by deficit x Nation affinity; returns the number moved. */
 function convert(c, free, target, capacity, aff, extinct) {

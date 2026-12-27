@@ -1,5 +1,6 @@
 // economics/ritual.js — the first Ritual catalogue (actions kb: Ritual; economics kb: Meteomancy/Theurgy valued at an authored price) and Estate-tariffs.
 // Catalogue: one ritual each for food shortage, unrest and war (designer, 2026-12-14). Effects, prices and thresholds are placeholders; `ruleset.rituals.<id>` overrides.
+import { once } from '../../kernel/still.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
 import { buyQuote } from './trade.js'
@@ -14,7 +15,7 @@ export const ritualKey = (ctx, k, d) => ctx.ruleset?.tuning?.[k]?.value ?? d
 const regionOf = (ctx, p) => ctx.state.world.regionSnapshot.assignment[p]
 const regionCells = (ctx, region) => Object.keys(ctx.state.polity.cells).filter(k => parseCellKey(k).region === region).sort()
 const free = c => Math.max(0, (c.labour?.[POOL] ?? 0) - (c.labourCommitted?.[POOL] ?? 0))
-export const zoneReagents = (ctx, province) => sum((D.zones(ctx)[D.zoneOf(ctx, province)] ?? [province]).map(p => ctx.state.economy.warehouses[p]?.stock[REAGENT] ?? 0))
+export const zoneReagents = (ctx, province) => { const z = D.zoneOf(ctx, province), all = () => sum((D.zones(ctx)[z] ?? [province]).map(p => ctx.state.economy.warehouses[p]?.stock[REAGENT] ?? 0)); return z ? once(ctx, `ritual.reagents.${z}`, all) : all() }      // while all cells decide, each zone is added up once
 export function takeReagents(ctx, province, qty) { let left = qty
   for (const p of D.zones(ctx)[D.zoneOf(ctx, province)] ?? [province]) { const s = ctx.state.economy.warehouses[p]?.stock; if (!s) continue
     const n = Math.min(left, s[REAGENT] ?? 0); if (n > 0) { s[REAGENT] -= n; left -= n } } }

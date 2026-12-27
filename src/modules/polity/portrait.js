@@ -27,7 +27,10 @@ export function observedPortrait(ctx, key) {
   return Object.fromEntries(Object.entries(rec).map(([ax, r]) => [ax, aw * sat(r)])) }
 /** Opinion alignment, signed. Per axis, match = 1 - |effective_pref - observed_portrait| (+1 at the cell's ideal, -1 at opposite poles), weighted by how visible the Government's lean on the axis is
  *  (a silent record changes nothing). An aligned cell gains (scaled by opinion.alignGain, a minor-to-moderate modifier), a misaligned one loses. */
-export const alignment = (ctx, key) => alignmentParts(ctx, key).reduce((s, [, v]) => s + v, 0)
+export function alignment(ctx, key) {                                 // the sum of `alignmentParts`, without listing them: read for every cell in every epoch
+  const c = ctx.state.polity.cells[key], aw = ctx.derive.polity.awareness(key), rec = ctx.derive.polity.actionRecord(countryOf(ctx, key)), gain = ctx.T('opinion.alignGain'); let s = 0
+  for (const ax in rec) { const o = aw * sat(rec[ax]), m = 1 - Math.abs(prefOf(c, ax) - o); s += Math.abs(o) * (m > 0 ? gain * m : m) }
+  return s }
 /** The alignment per Portrait axis: [axis, signed value]. */
 export function alignmentParts(ctx, key) {
   const c = ctx.state.polity.cells[key], obs = ctx.derive.polity.observedPortrait(key), gain = ctx.T('opinion.alignGain')
@@ -39,7 +42,7 @@ export function portrait(ctx, country) {
 /** REINFORCEMENT primitive: push a decaying entry onto the Portrait stack. */
 export function reinforcePortrait(ctx, country, axis, value) {
   const P = ctx.state.polity, turn = ctx.state.meta.turn, st = (((P.portrait ??= {})[country] ??= {})[axis] ??= { mods: [] })
-  st.mods.push({ id: `portrait.${turn}.${axis}`, value, decay: { kind: 'exp', rateKey: 'pref.modDecay' }, turn, source: 'reinforcement' }); ctx.bump() }
+  st.mods.push({ id: `portrait.${turn}.${axis}`, value, decay: { kind: 'exp', rateKey: 'pref.modDecay' }, turn, source: 'reinforcement' }); ctx.bump(true) }
 export function tickPortrait(ctx) {
   for (const byAxis of Object.values(ctx.state.polity.portrait ?? {})) for (const st of Object.values(byAxis)) { const s = { baseline: 0, mods: st.mods ?? [] }; tick(s, ctx); st.mods = s.mods } }
 /** Trigger (designer, 2026-11-16): the Government's own acts. Every Government act executed THIS turn (public or covert) pushes its Country's Portrait one step (portrait.reinforce) toward the pole it acts on. */

@@ -29,9 +29,9 @@ function cellMint(ctx, k) {
 export function granaryQuote(ctx, k) {
   const c = cellOf(ctx, k); if (!(c.wealth > c.population * ctx.T('infra.richPerCap'))) return null
   const fill = p => sum(Object.values(ctx.state.economy.warehouses[p]?.stock ?? {})) / Math.max(1, capacityOf(ctx, p))
-  const province = [...ctx.derive.worldmap.regionProvinces(parseCellKey(k).region)].sort((a, b) => fill(b) - fill(a) || (a < b ? -1 : 1))[0]
-  if (!province || fill(province) < key(ctx, 'warehouse.privateAt', 0.8)) return null
-  const cost = 0.1 * c.wealth; return { province, cost, amount: cost / tradeKey(ctx, 'warehouse.buildCost'), fill: fill(province) } }
+  let province = null, most = -1; for (const p of ctx.derive.worldmap.regionProvinces(parseCellKey(k).region)) { const f = fill(p); if (f > most || (f === most && p < province)) { province = p; most = f } }      // the fullest, first by id
+  if (!province || most < key(ctx, 'warehouse.privateAt', 0.8)) return null
+  const cost = 0.1 * c.wealth; return { province, cost, amount: cost / tradeKey(ctx, 'warehouse.buildCost'), fill: most } }
 
 // ---- Rituals performed by the cell's own Meteomancers
 export function ritualChoice(ctx, k) {

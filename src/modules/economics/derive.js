@@ -1,5 +1,5 @@
 // economics/derive.js — pure readouts. Every number via ctx.T / ruleset.
-import { cellsOfCountry } from '../worldmap/regions.js'
+import { cellsOfCountry, ownersMark } from '../worldmap/regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const W = ctx => ctx.derive.worldmap
@@ -12,7 +12,7 @@ export function steady(ctx, fn) {
   if (ctx._eco || !ctx.state?.polity) return fn()
   openSteady(ctx)
   try { return fn() } finally { ctx._eco = null } }
-export const openSteady = ctx => { ctx._eco = { cells: ctx.state.polity.cells, hubs: new Map(), cellZones: new Map(), byRegion: null, edges: null, shares: new Map(), grants: null } }
+export const openSteady = ctx => { ctx._eco = { cells: ctx.state.polity.cells, zones: null, cellZones: new Map(), byRegion: null, edges: null, grants: null } }
 /** Cell keys of one Region, in state order. Inside a steady pass (`ctx._eco`) the grouping is made once. */
 export function regionCells(ctx, region) {
   const cells = ctx.state.polity.cells, E = ctx._eco
@@ -32,6 +32,22 @@ export function resourceYield(ctx, prov, good) {
   if (good === 'Timber') return ctx.T('yield.timberPerForest') * prov.forestation
   const t = ctx.ruleset.terrain[prov.terrain], favored = !(t?.coastalOnly ?? []).includes(good) || prov.waterSource === 'coastal'      // Arctic Fish: the favor counts only on the coast (kb World Map Resource Extraction)
   return ctx.T('yield.baseline') + (favored ? t?.favor?.[good] ?? 0 : 0) }
+/** Every raw good's yield in every province (resourceYield x the province's own override), made once per economy step: {pools: pool -> [{g, base, y[province index]}], waste[province index], at: province -> index}. */
+export function yieldTable(ctx) {
+  if (ctx.scratch?.yields) return ctx.scratch.yields
+  const provs = Object.values(ctx.state.world.provinces), pools = new Map(), at = new Map(Object.keys(ctx.state.world.provinces).map((p, i) => [p, i]))
+  const waste = Uint8Array.from(provs, p => (p.habitability === 'Wasteland' ? 1 : 0)), timber = ctx.T('yield.timberPerForest'), plain = ctx.T('yield.baseline'), terrain = ctx.ruleset.terrain
+  Object.entries(ctx.ruleset.goods).forEach(([g, d], i) => { if (d.tier !== 'raw') return
+    const y = new Float64Array(provs.length), wooded = g === 'Timber', by = new Map()
+    provs.forEach((prov, n) => { let own; if (wooded) own = timber * prov.forestation
+      else { let t = by.get(prov.terrain); if (!t) { const def = terrain[prov.terrain]; by.set(prov.terrain, t = { rich: plain + (def?.favor?.[g] ?? 0), coastal: (def?.coastalOnly ?? []).includes(g) }) } own = t.coastal && prov.waterSource !== 'coastal' ? plain + 0 : t.rich }
+      y[n] = own * (prov.resourceOverrides?.[g] ?? 1) })
+    let l = pools.get(d.extractPool); if (!l) pools.set(d.extractPool, l = []); l.push({ g, i, base: d.baseValue, y }) })
+  const out = { pools, waste, at }; if (ctx.scratch) ctx.scratch.yields = out
+  return out }
+const costs = new WeakMap()
+/** What the inputs of one run of a recipe cost at base values, the cheapest alternative of each. */
+export function inputCost(goods, def) { let c = costs.get(def); if (c === undefined) costs.set(def, c = sum(def.recipe.inputs.map(i => Math.min(...i.any.map(a => goods[a].baseValue)) * i.qty))); return c }
 const byPool = new WeakMap()
 /** The raw goods a pool extracts, listed once per goods table. */
 function poolGoods(goods, pool) {
@@ -49,9 +65,19 @@ export function extract(ctx, p, good) {                           // pool labour
 
 // ---- trade zones: derived, never stored (hub = hill-climb on pull = gravity x border openness)
 const tie = p => { let h = 0; for (const ch of p) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h / 9973 * 1e-6 }         // deterministic tie-break so hubs form on equal terrain
-const rawGravity = (ctx, p) => (ctx.state.economy.lastOutput?.[p] ?? ctx.state.world.provinces[p].population) * (ctx.state.economy.tradeInfra[p] ?? 0)
-/** gravity = own pull plus half of the neighbours' (smoothed so hubs merge into zones of several provinces); cached per ctx until reset at the end of step 3 */
-export const gravity = (ctx, p) => { const c = (ctx._grav ??= {}); if (c[p] === undefined) c[p] = rawGravity(ctx, p) + 0.5 * sum(W(ctx).neighbors(p).map(q => rawGravity(ctx, q))) + tie(p); return c[p] }
+/** The provinces as numbers: ids in state order, their places, and each one's neighbours (places, in hex order). The map never changes shape, so it is kept with the grid's hexes, which every turn shares. */
+const shapes = new WeakMap()
+function shapeOf(ctx) {
+  const w = ctx.state.world, kept = w.hexes && ctx.bump ? shapes.get(w.hexes) : null; if (kept) return kept
+  const ids = Object.keys(w.provinces), at = new Map(ids.map((p, i) => [p, i])), x = { ids, at, nbrs: ids.map(p => W(ctx).neighbors(p).map(q => at.get(q))), ties: ids.map(tie) }
+  if (w.hexes && ctx.bump) shapes.set(w.hexes, x)
+  return x }
+/** gravity = own pull (last output, or people, x trade infrastructure) plus half of the neighbours' (smoothed so hubs merge into zones of several provinces); worked out for every province at once and kept until reset at the end of step 3 */
+function gravities(ctx, { ids, nbrs, ties }) {
+  const c = (ctx._grav ??= {}), kept = (c['#pull'] ??= new Map()), P = ctx.state.world.provinces, hit = kept.get(P); if (hit) return hit
+  const { lastOutput, tradeInfra } = ctx.state.economy, raw = ids.map(p => (lastOutput?.[p] ?? P[p].population) * (tradeInfra?.[p] ?? 0)), out = new Float64Array(ids.length)
+  for (let i = 0; i < ids.length; i++) { let s = 0; for (const j of nbrs[i]) s += raw[j]; out[i] = raw[i] + 0.5 * s + ties[i] }
+  kept.set(P, out); return out }
 /** Border openness between two owners as Economics sees it (kb rev 3): 1 inside a Country; across a border `diplomacy.borderOpenness` (1 when Diplomacy is absent),
  *  counted as 0 (closed) below T('zone.openFloor'); unowned land or water never pulls across an owner boundary. Cached in the gravity cache, so it is reset with it. */
 const openness = (ctx, a, b) => {
@@ -60,33 +86,33 @@ const openness = (ctx, a, b) => {
   const c = (ctx._grav ??= {}), k = a < b ? `#open|${a}|${b}` : `#open|${b}|${a}`
   if (c[k] === undefined) { const o = ctx.derive.diplomacy?.borderOpenness?.(a, b) ?? 1; c[k] = o >= ctx.T('zone.openFloor') ? o : 0 }
   return c[k] }
-export function hubOf(ctx, p) {                                       // inside the economy step a province's hub is found once (gravity, openness and owners hold still there)
-  const E = ctx._eco
-  if (!E || E.cells !== ctx.state.polity.cells) return climb(ctx, p)
-  let h = E.hubs.get(p); if (h !== undefined) return h
-  const path = []; h = climb(ctx, p, path)
-  for (const q of path) E.hubs.set(q, h)                               // every province on the way up shares the hub
-  return h }
-function climb(ctx, p, path) {                                        // hill-climb over ALL neighbours by pull = gravity x openness (ties by id); gravity strictly rises each step, so it terminates
-  const P = ctx.state.world.provinces; let cur = p
-  for (let i = 0; i < 64; i++) {
-    path?.push(cur)
-    let best = null, top = 0; const owner = P[cur].owner
-    for (const q of W(ctx).neighbors(cur)) { const v = gravity(ctx, q) * openness(ctx, owner, P[q].owner); if (v > 0 && (v > top || (v === top && q < best))) { best = q; top = v } }
-    if (best === null || top <= gravity(ctx, cur)) return cur
-    cur = best
-  }
-  if (path) path.length = 1                                             // cut off: the answer holds for the start only
-  return cur
-}
+/** Every province's hub, and hub -> its provinces, worked out in one go. Kept with the gravity cache and good while that cache lives and no province has changed owner (the only other input that moves a hub). */
+function zoneIndex(ctx) {
+  const P = ctx.state.world.provinces, kept = ((ctx._grav ??= {})['#zones'] ??= new Map()), hit = kept.get(P)
+  if (hit && ctx.epoch !== undefined && hit.epoch === ctx.epoch) return hit
+  const owners = ownersMark(ctx); if (hit && hit.owners === owners) { hit.epoch = ctx.epoch; return hit }
+  const shape = shapeOf(ctx), { ids, nbrs } = shape, pull = gravities(ctx, shape), n = ids.length, hub = new Int32Array(n).fill(-1)
+  const names = [], num = new Map(), own = new Int32Array(n)                                    // owners as numbers, and how open each pair of them is (asked once)
+  for (let i = 0; i < n; i++) { const o = P[ids[i]].owner ?? null; let k = num.get(o); if (k === undefined) { num.set(o, k = names.length); names.push(o) } own[i] = k }
+  const m = names.length, open = new Float64Array(m * m).fill(NaN), openTo = (a, b) => { const i = a * m + b; let v = open[i]; if (v !== v) v = open[i] = openness(ctx, names[a], names[b]); return v }
+  for (let i = 0; i < n; i++) {                                         // hill-climb over ALL neighbours by pull = gravity x openness (ties by id); gravity strictly rises each step, so it terminates
+    const path = []; let cur = i
+    for (let step = 0; step < 64; step++) {
+      if (hub[cur] >= 0) { cur = hub[cur]; break }
+      path.push(cur)
+      let best = -1, top = 0; const a = own[cur]
+      for (const q of nbrs[cur]) { const v = pull[q] * openTo(a, own[q]); if (v > 0 && (v > top || (v === top && ids[q] < ids[best]))) { best = q; top = v } }
+      if (best < 0 || top <= pull[cur]) break
+      cur = best }
+    for (const q of path) hub[q] = cur }                               // every province on the way up shares the hub
+  const z = {}, hubs = new Map(), at = new Array(n); for (let i = 0; i < n; i++) { const h = hub[i], l = at[h] ??= (z[ids[h]] = []); l.push(ids[i]); hubs.set(ids[i], ids[h]) }
+  const x = { epoch: ctx.epoch, owners, z, hubs }; kept.set(P, x)
+  return x }
+export function hubOf(ctx, p) {                                       // inside the economy step the index is found once (gravity, openness and owners hold still there)
+  const E = ctx._eco, x = E && E.cells === ctx.state.polity.cells ? (E.zones ??= zoneIndex(ctx)) : zoneIndex(ctx)
+  return x.hubs.get(p) }
 export const zoneOf = (ctx, p) => hubOf(ctx, p)
-/** hub -> its provinces. Kept with the gravity cache and reused while that cache lives and no province has changed owner (the only other input that moves a hub). */
-export const zones = ctx => {
-  const P = ctx.state.world.provinces, hit = ctx._grav?.['#zones']
-  if (hit && hit.P === P && hit.list.every((pr, i) => pr.owner === hit.owners[i])) return hit.z
-  const z = {}; for (const p of Object.keys(P)) (z[zoneOf(ctx, p)] ??= []).push(p)
-  const list = Object.values(P); (ctx._grav ??= {})['#zones'] = { P, list, owners: list.map(pr => pr.owner), z }
-  return z }
+export const zones = ctx => zoneIndex(ctx).z
 export function cellZone(ctx, key) {
   const E = ctx._eco
   if (!E || E.cells !== ctx.state.polity.cells) return zoneOfCell(ctx, key)
@@ -95,15 +121,25 @@ export function cellZone(ctx, key) {
 function zoneOfCell(ctx, key) {                                       // ASSUME: zone of the Region's province with the cell Nation's largest presence
   const { nation, region } = parseCellKey(key), ps = W(ctx).regionProvinces(region)
   return zoneOf(ctx, ps.reduce((b, p) => W(ctx).presence(p, nation) > W(ctx).presence(b, nation) ? p : b, ps[0])) }
+/** The cells that sell in a zone, as [key, cell] in state order: grouped once per zone index, and again when people or cells moved. */
+export function cellsOfZone(ctx, zone) {
+  const cells = ctx.state.polity.cells, x = zoneIndex(ctx)
+  if (ctx.landEpoch === undefined) return Object.entries(cells).filter(([k]) => cellZone(ctx, k) === zone)
+  if (!x.sellers || x.sellers.cells !== cells || x.sellers.at !== ctx.landEpoch) { const by = new Map(); x.sellers = { cells, at: ctx.landEpoch, by }
+    for (const e of Object.entries(cells)) { const z = cellZone(ctx, e[0]), l = by.get(z); if (l) l.push(e); else by.set(z, [e]) } }
+  return x.sellers.by.get(zone) ?? [] }
 export const zoneEdges = ctx => { const E = ctx._eco; return E && E.cells === ctx.state.polity.cells ? (E.edges ??= edgesNow(ctx)) : edgesNow(ctx) }
-const edgesNow = ctx => { const zs = zones(ctx), zi = {}, out = {}
-  for (const [z, ps] of Object.entries(zs)) ps.forEach(p => zi[p] = z)
-  for (const p of Object.keys(zi)) for (const q of W(ctx).neighbors(p)) if (zi[q] && zi[q] !== zi[p]) { const k = [zi[p], zi[q]].sort().join('~'); out[k] = [zi[p], zi[q]].sort() }
-  return Object.values(out) }
+const edgesNow = ctx => { const zs = zones(ctx), zi = {}, out = new Map()
+  for (const [z, ps] of Object.entries(zs)) for (const p of ps) zi[p] = z
+  for (const p of Object.keys(zi)) { const z = zi[p]; for (const q of W(ctx).neighbors(p)) { const o = zi[q]; if (!o || o === z) continue
+    const k = z < o ? `${z}~${o}` : `${o}~${z}`; if (!out.has(k)) out.set(k, z < o ? [z, o] : [o, z]) } }
+  return [...out.values()] }
 export const throughputCap = (ctx, a, b) => ctx.T('zone.capBase') * Math.min(ctx.state.economy.tradeInfra[a] ?? 0, ctx.state.economy.tradeInfra[b] ?? 0) / 100
 
 // ---- scarcity / prices
 export const scarcity = (ctx, S, D) => Math.min(ctx.T('scar.max'), Math.max(ctx.T('scar.min'), (D + ctx.T('scar.eps')) / (S + ctx.T('scar.eps')))) ** ctx.T('scar.elasticity')
+/** `scarcity` with its numbers read once, for loops over many goods. */
+export function scarcityOf(ctx) { const max = ctx.T('scar.max'), min = ctx.T('scar.min'), eps = ctx.T('scar.eps'), e = ctx.T('scar.elasticity'); return (S, D) => Math.min(max, Math.max(min, (D + eps) / (S + eps))) ** e }
 export const priceLevel = ctx => { const e = ctx.state.economy.coinage; return ((e.supply / e.lastVolume) / e.ratio0) ** ctx.T('money.kappa') }
 
 // ---- administrative envelope: linear sum over committed pool units (kb rev 2: no division by total units), each pool degraded by its own upkeep shortfall

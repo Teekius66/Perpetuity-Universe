@@ -1,6 +1,7 @@
 // ai/aiPolicy.js — AI Governments' remaining economic and internal-politics acts (kb ai_econ_politics Rules 19–24): selling stock, titular Nations, labour incentives, debt forgiveness,
 // free colonization (and lifting it), lifting finished debate extensions. Opt-in `ruleset.aiPolity.enabled`. Ordinary registered actions; numbers are placeholders.
 import { parseCellKey } from '../../kernel/ids.js'
+import { cellsOfCountry, provincesOfCountry } from '../worldmap/regions.js'
 export const AI_POLICY_DEFAULTS = { 'ai.econ.reserve': 500, 'ai.sell.share': 0.5, 'ai.titular.share': 0.25, 'ai.identity.grievance': 0.5, 'ai.incentive.amount': 200, 'ai.incentive.share': 0.5, 'ai.incentive.scarcity': 1.5, 'ai.incentive.every': 5,
   'ai.forgive.grievance': 0.7, 'ai.colonize.incentive': 1 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_POLICY_DEFAULTS[k]
@@ -9,15 +10,15 @@ const byId = (a, b) => (a < b ? -1 : 1), sum = a => a.reduce((s, x) => s + x, 0)
 export function aiPolicyOrders(ctx) {
   if (ctx.ruleset?.aiPolity?.enabled !== true) return []
   const out = [], turn = ctx.state.meta.turn, P = ctx.state.world.provinces, goods = ctx.ruleset.goods
-  const cells = Object.values(ctx.state.polity.cells).filter(c => c.population > 0)
+  const indebted = new Set((ctx.state.economy.obligations ?? []).filter(o => !String(o.debtor).startsWith('gov:')).map(o => parseCellKey(o.debtor)?.region))
   for (const country of Object.keys(ctx.state.countries).sort()) {
     const co = ctx.state.countries[country], g = ctx.state.admin?.governments?.[country]
     if ((ctx.onlyCountry && country !== ctx.onlyCountry) || co.isPlayer || co.mergedInto || co.dissolved !== undefined || !g) continue
     const order = (type, params, tag = type) => ({ id: `ai.${country}.${tag}.${turn}`, actor: { kind: 'government', country }, type, params })
     const add = o => { const ok = ctx.registry.get(o.type).validate(ctx, { actor: o.actor, params: o.params }).ok; if (ok) out.push(o); return ok }
     const reserve = key(ctx, 'ai.econ.reserve'), ledger = g.ledger ?? 0, spare = ledger - reserve
-    const mine = Object.keys(P).filter(p => P[p].owner === country).sort(byId), capital = ctx.derive.countries?.capital?.(country) ?? mine[0]
-    const home = cells.filter(c => ctx.derive.worldmap.regionOwner(c.region) === country), total = sum(home.map(c => c.population))
+    const mine = provincesOfCountry(ctx, country), capital = ctx.derive.countries?.capital?.(country) ?? mine[0]
+    const home = cellsOfCountry(ctx, country).map(([, c]) => c).filter(c => c.population > 0), total = sum(home.map(c => c.population))
 
     // 19 selling stock: short of money, it sells part of its most valuable inventory (not food, which is for hunger relief, nor the money metal) in the capital's market
     if (ledger < reserve && capital) { const held = Object.keys(g.inventory ?? {}).filter(x => goods[x] && !FOOD.includes(x) && x !== METAL && !goods[x].numeraire && g.inventory[x] > 1e-9)
@@ -42,7 +43,6 @@ export function aiPolicyOrders(ctx) {
 
     // 22 forgiving debts: the most populous Region in subsistence distress whose people owe debts gets them forgiven (the creditors pay, with an Opinion cost)
     const regions = {}; for (const c of home) { const r = (regions[c.region] ??= { pop: 0, sum: 0 }); r.pop += c.population; r.sum += c.population * (c.grievance?.subsistence ?? 0) }
-    const indebted = new Set((ctx.state.economy.obligations ?? []).filter(o => !String(o.debtor).startsWith('gov:')).map(o => parseCellKey(o.debtor)?.region))
     const region = Object.keys(regions).filter(r => indebted.has(r) && regions[r].sum / regions[r].pop > key(ctx, 'ai.forgive.grievance')).sort((a, b) => regions[b].pop - regions[a].pop || byId(a, b))[0]
     if (region) add(order('forgiveDebts', { region }))
 

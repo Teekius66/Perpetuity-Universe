@@ -1,6 +1,7 @@
 // ai/aiFormation.js — AI-War Rules 14–16 (ai_war__kb): where each army goes, when an overwhelming army splits, when an army is re-sorted. Called from aiWar.js for each non-player Country at war; no stored state.
 // Same surface as the player: `orderMove`, `splitArmy`, `resortArmy`. Numbers are placeholders.
 import { pathLengths } from '../war/graph.js'
+import { provincesOfCountry } from '../worldmap/regions.js'
 import { controller } from '../war/internal.js'
 import { autoSort, getTemplate } from '../war/templates.js'
 import { detachmentOf } from '../war/positions.js'
@@ -16,10 +17,12 @@ function distances() { const made = new Map()
 
 /** The places worth marching on: where enemy armies stand (by army id), then enemy-held provinces not already occupied by us (as `simpleWar` chooses them). */
 export function objectives(ctx, cid, enemies) {
-  const W = ctx.state.war, list = []
-  for (const a of Object.values(W.armies).filter(a => enemies.includes(a.owner)).sort((x, y) => byId(x.id, y.id))) if (!list.includes(a.position)) list.push(a.position)
-  for (const id of Object.keys(ctx.state.world.provinces).sort()) if (enemies.includes(controller(ctx, id)) && (!W.occupations?.[id] || W.blocs?.[W.occupations[id].occupier]) && !list.includes(id)) list.push(id)
-  return list }
+  const W = ctx.state.war, list = new Set()
+  for (const a of Object.values(W.armies).filter(a => enemies.includes(a.owner)).sort((x, y) => byId(x.id, y.id))) list.add(a.position)
+  const taken = Object.keys(W.occupations ?? {}).filter(id => W.blocs?.[W.occupations[id].occupier] && ctx.state.world.provinces[id])      // held by rebels: they may lie in anyone's land
+  const land = [...enemies.filter(e => !W.blocs?.[e]).flatMap(e => provincesOfCountry(ctx, e)), ...taken].sort()
+  for (const id of land) if (enemies.includes(controller(ctx, id)) && (!W.occupations?.[id] || W.blocs?.[W.occupations[id].occupier])) list.add(id)
+  return [...list] }
 
 /** Rule 14, the plan: an army already marching keeps its destination; each idle army, in id order, takes the nearest objective that no army of the Country has yet (the nearest at all when every one is taken).
  *  Returns { target: {armyId: province}, free: objectives nobody has }. */

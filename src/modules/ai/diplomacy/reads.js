@@ -1,6 +1,7 @@
 // ai/diplomacy/reads.js — the ONLY file of the AI-Diplomacy agent that touches ctx.state / ctx.derive / other modules. Every function takes ctx first; tests inject a fake with the same keys.
 // ctx.derive.<module>.<fn> is already bound to ctx by the engine (makeCtx), so it is called WITHOUT ctx here. Spec: ai_diplomacy__spec.md §3
 import { atWar } from '../../war/step.js'
+import { cellsOfCountry } from '../../worldmap/regions.js'
 const zero = { economic: 0, diplomatic: 0, military: 0, cultural: 0 }, sum = a => a.reduce((s, x) => s + x, 0)
 const dip = ctx => ctx.derive?.diplomacy, partiesOf = t => t.parties ?? [t.overlord, t.subject, t.target, ...(t.imposers ?? [])].filter(Boolean)
 const TIER_RANK = { Grievance: 1, Rights: 2, Sovereignty: 3, Existential: 4 }
@@ -25,7 +26,7 @@ export const reads = {
   tariffAsym: (ctx, a, b) => ctx.derive.economics?.tariffAsymmetry?.(a, b) ?? 0,     // not implemented in Economics yet
   portrait: (ctx, c) => ctx.derive.polity?.amalgam?.(c) ?? {},
   atWar: (ctx, a, b) => atWar(ctx, a, b),
-  regions: (ctx, c) => [...new Set(Object.values(ctx.state.polity.cells).map(x => x.region))].filter(r => ctx.derive.worldmap.regionOwner(r) === c).sort(),
+  regions: (ctx, c) => [...new Set(cellsOfCountry(ctx, c).map(([, x]) => x.region))].sort(),
   regionPop: (ctx, r) => sum(ctx.derive.worldmap.regionProvinces(r).map(p => ctx.state.world.provinces[p].population)),
   targetScale: (ctx, r) => dip(ctx)?.targetScale?.(r) ?? 1,
   opThreshold: (ctx, p) => dip(ctx)?.opThreshold?.(p) ?? Infinity,

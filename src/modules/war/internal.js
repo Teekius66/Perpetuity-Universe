@@ -9,6 +9,7 @@
 import { regionStock, takeRegionStock } from './stock.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { applyLawEntries, lawImpact } from '../polity/remaining.js'
+import { cellsOfCountry } from '../worldmap/regions.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const W = ctx => ctx.state.war, cells = ctx => ctx.state.polity.cells
 
@@ -97,7 +98,7 @@ export function dissolveCountry(ctx, country) {
   ctx.bump() }
 
 /** Control the Government spends holding suppressed cells (read by Administration.controlSupply). */
-export const martialCost = (ctx, country) => ctx.T('war.martialLaw.control') * sum(Object.values(cells(ctx)).filter(c => c.flags?.martialLaw && countryOfCell(ctx, c) === country).map(c => c.population))
+export const martialCost = (ctx, country) => ctx.T('war.martialLaw.control') * sum(cellsOfCountry(ctx, country).filter(([, c]) => c.flags?.martialLaw).map(([, c]) => c.population))
 
 /** War step 4, after movement/supply/clashes/sieges/recovery. */
 export function stepInternal(ctx) {

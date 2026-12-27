@@ -1,5 +1,6 @@
 // ai/aiWar.js — AI-War alpha hooks (ai_war__kb / ai_war__spec): pre-war border deployment under hostile Campaigns, Mobilize when outnumbered, merging, per-detachment tactic. Army movement stays in simpleWar.js.
 import { atWar } from '../war/step.js'
+import { provincesOfCountry } from '../worldmap/regions.js'
 import { controller } from '../war/internal.js'
 import { mergeProblems } from '../war/formation.js'
 import { DETACHMENTS, tacticOf } from '../war/positions.js'
@@ -14,8 +15,7 @@ const menIn = (ctx, armies) => armies.reduce((s, a) => s + a.units.reduce((t, id
 function mobilizeOrder(ctx, cid, mine, enemies) {
   const foes = Object.values(ctx.state.war.armies).filter(a => enemies.includes(a.owner))
   if (!mine.length || !(menIn(ctx, mine) < key(ctx, 'ai.war.mobilize.ratio') * menIn(ctx, foes))) return null
-  const border = Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === cid).map(([id]) => id)
-    .filter(id => ctx.derive.worldmap.neighbors(id).some(n => enemies.includes(controller(ctx, n)))).sort()
+  const border = provincesOfCountry(ctx, cid).filter(id => ctx.derive.worldmap.neighbors(id).some(n => enemies.includes(controller(ctx, n))))
   const tried = new Set()
   for (const at of border) { const region = ctx.state.world.regionSnapshot.assignment[at]; if (!region || tried.has(region)) continue; tried.add(region)
     const order = { id: `ai.${cid}.mobilize.${ctx.state.meta.turn}`, actor: me(cid), type: 'mobilize', params: { scope: { kind: 'region', region }, at } }

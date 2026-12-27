@@ -41,8 +41,10 @@ export const specificity = scope => SPECIFICITY[scope.kind]
 export const resolveState = (entries, key, ctx) => resolveEntry(entries, key, ctx)?.value
 /** The winning entry itself (for entries that carry more than a value, e.g. the domains of a Council law). */
 export function resolveEntry(entries, key, ctx) {
+  if (!entries.length) return undefined
   const hits = entries.filter(e => covers(e.scope, key, ctx))
   if (!hits.length) return undefined
+  if (hits.length === 1) return hits[0]
   const later = (a, b) => (b.declaredTurn - a.declaredTurn) || ((b.seq ?? 0) - (a.seq ?? 0))
   const flag = hits.filter(h => h.precedence).sort((a, b) => (specificity(a.scope) - specificity(b.scope)) || later(a, b))[0]
   const dir = flag?.precedence === 'unitarism' ? -1 : 1

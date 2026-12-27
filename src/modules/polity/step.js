@@ -105,7 +105,7 @@ export function step5(ctx) {
   reinforcePortraitFromActs(ctx)                            // this turn's Government acts reinforce their Country's Portrait (after the decay pass: full strength when it lands)
   judgePortrait(ctx)                                        // outcome term: acts made `portrait.lag` turns ago are judged by what happened to the people they touched; this turn's acts get their `sat0` stamp
   readPolityQueue(ctx)                                      // after the decay pass: a fresh hit lands at full strength and is read from the next turn on
-  ctx.bump()
+  ctx.bump(true)
   const qs = ctx.derive.polity.questions(), live = new Set(qs.map(q => q.key))
   for (const q of qs) updateMomentum(ctx, q)
   const wishes = ctx.derive.polity.requests()

@@ -40,4 +40,7 @@ export function resolveAllocation(dial, amount, ctx) {
            headroom: amount - rows.reduce((s, r) => s + r.floor, 0) }
 }
 /** Additive stacking: Σ grants over every row hitting this unit. */
-export const grantFor = (result, unit) => result.rows.filter(r => r.u === unit).reduce((s, r) => s + r.grant, 0)
+export const grantFor = (result, unit) => { let m = sums.get(result)
+  if (!m) { sums.set(result, m = new Map()); for (const r of result.rows) m.set(r.u, (m.get(r.u) ?? 0) + r.grant) }
+  return m.get(unit) ?? 0 }
+const sums = new WeakMap()                                          // result -> unit -> grant, added up once: a result is not edited after it is made

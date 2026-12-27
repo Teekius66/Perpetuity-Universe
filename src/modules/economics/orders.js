@@ -3,9 +3,10 @@
 //   from = {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}. An order needs no money when it is placed: every turn it is a line of the spending priorities (budget.js, `order:<id>`).
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
+import { stockOf, setStock } from './stocks.js'
 import { owedOn, openPromises } from './promises.js'
 const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
-const gov = (ctx, c) => ctx.state.admin.governments[c], cells = ctx => ctx.state.polity.cells, stockIn = (ctx, p, good) => ctx.state.economy.warehouses[p]?.stock?.[good] ?? 0
+const gov = (ctx, c) => ctx.state.admin.governments[c], cells = ctx => ctx.state.polity.cells, stockIn = stockOf
 const ownCells = (ctx, country) => Object.keys(cells(ctx)).filter(k => cells(ctx)[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country).sort()
 
 /** The sellers an order may buy from: [{ region, zone, provinces, price, available, payees }], cheapest first. A Region sells what lies in its warehouses and its people share the money by number;
@@ -40,9 +41,9 @@ export function quote(ctx, country, { good, qty, from }) {
 export const openOrders = g => g?.orders ?? []
 /** Buys one turn of an order into the inventory with at most `budget`, which the budget takes off the Ledger. Returns the cost. */
 export function buyForOrder(ctx, country, order, budget) {
-  const g = gov(ctx, country), W = ctx.state.economy.warehouses, { good } = order, { bought, cost, parts } = plan(sellersOf(ctx, country, good, order.from), order.qty, budget)
+  const g = gov(ctx, country), { good } = order, { bought, cost, parts } = plan(sellersOf(ctx, country, good, order.from), order.qty, budget)
   const taken = {}; for (const { seller, qty } of parts) for (const p of seller.provinces) taken[p] = (taken[p] ?? 0) + qty * stockIn(ctx, p, good) / sum(seller.provinces.map(q => stockIn(ctx, q, good)))      // shares of the stock before anything leaves it
-  for (const [p, q] of Object.entries(taken)) W[p].stock[good] = Math.max(0, W[p].stock[good] - q)
+  for (const [p, q] of Object.entries(taken)) setStock(ctx, p, good, Math.max(0, stockIn(ctx, p, good) - q))
   for (const { seller, qty } of parts) { const people = sum(seller.payees.map(k => cells(ctx)[k].population)); for (const k of seller.payees) cells(ctx)[k].wealth += qty * seller.price * cells(ctx)[k].population / people }
   if (bought > 0) { (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + bought; order.bought += bought; order.spent += cost }
   order.last = { qty: order.qty, bought, spent: cost }

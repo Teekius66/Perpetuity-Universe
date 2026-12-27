@@ -1,5 +1,7 @@
 // nations/autonomy.js — the autonomy step of the Statehood Pathway (kb nations__kb.md). A stateless, concentrated, unsympathetic Nation under pressure demands a say over its own affairs:
 // the titular-autonomy Veto (Right `Veto.autonomyTitular`) on its cells. `countries[c].autonomy[nation] = {status: 'demanded'|'refused'|'granted', since}`.
+import { still } from '../../kernel/still.js'
+import { cellsOfCountry } from '../worldmap/regions.js'
 import { nationIds } from './core.js'
 import { statehood } from './statehood.js'
 import { pushStanding } from './standing.js'
@@ -8,7 +10,7 @@ import { applyLawEntries } from '../polity/remaining.js'
 export const AUTONOMY_DEFAULTS = { 'autonomy.answerTurns': 3, 'autonomy.impact': 0.2 }          // placeholders (numbers pass)
 const TK = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AUTONOMY_DEFAULTS[k]
 const RIGHT = 'Veto.autonomyTitular'
-const cellsOf = (ctx, nation, country) => Object.entries(ctx.state.polity.cells).filter(([, c]) => c.nation === nation && c.population > 0 && ctx.derive.worldmap.regionOwner(c.region) === country).map(([k]) => k)
+const cellsOf = (ctx, nation, country) => cellsOfCountry(ctx, country).filter(([, c]) => c.nation === nation && c.population > 0).map(([k]) => k)
 const holds = (ctx, nation, country) => { const ks = cellsOf(ctx, nation, country); return ks.length > 0 && ks.every(k => ctx.derive.polity.right(k, RIGHT) === true) }
 export const autonomyOf = (ctx, country, nation) => ctx.state.countries?.[country]?.autonomy?.[nation] ?? null
 export const autonomyRefused = (ctx, nation, country) => autonomyOf(ctx, country, nation)?.status === 'refused'
@@ -17,9 +19,11 @@ function refuse(ctx, nation, country, source) {
   ctx.state.countries[country].autonomy[nation] = { status: 'refused', since: ctx.state.meta.turn }; treat(ctx, nation, country, -TK(ctx, 'autonomy.impact'), source) }
 
 /** Step 8: raise demands, turn unanswered ones into refusals, drop what no longer applies. */
-export function stepAutonomy(ctx) {
+export const stepAutonomy = ctx => still(ctx, () => answerNations(ctx))      // nobody moves and no land changes hands here
+function answerNations(ctx) {
+  const nations = nationIds(ctx)
   for (const [country, c] of Object.entries(ctx.state.countries)) { if (c.mergedInto || c.dissolved !== undefined) continue
-    for (const nation of nationIds(ctx)) {
+    for (const nation of nations) {
       const rec = c.autonomy?.[nation], has = holds(ctx, nation, country)
       if (rec?.status === 'granted') { if (!has) delete c.autonomy[nation]; continue }
       const s = has ? null : statehood(ctx, nation, country)

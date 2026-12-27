@@ -12,18 +12,20 @@ const impositions = ctx => (D(ctx).tariffActs ?? []).filter(x => x.until == null
 const tradeTerms = (ctx, a, b) => (D(ctx).treaties ?? []).filter(t => t.status === 'active' && t.kind === 'Cooperation' && (t.expires == null || t.expires > turnOf(ctx)) && t.parties?.includes(a) && t.parties?.includes(b))
   .flatMap(t => (t.axes ?? []).filter(g => g.axis === 'TradeAccess' && !g.terms?.embargo).map(g => g.terms ?? {}))
 
+// The pair's terms are listed once per question, not once per good: the mean over the goods asks for every one of them.
+const exemptionOf = terms => { const list = terms.filter(t => t.exemption > 0); return !list.length ? () => 0 : g => Math.max(0, ...list.filter(t => covers(t.goods, g)).map(t => clamp01(t.exemption / 100))) }
+const ceilingOf = (terms, country) => { const list = terms.filter(t => (!t.of || t.of === country) && hasCeiling(t)); return !list.length ? () => null : good => {
+  const caps = list.map(t => t.goodCaps?.[good] ?? t.tariffCap).filter(x => typeof x === 'number'); return caps.length ? clamp01(Math.min(...caps) / 100) : null } }
 /** Share of tariffs waived between a and b on `good` (null = mean over the goods): the largest Tariff Exemption, 0..1. */
 export function tariffExemption(ctx, a, b, good = null) {
-  const one = g => Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.exemption > 0 && covers(t.goods, g)).map(t => clamp01(t.exemption / 100)))
+  const one = exemptionOf(tradeTerms(ctx, a, b))
   return good !== null ? one(good) : meanOver(ctx, one) }
 /** Trade Agreement access between a and b, 0..1: the largest `access` term. */
 export const tradeAccess = (ctx, a, b) => (!a || !b || a === b ? 0 : Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.access > 0).map(t => clamp01(t.access / 100))))
 const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.reduce((s, g) => s + f(g), 0) / gs.length : f(null) }
 
 /** The agreed ceiling on what `country` charges on `good` crossing its border with `other`, 0..1; null without one. A term's `goodCaps[good]` stands before its `tariffCap`; `of` names the one Country it binds (absent = both). */
-export function tariffCeiling(ctx, country, other, good) {
-  const caps = tradeTerms(ctx, country, other).filter(t => !t.of || t.of === country).map(t => t.goodCaps?.[good] ?? t.tariffCap).filter(x => typeof x === 'number')
-  return caps.length ? clamp01(Math.min(...caps) / 100) : null }
+export const tariffCeiling = (ctx, country, other, good) => ceilingOf(tradeTerms(ctx, country, other), country)(good)
 export const hasCeiling = terms => typeof terms?.tariffCap === 'number' || Object.keys(terms?.goodCaps ?? {}).length > 0
 /** How far a ceiling term would lower the mean tariff `country` charges `other` today, 0..1. */
 export function ceilingCut(ctx, country, other, terms) {
@@ -35,9 +37,10 @@ export function ceilingCut(ctx, country, other, terms) {
  *  Tariff Exemptions between the pair scale it down; an agreed ceiling is never passed. `good` null = the mean over the ruleset goods. */
 export function tariffRate(ctx, country, other, good = null, role = 'import') {
   if (!country || !other || country === other) return 0
-  const dial = ctx.state.economy?.tariffs?.[country] ?? 0
-  const rate = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other).reduce((s, x) => s + (x.rates?.[g] ?? (covers(x.goods, g) ? x.rate : 0)), 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
-  const one = g => Math.min(rate(g), tariffCeiling(ctx, country, other, g) ?? 1)
+  const dial = ctx.state.economy?.tariffs?.[country] ?? 0, own = ctx.state.economy?.goodTariffs?.[country], terms = tradeTerms(ctx, country, other), waived = exemptionOf(terms), ceiling = ceilingOf(terms, country)
+  const acts = role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other) : []
+  const rate = g => clamp01((own?.[g] ?? dial) + acts.reduce((s, x) => s + (x.rates?.[g] ?? (covers(x.goods, g) ? x.rate : 0)), 0)) * (1 - waived(g))
+  const one = g => Math.min(rate(g), ceiling(g) ?? 1)
   return good !== null ? one(good) : meanOver(ctx, one) }
 
 /** Turn sweep: lapsed Impose Tariff acts leave the list, lapsed agreements end (endedBy 'expiry'). */

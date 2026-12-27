@@ -2,6 +2,7 @@
 import { regionCells as keysIn } from './derive.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
+import { stockOf, setStock, openStocks, closeStocks } from './stocks.js'
 import { bookFlow, bookLine } from '../../kernel/books.js'
 import { keptBack } from './budget.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
@@ -10,20 +11,30 @@ export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEF
 export const BUILDERS = 'Builders'
 const store = (ctx, p) => (ctx.state.economy.warehouses[p] ??= { capacity: null, stock: {} })
 /** A scenario `capacity` wins; otherwise the province's own granaries (capPerPop x population) plus what was built. */
-export const capacityOf = (ctx, p) => { const w = store(ctx, p); return w.capacity ?? tradeKey(ctx, 'warehouse.capPerPop') * (ctx.state.world.provinces[p]?.population ?? 0) + (w.built ?? 0) + (w.private ?? 0) }
+export const capacityOf = (ctx, p) => { const w = ctx.state.economy.warehouses[p] ?? {}; return w.capacity ?? tradeKey(ctx, 'warehouse.capPerPop') * (ctx.state.world.provinces[p]?.population ?? 0) + (w.built ?? 0) + (w.private ?? 0) }
 const regionCells = (ctx, p) => { const region = ctx.state.world.regionSnapshot?.assignment?.[p]; return keysIn(ctx, region).map(k => ctx.state.polity.cells[k]) }
 /** Share of the Region's people who are rebelling or refusing (tax, hoarding). */
 export function unrest(ctx, p) { const cs = regionCells(ctx, p), pop = sum(cs.map(c => c.population))
   return pop > 0 ? sum(cs.filter(c => c.flags?.rebel || (c.defiance?.tax ?? 0) > 0 || (c.hoardFrac ?? 0) > 0).map(c => c.population)) / pop : 0 }
 /** End of step 3: what does not fit spoils (perishables at the good's decay rate, the rest slower); unrest also strips non-perishables. The numeraire keeps. */
 export function spoilage(ctx) {
-  const slow = tradeKey(ctx, 'warehouse.slowShare'), scale = tradeKey(ctx, 'warehouse.spoilScale')
-  for (const [p, w] of Object.entries(ctx.state.economy.warehouses)) { const goods = Object.keys(w.stock).filter(g => ctx.ruleset.goods[g] && !ctx.ruleset.goods[g].numeraire); if (!goods.length) continue
-    const total = sum(goods.map(g => w.stock[g])), over = total > 0 ? clamp01((total - capacityOf(ctx, p)) / total) : 0, theft = tradeKey(ctx, 'warehouse.theft') * unrest(ctx, p)
-    for (const g of goods) { const good = ctx.ruleset.goods[g]
-      w.stock[g] *= 1 - clamp01(over * scale * (good.decayRate ?? 0) * (good.perishable ? 1 : slow))
-      if (!good.perishable) w.stock[g] *= 1 - theft } } }
-export const warehouseDues = (ctx, country) => sum(Object.entries(ctx.state.economy.warehouses).filter(([p, w]) => w.built > 0 && ctx.state.world.provinces[p]?.owner === country).map(([, w]) => w.built * tradeKey(ctx, 'warehouse.upkeep')))
+  if (!ctx._stocks) { openStocks(ctx, { all: Object.keys(ctx.state.economy.warehouses) }); spoilage(ctx); return closeStocks(ctx) }
+  const slow = tradeKey(ctx, 'warehouse.slowShare'), scale = tradeKey(ctx, 'warehouse.spoilScale'), S = ctx._stocks, unruly = new Map()
+  const rates = S.goods.map(g => { const good = ctx.ruleset.goods[g]; return good && !good.numeraire ? { rate: good.decayRate ?? 0, perishable: !!good.perishable } : null })
+  S.provs.forEach((prov, p) => { let total = 0, any = false; for (const g of S.order[p]) if (rates[g]) { any = true; total += S.qty[g * S.nP + p] }
+    if (!any) return
+    const region = ctx.state.world.regionSnapshot?.assignment?.[prov]; let u = unruly.get(region); if (u === undefined) unruly.set(region, u = unrest(ctx, prov))
+    const over = total > 0 ? clamp01((total - capacityOf(ctx, prov)) / total) : 0, theft = tradeKey(ctx, 'warehouse.theft') * u; if (!over && !theft) return
+    for (const g of S.order[p]) { const r = rates[g]; if (!r) continue
+      let q = S.qty[g * S.nP + p] * (1 - clamp01(over * scale * r.rate * (r.perishable ? 1 : slow))); if (!r.perishable) q *= 1 - theft
+      S.put(p, g, q) } }) }
+/** What the built warehouses of a Country cost per turn. Inside a steady pass every Country's bill is added up in one go. */
+export function warehouseDues(ctx, country) {
+  const E = ctx._eco; if (E?.dues) return E.dues.get(country) ?? 0
+  const P = ctx.state.world.provinces, W = ctx.state.economy.warehouses, k = tradeKey(ctx, 'warehouse.upkeep'), all = new Map()
+  for (const p in W) { const w = W[p]; if (w.built > 0) { const o = P[p]?.owner; all.set(o, (all.get(o) ?? 0) + w.built * k) } }
+  if (E) E.dues = all
+  return all.get(country) ?? 0 }
 /** Built capacity costs upkeep from the Ledger; the unpaid share of it falls down. */
 export function warehouseUpkeep(ctx) {
   const total = {}
@@ -60,10 +71,10 @@ export function buyGoods(ctx, country, good, qty, province) {
 /** Takes up to `qty` from the zone into the inventory within `budget` and pays the sellers; the caller has set the money aside. */
 export function purchase(ctx, country, good, qty, province, budget) {
   const g = ctx.state.admin.governments[country], { zone, price } = buyQuote(ctx, province, good), zs = D.zones(ctx), ps = zs[D.zoneOf(ctx, province)] ?? [province]
-  const stock = sum(ps.map(p => store(ctx, p).stock[good] ?? 0)), bought = Math.max(0, Math.min(qty, stock, price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
-  for (const p of ps) { const s = store(ctx, p).stock; s[good] = (s[good] ?? 0) - bought * (s[good] ?? 0) / stock }
+  const stock = sum(ps.map(p => stockOf(ctx, p, good))), bought = Math.max(0, Math.min(qty, stock, price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
+  for (const p of ps) { const has = stockOf(ctx, p, good); setStock(ctx, p, good, has - bought * has / stock) }
   const cost = bought * price; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + bought
-  const sellers = Object.entries(ctx.state.polity.cells).filter(([k]) => D.cellZone(ctx, k) === zone).map(([, c]) => c), tp = sum(sellers.map(c => c.population))
+  const sellers = D.cellsOfZone(ctx, zone).map(([, c]) => c), tp = sum(sellers.map(c => c.population))
   for (const c of sellers) c.wealth += cost * c.population / (tp || 1)
   return { bought, cost } }
 

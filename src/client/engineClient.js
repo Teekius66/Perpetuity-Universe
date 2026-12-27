@@ -6,7 +6,7 @@ import { createModules, createRegistry } from '../modules/index.js'
 import { buildState } from '../data/loaders/buildState.js'
 import { effectiveRuleset } from '../data/loaders/readPackage.js'
 import * as D from '../modules/economics/derive.js'
-import { cloneState } from '../kernel/clone.js'
+import { cloneState, cloneForTurn } from '../kernel/clone.js'
 import { debugDeclareWar } from './debugWar.js'
 import { debugSetGrievance } from './debugGrievance.js'
 import { TurnStream } from './turnStream.js'
@@ -29,8 +29,8 @@ export class EngineClient {
   enablePrecompute(spawn, options) { this.spawn = spawn; this.background = new Precompute(spawn, options); this.prepare() }
   /** Also compute a run of `n` turns ahead while the player is idle (a second worker); 0 or 1 = off. Needs `enablePrecompute`. */
   setRunAhead(n, delay = AHEAD_DELAY) { this.aheadTurns = n > 1 ? Math.min(n, AHEAD_MAX) : 0; this.aheadDelay = delay; this.prepare() }
-  /** The state has changed (or is about to): every prepared result is void. */
-  stale() { this.background?.invalidate(); this.dropAhead() }
+  /** The state has changed (or is about to): every prepared result is void. `next` = the worker's own result the game goes on from, unedited. */
+  stale(next) { this.background?.invalidate(next); this.dropAhead() }
   dropAhead() { clearTimeout(this.aheadTimer); this.ahead?.close(); this.ahead = null }
   scheduleAhead() { clearTimeout(this.aheadTimer)
     const key = JSON.stringify(this.orders)
@@ -45,7 +45,7 @@ export class EngineClient {
   snapshotMeta() { return { turn: this.state.meta.turn, player: this.state.player } }
   /** A cached read-only ctx: one clone per state version (init / end of turn), so many UI queries in a render share derive memoisation. */
   viewCtx() { if (!this._view || this._viewTurn !== this.version) { this._view = this.ctx(); this._viewTurn = this.version } return this._view }
-  ctx() { return makeCtx(cloneState(this.state), this.ruleset, { modules: this.modules, registry: this.registry, start: this.state }) }
+  ctx() { return makeCtx(cloneForTurn(this.state, this.modules), this.ruleset, { modules: this.modules, registry: this.registry, start: this.state }) }
   orderFrom(order) { return { id: `o${this.state.meta.turn}.${this.seq++}`, ...order } }
   /** A dial takes effect the moment it is set; every other act waits in the queue for End Turn. Returns the queue length. */
   async submit(order) { this.guard(); const a = this.orderFrom(order); if (!this.applyDial(a)) this.orders.push(a); this.prepare(); return this.orders.length }
@@ -74,7 +74,7 @@ export class EngineClient {
   async clearOrders() { this.guard(); this.orders = []; this.prepare() }
   async removeOrder(id) { this.guard(); this.orders = this.orders.filter(o => o.id !== id); this.prepare() }
   async endTurn({ autopilot = false } = {}) { this.guard(); this.resolving = true
-    try { const r = await this.resolve(autopilot); this.stale(); this.state = r.state; this.orders = []
+    try { const r = await this.resolve(autopilot); this.stale(r.state); this.state = r.state; this.orders = []
       this.version++; this.history.push(this.summary()); return { report: r.report, turn: this.state.meta.turn } }
     finally { this.resolving = false; this.prepare() } }
   /** The prepared background result when there is one; otherwise, or if the worker fails, the turn is resolved here. */

@@ -1,5 +1,5 @@
 // diplomacy/readouts.js — derived, never stored: Reputational Leverage, Leverage Categories, power ranking, great-power backing, CBs, closeness.
-import { cellsOfCountry } from '../worldmap/regions.js'
+import { cellsOfCountry, landOfCountry } from '../worldmap/regions.js'
 import { tick, value as stackValue } from '../../kernel/modifiers.js'
 import { D, TIERS, rank, NON_AGGRESSION, treatiesOf, pairKey, partiesOf, countryIds, sum, clamp01 } from './common.js'
 import { parseCellKey } from '../../kernel/ids.js'
@@ -56,13 +56,18 @@ export const greatPowerBacked = (ctx, imposers) => { const all = sum(countryIds(
 
 // ---- Leverage Categories: derived per-(Country, Country|bloc) readouts. NEVER summed in simulation code; weighting happens only at an AI decision.
 export function tradeDependency(ctx, a, b) {                                      // throughput-based: the capacity of the trade edges that cross between the two Countries
+  const E = ctx._eco                                                              // inside a steady pass: every pair in one go
+  if (E && E.cells === ctx.state.polity.cells) { if (!E.crossing) { E.crossing = new Map()
+      for (const [x, y] of zoneEdges(ctx)) { const ox = ownerOf(ctx, x), oy = ownerOf(ctx, y), k = ox < oy ? `${ox}|${oy}` : `${oy}|${ox}`; E.crossing.set(k, (E.crossing.get(k) ?? 0) + throughputCap(ctx, x, y)) } }
+    return E.crossing.get(a < b ? `${a}|${b}` : `${b}|${a}`) ?? 0 }
   let t = 0; for (const [x, y] of zoneEdges(ctx)) { const ox = ownerOf(ctx, x), oy = ownerOf(ctx, y); if ((ox === a && oy === b) || (ox === b && oy === a)) t += throughputCap(ctx, x, y) } return t }
 export function leverage(ctx, a, bOrBloc) {                                       // bOrBloc: a Country id or an array of Country ids (an alliance bloc)
-  const bs = Array.isArray(bOrBloc) ? bOrBloc : [bOrBloc], keys = Object.keys(ctx.state.polity.cells).filter(k => bs.includes(ctx.derive.worldmap.regionOwner(ctx.state.polity.cells[k].region)))
-  const ideal = ctx.derive.polity.amalgam?.(a) ?? {}, tw = sum(keys.map(k => ctx.derive.polity.weight(k))) || 1
+  const bs = Array.isArray(bOrBloc) ? bOrBloc : [bOrBloc], own = bs.length === 1 ? cellsOfCountry(ctx, bs[0]) : Object.entries(ctx.state.polity.cells).filter(([, c]) => bs.includes(ctx.derive.worldmap.regionOwner(c.region)))
+  const ideal = Object.entries(ctx.derive.polity.amalgam?.(a) ?? {}), axes = ideal.length || 1; let tw = 0, like = 0
+  for (const [k, c] of own) { const w = ctx.derive.polity.weight(k); let gap = 0; for (const [ax, v] of ideal) gap += Math.abs(effectivePref(c, ax) - v) / 2; tw += w; like += w * (1 - gap / axes) }
   return { economic: sum(bs.map(b => tradeDependency(ctx, a, b))), diplomatic: sum(bs.map(b => reputation(ctx, b, a))) + lentSupport(ctx, a, bs),
     military: armyMen(ctx, a) - sum(bs.map(b => armyMen(ctx, b))) - ctx.T('leverage.exhaustion') * (ctx.derive.war?.countryExhaustion?.(a) ?? 0) + (ctx.derive.war?.showOfForce?.(a, bs) ?? 0),
-    cultural: sum(keys.map(k => ctx.derive.polity.weight(k) * (1 - sum(Object.entries(ideal).map(([ax, v]) => Math.abs(effectivePref(ctx.state.polity.cells[k], ax) - v) / 2)) / (Object.keys(ideal).length || 1)))) / tw } }
+    cultural: like / (tw || 1) } }
 
 // ---- Casus Belli: state-based + structural are DERIVED on read; only event-based are stored
 /** Militaristic disposition needs both the war record and a Ruthless Government Portrait; never stored. Without the Portrait service only the record counts. */
@@ -78,12 +83,6 @@ export function oppressedNations(ctx, country) {
   return suppressed.filter(n => there.includes(n)) }
 export const CB_DEFAULTS = { 'cb.militaristic.ruthlessness': 0.3 }
 // Existential CBs are event-based (Great-War-chain trigger, coalition action backed by the great powers): granted through grantCB.
-/** [id, province] pairs of one owner, in state order. Grouped once inside a steady pass. */
-function ownedBy(ctx, owner) {
-  const E = ctx._eco, P = ctx.state.world.provinces
-  if (!E || E.cells !== ctx.state.polity.cells) return Object.entries(P).filter(([, pr]) => pr.owner === owner)
-  if (!E.owned) { E.owned = new Map(); for (const x of Object.entries(P)) { let l = E.owned.get(x[1].owner); if (!l) E.owned.set(x[1].owner, l = []); l.push(x) } }
-  return E.owned.get(owner) ?? [] }
 export function activeCBs(ctx, holder, target) {
   const out = [], P = ctx.state.world.provinces
   if (Object.entries(W(ctx).occupations).some(([p, o]) => o.occupier === target && P[p]?.owner === holder)) out.push({ tier: 'Sovereignty', reason: 'occupied-territory', class: 'state' })       // persists while the fact holds, no timer
@@ -91,7 +90,7 @@ export function activeCBs(ctx, holder, target) {
   for (const cb of D(ctx).cbs) if (cb.holder === holder && cb.target === target && cb.mods.reduce((s, m) => s + m.value, 0) > ctx.T('eps.cb')) out.push({ tier: cb.tier, reason: cb.reason, class: 'event', id: cb.id, recognised: externallyRecognised(ctx, cb) })
   if (D(ctx).claims.some(c => c.holder === holder && c.target === target && P[c.province]?.owner === target)) out.push({ tier: 'Rights', reason: 'claim', class: 'structural' })                    // long-lasting claims (RelationState.claims)
   const nations = ctx.state.countries[holder]?.titularNations ?? []
-  if (nations.length && ownedBy(ctx, target).some(([p, pr]) => pr.population > 0 && sum(nations.map(n => ctx.derive.worldmap.presence(p, n))) / pr.population >= ctx.T('cb.nationalism.share'))) out.push({ tier: 'Rights', reason: 'nationalism', class: 'structural' })   // titular/kin Nation presence in foreign provinces
+  if (nations.length && landOfCountry(ctx, target).some(([p, pr]) => pr.population > 0 && sum(nations.map(n => ctx.derive.worldmap.presence(p, n))) / pr.population >= ctx.T('cb.nationalism.share'))) out.push({ tier: 'Rights', reason: 'nationalism', class: 'structural' })   // titular/kin Nation presence in foreign provinces
   if (militaristic(ctx, holder)) out.push({ tier: 'Rights', reason: 'militaristic-disposition', class: 'structural' })
   const oppressed = oppressedNations(ctx, target)          // Oppression-of-a-Nation: state-based, while the suppression lasts
   if (holder !== target && oppressed.length) out.push({ tier: oppressed.some(n => nations.includes(n)) ? 'Sovereignty' : 'Rights', reason: 'oppression', class: 'state' })

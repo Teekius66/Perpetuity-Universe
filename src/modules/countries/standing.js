@@ -4,6 +4,7 @@
 // The four `standing.*` keys fall back to DEFAULTS until they are in the tuning file (a numbers-pass item).
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
+import { once } from '../../kernel/still.js'
 import { value as stackValue } from '../../kernel/modifiers.js'
 import { amalgam as polityAmalgam } from '../polity/propaganda.js'
 export const COUNTRIES_DEFAULTS = { 'standing.titular': 1, 'standing.kin': 0.5, 'standing.align': 0.5, 'standing.portrait': 0.5, 'standing.need': 1, 'dep.strain': 0.5 }
@@ -25,38 +26,33 @@ const publicPortrait = (ctx, country) => Object.fromEntries(Object.entries(ctx.d
 
 /** Share of a Nation's people (all provinces) who live in the Country's provinces; 0 when the Nation has no presence. */
 export function nationShare(ctx, nation, country) {
-  const memo = ctx._eco?.shares, k = memo && `${nation}>${country}`
-  if (memo) { let v = memo.get(k); if (v === undefined) memo.set(k, v = shareOf(ctx, nation, country)); return v }
-  return shareNow(ctx, nation, country) }
-/** Inside a steady pass the presence table is read once for all Nations: nation -> its total and its people per owner. */
-function shareOf(ctx, nation, country) {
-  const E = ctx._eco
-  if (!E.presenceBy) { E.presenceBy = new Map()
-    for (const [p, byNation] of Object.entries(ctx.state.nations?.presence ?? {})) { const owner = ctx.state.world.provinces[p]?.owner
-      for (const id in byNation) { const n = byNation[id] ?? 0; if (!n) continue
-        let a = E.presenceBy.get(id); if (!a) E.presenceBy.set(id, a = { total: 0, by: new Map() })
-        a.total += n; a.by.set(owner, (a.by.get(owner) ?? 0) + n) } } }
-  const a = E.presenceBy.get(nation)
-  return a && a.total > 0 ? (a.by.get(country) ?? 0) / a.total : 0 }
-function shareNow(ctx, nation, country) {
-  let inside = 0, total = 0
-  for (const [p, byNation] of Object.entries(ctx.state.nations?.presence ?? {})) { const n = byNation?.[nation] ?? 0; if (!n) continue; total += n; if (ctx.state.world.provinces[p]?.owner === country) inside += n }
-  return total > 0 ? inside / total : 0 }
+  const a = peopleByNation(ctx).get(nation); return a && a.total > 0 ? (a.by.get(country) ?? 0) / a.total : 0 }
+/** Nation -> its people, in all and per owner of the land. Read from the presence table once inside a steady or a still pass. */
+function peopleByNation(ctx) {
+  const E = ctx._eco; if (E) return (E.people ??= countPeople(ctx))
+  return once(ctx, 'nations.people', () => countPeople(ctx)) }
+function countPeople(ctx) {
+  const out = new Map(), presence = ctx.state.nations?.presence ?? {}, P = ctx.state.world.provinces
+  for (const p in presence) { const owner = P[p]?.owner, byNation = presence[p]
+    for (const id in byNation) { const n = byNation[id] ?? 0; if (!n) continue
+      let a = out.get(id); if (!a) out.set(id, a = { total: 0, by: new Map() })
+      a.total += n; a.by.set(owner, (a.by.get(owner) ?? 0) + n) } }
+  return out }
 /** The delivered-culture term of Sympathy (nations/needs.js): `standing.need` × (the share of the Nation's Identity/Autonomy need that is delivered − 0.5); 0 when there is no target (the channel is off). */
 const needTerm = (ctx, nation, country) => { const m = ctx.derive.nations?.needSatisfaction?.(nation, country); return m == null ? 0 : TK(ctx, 'standing.need') * (m - 0.5) }
 /** Sympathy(nation, country), alpha stand-in: titular there + the share of the Nation's people living there + the decaying standing modifiers (`state.nations.standing['n>c']`, read when present). */
 export const sympathy = (ctx, nation, country) =>
   TK(ctx, 'standing.titular') * ((ctx.state.countries?.[country]?.titularNations ?? []).includes(nation) ? 1 : 0) + TK(ctx, 'standing.kin') * nationShare(ctx, nation, country) + stackOf(ctx.state.nations?.standing?.[`${nation}>${country}`]) + needTerm(ctx, nation, country)
 /** Foreign Standing of one cell toward a Country: its Nation's Sympathy + the alignment of the cell's preferences with the Country's public record as THIS cell sees it (scaled by the cell's awareness). */
-export function foreignStanding(ctx, key, country) {
+export function foreignStanding(ctx, key, country, pub = publicPortrait(ctx, country), sy = null) {      // `pub` and `sy`: the Country's record and each Nation's Sympathy, when the caller has them for many cells
   const c = ctx.state.polity.cells[key]; if (!c) return 0
-  const aw = ctx.derive.polity.awareness(key), pub = publicPortrait(ctx, country)
+  const aw = ctx.derive.polity.awareness(key)
   const obs = Object.fromEntries(Object.entries(pub).map(([ax, o]) => [ax, aw * o])), prefs = Object.fromEntries(Object.keys(obs).map(ax => [ax, prefOf(c, ax)]))
-  return sympathy(ctx, c.nation, country) + TK(ctx, 'standing.align') * alignment(ctx, prefs, obs) }
+  return (sy ? sy(c.nation) : sympathy(ctx, c.nation, country)) + TK(ctx, 'standing.align') * alignment(ctx, prefs, obs) }
 /** Weight-aggregate of a Country's cells' Foreign Standing toward another Country (Weight = polity `weight`, so the most powerful cells dominate); 0 for a Country without cells. */
 export function governmentStanding(ctx, a, b) {
-  let w = 0, s = 0
-  for (const k of cellsOf(ctx, a)) { const wt = ctx.derive.polity.weight(k); w += wt; s += wt * foreignStanding(ctx, k, b) }
+  let w = 0, s = 0; const pub = publicPortrait(ctx, b), known = new Map(), sy = n => { let v = known.get(n); if (v === undefined) known.set(n, v = sympathy(ctx, n, b)); return v }
+  for (const k of cellsOf(ctx, a)) { const wt = ctx.derive.polity.weight(k); w += wt; s += wt * foreignStanding(ctx, k, b, pub, sy) }
   return w > 0 ? s / w : 0 }
 /** RelationState.opinion(a, b): the Government-to-Government Foreign Standing = governmentStanding(a, b) + the alignment of a's amalgam with b's public Portrait + the decaying modifiers (`state.diplomacy.goodwill['a>b']` from Improve Relations, and `opinionMods['a>b']`). 0 for a === b. */
 export function opinion(ctx, a, b) {

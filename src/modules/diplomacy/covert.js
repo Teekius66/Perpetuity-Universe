@@ -12,7 +12,7 @@ import { pushPreference, amalgam } from '../polity/propaganda.js'
 import { D, isCountry, sum } from './common.js'
 import { addReputation, grantCB } from './readouts.js'
 import { dutiesTo } from './confederation.js'
-const clamp01 = x => Math.min(1, Math.max(0, x)), cellsIn = (ctx, region, country) => Object.values(ctx.state.polity.cells).filter(c => c.region === region && ctx.derive.worldmap.regionOwner(c.region) === country)
+const clamp01 = x => Math.min(1, Math.max(0, x)), cellsIn = (ctx, region, country) => cellsOfCountry(ctx, country).filter(([, c]) => c.region === region).map(([, c]) => c)
 const covertCommitments = (ctx, type) => ctx.state.commitments.filter(c => c.type === type).sort((a, b) => (a.id < b.id ? -1 : 1))
 
 // ---- target scale (each Espionage/propaganda type declares its own: Region-targeted -> population(region) in units of espionage.popUnit)
@@ -21,7 +21,7 @@ export const targetScale = (ctx, region) => regionPopulation(ctx, region) / ctx.
 const TYPE = { propaganda: { id: 'foreignPropaganda', targetScale: (ctx, t) => targetScale(ctx, t.region) }, influence: { id: 'espionage', targetScale: (ctx, t) => targetScale(ctx, t.region) } }
 /** Share of a Region's provinces under martial law (occupied, or a Region whose cells carry a civil-war martial-law flag = 1). */
 export function martialShare(ctx, region) {
-  if (Object.entries(ctx.state.polity?.cells ?? {}).some(([k, c]) => c.flags?.martialLaw && k.endsWith(`|${region}`))) return 1
+  const cells = ctx.state.polity?.cells ?? {}; for (const k in cells) if (cells[k].flags?.martialLaw && k.endsWith(`|${region}`)) return 1
   const ps = ctx.derive.worldmap?.regionProvinces?.(region) ?? []
   return ps.length ? ps.filter(p => ctx.state.war?.occupations?.[p]).length / ps.length : 0 }
 export const opThreshold = (ctx, p) => { const t = TYPE[p.kind], hamper = 1 + (ctx.ruleset.tuning?.['war.occ.espionage']?.value ?? 0.5) * martialShare(ctx, p.region); return hamper * threshold(t, p.kind === 'propaganda' ? (p.tier === 'overt' ? 'overt' : 'covert') : 'influence', { region: p.region }, ctx) + hamper * (p.falseFlag ? ctx.T('thresholds.falseFlag') * targetScale(ctx, p.region) : 0) }

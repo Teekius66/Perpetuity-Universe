@@ -6,7 +6,7 @@ import * as D from './derive.js'
 import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
 import { ritualDemand, harvestBonus, resolveRituals, collectEstateTariffs } from './ritual.js'
 import { borrowRoom } from './treasury.js'
-import { capacityOf, spoilage, warehouseUpkeep, tariffOf, rateOn, collectTariffs } from './trade.js'
+import { spoilage, warehouseUpkeep, rateOn, collectTariffs } from './trade.js'
 import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
 import { closePromises } from './promises.js'
 import { closeOrders } from './orders.js'
@@ -16,122 +16,120 @@ import { bookTax } from '../../kernel/books.js'
 import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
+import { openStocks, closeStocks, stockOf, setStock } from './stocks.js'
 import { openIncome, stage, recordSales, closeIncome } from './income.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
 const W = ctx => ctx.derive.worldmap
 const countryOfCell = (ctx, k) => W(ctx).regionOwner(parseCellKey(k).region)
 
-// ---- warehouses (province-level stock, zone-pooled markets)
-const wh = (ctx, p) => (ctx.state.economy.warehouses[p] ??= { capacity: null, stock: {} })      // capacity null = unlimited (JSON-safe)
-const zoneStock = (ctx, zs, z, g) => { let s = 0; for (const p of zs[z]) s += wh(ctx, p).stock[g] ?? 0; return s }
 /** Population per trade zone, in one pass over the cells. */
 const zonePopulations = ctx => { const out = {}; for (const [k, c] of Object.entries(cells(ctx))) { const z = D.cellZone(ctx, k); out[z] = (out[z] ?? 0) + c.population } return out }
-function zoneTake(ctx, zs, z, g, q) {                                  // draw pro rata from the zone's warehouses
-  const tot = zoneStock(ctx, zs, z, g); if (tot <= 0 || q <= 0) return 0; const take = Math.min(q, tot)
-  for (const p of zs[z]) { const s = wh(ctx, p).stock; s[g] = (s[g] ?? 0) - take * (s[g] ?? 0) / tot }
-  return take }
-const stored = stock => { let s = 0; for (const g in stock) s += stock[g]; return s }
-function zoneAdd(ctx, zs, z, g, q, fill) {                             // into the zone's warehouses by headroom, first province first; what fits nowhere stays there and spoils (spoilage)
-  const ps = zs[z], put = (p, n) => { wh(ctx, p).stock[g] = (wh(ctx, p).stock[g] ?? 0) + n }
-  let left = q
-  for (const p of ps) { const n = fits(ctx, p, left, fill); if (n > 0) { put(p, n); left -= n; if (fill) fill.set(p, fill.get(p) + n) } if (left <= 0) break }
-  if (left > 0) { put(ps[0], left); if (fill) fill.set(ps[0], fill.get(ps[0]) + left) }
-  return q }
-
-/** How much of `left` fits into a province's warehouses. `fill` (province -> running total, kept only while zoneAdd is the sole writer of stocks)
- *  answers the clear cases without summing every good again; near the limit the exact sum is taken, so the result is the same either way. */
-function fits(ctx, p, left, fill) {
-  const cap = capacityOf(ctx, p)
-  if (fill) { let t = fill.get(p); if (t === undefined) fill.set(p, t = stored(wh(ctx, p).stock))
-    const slack = 1e-6 * (Math.abs(cap) + t + 1)
-    if (cap - t > left + slack) return left
-    if (t - cap > slack) return 0 }
-  return Math.min(left, Math.max(0, cap - stored(wh(ctx, p).stock))) }
 
 // ---- production: extraction then per-zone processing; outputs credited to cells
+const TIERS = ['subsistence', 'comfort', 'luxury'], TIERS_DOWN = ['transport', 'heavy', 'light', 'semi'], TIERS_UP = ['semi', 'light', 'heavy', 'transport']
+/** Goods as [good, definition, index], by tier; `makers` = tier -> pool -> its recipes. All in goods order. */
+function goodsPlan(ctx) {
+  const rows = Object.entries(ctx.ruleset.goods).map(([g, d], i) => [g, d, i]), byTier = {}, makers = {}
+  for (const r of rows) { const d = r[1]; (byTier[d.tier] ??= []).push(r); if (d.recipe) { const m = (makers[d.tier] ??= new Map()); let l = m.get(d.recipe.pool); if (!l) m.set(d.recipe.pool, l = []); l.push(r) } }
+  return { rows, byTier, makers } }
+/** What each cell can work this turn after re-focus, by pool, and how it is spread over the provinces of its Region. Labour does not change while goods are made. */
+function labourTable(ctx) {
+  const { presence } = ctx.state.nations, asg = ctx.state.world.regionSnapshot.assignment, regions = new Map(), pools = new Map()
+  const regionOf = region => { let r = regions.get(region); if (r) return r
+    const ps = W(ctx).regionProvinces(region), ks = D.regionCells(ctx, region)
+    r = { ks, at: new Map(ps.map((p, i) => [p, i])), shares: ks.map(k => { const { nation } = parseCellKey(k), people = ps.map(p => presence[p]?.[nation] ?? 0), tot = sum(people); return people.map(n => (tot ? n / tot : 1 / ps.length)) }) }      // as worldmap `cellProvShare`
+    regions.set(region, r); return r }
+  const of = pool => { let m = pools.get(pool); if (!m) pools.set(pool, m = { cells: new Map(), rows: new Map() }); return m }
+  const cell = (k, pool) => { const m = of(pool).cells; let v = m.get(k); if (v === undefined) m.set(k, v = D.poolLabour(ctx, k, pool)); return v }
+  const row = (p, pool) => { const m = of(pool).rows; let v = m.get(p); if (v !== undefined) return v      // the workers of a province: [cell keys, how many of each, all]
+    const region = asg[p]; if (!region) v = { ks: [], w: [], all: 0 }
+    else { const r = regionOf(region), i = r.at.get(p), w = r.ks.map((k, j) => cell(k, pool) * r.shares[j][i]); v = { ks: r.ks, w, all: sum(w) } }
+    m.set(p, v); return v }
+  return { cell, row } }
+
 function production(ctx) {
   const zs = D.zones(ctx), prod = {}                                    // prod[cellKey][good] = qty produced this turn
-  const credit = (key, g, q) => { if (q > 0) { prod[key] ??= {}; prod[key][g] = (prod[key][g] ?? 0) + q } }
+  const credit = (key, g, q) => { if (q > 0) { const r = (prod[key] ??= {}); r[g] = (r[g] ?? 0) + q } }
+  const S = openStocks(ctx, zs), nZ = S.nZones, nG = S.nG, { rows, byTier, makers } = goodsPlan(ctx)
   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
   const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
   const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
   ritualDemand(ctx)
+  const gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
-  const goodsDef = ctx.ruleset.goods, tiersDown = ['transport', 'heavy', 'light', 'semi']
-  const pops = zonePopulations(ctx), need = {}, demand = {}                                                    // need[z][g] = net units still to be produced this turn
-  for (const z of Object.keys(zs)) { const Dm = {}
+  const goodsDef = ctx.ruleset.goods
+  const pops = zonePopulations(ctx), need = {}, demand = {}, wanted = new Float64Array(nZ * nG)                // need[z][g] = net units still to be produced this turn; `wanted` = demand by index
+  S.zones.forEach((z, zi) => { const Dm = {}
     const pop = pops[z] ?? 0
-    for (const tier of ['subsistence', 'comfort', 'luxury']) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spreadDemand(ctx, zs, z, item, item.perCapita * pop)) Dm[g] = (Dm[g] ?? 0) + q
+    for (const tier of TIERS) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spread(ctx, S, zi, item, item.perCapita * pop)) Dm[g] = (Dm[g] ?? 0) + q
     for (const [g, q] of Object.entries(ctx.scratch.mil[z] ?? {})) Dm[g] = (Dm[g] ?? 0) + q
     need[z] = {}; demand[z] = Dm
-    for (const tier of tiersDown) for (const [g, d] of Object.entries(goodsDef)) { if (d.tier !== tier) continue
-      const n = Math.max(0, (Dm[g] ?? 0) - zoneStock(ctx, zs, z, g)); if (n <= 1e-9) continue; need[z][g] = n
-      const runs = n / d.recipe.outQty; for (const inp of d.recipe.inputs) { const a = [...inp.any].sort((x, y) => zoneStock(ctx, zs, z, y) - zoneStock(ctx, zs, z, x))[0]; Dm[a] = (Dm[a] ?? 0) + runs * inp.qty } }
-    for (const [g, d] of Object.entries(goodsDef)) if (d.tier === 'semi') { const n = Math.max(0, (Dm[g] ?? 0) - zoneStock(ctx, zs, z, g)); if (n > 1e-9) need[z][g] = n } }
+    for (const tier of TIERS_DOWN) for (const [g, d, i] of byTier[tier] ?? []) {
+      const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n <= 1e-9) continue; need[z][g] = n
+      const runs = n / d.recipe.outQty; for (const inp of d.recipe.inputs) { const a = most(zi, inp.any); Dm[a] = (Dm[a] ?? 0) + runs * inp.qty } }
+    for (const [g, , i] of byTier.semi ?? []) { const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n > 1e-9) need[z][g] = n }
+    for (const g in Dm) { const i = gi(g); if (i !== undefined) wanted[zi * nG + i] = Dm[g] } })
   ctx.scratch.need = need; ctx.scratch.demand = demand
-  ctx.scratch.signal = (p, g) => { const z = D.zoneOf(ctx, p); return D.scarcity(ctx, zoneStock(ctx, zs, z, g), demand[z]?.[g] ?? 0) }
-  const live = ctx.scratch.signal, seen = new Map()                 // until the raw output enters the warehouses, stocks do not move: one signal per (zone, good)
-  ctx.scratch.signal = (p, g) => { const k = `${D.zoneOf(ctx, p)}|${g}`; let v = seen.get(k); if (v === undefined) seen.set(k, v = live(p, g)); return v }
+  const scarcity = D.scarcityOf(ctx), signals = new Float64Array(nZ * nG), seen = new Int32Array(nZ * nG).fill(-1)      // a signal holds until a stock moves (`S.version`)
+  const signalAt = (z, g) => { const i = z * nG + g; if (seen[i] !== S.version) { seen[i] = S.version; signals[i] = scarcity(S.total(z, g), wanted[i]) } return signals[i] }
+  ctx.scratch.signal = (p, g) => signalAt(S.zoneAt[S.pi.get(p)], gi(g))
   refocus(ctx)                                                                       // market re-focus: effort moves toward the pools whose work pays (adapt.js), read by poolLabour
-  if (ctx._eco) ctx._eco.labour = new Map()                        // after re-focus: cell labour is fixed until extraction ends
-  for (const [g, def] of Object.entries(ctx.ruleset.goods)) {
-    if (def.tier !== 'raw') continue
-    for (const p of Object.keys(ctx.state.world.provinces)) {
-      const base = D.extract(ctx, p, g); if (base <= 0) continue
-      const region = ctx.state.world.regionSnapshot.assignment[p], pool = def.extractPool, out = base * harvestBonus(ctx, region, pool)
-      const ks = D.regionCells(ctx, region)
-      const w = ks.map(k => D.poolLabour(ctx, k, pool) * W(ctx).cellProvShare(k, p)), tw = sum(w)
-      ks.forEach((k, i) => credit(k, g, out * w[i] / (tw || 1)))
+  const labour = labourTable(ctx)                                  // after re-focus: cell labour is fixed until the goods are made
+  const provs = Object.keys(ctx.state.world.provinces), k0 = ctx.T('prod.k'), alpha = ctx.T('prod.alpha'), theta = ctx.T('prod.theta')
+  const yields = D.yieldTable(ctx), pull = new Map()                  // labour follows value within a pool (derive.js `extract`): province -> its weights per good
+  for (const [pool, gs] of yields.pools) pull.set(pool, provs.map((p, i) => { if (yields.waste[i]) return null
+    const z = S.zoneAt[S.pi.get(p)], w = gs.map(({ g, i: j, base, y }) => (y[i] > 0 ? (y[i] * base * signalAt(z, j)) ** theta : 0)); return { w, all: sum(w) } }))
+  for (const [g, def] of byTier.raw ?? []) { const pool = def.extractPool, n = yields.pools.get(pool).findIndex(x => x.g === g), y = yields.pools.get(pool)[n].y, weights = pull.get(pool)
+    for (let i = 0; i < provs.length; i++) { const at = weights[i]; if (!at || !at.all) continue
+      if (!(y[i] > 0)) continue
+      const p = provs[i], who = labour.row(p, pool), base = k0 * y[i] * (who.all * at.w[n] / at.all) ** alpha; if (!(base > 0)) continue
+      const out = base * harvestBonus(ctx, ctx.state.world.regionSnapshot.assignment[p], pool), { ks } = who
+      for (let j = 0; j < ks.length; j++) credit(ks[j], g, out * who.w[j] / (who.all || 1))
       ctx.scratch.lastOutput[p] = (ctx.scratch.lastOutput[p] ?? 0) + out
-      const mp = (ctx.scratch.made[p] ??= {}); mp[g] = (mp[g] ?? 0) + out
-    }
-  }
-  ctx.scratch.signal = live; if (ctx._eco) ctx._eco.labour = null
+      const mp = (ctx.scratch.made[p] ??= {}); mp[g] = (mp[g] ?? 0) + out } }
   // processing (zone-level), tier by tier so chains complete within the turn; labour follows value added
-  const fill = new Map()                                             // warehouse totals while the raw output comes in
-  for (const [k, gs] of Object.entries(prod)) { const c = cells(ctx)[k], z = D.cellZone(ctx, k), h = c.hoardFrac ?? 0             // raw output enters the market first; a hoarding cell withholds a fraction
+  for (const [k, gs] of Object.entries(prod)) { const c = cells(ctx)[k], z = S.zi.get(D.cellZone(ctx, k)), h = c.hoardFrac ?? 0             // raw output enters the market first; a hoarding cell withholds a fraction
     c.hoard ??= {}
-    for (const [good, q] of Object.entries(gs)) { const held = q * h; if (held > 0) { c.hoard[good] = (c.hoard[good] ?? 0) + held; gs[good] = q - held }; zoneAdd(ctx, zs, z, good, gs[good], fill) }
-    if (h === 0) for (const [good, q] of Object.entries(c.hoard)) if (q > 0) { zoneAdd(ctx, zs, z, good, q, fill); gs[good] = (gs[good] ?? 0) + q; c.hoard[good] = 0 } }   // released when the cell stops hoarding
-  const labLeft = {}                                                 // labour ledger per zone/pool: tiers draw down one budget (no double counting)
+    for (const [good, q] of Object.entries(gs)) { const held = q * h; if (held > 0) { c.hoard[good] = (c.hoard[good] ?? 0) + held; gs[good] = q - held }; S.add(z, gi(good), gs[good]) }
+    if (h === 0) for (const [good, q] of Object.entries(c.hoard)) if (q > 0) { S.add(z, gi(good), q); gs[good] = (gs[good] ?? 0) + q; c.hoard[good] = 0 } }   // released when the cell stops hoarding
   const zoneCells = new Map()                                        // cells hold their zone through the step
   for (const k of Object.keys(cells(ctx))) { const z = D.cellZone(ctx, k); let l = zoneCells.get(z); if (!l) zoneCells.set(z, l = []); l.push(k) }
-  const byPool = {}                                                  // tier -> pool -> its recipes, in goods order
-  for (const [g, d] of Object.entries(goodsDef)) if (d.recipe) { const m = (byPool[d.tier] ??= new Map()); let l = m.get(d.recipe.pool); if (!l) m.set(d.recipe.pool, l = []); l.push([g, d]) }
-  for (const tier of ['semi', 'light', 'heavy', 'transport']) for (const [z, ps] of Object.entries(zs)) {
-    for (const [pool, ofPool] of byPool[tier] ?? []) {
-      const key = `${z}|${pool}`; labLeft[key] ??= sum(ps.map(p => D.labourAt(ctx, p, pool)))
-      const recs = ofPool.filter(([g]) => (need[z][g] ?? 0) > 1e-9)
-      if (!recs.length || labLeft[key] <= 1e-9) continue
-      const pick = (inp) => inp.any.map(a => [a, zoneStock(ctx, zs, z, a)]).sort((a, b) => b[1] - a[1])[0]
-      const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => pick(inp)[1] > 1e-9))
-      const value = (g) => goodsDef[g].baseValue * D.scarcity(ctx, zoneStock(ctx, zs, z, g), need[z][g] ?? 0 + 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
-      const margin = ([g, d]) => Math.max(1e-6, value(g) * d.recipe.outQty - sum(d.recipe.inputs.map(i => Math.min(...i.any.map(a => goodsDef[a].baseValue)) * i.qty)))
+  const labLeft = new Map()                                          // labour ledger per zone/pool: tiers draw down one budget (no double counting)
+  for (const tier of TIERS_UP) S.zones.forEach((z, zi) => { const ps = zs[z], wants = need[z]
+    for (const [pool, ofPool] of makers[tier] ?? []) {
+      const key = `${z}|${pool}`; if (!labLeft.has(key)) { let s = 0; for (const p of ps) s += labour.row(p, pool).all; labLeft.set(key, s) }
+      const recs = ofPool.filter(([g]) => (wants[g] ?? 0) > 1e-9)
+      if (!recs.length || labLeft.get(key) <= 1e-9) continue
+      const held = inp => S.total(zi, gi(most(zi, inp.any)))
+      const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => held(inp) > 1e-9))
       const planner = ctx.state.world.provinces[ps[0]]?.owner                                             // the zone follows its hub owner's planning posture
-      const ws = blendWeights(ctx, planner, feasible.map(([g]) => g), feasible.map(r => margin(r) ** ctx.T('prod.theta')), need[z], ctx.scratch.mil[z])
-      const caps = feasible.map(([g, d]) => { let m = need[z][g] / d.recipe.outQty; for (const inp of d.recipe.inputs) m = Math.min(m, pick(inp)[1] / inp.qty); return Math.max(0, m) })
-      const alloc = feasible.map(() => 0); let budget = labLeft[key]                       // water-filling: weights by value added, capped by need/inputs, leftovers redistributed
+      const value = (g, i) => goodsDef[g].baseValue * scarcity(S.total(zi, i), wants[g] ?? 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
+      const margin = ([g, d, i]) => Math.max(1e-6, value(g, i) * d.recipe.outQty - D.inputCost(goodsDef, d))
+      const ws = blendWeights(ctx, planner, feasible.map(([g]) => g), feasible.map(r => margin(r) ** theta), wants, ctx.scratch.mil[z])
+      const caps = feasible.map(([g, d]) => { let m = wants[g] / d.recipe.outQty; for (const inp of d.recipe.inputs) m = Math.min(m, held(inp) / inp.qty); return Math.max(0, m) })
+      const alloc = feasible.map(() => 0); let budget = labLeft.get(key)                       // water-filling: weights by value added, capped by need/inputs, leftovers redistributed
       for (let it = 0; it < 8 && budget > 1e-9; it++) {
         const open = feasible.map((r, i) => i).filter(i => alloc[i] < caps[i] - 1e-9), W = sum(open.map(i => ws[i])); if (!open.length || W <= 0) break
         let used = 0; for (const i of open) { const lab = Math.min(budget * ws[i] / W, (caps[i] - alloc[i]) * feasible[i][1].recipe.labourPerRun); alloc[i] += lab / feasible[i][1].recipe.labourPerRun; used += lab }
         budget -= used; if (used <= 1e-9) break }
-      feasible.forEach(([g, d], i) => {
-        const runs = alloc[i]
+      const ks = zoneCells.get(z) ?? []; let w = null, t = 1
+      feasible.forEach(([g, d, i], n) => {
+        const runs = alloc[n]
         if (runs <= 1e-9) return
-        const spent = d.recipe.inputs.map(inp => { const a = pick(inp)[0]; return [a, zoneTake(ctx, zs, z, a, runs * inp.qty)] })
-        labLeft[key] -= runs * d.recipe.labourPerRun
-        const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); zoneAdd(ctx, zs, z, g, out)
-        const ks = zoneCells.get(z) ?? [], w = ks.map(k => D.poolLabour(ctx, k, pool)), t = sum(w) || 1
-        ks.forEach((k, j) => { for (const [a, q] of spent) { book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t); if (q * w[j] > 0) { const u = (trade.usedBy[k] ??= {}); u[a] = (u[a] ?? 0) + q * w[j] / t } } })
-        ks.forEach((k, j) => { credit(k, g, out * w[j] / t); const r = k.split('|')[2], mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + out * w[j] / t })
+        const spent = d.recipe.inputs.map(inp => { const a = most(zi, inp.any); return [a, S.take(zi, gi(a), runs * inp.qty)] })
+        labLeft.set(key, labLeft.get(key) - runs * d.recipe.labourPerRun)
+        const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); S.add(zi, i, out)
+        if (!w) { w = ks.map(k => labour.cell(k, pool)); t = sum(w) || 1 }
+        ks.forEach((k, j) => { if (!(w[j] > 0)) return; for (const [a, q] of spent) { book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t); if (q * w[j] > 0) { const u = (trade.usedBy[k] ??= {}); u[a] = (u[a] ?? 0) + q * w[j] / t } } })
+        ks.forEach((k, j) => { credit(k, g, out * w[j] / t); const r = parseCellKey(k).region, mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + out * w[j] / t })
       })
     }
-  }
+  })
   for (const [z, ks] of zoneCells) for (const k of ks) trade.home[k] = z
-  for (const [k, gs] of Object.entries(prod)) for (const [g, q] of Object.entries(gs)) if (q > 0) { book(trade.supply, D.cellZone(ctx, k), parseCellKey(k).region, g, q); (trade.cells[k] ??= {})[g] = q }
+  for (const [k, gs] of Object.entries(prod)) { const z = D.cellZone(ctx, k), { region } = parseCellKey(k); for (const [g, q] of Object.entries(gs)) if (q > 0) { book(trade.supply, z, region, g, q); (trade.cells[k] ??= {})[g] = q } }
   ctx.scratch.prod = prod; delete ctx.state.economy.harvest                  // a rain ritual serves one harvest
 }
 function landSplit(ctx) {                                              // holders take their share of a province's output first (Σ shares ≤ 1)
@@ -165,78 +163,87 @@ export function essentialness(ctx, good) { let w = null
 
 // ---- prices (single pass, nothing stored) and cascade
 function pricePass(ctx) {
-  const zs = ctx.scratch.zs, goods = Object.keys(ctx.ruleset.goods), S = {}, Dm = {}
-  for (const z of Object.keys(zs)) { S[z] = {}; Dm[z] = {}; for (const g of goods) { S[z][g] = zoneStock(ctx, zs, z, g); Dm[z][g] = 0 } }
-  ctx.scratch.sales = {}                                               // cell -> goods put on the market (for sales value)
+  const zs = ctx.scratch.zs, S = ctx._stocks, { zones, nZones: nZ, nG } = S, names = Object.keys(ctx.ruleset.goods), n = names.length, have = new Float64Array(nZ * nG), Dm = new Float64Array(nZ * nG)      // stock and demand by [zone x goods + good]
+  for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) have[z * nG + g] = S.total(z, g)
   const pops = zonePopulations(ctx)
-  for (const z of Object.keys(zs)) { const pop = pops[z] ?? 0
-    for (const tier of ['subsistence', 'comfort', 'luxury']) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spreadDemand(ctx, zs, z, item, item.perCapita * pop)) Dm[z][g] += q }
-  for (const [z, m] of Object.entries(ctx.scratch.mil ?? {})) for (const [g, q] of Object.entries(m)) if (Dm[z]) Dm[z][g] = (Dm[z][g] ?? 0) + q
-  const lvl = ctx.derive.economics.priceLevel()
-  const base = g => ctx.ruleset.goods[g].baseValue
-  const pre = (z, g) => base(g) * D.scarcity(ctx, S[z][g], Dm[z][g]) * lvl
-  const ownerOf = z => ctx.state.world.provinces[zs[z][0]]?.owner ?? null
+  zones.forEach((z, zi) => { const pop = pops[z] ?? 0
+    for (const tier of TIERS) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spread(ctx, S, zi, item, item.perCapita * pop)) Dm[zi * nG + S.gi.get(g)] += q })
+  for (const [z, m] of Object.entries(ctx.scratch.mil ?? {})) { const zi = S.zi.get(z); if (zi !== undefined) for (const [g, q] of Object.entries(m)) Dm[zi * nG + S.gi.get(g)] += q }
+  const lvl = ctx.derive.economics.priceLevel(), scarcity = D.scarcityOf(ctx), base = names.map(g => ctx.ruleset.goods[g].baseValue), P = ctx.state.world.provinces
+  const before = new Float64Array(nZ * nG), at = i => base[i % nG] * scarcity(have[i], Dm[i]) * lvl      // the price before the flows, kept up to date as goods move
+  for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) before[z * nG + g] = at(z * nG + g)
+  const owners = zones.map(z => P[zs[z][0]]?.owner ?? null), share = ctx.T('flow.share')
   ctx.scratch.borderFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
-  for (const [a, b] of D.zoneEdges(ctx)) for (const g of goods) {       // cross-zone flows: one pass, capped by throughput
-    const [lo, hi] = pre(a, g) <= pre(b, g) ? [a, b] : [b, a], origin = ownerOf(lo), destination = ownerOf(hi), border = origin !== destination
-    const cap = D.throughputCap(ctx, a, b) * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (border ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : 1)
-    if (pre(hi, g) > pre(lo, g) * (1 + friction(ctx, a, b) * (border ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(origin, destination) ?? 0) : 1))) { const surplus = Math.max(0, S[lo][g] - Dm[lo][g]), q = Math.min(cap, surplus * ctx.T('flow.share'), zoneStock(ctx, zs, lo, g))
-      if (q > 0) { zoneTake(ctx, zs, lo, g, q); zoneAdd(ctx, zs, hi, g, q); S[lo][g] -= q; S[hi][g] += q
-        ctx.scratch.flows.push({ to: hi, value: q * pre(lo, g) })
-        ;((ctx.state.economy.currentFlow[`${lo}~${hi}`] ??= {})[g] = q)                 // the edge record: what moved this turn
-        if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[`${lo}~${hi}`] ??= {})[g] = q * pre(lo, g)      // and what it was worth where it came from
-        if (border) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: q * pre(lo, g) }) } } }
-  const wanted = {}; for (const z of Object.keys(zs)) for (const g of goods) { const w = (wanted[ownerOf(z)] ??= {}); w[g] = (w[g] ?? 0) + Dm[z][g] }
-  const full = (g, z) => base(g) * (ctx.ruleset.goods[g].numeraire ? 1 : D.scarcity(ctx, S[z][g], Dm[z][g])) * lvl, cut = (g, z) => { const c = ownerOf(z), lot = ctx.scratch.subsidised?.[c]?.[g]; return lot ? priceCut(ctx, lot, wanted[c][g], full(g, z)) : 0 }      // a subsidy lowers what people pay (levers.js)
-  ctx.scratch.price = (g, z) => full(g, z) - cut(g, z)      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
-  ctx.state.economy.lastMarket = Object.fromEntries(Object.keys(zs).map(z => [z, Object.fromEntries(goods.map(g => [g, { stock: S[z][g], demand: Dm[z][g], price: ctx.scratch.price(g, z), ...(cut(g, z) > 0 ? { cut: cut(g, z) } : {}) }]))]))   // @cache: the Economy workspace's Goods & Prices (rederivable)
+  for (const [a, b] of D.zoneEdges(ctx)) { const za = S.zi.get(a), zb = S.zi.get(b), through = D.throughputCap(ctx, a, b), rough = friction(ctx, a, b), foreign = owners[za] !== owners[zb], access = foreign ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(owners[za], owners[zb]) ?? 0) : 1
+    for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
+      const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
+      if (!(before[h] > before[l] * (1 + rough * access))) continue
+      const surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
+      const g = names[gi], lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh]
+      const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : 1)
+      const q = Math.min(cap, surplus * share, S.total(zl, gi))
+      if (q > 0) { S.take(zl, gi, q); S.add(zh, gi, q); have[l] -= q; have[h] += q; before[l] = at(l); before[h] = at(h)
+        const worth = q * before[l], route = `${lo}~${hi}`
+        ctx.scratch.flows.push({ to: hi, value: worth })
+        ;((ctx.state.economy.currentFlow[route] ??= {})[g] = q)                 // the edge record: what moved this turn
+        if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[route] ??= {})[g] = worth      // and what it was worth where it came from
+        if (foreign) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: worth }) } } }
+  const wanted = {}, subsidised = ctx.scratch.subsidised ?? {}
+  if (Object.keys(subsidised).length) for (let z = 0; z < nZ; z++) { const w = (wanted[owners[z]] ??= {}); for (let g = 0; g < n; g++) w[names[g]] = (w[names[g]] ?? 0) + Dm[z * nG + g] }
+  const price = new Float64Array(nZ * nG), market = ctx.state.economy.lastMarket = {}      // @cache: the Economy workspace's Goods & Prices (rederivable)
+  for (let z = 0; z < nZ; z++) { const c = owners[z], row = market[zones[z]] = {}
+    for (let gi = 0; gi < n; gi++) { const g = names[gi], i = z * nG + gi, full = ctx.ruleset.goods[g].numeraire ? base[gi] * 1 * lvl : before[i], lot = subsidised[c]?.[g], cut = lot ? priceCut(ctx, lot, wanted[c][g], full) : 0      // a subsidy lowers what people pay (levers.js)
+      price[i] = full - cut; row[g] = { stock: have[i], demand: Dm[i], price: price[i] }; if (cut > 0) row[g].cut = cut } }
+  ctx.scratch.price = (g, z) => price[S.zi.get(z) * nG + S.gi.get(g)]      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
 }
 /** Goods granted in kind (Government grant, 2026-11-29) are eaten first: take from `cell.provision` over the item's alternatives, in order, up to `need`; returns the quantity taken. */
 export function inKind(c, item, need) {
   let got = 0
   for (const a of item.any) { const have = c.provision?.[a] ?? 0; if (have > 1e-9 && got < need) { const t = Math.min(have, need - got); c.provision[a] = have - t; got += t } }
   return got }
+/** `fn(S)` on the open stock arrays, or on arrays opened for this call alone. */
+function withStocks(ctx, zs, goods, fn) { if (ctx._stocks) return fn(ctx._stocks); try { return fn(openStocks(ctx, zs, goods)) } finally { closeStocks(ctx) } }
 /** Where a zone's demand for a consumption item is booked: on the alternatives in stock, cheapest first, and what stock cannot cover on the cheapest
  *  alternative that can be produced (a raw good such as Coal cannot be made to order), so production and prices answer to a real need. */
-export function spreadDemand(ctx, zs, z, item, q) {
-  const gd = ctx.ruleset.goods, alts = [...item.any].sort((a, b) => gd[a].baseValue - gd[b].baseValue || (a < b ? -1 : 1)), out = []; let left = q
-  for (const a of alts) { const take = Math.min(left, zoneStock(ctx, zs, z, a)); if (take > 1e-9) { out.push([a, take]); left -= take } }
+export const spreadDemand = (ctx, zs, z, item, q) => withStocks(ctx, zs, item.any, S => spread(ctx, S, S.zi.get(z), item, q))
+function spread(ctx, S, z, item, q) {
+  const gd = ctx.ruleset.goods, alts = item.any.length > 1 ? [...item.any].sort((a, b) => gd[a].baseValue - gd[b].baseValue || (a < b ? -1 : 1)) : item.any, out = []; let left = q
+  for (const a of alts) { const take = Math.min(left, S.total(z, S.gi.get(a))); if (take > 1e-9) { out.push([a, take]); left -= take } }
   if (left > 1e-9) out.push([alts.find(a => gd[a].recipe) ?? alts[0], left])
   return out }
 /** The cells of one zone buy one consumption item: cheapest alternative first; what a sold-out alternative leaves unmet goes to the next
  *  (economics kb Consumption Tiers). Buyers share a short stock pro rata; `mil` = the armies' claims on the same stock, left in place for step 4. */
-export function buyAlternatives(ctx, zs, z, item, wants, price, mil) {
-  for (const g of [...item.any].sort((a, b) => price(a, z) - price(b, z))) {
-    const stock = zoneStock(ctx, zs, z, g); if (!(stock > 1e-9)) continue
-    const asks = wants.map(w => Math.max(0, Math.min(w.need - w.ik - (w.bought ?? 0), cells(ctx)[w.k].cash / Math.max(1e-9, price(g, z)))))
+export const buyAlternatives = (ctx, zs, z, item, wants, price, mil) => withStocks(ctx, zs, item.any, S => buy(ctx, S, z, item, wants, price, mil))
+function buy(ctx, S, z, item, wants, price, mil) {
+  const zi = S.zi.get(z), P = cells(ctx)
+  for (const g of item.any.length > 1 ? [...item.any].sort((a, b) => price(a, z) - price(b, z)) : item.any) {
+    const gi = S.gi.get(g), stock = S.total(zi, gi); if (!(stock > 1e-9)) continue
+    const pr = price(g, z), each = Math.max(1e-9, pr), asks = wants.map(w => Math.max(0, Math.min(w.need - w.ik - (w.bought ?? 0), P[w.k].cash / each)))
     wants.forEach((w, i) => { const left = w.need - w.ik - (w.bought ?? 0); if (left > 1e-9) w.why = asks[i] < left - 1e-9 ? 'money' : 'stock' })      // why the rest stays unmet, if it does: cash ran out, or the stock
     const total = sum(asks); if (!(total > 0)) continue
     const fill = Math.min(1, stock / (total + (mil?.[g] ?? 0)))
-    wants.forEach((w, i) => { const q = asks[i] * fill, c = cells(ctx)[w.k], cost = q * price(g, z); zoneTake(ctx, zs, z, g, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
+    wants.forEach((w, i) => { const q = asks[i] * fill, c = P[w.k], cost = q * pr; S.take(zi, gi, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
 function cascade(ctx) {
-  const price = ctx.scratch.price, zs = ctx.scratch.zs, keys = Object.keys(cells(ctx)).sort()
-  for (const k of keys) { const c = cells(ctx)[k], z = D.cellZone(ctx, k), prod = ctx.scratch.prod[k] ?? {}
-    c.salesValue = sum(Object.entries(prod).map(([g, q]) => q * price(g, z)))
-    c.salesValueBase = sum(Object.entries(prod).map(([g, q]) => q * ctx.ruleset.goods[g].baseValue))
-    c.cash0 = c.salesValue + c.wealth * ctx.T('cash.wealthFraction'); c.cash = c.cash0; c.purchases = 0
-    c.satisfaction = { subsistence: 1, comfort: 1, luxury: 1 } }
-  const eaten = ctx.state.economy.lastConsumption = Object.fromEntries(keys.map(k => [k, []]))                      // @cache: what each cell needed and got, item by item (read by the UI)
-  for (const tier of ['subsistence', 'comfort', 'luxury']) {
-    const items = ctx.ruleset.consumption[tier] ?? []
-    items.forEach((item, idx) => { const wants = []
-      for (const k of keys) { const c = cells(ctx)[k], z = D.cellZone(ctx, k), need = item.perCapita * c.population, ik = inKind(c, item, need)       // granted goods first (the in-kind part counts even without market access)
-        if (!ctx.derive.polity.marketAccess(k)) { wants.push({ k, z, q: 0, need, ik }); continue }
-        wants.push({ k, z, need, ik, q: need - ik }) }
-      for (const z of Object.keys(zs)) buyAlternatives(ctx, zs, z, item, wants.filter(w => w.z === z && ctx.derive.polity.marketAccess(w.k)), price, tier === 'subsistence' ? ctx.scratch.mil?.[z] : null)
-      if (typeof process !== 'undefined' && process.env?.DBG) console.log('item', item.any.join('|'), 'need', Math.round(sum(wants.map(w => w.need))), 'bought', Math.round(sum(wants.map(w => w.bought ?? 0))), 'q', Math.round(sum(wants.map(w => w.q))))
-      for (const w of wants) { const c = cells(ctx)[w.k]; c.satisfaction[tier] = Math.min(c.satisfaction[tier], 1)
-        c.satisfaction[`_${tier}`] = (c.satisfaction[`_${tier}`] ?? 0) + Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length
-        const short = w.need - w.ik - (w.bought ?? 0) > 1e-6 * w.need
-        eaten[w.k].push({ tier, i: idx, need: w.need, granted: w.ik, got: w.got ?? {}, ...(short ? { why: ctx.derive.polity.marketAccess(w.k) ? w.why ?? 'stock' : 'barred' } : {}) }) }
-    })
-  }
-  for (const k of keys) { const c = cells(ctx)[k]; for (const t of ['subsistence', 'comfort', 'luxury']) { c.satisfaction[t] = clamp01(c.satisfaction[`_${t}`] ?? 1); delete c.satisfaction[`_${t}`] }
-    c.shortfall = Math.max(0, (1 - c.satisfaction.subsistence)) * sum((ctx.ruleset.consumption.subsistence ?? []).map(i => i.perCapita * c.population * ctx.ruleset.goods[i.any[0]].baseValue)) }
+  const price = ctx.scratch.price, S = ctx._stocks, P = cells(ctx), keys = Object.keys(P).sort(), byZone = new Map(S.zones.map(z => [z, []])), share = ctx.T('cash.wealthFraction')
+  const buyers = keys.map(k => { const c = P[k], z = D.cellZone(ctx, k), b = { k, c, z, open: ctx.derive.polity.marketAccess(k), eaten: [], met: null }; if (b.open) byZone.get(z).push(b)
+    let sales = 0, plain = 0; const prod = ctx.scratch.prod[k]; if (prod) for (const g in prod) { sales += prod[g] * price(g, z); plain += prod[g] * ctx.ruleset.goods[g].baseValue }
+    c.salesValue = sales; c.salesValueBase = plain
+    c.cash0 = c.salesValue + c.wealth * share; c.cash = c.cash0; c.purchases = 0
+    return b })
+  ctx.state.economy.lastConsumption = Object.fromEntries(buyers.map(b => [b.k, b.eaten]))                      // @cache: what each cell needed and got, item by item (read by the UI)
+  for (const tier of TIERS) {
+    const items = ctx.ruleset.consumption[tier] ?? []; for (const b of buyers) b[tier] = items.length ? 0 : 1
+    items.forEach((item, idx) => {
+      for (const b of buyers) { const need = item.perCapita * b.c.population; b.want = { k: b.k, need, ik: inKind(b.c, item, need) } }       // granted goods first (the in-kind part counts even without market access)
+      for (const [z, list] of byZone) if (list.length) buy(ctx, S, z, item, list.map(b => b.want), price, tier === 'subsistence' ? ctx.scratch.mil?.[z] : null)
+      for (const b of buyers) { const w = b.want; b[tier] += Math.min(1, w.need ? ((w.bought ?? 0) + (w.ik ?? 0)) / w.need : 1) / items.length
+        const short = w.need - w.ik - (w.bought ?? 0) > 1e-6 * w.need, rec = { tier, i: idx, need: w.need, granted: w.ik, got: w.got ?? {} }
+        if (short) rec.why = b.open ? w.why ?? 'stock' : 'barred'
+        b.eaten.push(rec) } }) }
+  const staples = (ctx.ruleset.consumption.subsistence ?? []).map(i => [i.perCapita, ctx.ruleset.goods[i.any[0]].baseValue])
+  for (const b of buyers) { const c = b.c; c.satisfaction = { subsistence: clamp01(b.subsistence), comfort: clamp01(b.comfort), luxury: clamp01(b.luxury) }
+    let bare = 0; for (const [per, base] of staples) bare += per * c.population * base
+    c.shortfall = Math.max(0, (1 - c.satisfaction.subsistence)) * bare }
 }
 export const dutyValue = (ctx, key, duty, dflt) => ctx.derive.polity.duty(key, duty, dflt)
 function taxation(ctx) {
@@ -310,8 +317,8 @@ export function step3(ctx) {
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
   openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
-  production(ctx); landSplit(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
-  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
+  production(ctx); landSplit(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))
@@ -319,6 +326,7 @@ export function step3(ctx) {
 
 /** service for other modules (War supply): draw goods from the trade zone that contains `province`; returns the quantity actually taken */
 export function drawFromZone(ctx, province, good, qty) {
-  const z = D.zoneOf(ctx, province), got = zoneTake(ctx, D.zones(ctx), z, good, qty), drawn = ctx.state.economy.lastTrade?.drawn
+  const z = D.zoneOf(ctx, province), ps = D.zones(ctx)[z], tot = sum(ps.map(p => stockOf(ctx, p, good))), got = tot > 0 && qty > 0 ? Math.min(qty, tot) : 0, drawn = ctx.state.economy.lastTrade?.drawn
+  if (got > 0) for (const p of ps) { const has = stockOf(ctx, p, good); setStock(ctx, p, good, has - got * has / tot) }
   if (drawn && got > 0) { const r = ((drawn[z] ??= {})[ctx.state.world.regionSnapshot?.assignment?.[province] ?? province] ??= {}); r[good] = (r[good] ?? 0) + got }      // what the armies received
   return got }

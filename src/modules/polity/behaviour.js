@@ -1,5 +1,5 @@
 // polity/behaviour.js — acceptance, entitlement loss, gating hooks, cell action choice, factions.
-import { still } from '../../kernel/still.js'
+import { still, once } from '../../kernel/still.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { scopeCtx } from '../administration/module.js'
@@ -10,13 +10,17 @@ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.m
 const cells = ctx => ctx.state.polity.cells
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
 
-export function cellRung(ctx, key) { let r = 0; for (const [k, v] of Object.entries(ctx.state.polity.rung ?? {})) if (k.startsWith(key + '|')) r = Math.max(r, v); return r }
+/** The highest rung of the cell's Questions (0 = none). While all cells decide, the rungs are gathered once. */
+export function cellRung(ctx, key) {
+  const by = once(ctx, 'polity.rungs', () => { const m = new Map(); for (const [k, v] of Object.entries(ctx.state.polity.rung ?? {})) { const c = k.slice(0, k.lastIndexOf('|')); m.set(c, Math.max(m.get(c) ?? 0, v)) } return m })
+  return by.get(key) ?? 0 }
 export function crisisSeverity(ctx, addresses, country) {            // read from live Question state, never stored as a global
+  if (!addresses.length) return 0                                       // most acts answer no need: the Questions are not looked at
   const w = id => (ctx.ruleset.needs[id]?.class === 'existential' ? 1 : 0.5)
   return Math.max(0, ...ctx.derive.polity.questions().filter(q => addresses.includes(q.need) && countryOf(ctx, q.cell) === country).map(q => clamp01(q.gap) * w(q.need))) }
 export function acceptance(ctx, key, a, cost) {
   const country = countryOf(ctx, key), addr = a.params?.addresses ?? [], c = cells(ctx)[key]
-  const costs = cellsOfCountry(ctx, country).map(([k]) => k).map(k => ctx.registry.get(a.type).impact?.(ctx, a, k)?.cost ?? 0), mean = sum(costs) / (costs.length || 1)
+  const { impact } = ctx.registry.get(a.type), costs = cellsOfCountry(ctx, country).map(([k]) => impact?.(ctx, a, k)?.cost ?? 0), mean = sum(costs) / (costs.length || 1)
   const burden = (ctx.ruleset.tuning?.['war.standing.burden']?.value ?? 0) * (ctx.derive.war?.standingBurden?.(key) ?? 0)      // uncompensated standing-army cost borne by this cell (war/standing.js; 0 while off)
   const burdenShare = clamp01(0.5 * (cost + burden) / (mean + 1e-9)), g = ctx.state.admin.governments[country], alt = clamp01((g?.ledger ?? 0) / ((g?.ledger ?? 0) + ctx.T('acc.altScale')))
   return clamp01(ctx.T('acc.w0') + ctx.T('acc.crisis') * crisisSeverity(ctx, addr, country) + ctx.T('acc.exposure') * Math.max(0, ...addr.map(n => c.grievance?.[n] ?? 0))

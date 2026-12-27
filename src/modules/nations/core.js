@@ -8,7 +8,7 @@ const presence = ctx => ctx.state.nations?.presence ?? {}
 const provinces = ctx => ctx.state.world.provinces
 
 /** Every Nation with presence anywhere (sorted). */
-export const nationIds = ctx => [...new Set(Object.values(presence(ctx)).flatMap(p => Object.keys(p ?? {})))].sort()
+export function nationIds(ctx) { const out = new Set(), all = presence(ctx); for (const p in all) for (const n in all[p]) out.add(n); return [...out].sort() }
 /** share(p, n) = presence[p][n] / Σ_m presence[p][m]; 0 for an empty province. */
 export function share(ctx, p, n) { const row = presence(ctx)[p] ?? {}, tot = sum(Object.values(row)); return tot > 0 ? (row[n] ?? 0) / tot : 0 }
 /** coreStrength(n, p) = presence[p][n] × share(p, n) ^ core.shareExp (a big AND concentrated presence makes a core). */
@@ -35,7 +35,7 @@ const countryProvinces = (ctx, c) => once(ctx, 'nations.owned', () => { const m 
 /** size(n, c) = the Nation's share of the Country's people; concentration(n, c) = Σ_p (presence[p][n] / the Nation's people in c)² (1 = all in one province; (spec decision), reading "Σ_p presence share²"). */
 export const sizeAndConcentration = (ctx, n, c) => once(ctx, `nations.size|${n}|${c}`, () => sizeNow(ctx, n, c))
 function sizeNow(ctx, n, c) {
-  const ps = countryProvinces(ctx, c), mine = ps.map(p => presence(ctx)[p]?.[n] ?? 0), total = sum(ps.map(p => sum(Object.values(presence(ctx)[p] ?? {})))), own = sum(mine)
+  const ps = countryProvinces(ctx, c), mine = ps.map(p => presence(ctx)[p]?.[n] ?? 0), total = once(ctx, `nations.all|${c}`, () => sum(ps.map(p => sum(Object.values(presence(ctx)[p] ?? {}))))), own = sum(mine)
   return { size: total > 0 ? own / total : 0, concentration: own > 0 ? sum(mine.map(x => (x / own) ** 2)) : 0 } }
 /** nonTitularCost(cell) = titular.cost × size × concentration for a cell whose Nation is not titular in its Country, else 0. It adds to the Identity/Autonomy shortfall (polity `updateGrievance`). Derived. */
 export function nonTitularCost(ctx, key) {

@@ -6,17 +6,17 @@ import { once } from '../../kernel/still.js'
 import { dropRegionIndex } from './regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { bookFlow } from '../../kernel/books.js'
-import { neighbors, parseId } from './hex.js'
+import { neighborIds } from './hex.js'
 import { canSettle, moveCohort, queueMove } from './migration.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), POOL = 'Builders'
-const nbrs = (ctx, p) => { const { x, y } = parseId(p), g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighbors(x, y, g.w, g.h).map(n => `p:${n.x},${n.y}`).filter(q => P[q]) }
+const nbrs = (ctx, p) => { const g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighborIds(p, g.w, g.h).filter(q => P[q]) }
 const ceilingOf = p => (p.maxPopulationDensity !== undefined && p.maxArea !== undefined ? p.maxPopulationDensity * p.maxArea : Infinity)
 const claimable = (ctx, q) => { const pr = ctx.state.world.provinces[q]; return !!pr && !pr.owner && canSettle(ctx, q) }
 const regionsBeside = (ctx, q, country) => { const P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment, hits = {}
   for (const p of nbrs(ctx, q)) if (P[p].owner === country && asg[p]) hits[asg[p]] = (hits[asg[p]] ?? 0) + 1
   return hits }
 /** Free Builders of a Region's cells, less what claims of this pass already hired. */
-const builders = (ctx, region, used) => Object.values(ctx.state.polity.cells).filter(c => c.region === region).sort((a, b) => (a.key < b.key ? -1 : 1))
+const builders = (ctx, region, used) => [...cellsByRegion(ctx, region)].sort((a, b) => (a.key < b.key ? -1 : 1))
   .map(c => [c, Math.max(0, (c.labour?.[POOL] ?? 0) - (c.labourCommitted?.[POOL] ?? 0) - (used[c.key] ?? 0))]).filter(([, n]) => n > 0)
 
 /** Hire the Builders and pay them the claim's money, pro rata to the labour each gave (nothing is created or destroyed). */

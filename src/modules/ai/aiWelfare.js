@@ -1,6 +1,6 @@
 // ai/aiWelfare.js — AI Governments relieve hunger and answer identity unrest (kb ai_econ_politics Rules 13–14).
 // Opt-in `ruleset.aiPolity.enabled`. Ordinary registered actions; numbers are placeholders.
-import { parseCellKey } from '../../kernel/ids.js'
+import { cellsOfCountry, provincesOfCountry } from '../worldmap/regions.js'
 export const AI_WELFARE_DEFAULTS = { 'ai.econ.reserve': 500, 'ai.relief.grievance': 0.5, 'ai.relief.share': 0.25, 'ai.identity.grievance': 0.5 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_WELFARE_DEFAULTS[k]
 const byId = (a, b) => (a < b ? -1 : 1)
@@ -9,13 +9,12 @@ const FOOD = ['Bread', 'Preserved Food']
 export function aiWelfareOrders(ctx) {
   if (ctx.ruleset?.aiPolity?.enabled !== true) return []
   const out = [], turn = ctx.state.meta.turn, P = ctx.state.world.provinces, asg = ctx.state.world.regionSnapshot.assignment
-  const cells = Object.values(ctx.state.polity.cells).filter(c => c.population > 0)
   for (const country of Object.keys(ctx.state.countries).sort()) {
     const co = ctx.state.countries[country], g = ctx.state.admin?.governments?.[country]
     if ((ctx.onlyCountry && country !== ctx.onlyCountry) || co.isPlayer || co.mergedInto || co.dissolved !== undefined || !g) continue
     const order = (type, params, tag = type) => ({ id: `ai.${country}.${tag}.${turn}`, actor: { kind: 'government', country }, type, params })
     const add = o => { const ok = ctx.registry.get(o.type).validate(ctx, { actor: o.actor, params: o.params }).ok; if (ok) out.push(o); return ok }
-    const home = cells.filter(c => ctx.derive.worldmap.regionOwner(c.region) === country)
+    const home = cellsOfCountry(ctx, country).map(([, c]) => c).filter(c => c.population > 0)
 
     // hunger: every hungry Region gets one turn's subsistence goods from the store (refilled from its market for the next turn), or money when there is neither
     const hungry = {}; for (const c of home) if ((c.grievance?.subsistence ?? 0) > key(ctx, 'ai.relief.grievance')) hungry[c.region] = (hungry[c.region] ?? 0) + c.population
@@ -23,7 +22,7 @@ export function aiWelfareOrders(ctx) {
     const budget = Math.max(0, (g.ledger ?? 0) - key(ctx, 'ai.econ.reserve')) * key(ctx, 'ai.relief.share'), total = regions.reduce((s, r) => s + hungry[r], 0)
     const left = Object.fromEntries(items.flatMap(i => i.any).map(f => [f, g.inventory?.[f] ?? 0]))
     for (const region of regions) {
-      const province = Object.keys(P).filter(p => P[p].owner === country && asg[p] === region).sort(byId)[0]
+      const province = provincesOfCountry(ctx, country).find(p => asg[p] === region)
       const zone = province && ctx.derive.economics.zoneOf(province)
       const stockOf = f => (ctx.derive.economics.zones()[zone] ?? []).reduce((s, p) => s + (ctx.state.economy.warehouses[p]?.stock?.[f] ?? 0), 0)
       const money = budget * hungry[region] / total; let supplied = false

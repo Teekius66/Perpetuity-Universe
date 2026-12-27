@@ -59,5 +59,5 @@ export const worldmapModule = { id: 'worldmap', steps: { 1: stepEpidemics, 8: st
     const tot = sum(ps.map(q => ctx.derive.worldmap.presence(q, nation)))
     return tot ? ctx.derive.worldmap.presence(p, nation) / tot : (ps.includes(p) ? 1 / ps.length : 0)
   },
-  neighbors: (ctx, p) => { const g = ctx.state.world.grid; return neighborIds(p, g.w, g.h).filter(q => ctx.state.world.provinces[q]) },
-} }
+  neighbors: (ctx, p) => { const g = ctx.state.world.grid; return neighborIds(p, g.w, g.h).filter(q => ctx.state.world.provinces[q]) },      // the set of provinces never changes
+}, land: ['regionProvinces', 'regionOwner', 'regionCapital', 'presence', 'cellProvShare'], fixed: ['neighbors'], shared: ['world.hexes'] }

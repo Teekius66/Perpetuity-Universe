@@ -2,6 +2,7 @@
 // Opt-in `ruleset.aiPolity.enabled`. Ordinary registered actions, at most one of each kind per Government per turn. Numbers are placeholders.
 import { capacityOf } from '../economics/trade.js'
 import { borrowRoom } from '../economics/treasury.js'
+import { provincesOfCountry } from '../worldmap/regions.js'
 import { atWar } from '../war/step.js'
 export const AI_TREASURY_DEFAULTS = { 'ai.econ.reserve': 500, 'ai.borrow.floor': 0.5, 'ai.standing.share': 0.1, 'ai.warehouse.fill': 0.8, 'ai.warehouse.amount': 100, 'ai.border.war': 0.5 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_TREASURY_DEFAULTS[k]
@@ -30,8 +31,8 @@ export function aiTreasuryOrders(ctx) {
     // 17 warehouses: where stores are nearly full, the fullest populous province gets more capacity (while there is spare money)
     const amount = key(ctx, 'ai.warehouse.amount')
     if (spare >= amount) { const fill = p => { const cap = capacityOf(ctx, p), s = ctx.state.economy.warehouses[p]?.stock ?? {}; return cap > 0 ? Object.values(s).reduce((a, b) => a + b, 0) / cap : 0 }
-      const full = Object.keys(P).filter(p => P[p].owner === country && fill(p) >= key(ctx, 'ai.warehouse.fill')).sort((a, b) => P[b].population * fill(b) - P[a].population * fill(a) || byId(a, b))
-      for (const province of full) if (add(order('buildWarehouse', { province, amount }))) break }
+      const full = provincesOfCountry(ctx, country).map(p => ({ p, fill: fill(p) })).filter(x => x.fill >= key(ctx, 'ai.warehouse.fill')).sort((a, b) => P[b.p].population * b.fill - P[a.p].population * a.fill || byId(a.p, b.p))
+      for (const { p: province } of full) if (add(order('buildWarehouse', { province, amount }))) break }
 
     // 18 border policy: half-open while at war with anyone, fully open otherwise
     const enemies = Object.keys(ctx.state.countries).filter(o => o !== country && ctx.state.war && atWar(ctx, country, o)), want = enemies.length ? key(ctx, 'ai.border.war') : 1

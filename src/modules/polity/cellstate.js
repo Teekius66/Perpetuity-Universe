@@ -6,7 +6,7 @@ export const cellsOf = ctx => ctx.state.polity.cells
 export const countryOfKey = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
 /** Preference = baseline (number, per Portrait axis) + decaying modifier stack in `prefMods[axis]`, clamped to [-1,+1]. */
 export const prefMods = (c, axis) => (c.prefMods ??= {})[axis] ??= []
-export const effectivePref = (c, axis) => clamp((c.pref?.[axis] ?? 0) + (c.prefMods?.[axis] ?? []).reduce((s, m) => s + m.value, 0), -1, 1)
+export const effectivePref = (c, axis) => { let s = 0; const mods = c.prefMods?.[axis]; if (mods) for (const m of mods) s += m.value; return clamp((c.pref?.[axis] ?? 0) + s, -1, 1) }
 export const cellsOfNationRegion = (ctx, nation, region) => Object.values(cellsOf(ctx)).filter(c => c.nation === nation && c.region === region)
 export { RECORDS, EXTENSIVE }
 export const addOpinionMod = (c, mod) => (c.opinionGovMods ??= []).push(mod)

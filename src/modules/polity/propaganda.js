@@ -2,6 +2,7 @@
 // from ordinary use (zero-sum); the Government instead draws on Administration's Coordination. FAST channel: writes the decaying modifier stack `prefMods`.
 // Education (directed Teaching) is SLOW: moves the preference BASELINE. Persuasion is separate (moves Opinion, never preference).
 import { scopeCtx } from '../administration/module.js'
+import { cellsOfCountry } from '../worldmap/regions.js'
 import { covers } from '../../kernel/scope.js'
 import { effectivePref, prefMods, clamp, cellsOf, countryOfKey } from './cellstate.js'
 export const PROPAGANDA_POOLS = ['Culture', 'Teaching']                                  // Printed Goods are a GOOD (stock-directed), not a labour pool: that channel is deferred
@@ -12,8 +13,10 @@ export const freePoolLabour = (ctx, key, pool) => { const c = cellsOf(ctx)[key];
 
 /** Government amalgam (derived, never stored): Weight-weighted mean of the cells' effective preferences. Value source of an AI Government; for a player Government only a readout. */
 export function amalgam(ctx, country) {
-  const keys = Object.keys(cellsOf(ctx)).filter(k => countryOfKey(ctx, k) === country), axes = new Set(keys.flatMap(k => Object.keys(cellsOf(ctx)[k].pref ?? {}))), tw = keys.reduce((s, k) => s + ctx.derive.polity.weight(k), 0) || 1
-  return Object.fromEntries([...axes].map(ax => [ax, keys.reduce((s, k) => s + ctx.derive.polity.weight(k) * effectivePref(cellsOf(ctx)[k], ax), 0) / tw])) }
+  const own = cellsOfCountry(ctx, country), weights = own.map(([k]) => ctx.derive.polity.weight(k)), tw = weights.reduce((s, w) => s + w, 0) || 1, out = {}
+  for (const [, c] of own) for (const ax in c.pref ?? {}) out[ax] ??= 0
+  for (const ax in out) { let s = 0; for (let i = 0; i < own.length; i++) s += weights[i] * effectivePref(own[i][1], ax); out[ax] = s / tw }
+  return out }
 
 /** Push one cell's preference toward `ideal` (fast channel): never overshoots, summed modifier within +-pref.modRange (able to cross the baseline sign: reversible).
  *  Cost is proportional to distance moved because the push per unit of directed output is fixed. Returns total |change|. Reused by Diplomacy's foreignPropaganda. */

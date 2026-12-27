@@ -2,7 +2,15 @@
 // Objects shared between two places (modifier decay specs, Decision Log actors) come out as separate copies; nothing edits them in place.
 export function cloneState(o) {
   if (o === null || typeof o !== 'object') return o
-  if (Array.isArray(o)) { const out = new Array(o.length); for (let i = 0; i < o.length; i++) out[i] = cloneState(o[i]); return out }
+  if (Array.isArray(o)) { const n = o.length, out = new Array(n); for (let i = 0; i < n; i++) out[i] = cloneState(o[i]); return out }
   const out = {}
-  for (const k in o) out[k] = cloneState(o[k])
+  for (const k in o) { const v = o[k]; out[k] = v !== null && typeof v === 'object' ? cloneState(v) : v }
+  return out }
+/** The copy a turn works on, or that a screen reads. The modules' `shared` names the records (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes: they are taken over as they are, not copied. */
+export function cloneForTurn(state, modules) {
+  const kept = {}; for (const path of modules.flatMap(m => m.shared ?? [])) { const [part, key] = path.split('.'); (kept[part] ??= new Set()).add(key) }
+  const out = {}
+  for (const part in state) { const v = state[part], keep = v !== null && typeof v === 'object' ? kept[part] : undefined
+    if (!keep) { out[part] = cloneState(v); continue }
+    const copy = out[part] = {}; for (const k in v) copy[k] = keep.has(k) ? v[k] : cloneState(v[k]) }
   return out }

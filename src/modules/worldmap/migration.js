@@ -6,14 +6,14 @@ import { cellKey, parseCellKey } from '../../kernel/ids.js'
 import { covers } from '../../kernel/scope.js'
 import { transferCohort, opinionModDecay, withDebtIndex } from '../polity/transfer.js'
 import { addOpinionMod } from '../polity/cellstate.js'
-import { neighbors, parseId } from './hex.js'
+import { neighborIds } from './hex.js'
 import { watchLedgers } from '../../kernel/books.js'
 import { growthFactor } from './population.js'
 import { runClaim } from './claim.js'
 import { provincesOfRegion } from './regions.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const ceilingOf = p => (p.maxPopulationDensity !== undefined && p.maxArea !== undefined ? p.maxPopulationDensity * p.maxArea : Infinity)
-const nbrs = (ctx, p) => { const { x, y } = parseId(p), g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighbors(x, y, g.w, g.h).map(n => `p:${n.x},${n.y}`).filter(q => P[q]) }
+const nbrs = (ctx, p) => { const g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighborIds(p, g.w, g.h).filter(q => P[q]) }
 const cellCountry = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
 const regionProvinces = provincesOfRegion
 

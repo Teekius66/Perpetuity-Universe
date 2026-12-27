@@ -4,7 +4,7 @@ import { parseId, neighbors } from './hex.js'
 /** world: {w,h}; owners: Record<provId, countryId|null>  (land provinces only; unowned provinces get no Region)
  *  prev: {assignment: Record<provId,regionId>, next: number} | null  ->  {assignment, regions, next} */
 /** Region -> its province ids, sorted; built once per derive epoch instead of scanning every province on each lookup. Held on `ctx`, rebuilt when the assignment
- *  object is replaced, dropped by `ctx.bump()`; code that edits the assignment in place calls `dropRegionIndex`. Returns a fresh array. */
+ *  object is replaced, kept over `ctx.bump()`; code that edits the assignment in place calls `dropRegionIndex`. Returns a fresh array. */
 export function provincesOfRegion(ctx, region) {
   const asg = ctx.state.world.regionSnapshot.assignment
   let x = ctx._regIdx
@@ -23,6 +23,25 @@ export function cellsOfCountry(ctx, country) {
     for (const e of Object.entries(cells)) { const o = owner(e[1]); let l = map.get(o); if (!l) map.set(o, l = []); l.push(e) }
     x = ctx._byCountry = { cells, map } }
   return x.map.get(country) ?? [] }
+/** Who owns what, read off the provinces themselves: {ids (sorted), by: owner -> ids (sorted), inOrder: owner -> [id, province] in state order}. Kept per provinces object and compared with the owners on every call,
+ *  so a province that changes hands in the middle of a step is seen at once. Do not mutate the lists. */
+const known = new WeakMap()
+function lands(ctx) {
+  const P = ctx.state.world.provinces; let x = ctx.bump ? known.get(P) : null      // a hand-built ctx may add or replace provinces: nothing is kept there
+  if (x) { const { list, owners } = x; let i = 0; while (i < owners.length && list[i].owner === owners[i]) i++; if (i === owners.length) return x }
+  const entries = Object.entries(P), by = new Map(), inOrder = new Map(), put = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]) }
+  const ids = x ? x.ids : Object.keys(P).sort()
+  for (const e of entries) put(inOrder, e[1].owner, e)
+  for (const p of ids) put(by, P[p].owner, p)
+  x = { ids, list: entries.map(e => e[1]), owners: entries.map(e => e[1].owner), by, inOrder }
+  if (ctx.bump) known.set(P, x)
+  return x }
+/** The Country's provinces, sorted by id. */
+export const provincesOfCountry = (ctx, country) => lands(ctx).by.get(country) ?? []
+/** The Country's provinces as [id, province], in state order. */
+export const landOfCountry = (ctx, country) => lands(ctx).inOrder.get(country) ?? []
+/** Changes when a province changes hands: an index that hangs on the owners is good while this object is the same. */
+export const ownersMark = lands
 export function deriveRegions(world, owners, prev = null, {target = 7, minSize = 6, maxSize = 8} = {}) {
   const provs = Object.keys(owners).filter(p => owners[p])
   const memo = new Map()                                                  // owners are fixed for the whole call: each adjacency list is built once (large Countries)
