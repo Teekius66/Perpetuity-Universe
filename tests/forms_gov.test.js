@@ -1,4 +1,4 @@
-// UI forms for the Government's market Events and the Merger kind of the treaty form (ui/forms.js). Pure builders; WRITTEN, NOT YET RUN.
+// UI forms for the Government's market Events (ui/forms.js). Pure builders; WRITTEN, NOT YET RUN.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FORMS, buildOrder, defaults, formsIn } from '../src/ui/forms.js'
@@ -15,14 +15,6 @@ test('governmentSell, governmentGrant, mint and borrow build the params their ac
   assert.deepEqual(buildOrder('borrow', { amount: '30' }, o).order.params, { amount: 30 }); assert.match(buildOrder('borrow', { amount: -1 }, o).error, /above 0/)
   for (const t of ['governmentSell', 'governmentGrant', 'mint', 'borrow']) { assert.equal(FORMS[t].group, 'Government'); const r = buildOrder(t, defaults(t, o), o); assert.ok(r.order || r.error, t) }
   assert.ok(['governmentSell', 'governmentGrant', 'mint', 'borrow'].every(t => formsIn('Government').some(f => f.id === t)))
-})
-
-test('proposeTreaty: a Merger names its senior, carries no axes and ignores picked axes', () => {
-  const me = buildOrder('proposeTreaty', { to: 'yuku', kind: 'Merger', senior: 'me', axes: ['MilitaryCap'], terms: '' }, o).order.params
-  assert.deepEqual(me, { to: 'yuku', kind: 'Merger', axes: [], senior: 'venz' })
-  assert.equal(buildOrder('proposeTreaty', { to: 'yuku', kind: 'Merger', senior: 'them' }, o).order.params.senior, 'yuku')
-  assert.equal(buildOrder('proposeTreaty', { to: 'yuku', kind: 'Alliance', tier: 'Defensive', axes: [] }, o).order.params.senior, undefined, 'other kinds carry no senior')
-  assert.ok(FORMS.proposeTreaty.fields(o).find(f => f.name === 'kind').options.some(x => x.v === 'Merger'))
 })
 
 test('defaultDebt (2026-12-07): blank creditor repudiates everything, a named one narrows it; the draft is not scoped and never errors', () => {
@@ -45,11 +37,6 @@ test('defaultDebt creditor select (2026-12-08): "every creditor" first, then the
   assert.deepEqual(buildOrder('defaultDebt', { creditor: 'venz|nobles|r1' }, o2).order.params, { creditor: 'venz|nobles|r1' })
   assert.deepEqual(FORMS.defaultDebt.fields(o)[0].options.map(x => x.v), [''], 'with nothing owed (no govDebts) the list is just "every creditor"; Preview then rejects the order')
   assert.deepEqual(buildOrder('defaultDebt', { creditor: 'stale|key|r9' }, o2).order.params, { creditor: 'stale|key|r9' }, 'a key that is no longer in the list still builds: the select is a convenience, the engine validates')
-})
-
-test('help texts corrected 2026-12-07: opening a Peace Conference is ungated, signing off is the war-Veto decision', () => {
-  assert.doesNotMatch(FORMS.openPeaceConference.help, /Opening it is the war-Veto decision/); assert.match(FORMS.openPeaceConference.help, /Opening it only sets the table/)
-  assert.match(FORMS.acceptTerms.help, /gated by the war Veto holders/)
 })
 
 test('setPriceBand and setSubsidy build the params their actions validate (blank bound = none, both blank lifts)', () => {

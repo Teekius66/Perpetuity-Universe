@@ -1,7 +1,11 @@
 // ui/views/debate.js — the Debate Screen (ui__kb): one package of measures for every debate with the same deadline. The draft is the queued `proposeAnswer` order; every change re-queues it as a draft, Accept makes it the Government's decision.
 import { h, badge, bar, card } from '../dom.js'
 import { app, renderAll, openDraft } from '../app.js'
-import { FORMS } from '../forms.js'
+import { FORMS, SCREENS } from '../forms.js'
+import { openTalks } from './negotiation.js'
+import { openActs } from './foreignActs.js'
+import { orderText } from '../../client/termWords.js'
+import { namer } from '../../client/negotiationScreen.js'
 import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
 import { PackageForecast, FORECAST_TURNS, unrest } from '../../client/packageForecast.js'
 import { PANELS, openPanel, whoCard, blankEditor } from './measures.js'
@@ -25,8 +29,8 @@ export const MEASURES = {
     Estates: ['setMobilityGap', 'structuralReform'],
     Nations: ['setTitularNations', 'setAssimilationPolicy', 'answerAutonomy'],
     Settlement: ['directResettlement', 'expel'] },
-  Diplomacy: ['improveRelations', 'proposeTreaty', 'openNegotiation', 'imposeSanction', 'denounceTreaty', 'recognizeBloc', 'grantFacilitation'],
-  'War and peace': ['declareWar', 'proposePeace', 'openPeaceConference'],
+  Diplomacy: ['screen:talks', 'screen:acts'],
+  'War and peace': ['declareWar', 'screen:peace'],
 }
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
@@ -38,7 +42,7 @@ const SAY = {
   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
   setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
-const actText = a => (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
     : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
@@ -84,11 +88,12 @@ async function draw() {
     has(s.act) ? badge('endorsed', 'good') : button('Endorse', () => add(s.act))))) : null
 
   const types = app.client.registry.types
-  const openMeasure = async id => { if (PANELS[id]) return openPanel(id, d, ui.editor, addAll)
+  const atWar = app.client.state.war.wars.some(w => w.active && !w.ended && [w.a, w.b].includes(me)), screens = { 'screen:talks': () => openTalks({}, { take: addAll }), 'screen:acts': () => openActs(null, { take: addAll }), 'screen:peace': () => openTalks({ peace: true }, { take: addAll }) }
+  const openMeasure = async id => { if (screens[id]) return screens[id](); if (PANELS[id]) return openPanel(id, d, ui.editor, addAll)
     const who = FORMS[id].scoped ? await whoCard(d, ui.editor) : null
     return openDraft(id, {}, { ...(who ? { scope: who.scope, top: who.el } : {}), answerOf: d.keys[0], take: order => add({ type: order.type, params: order.params }) }) }
   const fold = (id, title, cls, ...body) => h('details', { class: cls, open: ui.open.has(id), ontoggle: e => { if (e.target.open) ui.open.add(id); else ui.open.delete(id) } }, h('summary', null, title), ...body)
-  const row = list => h('div', { class: 'row deb-compose' }, list.filter(t => PANELS[t] || (FORMS[t] && types.has(t))).map(t => button(PANELS[t]?.title ?? FORMS[t].title, () => openMeasure(t), { 'data-measure': t })))
+  const row = list => h('div', { class: 'row deb-compose' }, list.filter(t => (screens[t] && (t !== 'screen:peace' || atWar)) || PANELS[t] || (FORMS[t] && types.has(t))).map(t => button((SCREENS[t] ?? PANELS[t] ?? FORMS[t]).title, () => openMeasure(t), { 'data-measure': t })))
   const measures = d.open ? card('Measures', h('p', { class: 'muted' }, 'Open a group and pick a measure to set its details.'), Object.entries(MEASURES).map(([group, x]) => fold(group, group, 'deb-group', Array.isArray(x) ? row(x) : Object.entries(x).map(([name, list]) => fold(`${group}/${name}`, name, 'deb-subgroup', row(list)))))) : null
 
   // what happens without a decision, and whom the measures leave out: fixed above the scrolling part

@@ -4,6 +4,11 @@ import { explore, regionCard } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { breakdown, breakdownTitle } from './breakdown.js'
 import { goodsFilters, goodsFiltersShown } from './goods.js'
+import { openTalks } from './negotiation.js'
+import { openActs } from './foreignActs.js'
+import { belief } from './world.js'
+import { treatyText, CAUSE } from '../../client/termWords.js'
+import { namer } from '../../client/negotiationScreen.js'
 export async function dockContent(app, sel) {
   if (goodsFiltersShown(app.ui)) return goodsFilters(app)
   if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)
@@ -33,11 +38,11 @@ export async function dockContent(app, sel) {
       c.flags && Object.keys(c.flags).length ? h('p', { class: 'muted' }, 'flags: ' + JSON.stringify(c.flags)) : null,
       h('div', { class: 'row' }, h('button', { onclick: async () => { app.ui.filter = { nation, estate, region }; await renderAll() } }, 'Scope to this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('reformRightsDuties') } }, 'Reform for this cell'), h('button', { onclick: () => { app.ui.filter = { nation, estate, region }; openDraft('mobilize') } }, 'Mobilize this cell'), h('button', { onclick: () => select('region', region) }, 'Region')), explore(c), rawView(c, dbg)) }
   if (sel.kind === 'country') { const p = await app.q('pair', { a: app.me(), b: sel.id }), name = app.pkg.countries.countries[sel.id]?.name ?? sel.id, lev = (await app.q('countries')).find(x => x.id === sel.id) ?? {}
-    return card(name, kv({ 'Reputation (you of them)': bar(p.reputation.aOfB, { min: -3, max: 3, signed: true }), 'Reputation (them of you)': bar(p.reputation.bOfA, { min: -3, max: 3, signed: true }), 'Economic (world mean)': lev.economic, 'Diplomatic (world mean)': lev.diplomatic, 'Military (world mean)': lev.military, 'Cultural (world mean)': lev.cultural }),
-      h('h4', null, 'CBs you hold'), p.cbs.aAgainstB.length ? p.cbs.aAgainstB.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${c.reason} · ${c.class}${c.recognised === false ? ' · not externally recognised' : ''}`)) : h('p', { class: 'muted' }, 'none'),
-      h('h4', null, 'CBs they hold'), p.cbs.bAgainstA.length ? p.cbs.bAgainstA.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${c.reason} · ${c.class}`)) : h('p', { class: 'muted' }, 'none'),
-      h('h4', null, 'Treaties'), p.treaties.length ? p.treaties.map(t => h('div', null, badge(t.kind), ` ${t.tier ?? ''} ${t.id}`)) : h('p', { class: 'muted' }, 'none'),
-      h('div', { class: 'row' }, h('button', { onclick: () => openDraft('proposeTreaty', { to: sel.id }) }, 'Propose treaty'), h('button', { onclick: () => openDraft('imposeSanction', { target: sel.id }) }, 'Sanction'), h('button', { onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
+    return card(name, kv({ 'What you think of them': belief(p.reputation.aOfB), 'What they think of you': belief(p.reputation.bOfA), 'Economic (world mean)': lev.economic, 'Diplomatic (world mean)': lev.diplomatic, 'Military (world mean)': lev.military, 'Cultural (world mean)': lev.cultural }),
+      h('h4', null, 'Your causes for war'), p.cbs.aAgainstB.length ? p.cbs.aAgainstB.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}${c.recognised === false ? ' · others do not recognise it' : ''}`)) : h('p', { class: 'muted' }, 'none'),
+      h('h4', null, 'Their causes for war'), p.cbs.bAgainstA.length ? p.cbs.bAgainstA.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}`)) : h('p', { class: 'muted' }, 'none'),
+      h('h4', null, 'Treaties'), p.treaties.length ? p.treaties.map(t => h('div', null, treatyText(t, namer(app.client.state)))) : h('p', { class: 'muted' }, 'none'),
+      h('div', { class: 'row' }, h('button', { onclick: () => openTalks({ with: sel.id }) }, 'Negotiate\u2026'), h('button', { onclick: () => openActs(sel.id) }, 'Act without their consent\u2026'), h('button', { onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
     return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }

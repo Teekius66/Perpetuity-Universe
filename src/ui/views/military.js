@@ -1,6 +1,8 @@
 // ui/views/military.js — Military workspace (ui__kb, Rule 33): Armies | Strength | Mobilization | Wars. Every number comes from the `forces` readout.
 import { h, card, tabs, table, fmt, bar, badge } from '../dom.js'
 import { select, openDraft, renderAll } from '../app.js'
+import { openTalks } from './negotiation.js'
+import { openActs } from './foreignActs.js'
 import { plansTab } from './plans.js'
 const goods = g => Object.entries(g).map(([k, v]) => `${k} ${fmt(v, 1)}`).join(', ') || '—'
 const cost = c => `${fmt(c.coin, 1)} coin (${goods(c.goods)})`
@@ -20,6 +22,6 @@ export async function render(app) {
   if (tab === 'Mobilization') return h('div', null, head, card('Standing army', h('b', { class: 'red' }, `${f.standing.men} men: ${cost(f.standing.cost)}`), h('div', { class: 'row' }, go('Set standing share', 'setStandingShare'))),
     card('Levies by Region', table([{ key: 'region', label: 'Region' }, num('levy', 'levies in the field'), num('potential', 'can still mobilize'), { key: 'state', label: 'consumption per turn', render: both, sort: r => (r.mobilized ? 1 : 0) }, { key: 'x', label: '', render: r => go(r.mobilized ? 'Demobilize' : 'Mobilize', r.mobilized ? 'demobilize' : 'mobilize') }], f.regions)))
   const m = await app.q('military', { country: app.me() })
-  return h('div', null, head, card('Wars', table([{ key: 'a', label: 'attacker' }, { key: 'b', label: 'defender' }, { key: 'state', label: 'state', render: w => (w.ended != null ? `ended t${w.ended}` : w.active ? 'ACTIVE' : 'declared') }], m.wars, { empty: 'At peace.' }), h('div', { class: 'row' }, go('Declare war', 'declareWar'), go('Propose peace', 'proposePeace'), go('Open a Peace Conference', 'openPeaceConference'))),
-    card('Occupations', table([{ key: 'province', label: 'province' }, { key: 'occupier', label: 'occupier' }], m.occupations, { empty: 'None.' })), m.blocs.length ? card('Rebel blocs', table([{ key: 'id', label: 'bloc' }, { key: 'status', label: 'status', render: b => badge(b.status) }, { key: 'x', label: '', render: b => (b.status === 'active' && b.country !== app.me() ? go('Recognise', 'recognizeBloc', { bloc: b.id }) : '') }], m.blocs)) : null)
+  return h('div', null, head, card('Wars', table([{ key: 'a', label: 'attacker' }, { key: 'b', label: 'defender' }, { key: 'state', label: 'state', render: w => (w.ended != null ? `ended t${w.ended}` : w.active ? 'ACTIVE' : 'declared') }], m.wars, { empty: 'At peace.' }), h('div', { class: 'row' }, go('Declare war', 'declareWar'), m.wars.some(w => w.active && !w.ended && [w.a, w.b].includes(app.me())) ? h('button', { onclick: () => openTalks({ peace: true }) }, 'Peace Conference\u2026') : null)),
+    card('Occupations', table([{ key: 'province', label: 'province' }, { key: 'occupier', label: 'occupier' }], m.occupations, { empty: 'None.' })), m.blocs.length ? card('Rebel blocs', table([{ key: 'id', label: 'bloc' }, { key: 'status', label: 'status', render: b => badge(b.status) }, { key: 'x', label: '', render: b => (b.status === 'active' && b.country !== app.me() ? h('button', { onclick: () => openActs(b.country) }, 'Act\u2026') : '') }], m.blocs)) : null)
 }

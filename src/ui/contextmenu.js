@@ -1,9 +1,11 @@
 // ui/contextmenu.js — the map's right-click menu (ui__kb: Map). Every action is reached from here; what is listed depends on whose province was clicked.
 import { h } from './dom.js'
-import { FORMS, ACTION_MENU } from './forms.js'
+import { FORMS, SCREENS, ACTION_MENU } from './forms.js'
 import { TIPS } from './pickers.js'
 import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
-const DIPLOMATIC = new Set(['declareWar', 'proposePeace', 'openPeaceConference'])
+import { openTalks } from './views/negotiation.js'
+import { openActs } from './views/foreignActs.js'
+const DIPLOMATIC = new Set(['declareWar', 'screen:peace'])
 
 /** Groups shown for a province: your own = every tab but Foreign; foreign = Foreign. Military on both, its diplomatic acts on foreign land only. */
 export function menuFor(own) {
@@ -15,10 +17,12 @@ export const closeContextMenu = () => document.getElementById('ctxmenu')?.remove
 export function openContextMenu({ id, province, region, x, y }) {
   closeContextMenu()
   const me = app.me(), owner = province.owner, own = owner === me, foreign = !!owner && !own
-  const preset = { province: id, at: id, to: id, region, target: owner, ...(foreign ? { with: owner } : {}) }
+  const preset = { province: id, at: id, to: id, region, target: owner }
   const run = fn => () => { closeContextMenu(); fn() }
-  const item = action => h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
-    onclick: run(() => openDraft(action, action === 'proposeTreaty' ? { to: owner } : action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title)
+  const war = foreign && app.client.state.war.wars.find(w => w.active && !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(owner))
+  const screens = { 'screen:talks': () => openTalks({ with: owner }), 'screen:acts': () => openActs(owner), 'screen:peace': () => openTalks({ war: war.id }) }
+  const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war), onclick: run(screens[action]) }, SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
+    onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
   const plan = (label, objective, target) => h('button', { onclick: run(async () => {
     const { plans } = await app.q('plans', { country: me }); let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++

@@ -111,6 +111,9 @@ Actions (all `class: 'event'`, public, no cost; the actor must be a party; **onl
                                         s = share of the cell's Region provinces (ctx.derive.worldmap.regionProvinces(cell.region)) that the signer cedes in dealOf(n, signer, named); named = the Set of params.terms, null when omitted
                                         dealOf(n, me, named) = every obligatory term + the terms `me` put + the other side's optional terms that `named` contains (all of them when named is null)
   withdrawNegotiation {id}            apply: withdraw(ctx, n, actor, 'withdrawn')
+  sendTerms {id | with | war, put?, remove?, optional?, sign?}      // one bundle (2026-12-27; the player's screens send only this)
+                                      validate: bundleSession finds or opens the session on a copy, layBundle(ctx, copy, me, params) = the failures [{put | remove, reason}] in order; must be empty; an empty bundle is refused. The sender's own treaty Veto is judged before sending by the screen (`wouldRatify`) and at ratification by the engine
+                                      apply: the same on the live state. Treaty session: any edit signs for the sender. Peace: only `sign`, gated by 'war' like acceptTerms
 signOff(n, me) = { accepted = {a: false, b: false}; optIn = {};  if (!isPeace(n) && canSign(n)) accepted[side(me)] = true }          // treaty session: the editor signs off; PEACE session: an edit signs NOBODY off (2026-12-03), every acceptance is cleared
 
 checkTerm(ctx, n, by, spec): treaty session — kind ∈ KINDS and not Sanction; peace session — kind ∈ PEACE_KINDS = Cede | Dependency | Alliance | Confederation | Cooperation, class ∈ obligatory | optional;
@@ -146,18 +149,10 @@ negotiationsOf(ctx, country) = every session naming the country, as readouts;  c
 - A Merger in a concluded treaty session is ratified like a proposed one: `ratify` is called for the term in both directions (the second with `from`/`to` swapped), so the cells of each Country go through `ratifyTreaty.impact` and the lesser's carry `merger.cellLoss`, as on the proposal path.
 - **Internal wars (confirmed by the designer 2026-12-16)**: `openPeaceConference` also accepts the parent's active internal war; the session has `internal: true`, `b` = the bloc id (never a player, no Veto check, no walk-out mark). Only side `a` may `putTerm`; terms Concession | Secession, obligatory only; checks, satisfaction, impact and enactment are War's (`war__spec.md`). No optional step; an empty table may be signed.
 - The old paths stay: `proposeTreaty` / `answerProposal` with `treaty.proposalTTL` is the one-shot treaty proposal, `proposePeace` the one-shot peace proposal (`war__spec.md`; its proposing is its sign-off, gated by `war`; **its cessions are re-checked by `enactPeace` since 2026-12-04, proposed**); the session is the multi-term alternative. **Not in code**: fog-of-war estimate (AI Countries open and fill treaty sessions since `ai/aiTalks.js`, ai_diplomacy spec); for the Peace Conference: a Merger or Sanction as a peace term.
-- **UI (written 2026-12-01, the Peace Conference part 2026-12-02, White Peace and Sign off 2026-12-04, tests not run; the full list is in `ui__spec.md`, which describes the Peace Conference part since 2026-12-04)**:
-```js
-query negotiations {country} → readouts of every session naming the country (negotiationsOf), open ones first, newest first; satisfaction and walkout rounded to 2 decimals; meter {other, satisfaction, walkout, accepted, stamp: 'live'}; peace sessions carry kind 'peace', war, optIn and whitePeace
-forms (group Diplomacy unless noted; builders in forms.js): openNegotiation {with}; openPeaceConference {war} (group War); putTerm {id, term} (term = the treaty body shared with proposeTreaty: kind, tier, overlord/senior as me|them resolved against the session's counterpart, axes, terms, cooperation;
-  for a peace session also kind Cede {province, recipient: me|them} and the class; a Cede term in a treaty session is an error; the class is sent only for a peace session);
-  removeTerm {id, termId} (select value `<session>|<term>`); acceptTerms {id, terms?} (terms = a comma list of optional term ids, blank = all); withdrawNegotiation {id} (its help text is the withdrawal warning)
-draftOptions (app.js) adds negotiations (open sessions, peace ones labelled), negoWith (session → counterpart), negoKind (session → 'treaty'|'peace'), negoTerms (your own terms on open tables)
-Treaties tab → card "Negotiations (n open)": per session the table (your terms with ✕; Cede and optional terms marked, accepted optional terms ticked; a peace session with `whitePeace` shows the badge White Peace and its explanation, never "empty"), both sign-offs, the other side's satisfaction as a bar with its walk-out threshold, or for a closed session the result / who withdrew / the mark;
-  buttons put term, accept (treaty session) or sign off (peace session), withdraw; "Open a negotiation", "Open a Peace Conference" (also on the Military tab)
-```
+- **UI**: `ui__spec.md`, Negotiation Screen (2026-12-27). The query `negotiations {country}` carries `approval {a, b}` in 0–100.
 
 - Participants, term weight (satisfaction with − without) and the top five Leverage factors: `client/negotiationScreen.js`; `negotiation.js` exports `enact` for it.
+- **Land of a dependency** (`landOf(ctx, side, other)`): the side's provinces, plus those of a dependency whose Dependency carries `ForeignPolicy` and that is no party. `checkTerm` applies the same to Cede; `peaceTerms` names the real owner as `from`; ceding costs the overlord reputation with the dependency (`neg.cedeDependent` = 0.5, placeholder).
 - AI offers (`negotiation.js` `offerToPlayer`, called by `proposeTreaty`'s apply) and the lapse (`neg.offerPatience`, default 6): written 2026-12-26.
 
 ### Axis Bundle (shared substrate — Sanctions/Dependency/Alliance)
@@ -231,6 +226,7 @@ applyThreshold(committed, need) → {met} binary; below threshold: nothing happe
 Code: `actions.js`, `covert.js`, `negotiation.js`; most catalogue actions have no ActionType yet
 | Catalogue action | Status | Type id / mapping |
 |---|---|---|
+| Tariff Agreement, tariff per good | **code 2026-12-27** | axis `TradeAccess {tariffCap?: 0–100, goodCaps?: {good: 0–100}, of?: Country bound}`; `imposeTariff {…, rates?: {good: −100–0}}`; `tariffCeiling`, `ceilingCut` in `tradeActs.js`; `tariffRate` never exceeds the ceiling; tests `tests/send_terms.test.js` |
 | Trade Agreement, Tariff Exemption, Impose Tariff | **code 2026-12-20** | `proposeTradeAgreement` / `proposeTariffExemption` (wrappers over `proposeTreaty`: kind Cooperation, axis `TradeAccess {access}` / `{exemption, goods?}`, `duration`) and `imposeTariff {target, tariff −100..0, goods?, duration?}` in `diplomacy/tradeActs.js`; `tariffRate(country, other, good, role)`, `tariffExemption`, `tradeAccess` read by Economics; a duration sets `treaty.expires` (`installTreaty`) and `expireTradeActs` (step 7) ends it |
 | **Embargo** | partial | `imposeSanction` with `TradeAccess {embargo: <Country>}` or `ResourceExportBan {good}`; **strength, Region scope and goods list are not modelled** (binary, whole-Country). Since 2026-11-15 it also closes the border for zone formation: an embargo reads `borderOpenness` 0, a ban on some goods lowers it by the share banned |
 | Migration Treaty / Migration Ban | target | `LaborMigrationBan` axis exists; no consumer |
@@ -323,6 +319,7 @@ Code: per-rule notes
 - **Confirmed 2026-11-15 (was a spec decision)**: `borderOpenness` as the mean of per-good trade factors over the ruleset goods. **Confirmed 2026-11-29**: the Merger alpha forms (category-count rule for Leverage, three strategic readouts, `ForeignPolicy` as the sovereignty-forbidding axis, the two Governments' stance values, the cell cost, the second check at ratification; `countries__spec.md`). **Confirmed 2026-12-01**: the treaty Negotiation Session alpha shape and every spec decision listed under it (the editor signs off, the AI signs off at the approval level, the walk-out threshold stored at opening, the mean satisfaction, struck terms, one open session per pair), the mark's sign and holder, and the Peace Conference scope. **Confirmed 2026-12-03**: the Peace Conference alpha shape (terms, satisfaction, optional terms, the one-shot path, the forms and card, the docs and tests) with the `war` Veto at sign-off and the White Peace display. **Confirmed 2026-12-07 (designer)**: the Restitution CB (Rights tier, event-based, from the automatic default too, no reputation penalty; kb Casus Belli rev 2, Rule 32).
 - **(spec decision)**: opinion mod storage `opinionMods`; `diplomacyKind`; `tariffAsymmetry` formula and `tariff.asym.min`; `neg.withdrawMark` (1) and `neg.walkoutGap` (2) (in `tuning.defaults.json` since 2026-12-01, placeholders; `NEG_DEFAULTS` is the code fallback); the Negotiations card layout and the `removeTerm` select value `<session>|<term>`; **the 2026-12-04 decisions listed under the Negotiation Session (Veto impact weights, optional terms in the deal's cost, the AI gate at step 7, the stale-Cede handling, the step-2 guard, the AI side; to confirm)**; **2026-12-07, to confirm: the CB's reason string `restitution`, its flat magnitude `cb.mag.default` (not scaled by the loss), that a cell debtor of another Country opens it like a Government debtor, and that the CB is granted at polity step 5 of the turn the default happens**; catalogue mapping table; tuning keys (placeholders): `leverage.decay`, `leverage.exhaustion`, `eps.cb`, `cb.decay.*`, `cb.mag.*` (including `cb.mag.default`, 2026-12-07), `rep.*`, `gp.share`, `gp.milWeight`, `cb.nationalism.share`, `cb.militaristic.wars`, `closeness.*`, `overreach.k`, `overreach.tradeNorm`, `treaty.*`, `veto.repMin`, `recog.standing`, `espionage.popUnit`, `thresholds.*`, `conceal.*`, `fprop.magnitude`, `infl.*`, `opinion.modDecay`, and since 2026-11-29 the thirteen `merger.*` keys (in `tuning.defaults.json` and, as code defaults, in `merger.js`); `zone.openFloor` is Economics' (`economics__spec.md`).
 - **Open (kb)**: overreach curve; Improve Relations target-scale; hostile counterpart (Denounce/Insult); satisfaction function values and walk-out gap (numbers pass); a Merger or Sanction as a peace term, an AI proposer in a treaty session, the Veto impact weights of a cession; every threshold and parameter (numbers pass); `narrative` texts; the place of Merger in the UI Treaties tab; the Restitution CB's magnitude (numbers pass).
+- **2026-12-27** (`tests/send_terms.test.js`): `sendTerms`, tariff ceilings, rates per good, land of dependencies.
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Casus Belli (CB) = 3 / 2
   - Data Structures > Reputational Leverage = 1 / 1
@@ -330,11 +327,11 @@ Code: per-rule notes
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1
   - Data Structures > Leverage (general) = 1 / -
   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3 / 3
-  - Data Structures > Negotiation Session (2026-11-10) = 10 / 10
-  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 2 / 2
+  - Data Structures > Negotiation Session (2026-11-10) = 11 / 11
+  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3 / 3
   - Data Structures > Sanction / Dependency / Alliance = 3 / 3
   - Data Structures > Cooperation / Facilitation Grant = 1 / 1
   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1 / 1
-  - Data Structures > Action Catalogue (2026-11-10) = 3 / -
+  - Data Structures > Action Catalogue (2026-11-10) = 4 / -
   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1 / 1
   - Rules = 12 / 11

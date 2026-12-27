@@ -1,106 +1,114 @@
-// ui/views/negotiation.js — the modal screen of one Negotiation Session or Peace Conference (ui__kb, Negotiation Screen). The draft is the queued orders of the session.
-import { h, badge, bar, card } from '../dom.js'
+// ui/views/negotiation.js — the Negotiation screen (ui__kb): the talks with one Country, or the Peace Conference of one war. Terms are ticked into a draft, checked, explained, and sent as one act (`sendTerms`).
+// The draft is screen state, kept per counterpart until it is sent or discarded; once sent it is an order in the tray, and changing it takes the order back.
+import { h, badge, card } from '../dom.js'
 import { app, renderAll } from '../app.js'
 import { geometry, hexPath } from '../hexmap.js'
-import { negotiationScreen, negotiationOutlook } from '../../client/negotiationScreen.js'
+import { offerList, changes, count, signed, swap } from '../bundleForm.js'
+import { talksDesk, talkPartners, negotiationOutlook, blankTalks, isBlank, namer } from '../../client/negotiationScreen.js'
+import { termText } from '../../client/termWords.js'
+import { openActs } from './foreignActs.js'
+export { termText }
 
-const TIER = { BenevolentNeutrality: 'benevolent neutrality', Defensive: 'a defensive pact', StandingOffensive: 'a standing offensive alliance', Coalition: 'a coalition', Guarantee: 'a guarantee' }
-const AXIS = {
-  CultureLanguageSovereignty: (S, H) => `${S} must accept the culture and language of ${H} as official`,
-  MilitaryCap: (S, H, t) => `${S} must keep its army under ${t.maxMen ?? 'an agreed size'}${t.maxMen ? ' men' : ''}`,
-  ForeignPolicy: (S, H) => `${S} may sign no treaty that ${H} opposes`,
-  TradeAccess: (S, H) => `Trade with ${S} is embargoed by ${H}`,
-  Fortification: (S, H, t) => (t.mode === 'dismantle' ? `${S} must tear down its fortresses` : `${S} may build no new fortresses`),
-  ResourceExportBan: (S, H, t) => `${S} may not export ${t.good ?? 'the named goods'} to ${H}`,
-  LaborMigrationBan: (S, H) => `No workers may move between ${S} and ${H}`,
-  DomainVeto: (S, H, t) => `${H} may veto the laws of ${S}${t.domains?.length ? ` on ${t.domains.join(', ')}` : ''}` }
+const drafts = new Map()          // `me|counterpart` -> { draft, answers: {proposalId: bool}, sent: [order ids] | null, turn }
+const ui = { where: null, take: null, taken: null, E: { open: new Set(), uid: 0 }, way: 'take', pick: 'region', outlook: null, leaving: false }
+const keyOf = where => `${app.me()}|${where.war ?? where.with}`
+const who = k => String(k).split('|').join(' \u00b7 '), holdersText = list => (list.length ? `veto by ${list.slice(0, 3).map(who).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}` : null)
 
-/** A term as a sentence about who does what. `names(id)` gives a Country's or province's name; `by` put the term, `other` is the other side. */
-export function termText(spec, by, other, names) {
-  const N = names, both = `${N(by)} and ${N(other)}`, axes = (S, H) => (spec.axes ?? []).map(g => AXIS[g.axis]?.(N(S), N(H), g.terms ?? {}) ?? `${N(S)}: ${g.axis}`).join('; ')
-  const also = (S, H) => (spec.axes?.length ? `: ${axes(S, H)}` : '')
-  if (spec.kind === 'Cede') return `${N(spec.recipient === by ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
-  const deal = spec.kind === 'Cooperation' && spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
-  if (deal?.access) return `Trade agreement: ${both} open their markets to each other`
-  if (deal?.exemption) return `${both} waive ${deal.exemption}% of the tariffs on each other's goods`
-  if (spec.kind === 'MilitaryAccess') return `${N(spec.grantor)} lets the army of ${N(spec.grantor === by ? other : by)} cross its land`
-  if (spec.kind === 'Cooperation') return `${both} cooperate in ${(spec.cooperation ?? []).join(', ').toLowerCase() || 'trade'}`
-  if (spec.kind === 'Alliance') { if (spec.tier === 'Guarantee') return `${N(spec.guarantor)} guarantees the safety of ${N(spec.guarantor === by ? other : by)}`; return `${both} agree on ${TIER[spec.tier]}${spec.against ? ` against ${N(spec.against)}` : ''}` }
-  if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by; return `${N(S)} becomes a dependency of ${N(spec.overlord)}${also(S, spec.overlord)}` }
-  if (spec.kind === 'Confederation') return `${both} form a confederation`
-  if (spec.kind === 'Merger') return `${N(spec.senior === by ? other : by)} joins ${N(spec.senior)} and ceases to exist`
-  if (spec.kind === 'Concession') return `Grant the rebels ${spec.entry?.id}: ${JSON.stringify(spec.entry?.value)}`
-  if (spec.kind === 'Secession') return 'Let the rebels secede'
-  return axes(other, by) }
+/** `to`: {with: Country} | {war} | {id: session} | {} (whoever you are talking with, else the nearest Country). `take(acts)`: hand the bundle to a debate package instead of queuing it. */
+export function openTalks(to = {}, { take } = {}) {
+  const S = app.client.state, me = app.me(), n = to.id && S.diplomacy.negotiations[to.id]; let where = n ? (n.kind === 'peace' ? { war: n.war } : { with: n.a === me ? n.b : n.a }) : to.war ? { war: to.war } : to.with ? { with: to.with } : null
+  if (!where) { const p = talkPartners(app.client.viewCtx(), me), talking = Object.values(S.diplomacy.negotiations).find(x => x.state === 'open' && x.kind !== 'peace' && [x.a, x.b].includes(me))
+    where = to.peace && p.wars.length ? { war: p.wars[0].id } : { with: talking ? (talking.a === me ? talking.b : talking.a) : p.countries[0]?.id } }
+  Object.assign(ui, { where, take: take ?? null, taken: null, outlook: null, leaving: false }); return draw() }
 
-const signed = x => (x > 0 ? `+${x}` : String(x))
-const ui = { id: null, cede: new Set(), give: false, klass: 'obligatory', optIn: new Set(), outlook: null }
-
-export function openNegotiationScreen(id) { Object.assign(ui, { id, cede: new Set(), give: false, optIn: new Set(), outlook: null }); return draw() }
-const close = async () => { ui.id = null; document.getElementById('modal').replaceChildren(); await renderAll() }
+function entry() {
+  const turn = app.client.state.meta.turn
+  if (ui.take) return (ui.taken ??= { draft: blankTalks(), answers: {}, sent: null, turn })
+  let e = drafts.get(keyOf(ui.where)); const queued = e?.sent?.some(id => app.client.orders.some(o => o.id === id))
+  if (e?.sent && !queued) { if (e.turn !== turn) e = null; else e.sent = null }                       // resolved by a turn: a new draft; only taken out of the tray: a draft again
+  if (!e) drafts.set(keyOf(ui.where), e = { draft: blankTalks(), answers: {}, sent: null, turn }); return e }
+const host = () => document.getElementById(ui.take ? 'draft' : 'modal')
+const close = async () => { const el = host(), packed = !!ui.take; ui.where = ui.take = ui.taken = null; el.replaceChildren(); if (!packed) await renderAll() }
+const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
 
 async function draw() {
-  const me = app.me(), d = negotiationScreen(app.client, { id: ui.id, country: me }), host = document.getElementById('modal')
-  if (!d) return close()
-  const map = await app.q('map'), N = x => map.countries[x]?.name ?? app.client.state.countries[x]?.name ?? map.provinces[x]?.name ?? String(x).replace('p:', 'province '), peace = d.kind === 'peace', open = d.state === 'open'
-  const changed = async () => { ui.outlook = null; await draw() }
-  const queue = async (type, params) => { await app.client.submit({ actor: { kind: 'government', country: me }, type, params: { id: d.id, ...params } }) }
-  const unqueue = async ids => { for (const id of ids) await app.client.removeOrder(id); await changed() }
-  const put = async spec => { await queue('putTerm', { term: peace ? { ...spec, class: ui.klass } : spec }); await changed() }
-  const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
+  const me = app.me(), e = entry(), dr = e.draft, d = talksDesk(app.client, { country: me, where: ui.where, draft: dr })
+  if (!d) { await close(); return }
+  const map = await app.q('map'), N = namer(app.client.state), peace = d.kind === 'peace', them = d.them, them_ = N(them), partners = talkPartners(app.client.viewCtx(), me)
+  const changed = async () => { if (e.sent) { for (const id of e.sent) await app.client.removeOrder(id); e.sent = null } ui.outlook = null; ui.leaving = false; await draw() }
+  const text = (spec, by) => termText(spec, by, by === me ? them : me, N), moves = w => (w ? h('span', { class: 'muted', title: 'how far this moves each side between leaving (0%) and signing (100%)' }, `you ${signed(w[me], '%')}, ${them_} ${signed(w[them], '%')}`) : null)
+  const lineText = l => (l.specs[0].kind === 'Cede' ? `${l.specs[0].recipient === me ? them_ : 'You'} ${l.specs[0].recipient === me ? 'cedes' : 'cede'} ${l.specs.length} ${l.specs.length === 1 ? 'province' : 'provinces'} to ${l.specs[0].recipient === me ? 'you' : them_}` : text(l.specs[0], me))
 
-  const sides = h('div', { class: 'neg-sides' }, d.sides.map(s => h('div', { class: 'neg-side' }, h('div', { class: 'neg-main' }, s.id === me ? `${N(s.id)} (you)` : N(s.id)),
-    h('div', { class: 'chips' }, s.participants.map(p => h('span', { class: 'chip' }, N(p)))), open ? h('div', { class: 'muted' }, `satisfaction ${d.satisfaction[s.id]}`, s.id === me ? '' : `, walks out below ${d.walkout}`) : null)))
+  // ---- head: who talks with whom
+  const at = d.where.war ? `w:${d.where.war}` : `c:${them}`, move = async v => { Object.assign(ui, { where: v.startsWith('w:') ? { war: v.slice(2) } : { with: v.slice(2) }, taken: null, outlook: null, leaving: false }); await draw() }
+  const chooser = h('select', { id: 'talks-with', 'aria-label': 'Counterpart', onchange: x => move(x.target.value) }, partners.wars.length ? h('optgroup', { label: 'Peace Conference' }, partners.wars.map(w => h('option', { value: `w:${w.id}`, selected: at === `w:${w.id}` }, `Peace with ${w.name}`))) : null,
+    h('optgroup', { label: 'Talks' }, partners.countries.map(c => h('option', { value: `c:${c.id}`, selected: at === `c:${c.id}` }, `Talks with ${c.name}`))))
+  const meter = c => { const a = d.after[c], b = d.before[c], none = d.empty && !peace
+    return h('div', { class: 'bf-meter' }, none ? h('div', { class: 'muted' }, 'nothing on the table yet') : [h('div', { class: 'bf-track', title: '0% = this side leaves the talks, 100% = it signs' }, h('div', { class: `bf-fill ${a >= 100 ? 'bf-yes' : a <= 0 ? 'bf-no' : ''}`, style: { width: `${a}%` } })), h('div', null, h('b', null, `${a}%`), a !== b && d.id ? h('span', { class: 'muted' }, ` (was ${b}%)`) : null, a >= 100 ? (c === me ? ' in your interest' : ' ready to sign') : a <= 0 ? ' about to leave' : ' ready')]) }
+  const signedNow = c => (d.accepted?.[c] ? badge('has signed the table', 'ok') : null)
+  const sides = h('div', { class: 'neg-sides' }, d.sides.map(s => h('div', { class: 'neg-side' }, h('div', { class: 'neg-main' }, s.id === me ? `${N(s.id)} (you)` : N(s.id)), s.participants.length ? h('div', { class: 'chips' }, s.participants.map(p => h('span', { class: 'chip', title: 'stands with this side' }, N(p)))) : null, meter(s.id), signedNow(s.id))))
 
-  const status = t => (t.order ? badge('your draft', 'warn') : peace && t.spec.class === 'optional' ? badge(t.optedIn ? 'optional, accepted' : 'optional, not accepted', t.optedIn ? 'good' : 'muted') : badge('on the table'))
-  const line = t => h('div', { class: 'neg-term' }, h('span', null, termText(t.spec, t.by, t.by === me ? d.them : me, N), t.spec.duration ? ` (for ${t.spec.duration} turns)` : ''), h('span', { class: 'muted' }, `put by ${t.by === me ? 'you' : N(t.by)}`), peace ? badge(t.spec.class ?? 'obligatory') : null, status(t),
-    t.weight ? h('span', { class: 'muted', title: 'how much this term moves each side\'s satisfaction' }, `weight: you ${signed(t.weight[me])}, them ${signed(t.weight[d.them])}`) : null,
-    peace && open && t.by !== me && t.spec.class === 'optional' ? h('label', null, h('input', { type: 'checkbox', checked: ui.optIn.has(t.id), onchange: e => { e.target.checked ? ui.optIn.add(t.id) : ui.optIn.delete(t.id) } }), ' I accept') : null,
-    open && t.by === me ? button('✕', async () => { if (t.order) await unqueue([t.order]); else { await queue('removeTerm', { termId: t.id }); await changed() } }, { title: 'take off the table' }) : null)
-  const groups = new Map(); for (const t of d.terms) { const k = t.spec.kind === 'Cede' ? `${t.by}|${t.spec.recipient}|${t.spec.class}` : t.id; groups.set(k, [...(groups.get(k) ?? []), t]) }
-  const ledger = card('On the table', d.terms.length ? [...groups.values()].map(g => (g.length === 1 ? line(g[0]) : h('details', null, h('summary', null, `${N(g[0].spec.recipient)} receives ${g.length} provinces (${g[0].spec.class})`), g.map(line)))) : h('p', { class: 'muted' }, 'nothing yet'),
-    d.removed.map(t => h('div', { class: 'neg-term muted' }, h('s', null, termText(t.spec, me, d.them, N)), badge('removed in draft', 'warn'), button('restore', () => unqueue([t.order])))))
+  // ---- proposals made outside the talks
+  const answer = (id, v) => { v === null ? delete e.answers[id] : (e.answers[id] = v); return changed() }
+  const proposals = d.proposals.length ? card(`Offers between you and ${them_}`, d.proposals.map(p => h('div', { class: 'bf-line' }, h('div', null, text({ axes: [], ...p.spec }, p.by)), p.incoming ? [changes(p.facts.rows), h('div', { class: 'muted' }, p.facts.note), h('div', { class: 'bf-options bf-inline' }, [[null, 'Not yet'], [true, 'Accept'], [false, 'Refuse']].map(([v, l]) => h('label', null, h('input', { type: 'radio', name: `answer:${p.id}`, checked: (e.answers[p.id] ?? null) === v, onchange: () => answer(p.id, v) }), ` ${l}`)))] : h('div', { class: 'muted' }, 'Waiting for their answer.')))) : null
 
-  // cessions (Peace Conference only): the provinces of the ceding party that are not yet on the table
-  let cession = null
-  if (peace && open && !d.internal) {
-    const from = ui.give ? me : d.them, to = ui.give ? d.them : me, taken = new Set(d.terms.filter(t => t.spec.kind === 'Cede').map(t => t.spec.province))
-    const free = Object.keys(map.provinces).filter(p => map.provinces[p].owner === from && !taken.has(p)).sort()
-    const toggle = p => { ui.cede.has(p) ? ui.cede.delete(p) : ui.cede.add(p); draw() }
-    const g = geometry(map.grid), hexes = Object.values(map.hexes).map(x => ({ ...x, p: `p:${x.x},${x.y}` })).filter(x => x.surface === 'land' && [me, d.them].includes(map.provinces[x.p]?.owner))
-    const pts = hexes.map(x => g.ctr(x.x, x.y)), x0 = Math.min(...pts.map(p => p[0])) - g.w, y0 = Math.min(...pts.map(p => p[1])) - 2 * g.s
-    const canvas = h('canvas', { class: 'neg-map', width: Math.max(...pts.map(p => p[0])) - x0 + g.w, height: Math.max(...pts.map(p => p[1])) - y0 + 2 * g.s,
-      onclick: e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) * canvas.width / r.width + x0, my = (e.clientY - r.top) * canvas.height / r.height + y0
-        const hit = hexes.map(x => { const [cx, cy] = g.ctr(x.x, x.y); return { p: x.p, d: Math.hypot(cx - mx, cy - my) } }).sort((a, b) => a.d - b.d)[0]; if (hit && hit.d < g.s && free.includes(hit.p)) toggle(hit.p) } })
-    cession = card('Cede provinces', h('div', { class: 'row' }, h('select', { onchange: e => { ui.give = e.target.value === 'give'; ui.cede.clear(); draw() } }, h('option', { value: 'take', selected: !ui.give }, `${N(d.them)} cedes to you`), h('option', { value: 'give', selected: ui.give }, `You cede to ${N(d.them)}`)),
-        button('Cede all', () => { ui.cede = new Set(free); draw() }), button('Clear', () => { ui.cede.clear(); draw() }),
-        button(`Add ${ui.cede.size} to the table`, async () => { for (const p of [...ui.cede].filter(p => free.includes(p))) await queue('putTerm', { term: { kind: 'Cede', province: p, recipient: to, axes: [], class: ui.klass } }); ui.cede.clear(); await changed() }, { disabled: !ui.cede.size })),
-      h('div', { class: 'neg-cede' }, h('div', { class: 'neg-list' }, free.map(p => h('label', null, h('input', { type: 'checkbox', checked: ui.cede.has(p), onchange: () => toggle(p) }), ` ${N(p)}`))), canvas))
-    const paint = () => { const c = canvas.getContext?.('2d'); if (!c) return
-      for (const x of hexes) { const [cx, cy] = g.ctr(x.x, x.y), owner = map.provinces[x.p].owner; hexPath(c, cx - x0, cy - y0, g.s); c.globalAlpha = owner === from ? 1 : 0.35; c.fillStyle = map.countries[owner]?.color ?? '#999'; c.fill(); c.globalAlpha = 1
-        c.lineWidth = ui.cede.has(x.p) || taken.has(x.p) ? 5 : 1; c.strokeStyle = ui.cede.has(x.p) ? '#fff' : taken.has(x.p) ? '#000' : 'rgba(0,0,0,.3)'; c.stroke() } }
-    paint() }
+  // ---- the table as it stands
+  const tableLine = t => { const cede = t.specs[0].kind === 'Cede', mine = t.by === me, opt = peace && t.klass === 'optional', off = t.removed || t.replaced
+    return h('div', { class: `bf-line${off ? ' bf-off' : ''}` }, h('div', { class: 'row' }, h(off ? 's' : 'span', null, cede ? `${N(t.specs[0].recipient === t.by ? (mine ? them : me) : t.by)} cedes ${t.specs.length} ${t.specs.length === 1 ? 'province' : 'provinces'} to ${N(t.specs[0].recipient)}` : text(t.specs[0], t.by)), opt ? badge('optional', 'muted') : null, t.replaced ? badge('replaced by your new term', 'warn') : null),
+      h('div', { class: 'row' }, h('span', { class: 'muted' }, `asked by ${mine ? 'you' : them_}`), moves(t.weight)), off ? null : [changes(t.facts.rows), t.facts.note ? h('div', { class: 'muted' }, t.facts.note) : null],
+      opt && !mine ? h('label', null, h('input', { type: 'checkbox', checked: t.ids.every(i => dr.optional.includes(i)), onchange: x => { dr.optional = x.target.checked ? [...new Set([...dr.optional, ...t.ids])] : dr.optional.filter(i => !t.ids.includes(i)); changed() } }), ' I accept this one when I sign') : null,
+      mine ? h('div', { class: 'row' }, t.removed ? button('Keep it', () => { dr.remove = dr.remove.filter(i => !t.ids.includes(i)); changed() }) : [button('Take off', () => { dr.remove.push(...t.ids); changed() }), t.again && !cede ? button('Change', () => { dr.remove.push(...t.ids); dr.items.push({ uid: ++ui.E.uid, ...t.again, klass: t.klass }); const o = d.offers.find(o => o.id === t.again.offer); ui.E.open.add(`g:${o.group}`); changed() }) : null]) : null) }
+  const table = card('On the table', d.table.length ? d.table.map(tableLine) : h('p', { class: 'muted' }, peace ? (d.drafted.length ? 'Nothing yet but your draft.' : 'No terms. Signed like this, the war ends as a white peace: no land changes hands, and every occupied province returns to its owner.') : 'Nothing yet. Tick terms below; your first offer opens the talks.'))
 
-  const offers = open ? card('Add a term', peace ? h('div', { class: 'row' }, 'New terms are ', h('select', { onchange: e => { ui.klass = e.target.value } }, ['obligatory', 'optional'].map(k => h('option', { value: k, selected: ui.klass === k }, k)))) : null,
-    h('div', { class: 'neg-actions' }, d.actions.map(a => button(termText(a.spec, me, d.them, N), () => put(a.spec), { disabled: !a.ok, title: a.reason ?? '' }))),
-    d.internal ? h('p', { class: 'muted' }, 'Concessions and secession are added with “put term” in the Negotiations card.') : null) : null
+  // ---- terms to add
+  const lineOf = uid => d.drafted.find(l => l.uid === uid), klassPick = (value, set, name) => h('div', { class: 'bf-options bf-inline' }, [['obligatory', 'Must be accepted'], ['optional', 'They may refuse it and still sign']].map(([v, l]) => h('label', null, h('input', { type: 'radio', name, checked: value === v, onchange: () => set(v) }), ` ${l}`)))
+  const ctx = { map, rows: d.goods, E: ui.E, blockOf: uid => { const l = lineOf(uid); return l?.blocked ? [l.blocked, holdersText(l.holders)].filter(Boolean).join(': ') : null }, extra: it => (peace && !d.internal ? klassPick(it.klass ?? 'obligatory', v => { it.klass = v; changed() }, `k:${it.uid}`) : null) }
+  const land = d.land ? card('Provinces', landPicker(d, dr, map, N, changed), dr.take.length + dr.give.length ? klassPick(dr.klass, v => { dr.klass = v; changed() }, 'k:land') : null) : null
+  const add = card('Terms you can add', offerList(d.offers, dr.items, changed, ctx))
 
-  const factors = d.factors ? card('Your leverage over them', Object.entries(d.factors).map(([cat, list]) => h('details', null, h('summary', null, `${cat}: ${d.effects ? d.effects.now[me][cat] : ''}`),
-    list.length ? list.map(f => h('div', { class: 'neg-term' }, h('span', null, f.label), h('span', null, signed(f.value)))) : h('p', { class: 'muted' }, 'no factors')))) : null
+  // ---- consequences
+  const drafted = d.drafted.map(l => h('div', { class: `bf-line ${l.blocked ? 'bf-bad' : 'bf-on'}` }, h('div', null, lineText(l)), l.blocked ? h('div', { class: 'bf-why' }, `Cannot be sent: ${l.blocked}${l.holders.length ? ` (${holdersText(l.holders)})` : ''}`) : null, moves(l.weight), changes(l.facts.rows), l.facts.note ? h('div', null, l.facts.note) : null,
+    l.refusal ? h('div', { class: 'bf-warn' }, l.refusal.holders.length ? `As things stand their own estates would refuse it (${holdersText(l.refusal.holders)}).` : `As things stand it would fail on their side: ${l.refusal.reason}.`) : null))
+  const pairRows = keys => keys.flatMap(([k, label, unit]) => [me, them].filter(c => d.effects.now[c][k] !== d.effects.after[c][k]).map(c => ({ label: `${c === me ? 'You' : N(c)}: ${label}`, now: d.effects.now[c][k], then: d.effects.after[c][k], unit })))
+  const pair = d.effects ? pairRows([['openness', 'border openness', '%'], ['economic', 'economic leverage'], ['diplomatic', 'diplomatic leverage'], ['military', 'military leverage'], ['cultural', 'cultural leverage']]) : []
+  const outRows = o => [['production', 'production'], ['income', 'treasury'], ['subsistence', 'needs of life met', '%']].flatMap(([k, label, unit]) => [me, them].map(c => ({ label: `${c === me ? 'You' : N(c)}: ${label}`, now: Math.round(o.without[c][k]), then: Math.round(o.with[c][k]), unit })))
+  const effect = card('What this changes', drafted.length ? drafted : h('p', { class: 'muted' }, 'Tick a term to see what it does.'), d.effects ? h('div', null, h('h4', null, 'If the whole table is agreed'), pair.length ? changes(pair) : h('p', { class: 'muted' }, 'Border openness and leverage between you stay as they are.')) : d.effectsError ? h('p', { class: 'muted' }, `Cannot be estimated: ${d.effectsError}`) : null,
+    d.internal || !d.terms ? null : ui.outlook ? h('div', null, h('h4', null, 'Next turn, without and with the table (estimate)'), changes(outRows(ui.outlook))) : button('Estimate the next turn', async x => { x.target.disabled = true; x.target.textContent = 'calculating\u2026'; await new Promise(r => setTimeout(r, 30))
+      try { ui.outlook = negotiationOutlook(app.client, { country: me, where: ui.where, draft: dr }); await draw() } catch (err) { x.target.textContent = `cannot be estimated: ${err.message}` } }))
+  const LEV = { economic: 'Economic', diplomatic: 'Diplomatic', military: 'Military', cultural: 'Cultural' }
+  const factors = d.factors ? card('Your leverage over them', Object.entries(d.factors).map(([k, list]) => { const el = h('details', { class: 'bf-fold' }, h('summary', null, `${LEV[k]}${d.effects ? `: ${count(d.effects.now[me][k])}` : ''}`), list.length ? list.map(f => h('div', { class: 'neg-term' }, h('span', null, f.label), h('span', null, signed(f.value)))) : h('p', { class: 'muted' }, 'nothing counts here')); return el })) : null
 
-  const rows = (from, to, keys) => keys.flatMap(([key, label]) => [me, d.them].map(c => h('tr', null, h('td', null, `${c === me ? 'You' : N(c)}: ${label}`), h('td', null, Math.round(from[c][key] * 100) / 100), h('td', null, '→'), h('td', null, Math.round(to[c][key] * 100) / 100),
-    h('td', null, signed(Math.round((to[c][key] - from[c][key]) * 100) / 100)))))
-  const effects = open ? card('If the table is agreed', d.effects ? h('table', null, rows(d.effects.now, d.effects.after, [['openness', 'border openness, %'], ['economic', 'economic leverage'], ['diplomatic', 'diplomatic leverage'], ['military', 'military leverage'], ['cultural', 'cultural leverage']])) : h('p', { class: 'muted' }, `cannot be estimated: ${d.effectsError}`),
-    ui.outlook ? h('div', null, h('b', null, 'Next turn (estimate)'), h('table', null, rows(ui.outlook.without, ui.outlook.with, [['production', 'production'], ['income', 'treasury'], ['subsistence', 'subsistence']])))
-      : button('Estimate production and income next turn', async e => { e.target.disabled = true; e.target.textContent = 'simulating…'; await new Promise(r => setTimeout(r, 30))
-        try { ui.outlook = negotiationOutlook(app.client, { id: d.id, country: me }); await draw() } catch (err) { e.target.textContent = `cannot be estimated: ${err.message}` } })) : null
+  // ---- foot
+  const answers = Object.entries(e.answers).filter(([id]) => d.proposals.some(p => p.id === id)), edits = !!(d.order.params.put || d.order.params.remove), something = d.changes || answers.length > 0, blocked = d.blocks.length > 0
+  const signTick = peace ? h('label', { title: d.sign.blocked ? holdersText(d.sign.holders) : null }, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, disabled: d.sign.blocked && !dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), d.sign.blocked ? ` Sign the peace (${holdersText(d.sign.holders)})` : ' Sign the peace with these terms')
+    : edits ? h('span', { class: 'muted' }, 'Sending your terms also signs them.') : d.terms ? h('label', null, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), ' Sign the table as it stands') : null
+  const orders = () => [...(d.changes ? [{ type: 'sendTerms', params: d.order.params }] : []), ...answers.map(([id, accept]) => ({ type: 'answerProposal', params: { id, accept } }))]
+  const submit = async acts => { const ids = []; for (const a of acts) { await app.client.submit({ actor: { kind: 'government', country: me }, ...a }); ids.push(app.client.orders.at(-1)?.id) } return ids }
+  const send = async () => { const acts = orders(); if (ui.take) { const t = ui.take; await close(); return t(acts) } e.sent = await submit(acts); e.turn = app.client.state.meta.turn; await close() }
+  const leave = d.id && !ui.take ? (ui.leaving ? h('div', { class: 'bf-line bf-bad' }, h('div', null, `Leave the talks? The table is cleared and new talks start from nothing.${d.leave.mark ? ` You are the stronger side, so ${them_} will also think worse of you.` : ''}`), h('div', { class: 'row' }, button('Leave next turn', async () => { for (const id of e.sent ?? []) await app.client.removeOrder(id); drafts.set(keyOf(ui.where), { draft: blankTalks(), answers: {}, sent: await submit([{ type: 'withdrawNegotiation', params: { id: d.id } }]), turn: app.client.state.meta.turn }); await close() }, { class: 'bad', id: 'talks-leave-yes' }), button('Stay', () => { ui.leaving = false; draw() }))) : null) : null
+  const left = e.sent && isBlank(dr) && !answers.length
+  const foot = h('div', { class: 'neg-foot' }, leave, blocked ? h('div', { class: 'bf-why' }, `Send is off: ${[...new Set(d.blocks)].join('; ')}.`) : null, h('div', { class: 'row' }, signTick,
+    e.sent ? badge(left ? 'you leave the talks next turn' : 'sent: it is decided next turn', left ? 'warn' : 'ok') : null, h('span', { class: 'bf-gap' }),
+    d.id && !ui.take && !ui.leaving && !left ? button('Leave the talks\u2026', () => { ui.leaving = true; draw() }) : null,
+    button('Discard draft', () => { Object.assign(e, { draft: blankTalks(), answers: {} }); return changed() }, { disabled: isBlank(dr) && !answers.length && !left }), ui.take ? button('Cancel', close) : button(something && !e.sent ? 'Save draft' : 'Close', close, { title: 'Closes the screen and keeps the draft; nothing is sent' }),
+    button(ui.take ? 'Add to package' : 'Send', send, { id: 'talks-send', class: 'primary', disabled: !something || blocked || !!e.sent, title: blocked ? d.blocks[0] : 'Sends everything chosen here with the next turn' })))
 
-  const signQueued = d.draft.some(o => o.type === 'acceptTerms'), leaving = d.draft.some(o => o.type === 'withdrawNegotiation'), edited = d.draft.some(o => o.type === 'putTerm' || o.type === 'removeTerm')
-  const foot = h('div', { class: 'row neg-foot' }, open ? [
-    button(peace ? 'Sign off' : 'Accept', async () => { await queue('acceptTerms', ui.optIn.size ? { terms: [...ui.optIn] } : {}); await changed() }, { disabled: signQueued || leaving || (!peace && edited), title: !peace && edited ? 'editing the table already signs you off' : '' }),
-    button('Withdraw', async () => { await queue('withdrawNegotiation', {}); await changed() }, { disabled: leaving }),
-    signQueued ? badge('you sign next turn', 'good') : null, leaving ? badge('you withdraw next turn', 'bad') : null,
-    h('span', { class: 'muted' }, d.draft.length ? `Draft: ${d.draft.length} change(s), applied when the next turn is calculated` : 'No changes'),
-    button('Discard draft', () => unqueue(d.draft.map(o => o.id)), { disabled: !d.draft.length })] : badge(d.state), button(d.draft.length ? 'Save draft and close' : 'Close', close, { class: 'primary' }))
+  swap(host(), h('div', { class: 'sheet neg bf-sheet' }, h('div', { class: 'row' }, h('h3', null, peace ? 'Peace Conference' : 'Negotiation'), chooser, h('span', { class: 'bf-gap' }), !d.internal ? button('Act without their consent\u2026', async () => { const take = ui.take, target = them; await close(); return openActs(target, { take }) }) : null), sides, h('div', { class: 'neg-body' }, h('div', { class: 'bf-left' }, proposals, table, land, add), h('div', { class: 'bf-right' }, effect, factors)), foot)) }
 
-  host.replaceChildren(h('div', { class: 'sheet neg' }, h('h3', null, peace ? 'Peace Conference' : 'Negotiation'), sides, h('div', { class: 'neg-body' }, h('div', null, ledger, cession, offers), h('div', null, effects, factors)), foot)) }
+/** Provinces to cede, both ways: a tick per Region, and a map where a click takes a Region or a single province. Land outside the two sides and their dependencies is not offered. */
+function landPicker(d, dr, map, N, changed) {
+  const way = ui.way, owners = d.land[way], onTable = new Set(d.table.filter(t => !t.removed).flatMap(t => t.specs).filter(s => s.kind === 'Cede').map(s => s.province)), free = Object.keys(map.provinces).filter(p => owners.includes(map.provinces[p].owner) && !onTable.has(p)), chosen = new Set(dr[way]), held = free.filter(p => map.occupations[p]?.occupier === (way === 'take' ? d.me : d.them))
+  const set = s => { dr[way] = free.filter(p => s.has(p)); changed() }, regions = new Map(); for (const p of free) { const r = map.regions[p]; regions.set(r, [...(regions.get(r) ?? []), p]) }
+  const flip = ps => { const s = new Set(chosen), all = ps.every(p => s.has(p)); ps.forEach(p => (all ? s.delete(p) : s.add(p))); set(s) }
+  const g = geometry(map.grid), hexes = Object.values(map.hexes).map(x => ({ ...x, id: `p:${x.x},${x.y}` })).filter(x => x.surface === 'land' && [...d.land.take, ...d.land.give].includes(map.provinces[x.id]?.owner)), here = hexes.filter(x => owners.includes(map.provinces[x.id].owner)).map(x => g.ctr(x.x, x.y)), at = hexes.map(x => g.ctr(x.x, x.y)), xs = here.map(p => p[0]), ys = here.map(p => p[1]), edge = 4 * g.s          // the map is cropped to the land on offer and what borders it
+  const x0 = Math.min(...xs) - edge, y0 = Math.min(...ys) - edge, w = Math.max(...xs) + edge - x0, t = Math.max(...ys) + edge - y0, k = Math.min(460 / w, 320 / t), dpr = globalThis.devicePixelRatio || 1, canvas = h('canvas', { class: 'bf-land', width: Math.ceil(w * k * dpr), height: Math.ceil(t * k * dpr), style: { width: `${w * k}px`, height: `${t * k}px` } }), c = canvas.getContext('2d')
+  c.setTransform(k * dpr, 0, 0, k * dpr, -x0 * k * dpr, -y0 * k * dpr)
+  hexes.forEach((x, i) => { const p = map.provinces[x.id], on = chosen.has(x.id); hexPath(c, ...at[i], g.s); c.globalAlpha = owners.includes(p.owner) ? 1 : 0.35; c.fillStyle = on ? 'rgb(224,110,20)' : onTable.has(x.id) ? '#555' : map.countries[p.owner]?.color ?? '#999'; c.fill(); c.globalAlpha = 1; c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 0.5 / k; c.stroke()
+    if (map.occupations[x.id]) { c.save(); c.clip(); c.strokeStyle = map.countries[map.occupations[x.id].occupier]?.color ?? '#000'; c.lineWidth = g.s / 4; const [cx, cy] = at[i]; for (const o of [-0.6, 0, 0.6]) { c.beginPath(); c.moveTo(cx - g.s + o * g.s, cy + g.s); c.lineTo(cx + g.s + o * g.s, cy - g.s); c.stroke() } c.restore() } })
+  canvas.onclick = ev => { const r = canvas.getBoundingClientRect(), mx = (ev.clientX - r.left) / k + x0, my = (ev.clientY - r.top) / k + y0; let best = -1, near = g.s * g.s; at.forEach(([x, y], i) => { const q = (x - mx) ** 2 + (y - my) ** 2; if (q < near) { near = q; best = i } })
+    const id = best < 0 ? null : hexes[best].id; if (id && free.includes(id)) flip(ui.pick === 'region' ? regions.get(map.regions[id]) : [id]) }
+  const radios = (name, value, list, on) => h('div', { class: 'bf-options bf-inline' }, list.map(([v, l]) => h('label', null, h('input', { type: 'radio', name, checked: value === v, onchange: () => on(v) }), ` ${l}`)))
+  return h('div', null, radios('land-way', way, [['take', `${N(d.them)} cedes to you${dr.take.length ? ` (${dr.take.length})` : ''}`], ['give', `You cede to ${N(d.them)}${dr.give.length ? ` (${dr.give.length})` : ''}`]], v => { ui.way = v; draw() }), owners.length > 1 ? h('p', { class: 'muted' }, `Includes the land of ${owners.slice(1).map(N).join(', ')}, whose foreign policy is held by ${way === 'take' ? N(d.them) : 'you'}.`) : null,
+    h('div', { class: 'row' }, held.length ? button(`All that ${way === 'take' ? 'you occupy' : 'they occupy'} (${held.length})`, () => set(new Set([...chosen, ...held]))) : null, button('None', () => set(new Set()), { disabled: !chosen.size })),
+    h('div', { class: 'neg-cede' }, h('div', { class: 'neg-list' }, [...regions].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true })).map(([r, ps]) => { const n = ps.filter(p => chosen.has(p)).length, box = h('input', { type: 'checkbox', checked: n === ps.length, 'data-f': `land:${r}`, onchange: () => flip(ps) }); box.indeterminate = n > 0 && n < ps.length; return h('label', null, box, ` ${r} (${n ? `${n} of ` : ''}${ps.length})`) })),
+      h('div', null, radios('land-pick', ui.pick, [['region', 'Click takes a region'], ['province', 'Click takes one province']], v => { ui.pick = v; draw() }), canvas, h('div', { class: 'muted' }, 'Orange = chosen, dark = already on the table, striped = occupied.')))) }

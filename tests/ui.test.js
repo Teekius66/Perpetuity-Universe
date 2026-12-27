@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
 import { scopeOf, scopeLabel, matchesFilter } from '../src/ui/scope.js'
-import { FORMS, buildOrder, defaults, formsIn } from '../src/ui/forms.js'
+import { FORMS, buildOrder, defaults } from '../src/ui/forms.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
 const V = { kind: 'government', country: 'vantiria' }, sum = a => a.reduce((s, x) => s + x, 0)
@@ -23,14 +23,11 @@ test('forms: scope-aware drafts carry the chosen Scope; every form builds with i
   r = buildOrder('reformRightsDuties', { entry: 'rights:EstateMobility', value: '0.5' }, o); assert.deepEqual(r.order.params.entries[0], { kind: 'rights', id: 'EstateMobility', scope: o.scope, value: 0.5 })
   assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:Council', value: 'true' }, o).order.params.entries[0].value, true); assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:Council', value: 'remove' }, o).order.params.entries[0].value, null)
   assert.deepEqual(buildOrder('reformRightsDuties', { entry: 'duties:Taxation', value: '{"market":0.1,"wealth":0}' }, o).order.params.entries[0].value, { market: 0.1, wealth: 0 })
-  r = buildOrder('proposeTreaty', { to: 'kerinia', kind: 'Dependency', overlord: 'me', axes: ['MilitaryCap'], terms: '{"MilitaryCap":{"maxMen":10}}' }, o); assert.deepEqual(r.order.params, { to: 'kerinia', kind: 'Dependency', axes: [{ axis: 'MilitaryCap', terms: { maxMen: 10 } }], overlord: 'vantiria' })
-  assert.match(buildOrder('proposeTreaty', { to: 'kerinia', kind: 'Cooperation', axes: [], terms: '{oops' }, o).error, /JSON/); assert.equal(buildOrder('proposeTreaty', { to: 'kerinia', kind: 'Alliance', tier: 'Guarantee', axes: [] }, o).order.params.guarantor, 'vantiria')
   assert.deepEqual(buildOrder('declareWar', { target: 'kerinia', goals: ['annex', 'tribute'] }, o).order.params.goals, [{ type: 'annex' }, { type: 'tribute' }])
-  r = buildOrder('proposePeace', { war: 'w1', cede: true, secede: true, concessions: '[{"kind":"rights","id":"Council","scope":{"kind":"empire"},"value":true}]', treaties: '' }, { ...o, provinceOwner: 'kerinia' }); assert.deepEqual(r.order.params.terms.cede, [{ province: 'p:7,6', from: 'kerinia', to: 'vantiria' }]); assert.equal(r.order.params.terms.secede, true); assert.equal(r.order.params.terms.concessions.length, 1)
-  assert.match(buildOrder('imposeSanction', { target: 'kerinia', axes: [], terms: '' }, o).error, /axis/); assert.equal(buildOrder('setMobilityGap', { from: 'a', to: 'a', gap: 1 }, o).error, 'pick two different Estates')
+  assert.equal(buildOrder('setMobilityGap', { from: 'a', to: 'a', gap: 1 }, o).error, 'pick two different Estates')
   assert.equal(buildOrder('propaganda', { amount: 5, ideal_extraction_investment: '0.4', ideal_fervor_secular: '' }, o).order.params.ideal.extraction_investment, 0.4); assert.match(buildOrder('propaganda', { amount: 5, ideal_extraction_investment: 'x' }, o).error, /number/)
   for (const t of Object.keys(FORMS)) { const d = defaults(t, o); const r2 = buildOrder(t, d, o); assert.ok(r2.order || r2.error, t) }                                // every form is constructible from its defaults
-  assert.ok(formsIn('Diplomacy').length >= 6)
+  for (const t of ['proposeTreaty', 'putTerm', 'acceptTerms', 'openNegotiation', 'openPeaceConference', 'proposePeace', 'imposeSanction', 'imposeTariff', 'covertInfluence']) assert.equal(FORMS[t], undefined, `${t} has no form: it belongs to the Negotiation or the Foreign Action screen`)
   const reg = c.registry; for (const t of Object.keys(FORMS)) assert.ok(reg.types.has(t), `${t} is a registered Action type`)
 })
 test('queries are read-only, JSON-serialisable and consistent with State', async () => {

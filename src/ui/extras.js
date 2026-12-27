@@ -1,4 +1,5 @@
 // ui/extras.js — Message Feed, badges, Preflight, Allocation Dial widget, Region and Nation cards, explorer (ui__kb). UI-local state only.
+import { namer } from '../client/negotiationScreen.js'
 import { h, card, table, kv, bar, badge, fmt } from './dom.js'
 import { select, openDraft, renderAll } from './app.js'
 import { covers } from '../kernel/scope.js'
@@ -18,12 +19,12 @@ export function collect(app, rep, turn) {
   return app.ui.feed.some(m => m.turn === turn && m.urgent) }
 /** Diplomacy news for the player: a session or term from the other side, an incoming proposal, a war declared on it. Each is reported once; the first look at a Country only records what is there. */
 export async function diploNews(app, turn) {
-  const me = app.me(), [ng, tr, mil] = await Promise.all([app.q('negotiations', { country: me }), app.q('treaties', { country: me }), app.q('military', { country: me })]), news = []
+  const me = app.me(), [ng, tr, mil] = await Promise.all([app.q('negotiations', { country: me }), app.q('treaties', { country: me }), app.q('military', { country: me })]), news = [], N = namer(app.client.state)
   for (const n of ng.filter(x => x.state === 'open')) { const other = n.a === me ? n.b : n.a, peace = n.kind === 'peace' ? 'Peace Conference' : 'Negotiation'
-    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${other}`])
-    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${other}: new terms on the table`]) }
-  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${p.from}`])
-  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Military', `${w.a} declared war on you`])
+    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${N(other)}`])
+    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${N(other)}: new terms on the table`]) }
+  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${N(p.from)}`])
+  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Military', `${N(w.a)} declared war on you`])
   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
   if (first) return false

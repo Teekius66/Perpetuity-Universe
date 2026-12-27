@@ -1,0 +1,76 @@
+// client/termWords.js — treaty terms, laws and queued orders as plain sentences (ui__kb, Interaction Principle 6). Pure: `N(id)` gives a Country's or province's name.
+export const TIER = { BenevolentNeutrality: 'benevolent neutrality', Defensive: 'a defensive pact', StandingOffensive: 'a standing offensive alliance', Coalition: 'a coalition', Guarantee: 'a guarantee' }
+export const LAW = {
+  Council: 'a seat in the council', 'Veto.war': 'a veto over war and peace', 'Veto.autonomyTitular': 'self-rule for their nation', 'Veto.market': 'a veto over market rules', 'Veto.skilledLabour': 'a veto over skilled labour rules', 'Veto.administration': 'a veto over administration',
+  'Veto.retinue': 'a veto over private armies', 'Veto.treaty': 'a veto over treaties', 'Veto.taxLaw': 'a veto over taxes', LocalJurisdiction: 'their own local courts', Petition: 'the right to petition', Retinue: 'private armies', MarriageAutonomy: 'freedom to marry', MovementAutonomy: 'freedom to move',
+  LegalImmunity: 'immunity from the courts', SkilledLabourPermissions: 'access to skilled trades', MarketAccess: 'access to markets', ForeignTradeAccess: 'the right to trade abroad', Minting: 'the right to mint coin', Lending: 'the right to lend money', TradeInfraConstruction: 'the right to build trade routes',
+  Settlement: 'the right to settle new land', TariffExemption: 'freedom from tariffs', EstateMobility: 'movement between estates',
+  Taxation: 'their taxes', Levy: 'their levy of soldiers', SkilledLabourDuty: 'their skilled labour duty', Requisition: 'the goods taken from them', Corvee: 'their forced labour', Hospitality: 'their duty to house the army', LoyaltyOath: 'their oath of loyalty', Demotion: 'the lowering of their estate' }
+export const DOMAINS = { war: 'war and peace', taxLaw: 'taxes', treaty: 'treaties', market: 'market rules', retinue: 'private armies', administration: 'administration' }
+export const CAUSE = { 'broken-treaty': 'a broken treaty', 'ad-hoc-sanction': 'your sanctions', 'recognized-rebels': 'recognising their rebels', 'tariff-asymmetry': 'uneven tariffs', 'covert-influence': 'exposed covert work', 'false-flag-exposed': 'an exposed false flag', 'occupied-territory': 'occupied land', 'unremedied-breach': 'an unrepaired breach', claim: 'a claim on land', nationalism: 'kin living across the border',
+  'militaristic-disposition': 'a record of wars', oppression: 'an oppressed nation', 'coalition-action': 'a coalition against you', 'kin-appeal': 'an appeal from kin' }
+const lower = list => list.map(x => String(x).toLowerCase()).join(', ')
+const listed = (list, n = 3) => (list.length > n ? `${list.slice(0, n).join(', ')} and ${list.length - n} more` : list.join(', '))
+const perGood = o => listed(Object.entries(o ?? {}).map(([g, v]) => `${g} ${Math.round(v)}%`))
+const embargo = t => `${Math.round((t.strength ?? 1) * 100)}% of the trade${t.goods ? ` in ${listed(t.goods)}` : ''}${t.regions?.length ? ` with ${listed(t.regions)}` : ''}`
+
+const AXIS = {
+  CultureLanguageSovereignty: (S, H) => `${S} must accept the culture and language of ${H} as official`,
+  MilitaryCap: (S, H, t) => `${S} must keep its army under ${t.maxMen != null ? `${Number(t.maxMen).toLocaleString('en')} men` : 'an agreed size'}`,
+  ForeignPolicy: (S, H) => `${S} may sign no treaty that ${H} opposes`,
+  TradeAccess: (S, H, t) => (t.embargo ? `${H} stops ${embargo(t)} with ${S}` : `${S} opens its market to ${H}`),
+  Fortification: (S, H, t) => `${S} ${t.mode === 'dismantle' ? 'must tear down its fortresses' : 'may build no new fortresses'}${t.regions?.length ? ` in ${listed(t.regions)}` : ''}`,
+  ResourceExportBan: (S, H, t) => `${S} may not export ${t.good ?? 'the named goods'} to ${H}${(t.strength ?? 1) < 1 ? ` (${Math.round(t.strength * 100)}% stopped)` : ''}`,
+  LaborMigrationBan: (S, H) => `no workers may move between ${S} and ${H}`,
+  DomainVeto: (S, H, t) => `${H} may veto the laws of ${S}${t.domains?.length ? ` on ${listed(t.domains.map(d => DOMAINS[d] ?? d), 6)}` : ''}` }
+export const axisText = (g, S, H) => AXIS[g.axis]?.(S, H, g.terms ?? {}) ?? `${S}: ${g.axis}`
+const value = e => (e.value === null ? 'as in the general law' : e.value === true ? 'granted' : e.value === false ? 'withdrawn' : typeof e.value === 'number' ? (e.kind === 'duties' && e.value <= 1 ? `${Math.round(e.value * 100)}%` : String(e.value)) : JSON.stringify(e.value))
+
+/** A term as a sentence about who does what. `by` put the term, `other` is the other side. */
+export function termText(spec, by, other, N) {
+  const both = `${N(by)} and ${N(other)}`, axes = (S, H) => (spec.axes ?? []).map(g => axisText(g, N(S), N(H))).join('; '), also = (S, H) => (spec.axes?.length ? `: ${axes(S, H)}` : ''), time = spec.duration ? `, for ${spec.duration} turns` : ''
+  if (spec.kind === 'Cede') return `${N(spec.recipient === by ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
+  if (spec.kind === 'Cooperation') { const t = spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
+    if (t?.embargo) return `${both} stop ${embargo(t)} with ${N(t.embargo)}${time}`
+    if (t?.access) return `${both} open ${t.access}% of their markets to each other${time}`
+    if (t?.exemption) return `${both} waive ${t.exemption}% of the tariffs on ${t.goods ? `each other's ${listed(t.goods)}` : `each other's goods`}${time}`
+    if (typeof t?.tariffCap === 'number' || t?.goodCaps) { const who = t.of ? `${N(t.of)} takes` : `${both} take`, own = perGood(t.goodCaps)
+      return `${who} ${typeof t.tariffCap === 'number' ? `at most ${t.tariffCap}% in tariffs on ${t.of ? `the goods of ${N(t.of === by ? other : by)}` : `each other's goods`}${own ? `, except ${own}` : ''}` : `at most these tariffs: ${own}`}${time}` }
+    return `${both} cooperate in ${lower(spec.cooperation ?? []) || 'trade'}${time}` }
+  if (spec.kind === 'MilitaryAccess') return `${N(spec.grantor)} lets the army of ${N(spec.grantor === by ? other : by)} cross its land`
+  if (spec.kind === 'Alliance') return spec.tier === 'Guarantee' ? `${N(spec.guarantor)} guarantees the safety of ${N(spec.guarantor === by ? other : by)}` : `${both} agree on ${TIER[spec.tier]}${spec.against ? ` against ${N(spec.against)}` : ''}`
+  if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by; return `${N(S)} becomes a dependency of ${N(spec.overlord)}${also(S, spec.overlord)}` }
+  if (spec.kind === 'Confederation') return `${both} form a confederation${spec.axes?.length ? `: ${axes(by, other)}, and the same the other way` : ''}`
+  if (spec.kind === 'Merger') return `${N(spec.senior === by ? other : by)} joins ${N(spec.senior)} and ceases to exist`
+  if (spec.kind === 'Concession') return `Grant the rebels ${LAW[spec.entry?.id] ?? spec.entry?.id}: ${value(spec.entry ?? {})}`
+  if (spec.kind === 'Secession') return 'Let the rebels leave with the land they hold'
+  const s = axes(other, by); return s.charAt(0).toUpperCase() + s.slice(1) }
+
+/** An active treaty as a sentence. */
+export function treatyText(t, N) {
+  if (t.kind === 'Sanction') return `${t.imposers.map(N).join(' and ')} against ${N(t.target)}: ${(t.axes ?? []).map(g => axisText(g, N(t.target), N(t.imposers[0]))).join('; ')}${t.stripsCB ? '; its causes for war are not recognised' : ''}`
+  if (t.kind === 'Dependency') return termText(t, t.overlord, t.subject, N)
+  const [a, b] = t.kind === 'Demand' ? [t.from, t.to] : t.tier === 'Guarantee' ? [t.parties[0], t.parties[1]] : t.parties
+  return termText({ ...t, ...(t.tier === 'Guarantee' ? { guarantor: a } : {}), duration: undefined }, a, b, N) + (t.expires ? `, until turn ${t.expires}` : '') }
+
+/** A diplomatic order as a sentence; null for any other order. `D` = the Diplomacy state, to name the talks, treaty or proposal it is about. */
+export function orderText(a, N, D = {}) {
+  const p = a.params ?? {}, me = a.actor?.country, n = D.negotiations?.[p.id], treaty = D.treaties?.find(t => t.id === p.id), offer = D.proposals?.find(x => x.id === p.id), them = p.with ?? (n && (n.a === me ? n.b : n.a))
+  switch (a.type) {
+    case 'sendTerms': { const parts = [...(p.put?.length ? [p.put.length > 2 ? `${p.put.length} terms put on the table` : p.put.map(t => termText({ axes: [], ...t }, me, n ? (n.a === me ? n.b : n.a) : p.with, N)).join('; ')] : []), ...(p.remove?.length ? [`${p.remove.length} taken off`] : []), ...(p.sign ? ['signed'] : [])]
+      return `${p.war || n?.kind === 'peace' ? 'Peace Conference' : 'Talks'}${them ? ` with ${N(them)}` : ''}: ${parts.join(', ')}` }
+    case 'withdrawNegotiation': return `Leave the talks${them ? ` with ${N(them)}` : ''}`
+    case 'answerProposal': return `${p.accept ? 'Accept' : 'Refuse'} ${offer ? `the offer: ${termText({ axes: [], ...offer }, offer.from, offer.to, N)}` : 'their offer'}`
+    case 'imposeTariff': return p.tariff === 0 && !Object.values(p.rates ?? {}).some(Boolean) ? `Lift your special tariff on the goods of ${N(p.target)}` : `Extra tariff of ${-p.tariff}% on the goods of ${N(p.target)}${p.rates ? `, except ${listed(Object.entries(p.rates).map(([g, r]) => `${g} ${-r}%`))}` : ''}`
+    case 'imposeSanction': return `Sanction ${N(p.target)}: ${[...(p.axes ?? []).map(g => axisText(g, N(p.target), N(me))), ...(p.stripsCB ? ['do not recognise its causes for war'] : [])].join('; ')}`
+    case 'denounceTreaty': return treaty ? `End the treaty: ${treatyText(treaty, N)}` : 'End a treaty'
+    case 'improveRelations': return `Spend ${Math.round(p.amount)} on better relations with ${N(p.target)}`
+    case 'grantFacilitation': return `Give ${p.qty} ${p.good} to ${N(p.to)}`
+    case 'recognizeBloc': return 'Recognise a rebel movement'
+    case 'forceTitularNations': return `Impose ${lower(p.nations ?? [])} as the ruling nations of ${N(p.subject)}`
+    case 'proposeTreaty': return `Propose to ${N(p.to)}: ${termText({ axes: [], ...p }, me, p.to, N)}`
+    case 'foreignPropaganda': return `Propaganda in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
+    case 'covertInfluence': return `Covert influence in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
+    case 'liftCovert': return 'End a covert operation'
+    case 'declareWar': return `Declare war on ${N(p.target)}`
+    default: return null } }

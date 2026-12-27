@@ -4,7 +4,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerNegotiationActions, resolveNegotiations, satisfaction, checkTerm, negotiationReadout, hooks, STALE_CEDE } from '../src/modules/diplomacy/negotiation.js'
-import { FORMS, buildOrder } from '../src/ui/forms.js'
 
 let counter = 0, PE = () => 1
 const seen = []
@@ -152,15 +151,4 @@ test('walk-out and the end of the war: a side below its threshold withdraws (the
   assert.deepEqual([n.state, n.closedBy, n.reason, n.mark], ['withdrawn', 'B', 'walkout', 1]); assert.ok(ctx.state.diplomacy.leverage['A>B'], 'A\'s belief about B falls'); assert.equal(ctx.enacted.length, 0)
   const m = mk(), k = peace(m); PE = () => 1; m.state.war.wars[0].ended = 6; m.state.war.wars[0].active = false; resolveNegotiations(m)
   assert.deepEqual([k.state, k.closedBy, k.reason, k.mark], ['withdrawn', null, 'the war has ended', 0])
-})
-
-test('forms: openPeaceConference, Cede and class in putTerm, the optional-term list of acceptTerms', () => {
-  const o = { me: 'venz', wars: [{ v: 'w1', l: 'venz vs yuku' }], negotiations: [{ v: 'ng1', l: 'ng1 (peace, w1) with yuku' }, { v: 'ng2', l: 'ng2 with yuku' }], negoWith: { ng1: 'yuku', ng2: 'yuku' }, negoKind: { ng1: 'peace', ng2: 'treaty' } }
-  assert.equal(FORMS.openPeaceConference.group, 'War'); assert.deepEqual(buildOrder('openPeaceConference', { war: 'w1' }, o).order.params, { war: 'w1' }); assert.match(buildOrder('openPeaceConference', { war: '' }, o).error, /no active war/)
-  assert.deepEqual(buildOrder('putTerm', { id: 'ng1', kind: 'Cede', province: 'p:3,4', recipient: 'me', class: 'optional' }, o).order.params, { id: 'ng1', term: { kind: 'Cede', province: 'p:3,4', recipient: 'venz', class: 'optional' } })
-  assert.equal(buildOrder('putTerm', { id: 'ng1', kind: 'Cede', province: 'p:3,4', recipient: 'them' }, o).order.params.term.recipient, 'yuku'); assert.match(buildOrder('putTerm', { id: 'ng1', kind: 'Cede', province: '' }, o).error, /province/)
-  assert.match(buildOrder('putTerm', { id: 'ng2', kind: 'Cede', province: 'p:3,4' }, o).error, /Peace Conference/)
-  assert.deepEqual(buildOrder('putTerm', { id: 'ng1', kind: 'Cooperation', cooperation: 'Trade', class: 'optional' }, o).order.params.term, { kind: 'Cooperation', axes: [], cooperation: ['Trade'], class: 'optional' })
-  assert.equal('class' in buildOrder('putTerm', { id: 'ng2', kind: 'Cooperation', cooperation: 'Trade', class: 'optional' }, o).order.params.term, false, 'a treaty session carries no class')
-  assert.deepEqual(buildOrder('acceptTerms', { id: 'ng1', terms: 'nt3, nt5' }, o).order.params, { id: 'ng1', terms: ['nt3', 'nt5'] }); assert.deepEqual(buildOrder('acceptTerms', { id: 'ng1', terms: '' }, o).order.params, { id: 'ng1' })
 })
