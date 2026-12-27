@@ -244,7 +244,7 @@ as the saved one would, and keeps the numbers it was started with.
   - Data Structures > Gating (derived, never stored) = 3
   - Data Structures > Shared pools = 1
   - Data Structures > Decision Log write path = 2
-  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 2
+  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 3
   - Data Structures > Determinism and preview = 2
   - Data Structures > Existing actions by module (class shown) = 6
   - Rules = 3

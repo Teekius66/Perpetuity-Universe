@@ -780,7 +780,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
 - **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Confirmed 2026-12-27** (proposed the day before): linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order, the appetite cap on Superiority attitudes, services used the same turn. **Open**: sizes, caps, decay and memory rates (numbers pass).
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
   - Data Structures > Actor (base unit) = 1
-  - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 1
+  - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 2
   - Data Structures > Government values and Government-to-Government standing (settled 2026-11-03) = 1
   - Data Structures > Estate Labor Profile (per (Nation, Estate, Region) cell) = 2
   - Data Structures > Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02) = 1
