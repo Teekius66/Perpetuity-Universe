@@ -1,6 +1,6 @@
 {"file":"spec/economics__spec.md","headings":[
-  {"l":1,"t":"Economics — Specification","s":1,"e":368},
-  {"l":2,"t":"Data Structures","s":5,"e":300},
+  {"l":1,"t":"Economics — Specification","s":1,"e":383},
+  {"l":2,"t":"Data Structures","s":5,"e":315},
   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
@@ -11,11 +11,11 @@
   {"l":3,"t":"Money (settled 2026-11-02)","s":111,"e":124},
   {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":125,"e":155},
   {"l":3,"t":"Prices (settled shape 2026-11-02)","s":156,"e":167},
-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":209},
-  {"l":3,"t":"Trade-Zone Network","s":210,"e":228},
-  {"l":3,"t":"Trade-Zone Edges","s":229,"e":245},
-  {"l":3,"t":"Estate-Tariffs","s":246,"e":254},
-  {"l":3,"t":"Warehousing (per province)","s":255,"e":300},
-  {"l":2,"t":"Rules","s":301,"e":332},
-  {"l":2,"t":"Status","s":333,"e":368}
+  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":220},
+  {"l":3,"t":"Trade-Zone Network","s":221,"e":239},
+  {"l":3,"t":"Trade-Zone Edges","s":240,"e":260},
+  {"l":3,"t":"Estate-Tariffs","s":261,"e":269},
+  {"l":3,"t":"Warehousing (per province)","s":270,"e":315},
+  {"l":2,"t":"Rules","s":316,"e":347},
+  {"l":2,"t":"Status","s":348,"e":383}
 ]}
