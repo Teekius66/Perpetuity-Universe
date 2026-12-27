@@ -16,6 +16,21 @@ open. The **Allocation Dial** semantics are confirmed (2026-11-03) and written i
 
 ## Data Structures
 
+### Interaction Principles (2026-12-27)
+Designer. They hold on every screen where the player decides something (debates, negotiations, the Peace Conference, trade, laws, budgets, orders); a screen's own section names only what it adds or where it differs.
+1. **Select, check, consequences, send once.** The player first selects a bunch of actions; the game checks each one as it is selected; then it shows what the whole bunch does; then one button sends it. No action is confirmed one by one.
+2. **What did not pass the check is blocked, with the reason on it.** It stays visible in red and cannot be sent to the next turn: an impossible action, or one that a Veto holder will refuse (who refuses is named). The send button is off while one is in the bunch, and says which.
+   - A refusal that depends on something the player may not know (a foreign Government's answer, a hidden actor) is shown as a likelihood and does not block.
+3. **One place per decision.** An action that belongs to a screen is offered only there; elsewhere there is a link that opens the screen, never a second form.
+4. **Selectors list only what can be chosen here.** Countries, provinces, goods and people that have no direct or indirect part in the matter are left out. An indirect part counts: an overlord may cede a province of its dependency where that Dependency allows it. A choice can be changed at any time until it is sent, without starting over.
+   - A choice that belongs here but is not possible now is greyed, with the reason, not hidden.
+5. **Selectors go as deep as the rules allow.** General terms come first (every good at 1%), and a breakdown opens on demand with one control for each good, service, Region, Nation or Estate. A line follows the general value until it is changed; one button returns it.
+6. **Only numbers are typed**, and each number also has a slider or arrows. Everything else is chosen from ready options named in human words. Where the name is not enough, a line under it or a tooltip says what it does.
+7. **Shares are shown as 0–100%**, never 0–1. Stored values do not change.
+8. **Every action shows a medium-detailed breakdown**: which numbers change, from what to what, and, where it helps, one sentence on what this leads to in the game. A map or mini-map is added when the effect has a place.
+   - A number the player has to choose stands beside the numbers that tell how much is enough (price, need, what is held).
+   - An effect the game cannot compute is said in words, never invented as a number.
+
 ### Shell (persistent across workspaces)
 ```
 Shell = { TopBar, ScopePicker, OrdersTray, CommitmentsLedger, MessageFeed, DockedDetailPanel }
@@ -425,7 +440,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 5. Cell-targeted and spending dials are Allocation Dials: floors by priority, surplus by ratio, leftover to a sink or idle; changing one is free and applies without confirm. The default unit is the cell; aggregate filters and groups expand per covered cell and show per-cell and total.
 6a. The Government spending dial has a reserve floor discretionary entries cannot cross; unspent balance is kept by default; scalar dials (garrison priority, stances) stay plain sliders.
 6. Surplus ratio sliders are linked and sum to 100%; the waterline always marks where pass 1 runs out.
-7. Commitments are managed in the Commitments ledger; events go through an Event Draft with preview and gating before commit.
+7. Commitments are managed in the Commitments ledger; events go through an Event Draft with preview and gating before commit. Several events of one matter are one draft, checked and sent together (Interaction Principles 1-2, 2026-12-27).
 8. Threshold Meters clamp beyond the threshold and warn that a below-threshold commit does nothing and is not refunded.
 9. Every political, covert or foreign readout carries a visibility stamp; `unknown` is never filled with a guess; preview never exposes unobserved state.
 10. No global tension meter, no aggregate Leverage number (the four readouts stay separate), no "Government mood" (Opinion-toward-Government is per cell).
@@ -449,7 +464,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 28. Withdrawing from a negotiation always shows the restart-from-scratch warning first (2026-11-10).
 29. **A Peace Conference that would conclude with no obligatory and no accepted optional term is shown as White Peace with its explanation — never as an empty list or a lack of terms; signing off a peace deal goes through the gating panel because the `war` Veto gates it (2026-12-03).**
 30. **Progressive disclosure (2026-12-23): a level offers about 4-6 objects (exceptions allowed); long lists of objects expand on demand; **the 4-6 limit never applies to ledgers and statistics tables, which show as much as possible, paginated (2026-12-24)**; cards fold; actions are reached as category > topic > action. Every object stays explorable in full depth.**
-31. **Nothing is typed except numbers (2026-12-23): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip.**
+31. **Nothing is typed except numbers (2026-12-23): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip. A number also has a slider or arrows (2026-12-27).**
 32. **Ledgers (2026-12-24): Polity has Region, Nation and Estate ledgers (population, grievance, compliance and other key values); Diplomacy (renamed from World) has a Country ledger (population, military strength, output, all four Leverages).**
 33. **Military is its own workspace (2026-12-24): armies, strength per army, detachment and army type, compositions, resource consumption, mobilization potential. A mobilization line shows the current state first and bold (mobilized red, demobilized green), the other state after it; the standing army is always red.**
 34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) and as its own column after demand (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
@@ -479,6 +494,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 57. **Diplomacy news raises a badge only for something new (2026-12-25).**
 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
 59. **The run slider ends in ∞ after 100 (2026-12-25).**
+60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
 
 ## Cross-references
 - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).
@@ -510,6 +526,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
 - **2026-12-27 — designer input (Debate Screen rev 2)**: one Measures window with details on demand, sliders, Don't change, need and debt figures beside a measure, the forecast follows the package. Built. **Proposed**: the forecast runs until 5 turns after the deadline; past grants do not count as covered.
 - **2026-12-27 — designer input (Debate Screen rev 3)**: Accept / Save draft / Discard draft, vetoes shown on the measure, short prognosis. Built. **Proposed**: Accept needs no majority.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+  - Data Structures > Interaction Principles (2026-12-27) = 1
   - Data Structures > Shell (persistent across workspaces) = 2
   - Data Structures > Workspace (top-level enum, replaces Screen) = 1
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
@@ -535,4 +552,4 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 3
-  - Rules = 13
+  - Rules = 14
