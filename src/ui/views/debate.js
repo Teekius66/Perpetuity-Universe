@@ -143,9 +143,9 @@ async function draw() {
 
   const why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first.' : v?.invalid ? v.invalid : null
   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : why && d.acts.length ? why : ''),
-    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', disabled: !d.acts.length }),
-    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', title: 'Keep the measures and decide later; nothing is carried out' }),
-    button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'primary', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
+    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
+    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', class: 'third', title: 'Keep the measures and decide later; nothing is carried out' }),
+    button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'yes', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
     d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
 
   const top = host.querySelector('.neg-body')?.scrollTop ?? 0

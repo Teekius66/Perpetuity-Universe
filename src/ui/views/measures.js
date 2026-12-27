@@ -203,4 +203,4 @@ export async function openPanel(id, d, E, add, edit = null) {
     sheet.replaceChildren(); await add(acts) }
   refresh()
   sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help), who?.el, body, problem,
-    h('div', { class: 'row neg-foot' }, h('button', { class: 'primary', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+    h('div', { class: 'row neg-foot' }, h('button', { class: 'yes', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }

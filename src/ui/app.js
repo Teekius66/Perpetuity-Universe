@@ -192,7 +192,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
     else { result.append(badge(pv.class), ' ', pv.gateDomain ? badge(pv.blocked ? `${take ? 'veto by' : 'refused by'} ${pv.holders.join(', ')}` : `${pv.gateDomain} Veto: clear`, pv.blocked ? 'warn' : 'ok') : badge('ungated', 'ok'), ' ', badge(pv.visibility), pv.verdicts.length ? h('div', { class: 'muted' }, 'holders: ' + pv.verdicts.map(v => `${v.cell} (${v.stance})`).join(', ')) : null,
       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
       pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
-      pv.blocked && !take ? h('button', { class: 'bad', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
+      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
   const dial = app.client.registry.get(type).class === 'dial'
   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
     if (take) { sheet.replaceChildren(); return take(order) }
@@ -200,7 +200,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
     if (after === before) return renderAll()                                   // a dial: already in force
     app.ui.trayOpen = true; await renderTray() }
   sheet.replaceChildren(h('div', { class: 'sheet', id: 'draftSheet' }, h('h3', null, f.title, ' ', f.scoped && !top ? h('span', { class: 'chip' }, 'scope: ' + (o.scopeError ? '⚠' : scopeLabel(o.scope))) : null), f.help ? h('p', { class: 'muted' }, f.help) : null, top ?? null,
-    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'primary', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'yes', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
 
 /** Merge order (ui__kb): the meeting province, then drag armies into the merge list. */
 export async function openMerge(at) {
