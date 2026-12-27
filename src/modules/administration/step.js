@@ -48,11 +48,11 @@ export const extendedNow = (ctx, q) => { const country = countryOf(ctx, q), key 
   return !!d && !d.decided && extensions(ctx, country).some(c => c.params.questionKey === key) && extensionShare(ctx, country) < 1 }
 
 /** ADDRESSED = the Question is being discussed: a debate is open (a record `polity.debate[key] = {since, duration, assembly?, holder?, scope?, conceded?, expired?, proposal?, decided?}`: opened by the assembly queue at step 6
- *  for a Question on the slate, or by polity the turn it first sees a routine Question in standing administration; it lasts its recorded length, or until it is DECIDED by the holders' vote, decision.js),
+ *  for a Question on the slate, or by polity the turn it first sees a routine Question in standing administration; it lasts its recorded length, or until it is DECIDED by the holders' vote, decision.js; after the Government's own Accept the calm still lasts the recorded length),
  *  or the Government extends it. A Question on the slate that the queue has not given a slot (`polity.waiting`) is NOT addressed. After the debate ends the Question is not addressed again until it stops being live (kb 2026-11-19/20). */
 export function addressed(ctx, q, g) {
   const P = ctx.state.polity, key = questionKeyOf(ctx, q), d = P.debate?.[key]
-  const settled = d?.decided?.accepted && d.decided.turn === ctx.state.meta.turn      // accepted this turn: the freeze lasts to its end
+  const settled = d?.decided?.accepted && (d.decided.turn === ctx.state.meta.turn || ctx.state.meta.turn - d.since < debateLength(ctx, d))      // accepted by the Government: the calm lasts to the debate's planned end, at least to the end of this turn (designer 2026-12-27)
   const open = settled || (d ? !d.decided && ctx.state.meta.turn - d.since < debateLength(ctx, d) : (isListed(ctx, q, g) && !P.waiting?.[key]))
   return open || extendedNow(ctx, q) }
 

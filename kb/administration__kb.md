@@ -192,6 +192,7 @@ on decided       = the act is queued and executes as a Government action at the 
   - A stored proposal can be replaced, or withdrawn by proposing an empty package (2026-12-27).
   - **Accept, draft, discard (designer 2026-12-27)**: the Government decides the debates of a package itself.
     - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run at once when the turn is ended, after the Government's other orders (2026-12-27; before, a turn later). The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
+    - **The calm lasts to the debate's planned end** (designer 2026-12-27): after Accept the rise of escalation stays frozen for the natural length of the debate, so deciding early costs no calm turns. The slot is freed at once; the Government can still use Persuasion during the calm. An answer adopted by vote (AI Governments) still ends the freeze at once.
     - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept. The two-thirds vote above stays for answers of AI Governments.
     - **Save draft** keeps the measures between turns and decides nothing. A debate that ends with only a draft is unaddressed.
     - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted.

@@ -22,6 +22,7 @@ test('every live Question of the demo yields a screen with a header and a Why tr
 
 // ---- the forecast and the facts beside a measure (2026-12-27)
 import { debateGroups, settleVetoes } from '../src/client/debateScreen.js'
+import { addressed } from '../src/modules/administration/step.js'
 import { forecastTurns, forecastLength, effectOf, sideOf, peopleOf, snapshot, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
 import { measureFacts, shortages, wealthNeed, debtsOf } from '../src/client/measureFacts.js'
 
@@ -81,6 +82,17 @@ test('Accept: the debates read "addressed" at once and afterwards, leave no unfa
   const status = async () => (await w.c.query('slate', { country: w.me })).questions.filter(q => w.d.keys.includes(q.key)).map(q => q.status)
   assert.ok(w.d.keys.every(k => w.c.state.polity.debate[k].decided.accepted)); assert.ok((await status()).every(x => x === 'addressed')); assert.equal(w.c.state.economy.goodTariffs[w.me].Bread, 0.01)
   await w.c.endTurn(); assert.ok((await status()).every(x => x === 'addressed')); assert.equal(mods(), before)
+})
+
+test('after Accept the calm lasts to the planned end of the debate: no unrest rises before it, as if nothing had been decided, and it rises again afterwards', async () => {
+  const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity, d = () => P().debate[key]; d().duration = 4; const { since } = d()
+  const g = () => w.c.state.admin.governments[w.me], q = () => w.c.viewCtx().derive.polity.topics().find(x => x.key === key), calm = () => addressed(w.c.viewCtx(), q(), g())
+  await w.c.submit(order(w, 'accept', [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }])); await w.c.endTurn()
+  assert.ok(d().decided.accepted); assert.ok(since + 4 > w.c.state.meta.turn + 1, 'decided early')
+  while (w.c.state.meta.turn < since + 4) { assert.equal(calm(), true, `turn ${w.c.state.meta.turn}`); assert.ok(!d().expired); const m = { ...P().momentum }, cells = q().cells, was = w.c.state.meta.turn; await w.c.endTurn()
+    if (was < since + 4) for (const c of cells) assert.ok((P().momentum[`${c}|${key.split('|')[1]}`] ?? 0) <= (m[`${c}|${key.split('|')[1]}`] ?? 0) + 1e-12, `no rise in turn ${was}`) }
+  assert.equal(calm(), false); await w.c.endTurn(); assert.equal(d()?.expired ?? true, true)
+  const voted = { ...d(), since: w.c.state.meta.turn, duration: 4, decided: { turn: w.c.state.meta.turn - 1 } }; P().debate[key] = voted; assert.equal(calm(), false, 'an answer adopted by vote ends the calm at once')
 })
 
 test('Save draft keeps the measures and decides nothing, whatever the estates think; Discard withdraws them', async () => {
