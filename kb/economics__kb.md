@@ -374,7 +374,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
-  - Data Structures > Consumption Tiers = 3
+  - Data Structures > Consumption Tiers = 4
   - Data Structures > Non-Material Consumption Channel = 3
   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
@@ -384,7 +384,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
   - Data Structures > Trade-Zone Network = 4
-  - Data Structures > Trade-Zone Edges = 1
+  - Data Structures > Trade-Zone Edges = 2
   - Data Structures > Estate-Tariffs = 3
   - Data Structures > Warehousing (per province) = 3
   - Rules = 7

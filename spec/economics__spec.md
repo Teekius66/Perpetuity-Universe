@@ -350,7 +350,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
-  - Data Structures > Consumption Tiers = 3 / 3
+  - Data Structures > Consumption Tiers = 4 / 4
   - Data Structures > Non-Material Consumption Channel = 2 / 2
   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2 / 2
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -
@@ -359,7 +359,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2 / 2
   - Data Structures > Trade-Zone Network = 4 / 4
-  - Data Structures > Trade-Zone Edges = 1 / 1
+  - Data Structures > Trade-Zone Edges = 2 / 2
   - Data Structures > Estate-Tariffs = 3 / 3
   - Data Structures > Warehousing (per province) = 3 / 3
   - Rules = 7 / 7
