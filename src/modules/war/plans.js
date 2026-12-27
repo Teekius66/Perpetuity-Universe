@@ -1,5 +1,5 @@
 // war/plans.js — Battle Plans (kb war__kb.md: Battle Plans; spec war__spec.md). The player assigns armies to a plan and the plan moves them; a manual move order comes first.
-// `war.plans[id] = {id, owner, objective, target, setting}`; membership is `army.plan`. All numbers are placeholders.
+// `war.plans[id] = {id, owner, objective, target, setting, name?}`; membership is `army.plan`. All numbers are placeholders.
 import { findPath, bfsDistance } from './graph.js'
 import { atWar, armyStrength } from './step.js'
 import { mergeInto, canJoin } from './formation.js'
@@ -10,6 +10,9 @@ export const targetRegions = t => (typeof t === 'string' ? [t] : t?.regions ?? [
 export const defendedCountries = plan => (plan.target?.countries?.length ? plan.target.countries : [plan.owner])
 /** ratio: own / enemy strength needed to attack; stance: given to every Contingent the plan controls. */
 export const SETTINGS = { aggressive: { ratio: 0.8, stance: 'aggressive' }, balanced: { ratio: 1.1, stance: 'balanced' }, cautious: { ratio: 1.5, stance: 'cautious' } }
+export const PLAN_NAME_MAX = 40
+/** The name the player gave, else a number from the id. */
+export const planName = p => p.name || `Battle plan ${String(p.id).split('.').pop()}`
 const W = ctx => ctx.state.war, P = ctx => ctx.state.world.provinces
 const near = (ctx, p) => ctx.derive.worldmap.neighbors(p)
 const ctrl = (ctx, p) => W(ctx).occupations[p]?.occupier ?? P(ctx)[p]?.owner
@@ -33,10 +36,13 @@ export function registerPlanActions(reg) {
   const own = (ctx, a) => String(a.params?.planId).startsWith(`bp.${a.actor.country}.`)
   const base = { module: 'war', class: 'dial', gateDomain: () => null, defaultVisibility: 'covert', costs: () => [] }
   reg.register({ ...base, id: 'setBattlePlan',
-    validate: (ctx, a) => { const { planId, objective, target, setting } = a.params ?? {}
+    validate: (ctx, a) => { const { planId, objective, target, setting, name } = a.params ?? {}
       if (!own(ctx, a)) return no('not your plan'); if (!OBJECTIVES.includes(objective) || !SETTINGS[setting]) return no('unknown objective or setting')
+      if (name !== undefined && !(typeof name === 'string' && name.trim().length <= PLAN_NAME_MAX)) return no(`a name has at most ${PLAN_NAME_MAX} letters`)
       const bad = targetProblem(ctx, a.actor.country, planId, objective, target); return bad ? no(bad) : { ok: true } },
-    apply: (ctx, a) => { const { planId: id, objective, target, setting } = a.params; (W(ctx).plans ??= {})[id] = { id, owner: a.actor.country, objective, target, setting } } })
+    // `name` left out keeps the name the plan has; an empty one drops it.
+    apply: (ctx, a) => { const { planId: id, objective, target, setting } = a.params, plans = (W(ctx).plans ??= {}), name = (a.params.name ?? plans[id]?.name ?? '').trim()
+      plans[id] = { id, owner: a.actor.country, objective, target, setting, ...(name ? { name } : {}) } } })
   // The plan may be created in the same turn, so it is not required to exist: an army naming a missing plan is simply not controlled.
   reg.register({ ...base, id: 'assignBattlePlan',
     validate: (ctx, a) => (W(ctx).armies[a.params?.armyId]?.owner === a.actor.country && (a.params.planId === null || own(ctx, a)) ? { ok: true } : no('not your army or plan')),

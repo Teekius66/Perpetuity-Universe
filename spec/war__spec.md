@@ -46,11 +46,12 @@ Code: `src/modules/war/mobilization.js` (`standingShare`, `levyOwed`, `mobilizat
 // standing_share: dial entries, resolved per cell (most specific scope wins, kernel resolveState)
 standingShare(ctx, key) = resolveState(state.war.standing, key, ctx) ?? 0
 setStandingShare {scope, value:0..1}     // dial; gate 'retinue' (spec decision: domain for armed-force Rights); public; also reachable as a cell petition Question (polity)
-mobilize {scope: cell|Region|Empire, templateId, at?}     // commitment; public; gate 'retinue'
+mobilize {scope: cell|Region|Empire, share?, armor?, templateId, at?}     // commitment; public; gate 'retinue'; share in (0, 1], left out = 1
 demobilize {scope}                                         // releases the commitment; labour returns at once
 mobilizedTotal(cell) = duty(cell,'Levy') × compliance(cell).involuntary          // Levy Duty from polity (ctx.derive.polity.duty), compliance from polity
 standingPart(cell)   = mobilizedTotal(cell) × standingShare(cell)  -> kind 'standing', rest -> kind 'levy'   (same pool shares)
 ```
+- `share` (2026-12-27): `calledUp(owed, share)` takes round(share × the men owed) in a Region from the cells' Contingents, evenly, odd men by largest remainder; `mobilizationPlan(ctx, country, scope, share)` applies the Cold Weapons limit after it. The UI sends one order per Region. Tests: `tests/war_levy_share.test.js`.
 - Covered cells: `cellsCovered(scope)`; Region is the default scope, Empire = every cell of the Country, cell = single cell. Each covered cell contributes by its own obligation × compliance; cells resist through their permitted/granted/defiance actions (no loyalty stock).
 - Upkeep: a `standing` unit's upkeep goods are drawn as for any unit, with `war.standing.upkeepMult` > 1 applied to its `upkeep`; the cost is debited from the **origin cell's** Wealth and goods (not the Government Ledger) **(spec decision; needs an Economics hook: `upkeepBySource` must carry `payer`)**. The Government may subsidise through its spending dial (`standingSubsidy` item, polity); the uncompensated part is `ctx.derive.war.standingBurden(cellKey)`, read by polity into `burden_share` and the entitlement-loss acceptance function.
 - Same Combat Envelope, Supply, Casualty rules for both kinds; levy labour returns to production on demobilize (no peacetime claim); standing keeps `labourCommitted` in peace.
@@ -254,9 +255,9 @@ Code: `actions.js` (`setTactic`), `combat.js` (`tacticMod`), `positions.js` (`ta
 
 ### Battle Plans (2026-12-24)
 Code: `src/modules/war/plans.js`
-- State: `war.plans[id] = {id, owner, objective, target, setting}` (id `bp.<country>.<n>`, chosen by the client), `army.plan`, `army.manual`.
+- State: `war.plans[id] = {id, owner, objective, target, setting, name?}` (id `bp.<country>.<n>`, chosen by the client), `army.plan`, `army.manual`.
 - `OBJECTIVES`: `defend` (own Region id), `defend_country` (`{countries: []}`, non-empty; null = the owner), `screen_plan` (plan id), `capture_province` (province id), `capture_region` (Region id), `eliminate` (`{countries: [], regions: []}`; countries non-empty).
-- Actions (dials, covert): `setBattlePlan {planId, objective, target, setting}` (create or replace), `assignBattlePlan {armyId, planId|null}` (the plan need not exist yet), `deleteBattlePlan {planId}`.
+- Actions (dials, covert): `setBattlePlan {planId, objective, target, setting, name?}` (create or replace; `name` at most `PLAN_NAME_MAX` = 40 letters, left out = keep, empty = drop; `planName(plan)` gives the shown name), `assignBattlePlan {armyId, planId|null}` (the plan need not exist yet), `deleteBattlePlan {planId}`.
 - `orderMove` by a player Country sets `army.manual`; `runBattlePlans` clears it once the path is empty and skips the army until then. A besieging army inside a capture target is left in place.
 - `runBattlePlans(ctx)` runs at step 4 before `step4`; it writes `path`/`destination` with the reroute rule of `orderMove` and sets unit stances.
 

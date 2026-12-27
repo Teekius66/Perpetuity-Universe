@@ -5,6 +5,7 @@ import { select, openDraft, renderAll } from './app.js'
 import { covers } from '../kernel/scope.js'
 import { scopeLabel } from './scope.js'
 import { breakdown } from './views/breakdown.js'
+import { mobilizeEmpire } from './views/mobilize.js'
 
 // ---- Message Feed and attention badges
 export function collect(app, rep, turn) {
@@ -74,7 +75,7 @@ export function explore(value, label = 'Explore everything') {
 export async function regionCard(app, id) {
   const r = await app.q('regionCard', { id }), act = type => () => { app.ui.filter = { region: id }; openDraft(type) }
   return card(`Region ${id}`, kv({ Owner: r.owner, Capital: r.capital ?? '—', Provinces: r.provinces.length, Population: r.population, 'Observation committed': r.observation, 'Control received': r.control, 'Hottest cell': r.hottest ? h('a', { class: 'link', onclick: () => select('cell', r.hottest) }, r.hottest) : '—' }),
-    r.owner === app.me() ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: act('mobilize') }, 'Mobilize Region'), h('button', { onclick: () => { app.ui.filter = {}; openDraft('mobilize') } }, 'Mobilize Empire'), h('button', { onclick: act('demobilize') }, 'Demobilize'), h('button', { onclick: () => openDraft('setRegionCapital') }, 'Set capital')) : null,
+    r.owner === app.me() ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: act('mobilize') }, 'Mobilize Region'), h('button', { onclick: mobilizeEmpire }, 'Mobilize Empire'), h('button', { onclick: act('demobilize') }, 'Demobilize'), h('button', { onclick: () => openDraft('setRegionCapital') }, 'Set capital')) : null,
     await breakdown(app, { region: id }), h('h4', null, 'Cells'), table([{ key: 'key', label: 'cell' }, { key: 'population', label: 'pop', num: true }, { key: 'heat', label: 'grievance', render: c => bar(c.heat, { tone: 'bad' }) }], r.cells, { sortKey: 'population', onRow: c => select('cell', c.key) }), explore(r)) }
 export async function nationsTab(app) {
   const ns = await app.q('nations', { country: app.me() })

@@ -1,6 +1,6 @@
 // war/mobilization.js — standing_share, Mobilize and Demobilize (kb war__kb.md: Levy, Standing Army and Mobilization; spec war__spec.md). Alpha shape, (spec decision) awaiting OK:
 //  - `standing_share` is a dial: entries {scope, value, declaredTurn, seq} per Country in `state.war.standing[country]`, most specific scope wins (kernel `resolveState`), silent = 0.
-//  - Mobilize{scope: cell | Region | Empire, at?}: each covered cell contributes floor(free army-pool labour x its Levy Duty x involuntary compliance), per Army pool, limited by Cold Weapons in its Region
+//  - Mobilize{scope: cell | Region | Empire, share?, at?}: each covered cell contributes `share` (1 if not given) of floor(free army-pool labour x its Levy Duty x involuntary compliance), per Army pool, limited by Cold Weapons in its Region
 //    (`war.field.goodsPerMan`, as fieldUnits). One army per Region at the muster point (`at`, else the province with the most people of the first covered cell's Nation). Per cell and pool one `standing` Contingent
 //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
 //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
@@ -44,12 +44,19 @@ export function generation(ctx, key) {
   return out }
 /** Men a cell owes this turn per Army pool (the generation rule above). */
 export const levyOwed = generation
+/** Calls up `share` of what the cells owe, [{key, pools: {pool: men}}]: round(share x all men), spread evenly; the odd men go to the largest remainders, so many small cells do not each round down to nobody. */
+export function calledUp(owed, share = 1) {
+  if (share >= 1) return owed
+  const all = owed.flatMap(o => Object.entries(o.pools).map(([pool, n]) => ({ key: o.key, pool, exact: n * share, n: Math.floor(n * share) })))
+  let left = Math.round(sum(all.map(x => x.exact))) - sum(all.map(x => x.n))
+  for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
+  return owed.map(o => ({ key: o.key, pools: Object.fromEntries(all.filter(x => x.key === o.key && x.n > 0).map(x => [x.pool, x.n])) })) }
 /** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
-export function mobilizationPlan(ctx, country, scope) {
+export function mobilizationPlan(ctx, country, scope, share = 1) {
   const byRegion = {}; for (const k of covered(ctx, country, scope)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
   const gpm = ctx.T('war.field.goodsPerMan'), plan = []
   for (const region of Object.keys(byRegion).sort()) {
-    const owed = byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k) })), armed = p => needsWeapons(ctx.ruleset.pools[p])
+    const owed = calledUp(byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k) })), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
     if (!(wantAll > 0)) continue
     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
@@ -82,13 +89,14 @@ export function registerMobilizationActions(reg) {
   reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
+      if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
       if (a.params.templateId !== undefined && !getTemplate(ctx, a.actor.country, a.params.templateId)) return { ok: false, reasons: ['unknown template'] }
-      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope), men = sum(plan.map(p => p.men))
+      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share), men = sum(plan.map(p => p.men))
       if (!(men > 0)) return { ok: false, reasons: ['nobody owes a levy (no Levy Duty, no free Army labour, or no Cold Weapons)'] }
       if (cap < Infinity && men + sum(Object.values(ctx.state.war.armies).filter(x => x.owner === a.actor.country).map(x => sum(x.units.map(id => ctx.state.war.units[id].n)))) > cap) return { ok: false, reasons: ['MilitaryCap axis: ceiling reached'] }
       return { ok: true } },
     impact: () => ({ cost: 0.05, relief: 0 }),
-    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope)) {
+    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share)) {
       takeRegionStock(ctx, g.region, 'Cold Weapons', g.armedMen * ctx.T('war.field.goodsPerMan'))
       const id = ctx.nextId('a'), units = [], start = musterPoint(ctx, g.region, g.parts, a.params.at)
       for (const p of g.parts) { const c = cells(ctx)[p.cell], standing = Math.round(p.n * standingShare(ctx, p.cell))
@@ -105,6 +113,6 @@ export function registerMobilizationActions(reg) {
         const army = W.armies[u.army]; if (army) army.units = army.units.filter(x => x !== u.id); delete W.units[u.id] }
       for (const [id, ar] of Object.entries(W.armies)) if (!ar.units.length) delete W.armies[id] } })
 }
-function demobilizable(ctx, country, scope) {
+export function demobilizable(ctx, country, scope) {
   const keys = new Set(covered(ctx, country, scope)), W = ctx.state.war
   return Object.values(W.units).filter(u => unitKind(u) === 'levy' && keys.has(u.originCell) && W.armies[u.army]?.owner === country).sort((a, b) => (a.id < b.id ? -1 : 1)) }

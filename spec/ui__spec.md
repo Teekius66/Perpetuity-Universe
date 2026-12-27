@@ -86,8 +86,12 @@ Code: none (no Message Feed; the turn report has no battle data; `state.war.scor
 - **(target)**: one message per battle from War's `BattleReport` (not in code), rows per round with green/red labelled tactics and casualties, enemy side stamped.
 
 ### Mobilization and Standing Army controls (2026-11-10)
-Code: none — no `mobilize`, `demobilize` or standing-share type exists in War (`actions__spec.md`); the only army form is `fieldUnits` (origin cell, pool, men, muster province)
-- **(target)**: "Mobilize Region" (primary), "Mobilize Empire", "Mobilize this cell" with a preview of covered cells × Levy × `involuntary_compliance`; standing-share dial on the Military tab (draft with gating, or a petition Question).
+Code: `src/ui/views/mobilize.js`, `src/client/readoutsMobilization.js`; the standing share is the `setStandingShare` form.
+- `mobilizationTab(forces)`: ticks in `app.ui.mobPick` (Set of Region ids), shared by the table and `minimap`; the buttons redraw without a page render.
+- `openMobilize(mode, scopes)`: the window (`#mobSheet`), mode `mobilize` or `demobilize`, scopes of kind region or cell. A line's own share is null while it follows the general one. Every slider movement asks the `mobilization` readout; an overtaken answer is dropped. The Veto is asked once per line through `preview`. Confirm removes the queued order of the same scope and submits `{scope, share, armor}` for each line that gives at least one man.
+- `openDraft('mobilize' | 'demobilize')` leads here (`mobilizeFrom`): a Region or cell opens the window, any other Scope the tab. `mobilizeEmpire` takes every Region with someone to send.
+- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`).
+- Not built: the petition Question for the standing share.
 
 ### Veto Factors Panel (2026-11-10)
 Code: `client/readouts.js` (`preview`), `ui/app.js` (`openDraft`, `renderTray`)
@@ -286,7 +290,7 @@ Code: per-rule notes
 19. Scope highlight: not in code. The treemap is below the map (2026-12-23).
 20. Message Feed and badges: not in code; a modal report instead.
 21. Laws UI offers only declared choices: not in code (free text).
-22–27. Symbols, click-to-move, occupation hatch, Battle Report, Mobilization, Veto factors: not in code (see sections).
+22–27. Symbols, click-to-move, occupation hatch, Battle Report, Veto factors: not in code (see sections). Mobilization: `ui/views/mobilize.js`.
 28. The withdraw draft shows the restart-from-scratch warning in its help text before it can be queued (in code since 2026-12-01; not a separate confirmation step).
 29. **A Peace Conference row shows White Peace with its explanation whenever the readout's `whitePeace` is true, never an empty list; signing is a tick on the Peace Conference, blocked with the holders when the `war` gate refuses it (2026-12-27).**
 30. Disclosure: `dom.card` folds (state by title, UI-local), `dom.table` pages by 6, `forms.ACTION_MENU` + `app.actionMenu` give category > topic > action (replaces the Draft select). Every Government ActionType has a form except the internal `ratifyTreaty`, `aiMemo` and the AI-only `setStance`. Borders: `views/map.js drawBorders`.
@@ -299,7 +303,7 @@ Code: per-rule notes
 
 ### UI pass 2026-12-24 (kb rules 50-55)
 - `EngineClient.submit` applies a `dial` at once (`applyDial`: validate, gate, apply, Decision Log) on a copy of the state; invalid, refused or costed dials stay queued.
-- `ui/views/plans.js` (2026-12-25): `goalForm` serves both New battle plan and a card's Edit goals (`app.ui.planEdit`); `#plan-auto` calls `splitArmies` (`ui/split.js`); `defend_country` ticks `planDraft.defend`.
+- `ui/views/plans.js` (2026-12-27): `goalBar` is the goal filter in the title of every plan and of New battle plan; a complete change is saved at once, one without a target waits in `app.ui.planEdits[planId]`; `pickList` is the drop-down tick list (`app.ui.planOpen`); `#plan-auto` calls `splitArmies` (`ui/split.js`); `defend_country` ticks `planDraft.defend`.
 - `ui/contextmenu.js`: `menuFor(own)` filters `ACTION_MENU`; opened by `contextmenu` on the map canvas; also offers merge, province transfer and one-click plans.
 - Map workspace: `body.mapws` gives the map 75vw. Paint state `app.ui.paint = {to, provinces}`; a drag starting on a painted province erases. Confirm opens the `transferProvinces` draft.
 - `openMerge(at)`: two drop lists; submits `orderMerge`, `cancelMerge`.

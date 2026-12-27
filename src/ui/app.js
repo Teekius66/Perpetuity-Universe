@@ -8,6 +8,7 @@ import { h, bar, card, fmt, short, badge, tabs, kv, rawView, table } from './dom
 import { scopeOf, scopeLabel } from './scope.js'
 import { FORMS, buildOrder, defaults, describeOrder } from './forms.js'
 import { closeContextMenu } from './contextmenu.js'
+import { mobilizeFrom } from './views/mobilize.js'
 import * as mapView from './views/map.js'
 import * as polityView from './views/polity.js'
 import * as apparatusView from './views/apparatus.js'
@@ -169,6 +170,7 @@ async function draftOptions() {
     selectedProvince: sel } }
 
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+  if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))

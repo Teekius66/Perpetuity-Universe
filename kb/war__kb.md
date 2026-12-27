@@ -114,10 +114,12 @@ standing_share(cell) ∈ [0,1]   // fraction of the cell's own levy pool kept as
 - **Upkeep is paid by the cells.** A standing unit costs more upkeep than a levy unit (`standing_upkeep_mult` > 1, numbers pass) because it is always active and withdrawn from production; the cost falls on the origin cell's own Wealth and goods. The **Government may compensate** by setting its spending dial (a subsidy to those cells — direct intervention, `internal_politics__kb.md`), partly or fully. An uncompensated burden enters `burden_share` and the entitlement-loss acceptance function.
 - **Mobilization** is scoped with the shared filter syntax:
 ```
-Mobilize(scope ∈ cell | Region | Empire)     // standing commitment on Army labour;
-                                             // released by Demobilize
-  each covered cell contributes its own Levy obligation × involuntary_compliance
+Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army labour;
+         share ∈ (0, 100%], default 100%)    // released by Demobilize
+  each covered cell contributes share × its own Levy obligation × involuntary_compliance
 ```
+- **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
+
 The **Region** scope is the default act, **Empire** mobilizes every cell by its own obligation (cells are not equal: obligations differ by Rights/Duties), and a single **cell** may be mobilized on its own. Mobilized levy and standing units may be combined in one army; multi-origin stacking Coordination cost applies as before.
 - Standing and levy units use the same Combat Envelope, Supply and Casualty rules; only the claim on labour, the upkeep and the persistence differ. Class of Mobilize/Demobilize and the `standing_share` change follows `actions__kb.md` (commitment / dial).
 
@@ -457,7 +459,7 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
 
 ### Battle Plans (2026-12-24)
 ```
-plan  = { id, owner, objective, target, setting }        // a player's standing instruction; army.plan = id
+plan  = { id, owner, objective, target, setting, name? } // a player's standing instruction; army.plan = id
 objective ∈ defend(Regions) | defend_country(Countries) | screen_plan(another plan) | capture_province(province)
           | capture_region(Regions) | capture_country(Country) | eliminate(countries X, Y, …; Regions D, E, …)
 setting   ∈ aggressive | balanced | cautious
@@ -478,6 +480,7 @@ The player adds armies to a plan and AI control moves them. **A manual move orde
 Plans run at the start of step 4, before movement, only against Countries the owner is at war with.
 - **Several Regions, whole countries (2026-12-24)**: defend and capture_region take any number of Regions and treat them as one area; defend_country is every land province the listed Countries hold by law; capture_country is every land province of the chosen Country.
 - **Editing and auto-assign (2026-12-25)**: a plan's objective and targets are changed in place; it keeps its id, setting and armies. One order assigns every army under manual command to the plans shown, splitting their strength as evenly as whole armies allow (strongest first, to the plan that has received least).
+- **Name (2026-12-27, designer)**: the player may name a plan when creating it and rename it at any time; an unnamed plan is called "Battle plan 1", "Battle plan 2" and so on. The name has no effect on the plan and stays when its goal changes.
 - **Defend the whole country (2026-12-25)** takes a list of Countries to defend, the owner preselected (and the default if none is named): every land province those Countries hold by law; the front is where it borders land controlled by neither them nor the owner.
 - **Armies of a plan merge (2026-12-24)** until few enough for the task: a plan keeps 1 to 3 armies by front length. Alpha numbers (placeholders): one army per `war.plan.frontPerArmy` = 4 provinces of front, at most `war.plan.maxArmies` = 3. Front = border provinces (defence), wanted provinces already touched (capture), enemy army positions (eliminate), otherwise 1. Surplus armies march to the nearest of the strongest ones and join it.
 
@@ -659,7 +662,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
 28. Movement is blocked across an edge between two Mountain hexes unless it is a `mountain_pass` (see World Map Rule 15); supply routes obey the same edge rule.
 29. A unit is `levy` or `standing`; `standing_share(cell)` is set by a political decision (Government order or cell petition), covered cells comply or resist with the actions available to them, and standing units stay origin-traced (2026-11-10).
 30. Standing upkeep is paid by the origin cells, at a higher rate than levy; the Government may compensate through its spending dial; an uncompensated burden feeds `burden_share` (2026-11-10).
-31. Mobilization is scoped (cell / Region / Empire); every covered cell contributes by its own Levy obligation × `involuntary_compliance` (2026-11-10).
+31. Mobilization is scoped (cell / Region / Empire); every covered cell contributes by its own Levy obligation × `involuntary_compliance` (2026-11-10), times the share of the levy called up, set per Region (2026-12-27).
 32. The Retinue scalar scales a cell's generation of Shock Infantry, Pike Infantry, Skirmishers, Cavalry and Siege Corps — never Artillery or Meteomancy/Theurgy — and changes pool output only, never a Fairness term; the boosted output feeds `pool_share` (2026-11-10).
 33. Peace Conference proposals are stacks: obligatory proposals are accepted or refused only, optional ones individually; no size limit — the recipient's capability assessment bounds what is accepted (2026-11-10).
 34. A Battle Report is the derived resolution trace, rendered as one message; the player's side is exact, the enemy side follows the visibility stamp; it stores no engine state (2026-11-10).
