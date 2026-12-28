@@ -62,10 +62,10 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 
 ### Workspace (top-level enum, replaces Screen)
 ```
-Workspace ∈ { Map, Apparatus, Polity, Economy, World }          // Apparatus before Polity
+Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
 Map       — lens picker; renderings: map | regions | table | detail
-Apparatus — C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
-Polity    — tabs: Questions | Estates | Nations | Laws | Government
+Polity    — tabs: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government
+            Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
 Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
 World     — tabs: Countries | Relations | Treaties | War
 ```
@@ -337,7 +337,7 @@ Its name in the game is **Unilateral act** (designer 2026-12-27). A modal screen
 - An act that a Veto holder refuses is red with their names, and Send is off until it is gone.
 
 ### Debate Screen (2026-12-26)
-A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Apparatus.
+A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Polity > Apparatus.
 - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
 - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
   - **Edit** (designer 2026-12-27) opens a measure of the package with its own values: who, how much, how long. The changed measure takes its place, and vetoes, vote and prognosis are worked out again. A measure with nothing to set, or one made on another screen, has no Edit.
@@ -394,7 +394,9 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
-  - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Forced labour its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+  - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Corvee its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+  - *Names* (designer, 2026-12-28): the Duty is called **Corvee** on every screen, not "Forced labour". The two tax rates stand in the matrix as two rows, **Tax (Market)** and **Tax (Wealth)**; they are still one law, made in one place.
+  - *A window for one law* (designer, 2026-12-28): "Lay a Levy Duty" on the Mobilization tab opens only the levy with its target groups (Regions, Nations, Estates by ticks; Regions also by a click on the map), its check and its consequences. The map of the target groups takes clicks wherever it stands.
   - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
   - *Say in government* (designer, 2026-12-28): the Council seat and the Assembly seat, each with ticks for its domains; founding and closing the Council and, by Region, the Assemblies (Regions with a claim are marked); all Vetoes stand behind **one line, "Veto"**, which opens to one entry per domain with Strong / Weak / None. The matrix folds its Veto rows in the same way.
   - All of this is part of **Rights** (designer, 2026-12-28), not a chapter of its own; the same in debates. Founding holds for the Country, whatever the target groups.
@@ -413,7 +415,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - *Government*: Ledger summary, observed Portrait (action record), amalgam
   readout (whose wishes the record serves), Emergency Powers status.
 
-**Apparatus** — pool blend producing C/C/O (labour per pool), Allocation Dials
+**Apparatus** (a tab of Polity, before Government) — pool blend producing C/C/O (labour per pool), Allocation Dials
 for Control and Observation, Emergency Powers commitment with its derived
 per-turn cost, Government propaganda draw on Coordination, audit/investigation
 events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
@@ -587,7 +589,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
   - Data Structures > Shell (persistent across workspaces) = 3
-  - Data Structures > Workspace (top-level enum, replaces Screen) = 3
+  - Data Structures > Workspace (top-level enum, replaces Screen) = 4
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3
@@ -608,7 +610,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Negotiation Screen (2026-12-25) = 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
   - Data Structures > Debate Screen (2026-12-26) = 8
-  - Data Structures > Workspace Specs = 18
+  - Data Structures > Workspace Specs = 19
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4

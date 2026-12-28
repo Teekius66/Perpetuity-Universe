@@ -1,4 +1,4 @@
-// ui/views/apparatus.js — Apparatus workspace: the three administrative pools (Control / Coordination / Observation), the Allocation Dials, propaganda, requisitions, the Question slate, the assemblies and Emergency Powers.
+// ui/views/apparatus.js — Polity › Apparatus: the three administrative pools (Control / Coordination / Observation), the Allocation Dials, propaganda, requisitions, the Question slate, the assemblies and Emergency Powers.
 import { h, card, kv, bar, table, fmt, badge } from '../dom.js'
 import { dialWidget } from '../extras.js'
 import { openDraft, renderAll } from '../app.js'
@@ -23,7 +23,7 @@ export async function render(app) {
   const em = sl.emergency ?? { active: false }
   const emergency = card('Emergency Powers', em.active ? kv({ 'Relative Control boost': f2(em.magnitude), 'Control ×': f2(em.control), 'Coordination ×': f2(em.coordination), 'Observation ×': f2(em.observation), 'Needs answered': (em.addresses ?? []).join(', ') || '—', 'Crisis severity': f2(em.severity), 'Mean acceptance': f2(em.acceptance), 'Legitimacy cost per turn (Fairness modifier on every cell)': f2(em.costPerTurn, 3) }) : h('p', { class: 'muted' }, 'Not declared.'),
     h('div', { class: 'row' }, h('button', { id: 'draft-emergency', onclick: () => openDraft('declareEmergencyPowers') }, em.active ? 'Replace the declaration' : 'Declare Emergency Powers'), em.active ? h('button', { onclick: () => openDraft('liftEmergencyPowers') }, 'Lift') : null))
-  return h('div', null, h('div', { class: 'row toolbar' }),
+  return h('div', null,
     card('Administrative pools (CCO)', h('div', { class: 'stack' }, pools.map(([n, v, made, t]) => h('div', { class: 'row' }, h('span', { class: 'lbl' }, n), bar(v / total, { tone: t }), `${fmt(v, 0)} (produced ${fmt(made, 0)})`))),
       kv({ 'Control bonus (Demotion)': g.controlBonus, 'Martial-law cost': g.martialCost, 'Propaganda draw (Coordination)': g.propagandaDraw })),
     slate, emergency,

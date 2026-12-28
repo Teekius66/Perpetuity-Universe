@@ -2,11 +2,12 @@
 import { h, badge } from '../dom.js'
 import { app, renderAll } from '../app.js'
 import { slider } from '../bundleForm.js'
+import { lawPanel } from '../lawPanel.js'
 import { PANELS, whoCard, blankEditor } from './measures.js'
 import { actText } from './debate.js'
 import { measureFacts } from '../../client/measureFacts.js'
 import { realmFacts, checkLaws, lawOrders, lawEffect, subjectOf, LawForecast } from '../../client/lawBook.js'
-import { POLICY, bodyName } from '../../client/lawWords.js'
+import { POLICY, bodyName, lawWord } from '../../client/lawWords.js'
 
 const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 const given = (V, k) => V[k] !== undefined && V[k] !== ''
@@ -45,20 +46,22 @@ const CHAPTERS = [...['rights', 'duties', 'taxes', 'requisition'].map(id => [id,
 export const LAW_CHAPTER = { reformRightsDuties: 'rights', setAssembly: 'rights', setTaxLaw: 'taxes', placeRequisition: 'requisition', setTariff: 'tariffs', setSubsidy: 'subsidies', setPriceBand: 'priceBands', setBorderPolicy: 'border', setPlanningPosture: 'border', setTitularNations: 'nations', setAssimilationPolicy: 'nations', answerAutonomy: 'nations', setMobilityGap: 'estates', declareConvergence: 'estates' }
 
 const ui = { forecast: null, client: null, run: 0 }
-/** Opens the window. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
-export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null } = {}) {
+/** Opens the window. `only` = 'rights:<id>' | 'duties:<id>': a window with this one law and its target groups. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
+export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null, only = null } = {}) {
+  const [oneKind, oneId] = only?.split(':') ?? [], shown = only ? [[oneKind, { [oneKind]: { title: lawWord(oneKind, oneId).name, ...lawPanel(oneKind, oneId) } }]] : CHAPTERS, sets = Object.fromEntries(shown); if (only) chapter = oneKind
   const me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, open = new Set([chapter]), forced = new Set()
+  if (only) for (const k of ['nation', 'estate', 'region']) E.open.add(k)
   for (const k of ['nation', 'estate', 'region']) if (scope?.[k]) E.pick[k].add(scope[k])
   let V = {}, kept = [], bodies = {}, seen = '', checks = []
   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
   const who = await whoCard(d, E, () => redraw(true)), realm = realmFacts(app.client, { country: me })
   const params = id => { const keys = who.keys(); return { rules: app.rules, relevant: new Set(), drafted: {}, refresh: () => draw(id), scope: who.scope(), keys, realm, goods: [...app.rules.goods], facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
-  const draw = id => { const def = Object.fromEntries(CHAPTERS)[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
-  const redraw = scopedOnly => { for (const [id, set] of CHAPTERS) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
+  const draw = id => { const def = sets[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
+  const redraw = scopedOnly => { for (const [id, set] of shown) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
 
   /** The laws chosen now; a chapter that is not complete says why. */
-  const chosen = () => { const problems = [], live = CHAPTERS.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
+  const chosen = () => { const problems = [], live = shown.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
     try { const P = params(id); return set[id].scoped && !P.keys.length ? [] : set[id].acts(P, V) } catch (e) { problems.push(e.message); return [] } })
     const now = new Set(live.map(subjectOf)); return { acts: [...kept.filter(a => !now.has(subjectOf(a))), ...live], problems, live } }
   const list = h('div', { id: 'law-list' }), result = h('div', { id: 'law-effect' }), foot = h('div', { class: 'row neg-foot' })
@@ -78,7 +81,7 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
       h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: it is in force at once, and those against it resent it as unfair')) }
   const show = ({ acts, problems, live }) => {
     const bad = checks.filter(c => !c.ok).length + problems.length
-    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
+    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, only ? 'Nothing is changed yet. Choose the target groups and move the slider.' : 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
       ...acts.map((a, i) => { const c = checks[i], s = subjectOf(a); return h('div', { class: `deb-measure ${c.ok ? 'bf-on' : 'bf-bad'}` }, h('span', null, actText(a), h('span', { class: 'muted' }, c.assembly && !c.imposed && !c.refusers.length ? ` (to the ${bodyName(c.assembly.assemblies)})` : c.dial ? ' (at once)' : ' (at the end of the turn)'), c.why ? h('div', { class: 'bf-why' }, `Not possible: ${c.why}`) : null,
         c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: they obey, and resent it as unfair for long')) : null, c.overridden?.length ? h('div', { class: 'muted' }, `The weak veto of ${names(c.overridden)} is outweighed.`) : null, c.assembly && !c.refusers.length ? inAssembly(c, s) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
       live.length ? h('button', { title: 'Keeps these laws in the list and clears the choices, so that you can set other laws for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
@@ -103,7 +106,7 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
     if (queued) app.ui.trayOpen = true
     await renderAll() }
 
-  const chapters = CHAPTERS.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
-  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
+  const chapters = shown.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return only ? bodies[id] : h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
+  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, only ? lawWord(oneKind, oneId).name : 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
   for (const e of ['input', 'change', 'click']) left.addEventListener(e, collect)
   host.replaceChildren(sheet); redraw(); if (focus) left.querySelector(`[data-law="${focus}"]`)?.closest('details')?.setAttribute('open', ''), left.querySelector(`[data-law="${focus}"]`)?.scrollIntoView({ block: 'center' }) }

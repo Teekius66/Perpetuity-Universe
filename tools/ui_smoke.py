@@ -15,7 +15,7 @@ try:
         pg.goto('http://localhost:8766/index.html'); pg.wait_for_selector('#map', timeout=20000)
         ev = lambda js: pg.evaluate(js)
         # 1 every workspace/tab renders without a view error
-        for ws, tabs in {'Map': [], 'Polity': ['Questions', 'Estates', 'Laws', 'Government'], 'Apparatus': [], 'Economy': ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money'], 'Military': ['Armies', 'Strength', 'Mobilization', 'Wars'], 'Diplomacy': ['Countries', 'Relations', 'Treaties', 'Mirror']}.items():
+        for ws, tabs in {'Map': [], 'Polity': ['Questions', 'Estates', 'Laws', 'Apparatus', 'Government'], 'Economy': ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money'], 'Military': ['Armies', 'Strength', 'Mobilization', 'Wars'], 'Diplomacy': ['Countries', 'Relations', 'Treaties', 'Mirror']}.items():
             pg.click(f'#ws-{ws}'); pg.wait_for_timeout(250)
             for t in tabs: pg.click(f'button.tab:text-is("{t}")'); pg.wait_for_timeout(200)
             check(f'{ws} renders ({len(tabs)} tabs)', pg.locator('pre.err').count() == 0, pg.locator('pre.err').first.inner_text() if pg.locator('pre.err').count() else '')

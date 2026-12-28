@@ -29,7 +29,7 @@ const MEANS = {
   Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
     return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
   RoadWork: (F, v) => { const men = sum(F.labourPools.map(p => p.workers)), known = F.labourPools.every(p => p.worth !== null), lost = known ? sum(F.labourPools.map(p => p.worth)) * v : null
-    return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Forced labour comes first: both together never take more than all their work.` },
+    return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Corvee comes first: both together never take more than all their work.` },
   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. An oath of this size adds ${pct(F.lawKeys['law.oath.voluntary'] * v)}, and makes each new grievance ${pct(F.lawKeys['law.oath.grievance'] * v)} larger.`,
   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
@@ -38,8 +38,8 @@ const MEANS = {
 const PASSED = { Levy: 'their trained men', SkilledLabourDuty: 'these goods', Requisition: 'what is asked of them', Corvee: 'their work in these pools', RoadWork: 'their work' }
 function passedOn(id, F, v, corvee) {
   if (!PASSED[id] || !(v > 0)) return []
-  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (forced labour ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the forced labour they do anyway.' : 'It comes on top of their own share.'}` : null,
-    F.courtHolders > 0 ? 'Those with a local court pass this on to people of their region who owe both this and forced labour. You get as much as before, but from others.' : null] }
+  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
+    F.courtHolders > 0 ? `Those with a local court pass this on to people of their region ${id === 'Corvee' ? 'who owe it too' : 'who owe both this and Corvee'}. You get as much as before, but from others.` : null] }
 /** Lines under one entry. `v` = the chosen size, null = no change. */
 function hints(kind, id, F, v, has = () => true, corvee = 0) {
   const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now, has)
@@ -50,7 +50,7 @@ function hints(kind, id, F, v, has = () => true, corvee = 0) {
 const LISTS = {
   TariffExemption: { mark: 'free', add: 'Free from tariffs', remove: 'Pays tariffs', title: 'Goods without tariffs for them:', items: F => F.tariffGoods.map(g => ({ id: g.id, label: g.id, on: g.free })), entry: (ids, all) => (!ids.length ? { value: false } : ids.length === all.length ? { value: true } : { value: true, goods: ids }) },
   SkilledLabourDuty: { mark: 'state', field: 'goods', title: 'Goods they make for the state:', items: F => F.stateGoods.map(g => ({ id: g.id, label: g.id, on: g.on })) },
-  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools that are forced:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
+  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools under Corvee:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
   SkilledLabourPermissions: { mark: 'trade', add: 'Choose the trades', remove: 'Close all', title: 'Trades open to them:', items: F => F.trades.map(t => ({ id: t.id, label: `${t.id} (${num(t.workers)})`, on: t.open })), entry: (ids, all) => ({ value: ids.length === all.length ? 'all' : ids }) },
 }
 /** The ticks of a list, with one tick for all of them. `changed` is called after each tick. */
@@ -64,8 +64,9 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
   for (const x of items) V[`${L.mark}.${x.id}`] = x.on }
 
 
-export function lawPanel(kind) {
-  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
+/** `only` = the one entry the panel shows (a window for a single law). */
+export function lawPanel(kind, only = null) {
+  const ids = P => P.rules[kind].filter(id => (only ? id === only : id !== 'Taxation')), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
   function entry(P, V, F, id) {
     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`

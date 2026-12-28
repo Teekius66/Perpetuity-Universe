@@ -36,12 +36,12 @@ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entit
 ### Workspace (top-level enum, replaces Screen)
 Code: `ui/app.js` (`WORKSPACES`), views in `ui/views/*.js`
 ```js
-WORKSPACES = {Map, Polity, Apparatus, Economy, World}      // code order; kb order puts Apparatus before Polity
+WORKSPACES = {Map, Polity, Economy, Military, Diplomacy}   // Apparatus: `views/apparatus.js`, drawn by `views/polity.js` as a tab
 Map: lens picker + modes Map | Table | Detail (no `regions` mode)      Apparatus: one page (pool bars, Control/Observation dial tables, Spending, propaganda, and since 2026-11-21 the Question slate and debates card, since 2026-11-29 the Emergency Powers card)
 Polity: Questions | Estates | Laws | Government (no Nations tab)       Economy: view `views/economy.js` over the `economy` readout (tab set not re-read)
 World: Countries | Relations | Treaties | War                          every view = render(app, {ests}) → DOM node; errors render as a <pre class="err">
 ```
-- **(code-led)** order Map, Polity, Apparatus, Economy, World; no Nations tab, no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
+- **(code-led)** no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
 - **(target)**: Nations tab readout `nations(country)` — presence by Region, core strength, Sympathy, titular status, Preference baseline vs current, Nation-level Rights/Duties summary — needs `derive.nations` (`nations__spec.md`, target).
 
 ### Scope (one syntax, shared with Rights/Duties/Control/Requisition)
@@ -221,6 +221,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
 - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
 - **Polity — lists of sized Duties (2026-12-28; `ui/lawPanel.js` `LISTS`)**: `field` = where the list goes (`goods` | `pools`), values `state.<good>` / `pool.<pool>` = false for what is left out; all ticked = no list, none ticked = value 0. `lawFacts` gives `stateGoods [{id, worth, on}]`, `labourPools [{id, workers, worth, on}]`, `sales`; `rules` gives `labourPools`, `skilledGoods`. `editOf` takes both to reopen a law.
+- **Polity — one law, tax rows (2026-12-28)**: `openLaws(chapter, {only})`, `only` = `<kind>:<id>`, shows `lawPanel(kind, id)` without chapters, all filters unfolded; `openDraft('reformRightsDuties', {only})` leads there. `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
 - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
 - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `vetoLine` (one `<details>` for all Vetoes, values 'strong' | 'weak' | 'remove'), `assemblyEntry` / `assemblyActs`, both part of the panel `rights` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden` and `assembly {assemblies, turns, share, passes, against}`. The matrix folds the Veto rows behind `#veto-row`.
 - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
@@ -349,7 +350,7 @@ Code: per-rule notes
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
   - Data Structures > Shell (persistent across workspaces) = 3 / -
-  - Data Structures > Workspace (top-level enum, replaces Screen) = 3 / -
+  - Data Structures > Workspace (top-level enum, replaces Screen) = 4 / -
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3 / -
@@ -370,7 +371,7 @@ Code: per-rule notes
   - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
   - Data Structures > Debate Screen (2026-12-26) = 8 / 8
-  - Data Structures > Workspace Specs = 18 / -
+  - Data Structures > Workspace Specs = 19 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Actions (UI-level) = 4 / -

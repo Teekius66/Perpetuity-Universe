@@ -17,14 +17,17 @@ export async function whoCard(d, E, onChange = () => {}) {
   const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) }))
   const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers(), E.fixed)
   const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
-  const canvas = h('canvas', { class: 'deb-map' }), summary = h('p', { class: 'muted' })
+  const boxes = new Map()
+  const canvas = h('canvas', { class: 'deb-map', title: 'Click a province to choose its Region' }), summary = h('p', { class: 'muted' })
   const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
+  let regionAt = () => null
   const paint = () => {
     const { list } = target(), hit = {}; for (const c of list) hit[c.region] = (hit[c.region] ?? 0) + c.population
     summary.textContent = `Applies to ${list.length} groups, ${Math.round(list.reduce((s, c) => s + c.population, 0)).toLocaleString('en')} people. Orange: affected provinces (darker = more of the Region's people).`
     if (!mine.length) return
     const g = geometry(map.grid), at = mine.map(x => g.ctr(x.x, x.y)), xs = at.map(p => p[0]), ys = at.map(p => p[1])
     const x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, hgt = Math.max(...ys) + g.s - y0, k = Math.min(330 / w, 200 / hgt)
+    regionAt = (px, py) => { const at = mine.map(x => [Math.hypot(g.ctr(x.x, x.y)[0] - (px / k + x0), g.ctr(x.x, x.y)[1] - (py / k + y0)), x]).sort((a, b) => a[0] - b[0])[0]; return at && at[0] <= g.s ? map.regions[`p:${at[1].x},${at[1].y}`] : null }
     canvas.width = Math.ceil(w * k); canvas.height = Math.ceil(hgt * k)
     const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
     for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
@@ -34,8 +37,9 @@ export async function whoCard(d, E, onChange = () => {}) {
   const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
   const el = card('Target groups', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
-    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
+    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))),
     d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
+  canvas.onclick = e => { const box = canvas.getBoundingClientRect(), region = regionAt((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height), mark = boxes.get(`region:${region}`); if (mark) mark.click() }
   paint()
   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
 }

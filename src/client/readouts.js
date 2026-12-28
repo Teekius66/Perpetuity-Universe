@@ -75,7 +75,8 @@ export const readouts = {
     for (const [kind, defs] of [['rights', ctx.ruleset.rights ?? {}], ['duties', ctx.ruleset.duties ?? {}]]) for (const [id, def] of Object.entries(defs)) {
       const entries = law[kind]?.[id] ?? [], cs = {}
       for (const col of cols) { const covered = cells.filter(c => covers(col.scope, c.key, sc)), vals = [...new Set(covered.map(c => JSON.stringify(kind === 'rights' ? ctx.derive.polity.right(c.key, id) : ctx.derive.polity.duty(c.key, id) ?? null)))]
-        cs[col.key] = { value: vals.length === 1 ? JSON.parse(vals[0]) : null, mixed: vals.length > 1, overridden: entries.some(e => JSON.stringify(e.scope) === JSON.stringify(col.scope)), cells: covered.length } }
+        const overridden = entries.some(e => JSON.stringify(e.scope) === JSON.stringify(col.scope)), told = values => ({ value: values.length === 1 ? values[0] : null, mixed: values.length > 1, overridden, cells: covered.length })
+        cs[col.key] = { ...told(vals.map(v => JSON.parse(v))), ...(id === 'Taxation' ? { parts: Object.fromEntries(['market', 'wealth'].map(x => [x, told([...new Set(vals.map(v => JSON.parse(v)?.[x] ?? 0))])])) } : {}) } }
       rows.push({ kind, id, valueType: def.valueType ?? null, silentDefault: def.silentDefault ?? null, entries: structuredClone(entries), cols: cs }) }
     return { columns: cols, rows, convergence: convergenceCandidates(ctx), mobilityGap: structuredClone(ctx.state.polity.mobilityGap?.[country] ?? {}) } },
   govCard(client, ctx, { country }) {

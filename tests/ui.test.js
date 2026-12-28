@@ -6,6 +6,7 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
 import { scopeOf, scopeLabel, matchesFilter } from '../src/ui/scope.js'
 import { FORMS, buildOrder, defaults } from '../src/ui/forms.js'
+import { lawWord } from '../src/client/lawWords.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (const law of Object.values(c.state.polity.law)) delete law.assemblies; return c }      // laws at once: assemblies are tested in assemblies.test.js
 const V = { kind: 'government', country: 'vantiria' }, sum = a => a.reduce((s, x) => s + x, 0)
@@ -61,3 +62,8 @@ test('world readouts: pair sheet, mirror and treaties reflect Diplomacy State', 
   const p = await c.query('pair', { a: 'vantiria', b: 'kerinia' }); assert.equal(p.treaties.length, 1); assert.deepEqual(Object.keys(p.leverage).sort(), ['cultural', 'diplomatic', 'economic', 'military'])
   const t = await c.query('treaties', { country: 'vantiria' }); assert.equal(t.active.length, 1); assert.ok(t.axes.length > 5)
 })
+test('laws: the tax law gives its two rates apart, each mixed on its own; the Duty is called Corvee', async () => {
+  const c = await boot(), law = c.state.polity.law[c.state.player] ??= { rights: {}, duties: {} }, estate = e => ({ kind: 'estate', estate: e })
+  law.duties.Taxation = [{ scope: { kind: 'empire' }, value: { market: 0.05, wealth: 0.02 }, declaredTurn: 0, seq: 0 }, { scope: estate('peasants'), value: { market: 0.1, wealth: 0.02 }, declaredTurn: 0, seq: 1 }]; c.version = (c.version ?? 0) + 1; c._view = null
+  const { parts } = (await c.query('laws', { country: c.state.player })).rows.find(r => r.id === 'Taxation').cols.empire
+  assert.equal(parts.market.mixed, true); assert.equal(parts.wealth.mixed, false); assert.equal(parts.wealth.value, 0.02); assert.equal(lawWord('duties', 'Corvee').name, 'Corvee') })
