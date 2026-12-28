@@ -86,7 +86,7 @@ export function assembleFromPlan(base, plan) {
   delete countries.countries[plan.replaces]; delete polity.countryLaws[plan.replaces]; delete polity.lawTemplates[plan.replaces]; delete polity.governments[plan.replaces]
   for (const c of Object.values(countries.countries)) { c.isPlayer = false; c.aiProfile ??= 'default' }
   const entry = (scope, value) => ({ scope, value, declaredTurn: 0 }), estate = e => ({ kind: 'estate', estate: e }), tensions = {}
-  for (const c of names) { const x = C[c], G = plan.matrices[x.matrix], has = e => e in G.estates, rights = {}, duties = { Taxation: [entry({ kind: 'empire' }, { ...G.tax, ...(x.tax ?? {}) })] }, requisitions = [], put = (t, id, e) => (t[id] ??= []).push(e)
+  for (const c of names) { const x = C[c], G = plan.matrices[x.matrix], has = e => e in G.estates, rights = {}, duties = { Taxation: [entry({ kind: 'empire' }, { ...G.tax, ...(x.tax ?? {}) })] }, put = (t, id, e) => (t[id] ??= []).push(e)
     const grant = {}; for (const by of [G.grant, plan.forms[x.government]]) for (const [id, es] of Object.entries(by)) for (const [e, v] of Array.isArray(es) ? es.map(e => [e, true]) : Object.entries(es)) if (has(e)) (grant[id] ??= {})[e] ??= v      // a list = the Right itself; {estate: level} = a Veto's level
     for (const [id, es] of Object.entries(grant)) for (const [e, v] of Object.entries(es)) put(rights, id, { ...entry(estate(e), v), ...(id === 'CouncilNational' && G.bindingCouncil ? { binding: true } : {}) })
     for (const [id, es] of Object.entries(G.deny)) for (const e of es) put(rights, id, entry(estate(e), false))
@@ -96,25 +96,24 @@ export function assembleFromPlan(base, plan) {
 
     // ---- tensions: each sits in a Region of its own (a Country of one Region has both there); its standing laws keep it alive, `start` is the grievance on the first turn
     const used = Object.values(focus[c]); tensions[c] = []
-    for (const t of x.tensions) { const K = plan.tensionKinds[t.kind], laws = K.laws.map(([kind, id, who, value]) => [kind, id, who, t.sizes?.[id] ?? value]), people = K.people === 'nation' ? [] : K.people.filter(has), crowd = r => sum(regions[r].provinces.map(p => P[p].population))
+    for (const t of x.tensions) { const K = plan.tensionKinds[t.kind], laws = K.laws.map(([kind, id, who, value, goods]) => [kind, id, who, t.sizes?.[id] ?? value, goods]), people = K.people === 'nation' ? [] : K.people.filter(has), crowd = r => sum(regions[r].provinces.map(p => P[p].population))
       const region = K.people === 'nation' ? focus[c][t.nation] : [...of[c]].sort((a, b) => used.includes(a) - used.includes(b) || crowd(b) - crowd(a) || byId(a, b))[0]
       if (!region) throw new Error(`plan: ${c} has no minority '${t.nation}'`)
       used.push(region)
       const scopes = who => (who === 'people' && K.people === 'nation' ? [{ kind: 'nationRegion', nation: t.nation, region }] : (who === 'people' ? people : K.lords.filter(has)).map(e => ({ kind: 'estateRegion', estate: e, region })))
-      for (const [kind, id, who, value] of laws) for (const scope of scopes(who)) {
-        if (kind === 'requisitions') requisitions.push({ scope, target: { good: id }, amount: value, unit: 'fraction' }); else put(kind === 'rights' ? rights : duties, id, entry(scope, value)) }
+      for (const [kind, id, who, value, goods] of laws) for (const scope of scopes(who)) put(kind === 'rights' ? rights : duties, id, { ...entry(scope, value), ...(goods ? { goods } : {}) })
       if (K.policy) (countries.countries[c].assimilationPolicy ??= {})[t.nation] = K.policy
       const cells = Object.entries(polity.cells).filter(([k]) => { const [n, e, r] = k.split('|'); return r === region && (K.people === 'nation' ? n === t.nation : people.includes(e)) })
       for (const [, cell] of cells) cell.grievance = { ...(cell.grievance ?? {}), [K.need]: t.start ?? K.start }
       tensions[c].push({ kind: t.kind, need: K.need, region, ...(t.nation ? { nation: t.nation } : {}), population: sum(cells.map(([, cell]) => cell.population)) }) }
 
-    polity.lawTemplates[c] = { rights, duties, requisitions, ...(grant.CouncilNational ? { assemblies: { empire: { since: 0 } } } : {}) }
+    polity.lawTemplates[c] = { rights, duties, ...(grant.CouncilNational ? { assemblies: { empire: { since: 0 } } } : {}) }
     polity.countryLaws[c] = { template: c, overrides: { estateLabels: { ...G.labels } } }
     const people = sum(land[c].map(p => P[p].population)), borders = sum((forts[c] ?? []).map(f => f.length))
     polity.governments[c] = { ledger: Math.round(people * (x.ledgerPerHead ?? plan.ledgerPerHead) + borders * plan.fortReserve * plan.fortCost), commitBureaucrats: 1 }
     for (const p of land[c]) world.warehouses[p] = { capacity: null, stock: Object.fromEntries(Object.entries({ ...plan.stockPerHead, ...(plan.stock[c] ?? {}) }).map(([g, q]) => [g, Math.round(P[p].population * q)]).filter(([, q]) => q > 0)) } }
   for (const [c, x] of Object.entries(plan.landless ?? {})) { countries.countries[c] = { name: x.name, color: x.color, titularNations: [], isPlayer: c === plan.player, aiProfile: null, landless: true }
-    polity.lawTemplates[c] = { rights: {}, duties: {}, requisitions: [] }; polity.countryLaws[c] = { template: c }; polity.governments[c] = { ledger: 0, commitBureaucrats: 0 } }
+    polity.lawTemplates[c] = { rights: {}, duties: {} }; polity.countryLaws[c] = { template: c }; polity.governments[c] = { ledger: 0, commitBureaucrats: 0 } }
 
   // ---- relations: a claim covers the target's Region nearest to the holder
   const nearest = (from, to) => [...of[to]].sort((a, b) => { const d = r => Math.min(...regions[r].provinces.flatMap(p => land[from].map(q => distance(P[p], P[q])))); return d(a) - d(b) || byId(a, b) })[0]

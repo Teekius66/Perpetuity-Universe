@@ -66,20 +66,20 @@ test('ops chain: a Region made by one op can be used by the next; targets() foll
   assert.deepEqual(r.capitals, { r12: A[1] })                                         // the capitals of the intermediate Regions are gone with them
 })
 
-test('retargetLaws: a removed Region\'s entries are copied to its successors (all scope kinds with a region); merges keep the later Duty and the larger Requisition', () => {
+test('retargetLaws: a removed Region\'s entries are copied to its successors (all scope kinds with a region); merges keep the later Duty', () => {
   const mk = () => ({ rights: {}, duties: { Taxation: [
     { scope: { kind: 'region', region: 'rA' }, value: { market: 0.1 }, declaredTurn: 1 }, { scope: { kind: 'region', region: 'rB' }, value: { market: 0.3 }, declaredTurn: 2 },
-    { scope: { kind: 'empire' }, value: { market: 0.05 }, declaredTurn: 0 }, { scope: { kind: 'nationRegion', nation: 'v', region: 'rA' }, value: { market: 0.2 }, declaredTurn: 1 }] },
-    requisitions: [{ scope: { kind: 'region', region: 'rA' }, target: { good: 'Grain' }, amount: 0.3 }, { scope: { kind: 'region', region: 'rB' }, target: { good: 'Grain' }, amount: 0.5 }] })
+    { scope: { kind: 'empire' }, value: { market: 0.05 }, declaredTurn: 0 }, { scope: { kind: 'nationRegion', nation: 'v', region: 'rA' }, value: { market: 0.2 }, declaredTurn: 1 }],
+    Requisition: [{ scope: { kind: 'region', region: 'rA' }, value: 0.3, goods: ['Grain'], declaredTurn: 1 }, { scope: { kind: 'region', region: 'rB' }, value: 0.5, goods: ['Grain'], declaredTurn: 2 }] } })
   const L = mk(); retargetLaws(L, applyReorg(world(), 'A', [splitA]))
   const regs = e => e.scope.region, d = L.duties.Taxation
   assert.deepEqual(d.filter(e => e.scope.kind === 'region').map(regs).sort(), ['r10', 'r11', 'rB'])
   assert.deepEqual(d.filter(e => e.scope.kind === 'nationRegion').map(regs).sort(), ['r10', 'r11'])
   assert.equal(d.filter(e => e.scope.kind === 'empire').length, 1)
-  assert.deepEqual(L.requisitions.map(regs).sort(), ['r10', 'r11', 'rB'])
+  assert.deepEqual(L.duties.Requisition.map(regs).sort(), ['r10', 'r11', 'rB'])
   const M = mk(); retargetLaws(M, applyReorg(world(), 'A', [{ kind: 'merge', regions: ['rA', 'rB'], capital: A[1] }]))
   const merged = M.duties.Taxation.filter(e => e.scope.kind === 'region'); assert.equal(merged.length, 1); assert.equal(merged[0].value.market, 0.3)      // rB's entry is later
-  assert.equal(M.requisitions.length, 1); assert.equal(M.requisitions[0].amount, 0.5)
+  assert.equal(M.duties.Requisition.length, 1); assert.equal(M.duties.Requisition[0].value, 0.5)
 })
 
 test('regionCapitalOf: the stored capital while valid, else the most populous province (ties by id)', () => {

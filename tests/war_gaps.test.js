@@ -57,12 +57,12 @@ test('modifiers: Estate on the pool envelope; gunpowder degrades below cold stee
   close(ammoMult(c, {}), 1); close(ammoMult(c, { ammo: 1 }), 1.5); close(ammoMult(c, { ammo: 0 }), 0.9)
 })
 
-test('upkeep: a Requisition Duty takes stock before the market; a foraging Vanguard feeds on the ground without a supply path', () => {
+test('upkeep: an army eats from the stock of its Government before the market; a foraging Vanguard feeds on the ground without a supply path', () => {
   const units = { v: unit('v', 'Shock Infantry', 100), m: unit('m', 'Shock Infantry', 100, { detachment: 'center' }) }, c = fake(units)
   let bought = 0; const stock = { Bread: 100 }
-  c.state.economy = { warehouses: { a: { stock } } }; c.derive = { worldmap: { regionProvinces: () => ['a'] }, polity: { duty: () => 0 } }; c.services = { economics: { draw: (p, g, q) => { bought += q; return q } } }
-  acquireUpkeep(c, { owner: 'x', units: ['v', 'm'], position: 'a', src: 'a' }, 0, { atWar: true, foraging: true })
+  c.state.economy = { warehouses: { a: { stock } } }; c.derive = { worldmap: { regionProvinces: () => ['a'] } }; c.services = { economics: { draw: (p, g, q) => { bought += q; return q } } }
+  acquireUpkeep(c, { owner: 'x', units: ['v', 'm'], position: 'a', src: 'a' }, 0, { foraging: true })
   close(units.v.supply, 1); close(units.m.supply, 0); close(stock.Bread, 90, 'the Vanguard ate 10'); close(bought, 10)
-  c.state.polity.cells['k|r'] = {}; c.derive.polity.duty = () => 100; bought = 0
-  acquireUpkeep(c, { owner: 'x', units: ['m'], position: 'a', src: 'a' }, 1, { atWar: true, foraging: false }); close(bought, 0); close(stock.Bread, 80)
+  const inventory = { Bread: 4 }; c.state.admin = { governments: { x: { inventory } } }; bought = 0
+  acquireUpkeep(c, { owner: 'x', units: ['m'], position: 'a', src: 'a' }, 1, { foraging: false }); close(bought, 6); close(inventory.Bread, 0); close(units.m.supply, 1); close(stock.Bread, 90)
 })

@@ -127,11 +127,11 @@ draft: sheet from FORMS[type].fields(options) → buildOrder(type, values, optio
 preview: app.q('preview', {order}) → {valid, class, gateDomain, blocked, holders, foreign, verdicts: [{cell, stance}], visibility} | {valid: false, reasons}      // validate(ctx, a) + gate(ctx, a), nothing executed
 queue: client.submit(order) → Orders tray
 FORMS (groups Government | Apparatus | War | Diplomacy; the diplomatic drafts were removed 2026-12-27, `SCREENS` in `forms.js` lists the two screens that replace them):
-  Government: setTaxLaw, reformRightsDuties, placeRequisition, governmentSell, governmentGrant, mint, borrow, defaultDebt, directResettlement, expel, freeColonization, liftFreeColonization, setRegionCapital, reorganizeRegions, setMobilityGap, declareConvergence
+  Government: setTaxLaw, reformRightsDuties, governmentSell, governmentGrant, mint, borrow, defaultDebt, directResettlement, expel, freeColonization, liftFreeColonization, setRegionCapital, reorganizeRegions, setMobilityGap, declareConvergence
   Apparatus:  setControlAllocation, setSpendingDial, extendDebates, liftExtendDebates, persuade, proposeAnswer, declareEmergencyPowers, liftEmergencyPowers, propaganda, liftPropaganda
   War:        fieldUnits, orderMove, setTactic, declareWar
   screens:    screen:talks (Negotiation), screen:peace (Peace Conference), screen:acts (Foreign Action)
-scoped forms (tax, reform, requisition, governmentGrant, control entry, propaganda; and the forced-move forms `directResettlement`, `expel`, which take a scope) take the global Scope as `params.scope`; a scope error blocks the build
+scoped forms (tax, reform, governmentGrant, control entry, propaganda; and the forced-move forms `directResettlement`, `expel`, which take a scope) take the global Scope as `params.scope`; a scope error blocks the build
 ```
 - A `preview` readout exists in the client (validation plus gating verdict) — **the engine-level pure `preview(state, ruleset, orders, viewer)` of `actions__spec.md` still does not** (corrects that spec's "not in code" list, which should read: engine preview and Preflight not in code; client `preview` readout and `catalog` readout (≈ `listActions`) exist).
 - **Faction Questions (2026-12-23)**: Polity > Questions and the Apparatus slate list one row per faction (name, cell count); a row opens a dock card (`selected.kind = 'question'`) with the members and their shares; the cell card links the factions it belongs to. Assembly slots read as Government slots + the number held by cells.

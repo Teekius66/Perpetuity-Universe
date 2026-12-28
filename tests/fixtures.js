@@ -45,7 +45,7 @@ export function makeState({ labour = 100, pop = 1000 } = {}) {
     nations: { presence },
     economy: { warehouses: {}, tradeInfra: Object.fromEntries(Object.keys(provs).map(p => [p, 50])), obligations: [], land: {}, lastOutput: {},
                coinage: { supply: 1000, lastVolume: 100, ratio0: 10 } },
-    polity: { cells, momentum: {}, rung: {}, log: [], law: { A: { rights: {}, duties: {}, requisitions: [] } } },
+    polity: { cells, momentum: {}, rung: {}, log: [], law: { A: { rights: {}, duties: {} } } },
     admin: { governments: { A: { ledger: 100, spendingDial: { entries: [] }, controlDial: { entries: [] }, controlSupply: 0 } } },
   }
 }

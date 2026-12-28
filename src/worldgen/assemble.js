@@ -68,7 +68,7 @@ export function lawTemplate(c) {
   for (const [id, es] of Object.entries(c.deny)) rights[id] = [...(rights[id] ?? []), ...es.map(e => ent(e, false))]
   const duties = { Taxation: [{ scope: { kind: 'empire' }, value: { market: c.tax, wealth: 0 }, declaredTurn: 0 }] }
   if (Object.keys(c.corvee).length) duties.Corvee = Object.entries(c.corvee).map(([e, v]) => ent(e, v))
-  return { rights, duties, requisitions: [], ...(c.grant.CouncilNational ? { assemblies: { empire: { since: 0 } } } : {}) }      // those with a national seat have an assembly to sit in
+  return { rights, duties, ...(c.grant.CouncilNational ? { assemblies: { empire: { since: 0 } } } : {}) }      // those with a national seat have an assembly to sit in
 }
 
 export function assembleAlpha(seed = ALPHA_SEED, over = {}) {

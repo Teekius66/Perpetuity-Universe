@@ -36,7 +36,7 @@ Army = { id, owner, units: Id[], position, prev, destination, path[],       // t
 Army = { …, entrySide, routeSide, depths: {vanguard, center, rearguard}, tactic: {vanguard, center, rearguard}, src, pathSevered }
 ```
 - **(spec decision)** The kb's `army.contingents.{vanguard,center,rearguard}` is a derived grouping of `army.units` by `unit.detachment`; `units` stays the flat list.
-- `fieldUnits {originCell, composition: {pool: n}, at?}` (commitment, gate `retinue`, public): validates (origin cell belongs to the Country; pools are army pools; free labour per pool; muster point inside the origin Region; `MilitaryCap` axis; Cold Weapons in the recruiting Region ≥ `men × war.field.goodsPerMan`), then commits `labourCommitted[pool] += n`, takes the goods once from the Region's warehouses, and creates **one unit per pool**. Acquisition today: market purchase of goods only (Requisition override: Economics/polity).
+- `fieldUnits {originCell, composition: {pool: n}, at?}` (commitment, gate `retinue`, public): validates (origin cell belongs to the Country; pools are army pools; free labour per pool; muster point inside the origin Region; `MilitaryCap` axis; Cold Weapons in the recruiting Region ≥ `men × war.field.goodsPerMan`), then commits `labourCommitted[pool] += n`, takes the goods once from the Region's warehouses, and creates **one unit per pool**. Acquisition today: market purchase of goods only.
 - **Casualties**: `hit()` splits loss into Killed (`1 − war.wounded.share`; permanent: deducted from `cell.labour`, `cell.labourCommitted`, `cell.population`) and Wounded (`war.wounded.share`; `returnTurn = turn + war.wounded.delay`); `recover()` returns the wounded into `u.n`. Captured: open (post-alpha). Disbandment returns labour at once (`disbandArmies` for blocs; `demobilize` for levy units).
 - `fieldUnits` stays as the single-cell, explicit-composition building block (AI — War uses it); `mobilize` (below) applies the kb's total-obligation and 10% rules.
 
@@ -197,7 +197,7 @@ u.supply = clamp01(hosts + (1 − hosts) × base × got);  u.cohesion −= 0.02 
 army.src = nearest source province       // read back by Economics next turn as military demand (upkeepBySource)
 ```
 - Since 2026-12-13 (`supplyNetwork` in `step.js`, `tests/war_supply_report.test.js`): path and source = provinces the owner occupies, or own/allied provinces that the owner of the province controls and nobody outside the alliance occupies; a province besieged by an enemy is not a source; edges obey the Mountain rule (`edgePassable`). `allied` = `treatyTier` in Confederation, Defensive, Coalition, StandingOffensive **(spec decision) confirmed 2026-12-13**. Not built: Warehousing-sufficiency check, access-granted territory (Diplomacy has no such grant).
-- Wartime Requisition override and Vanguard local requisition: `war/logistics.js`. Alpha naval: sea lanes carry transport and supply only (Naval scope).
+- Government's stock first (`acquire`: `governments[owner].inventory`, then `economics.draw`) and Vanguard local requisition: `war/logistics.js`. Alpha naval: sea lanes carry transport and supply only (Naval scope).
 - Target: `army.pathSevered` set here (feeds Reinforcement); `standing` units' upkeep payer (Mobilization).
 
 ### Fortress / Blockade Typing (derived)
@@ -413,7 +413,7 @@ Code: per-rule notes
 17. Gunpowder bonus conditional on live ammunition Supply (code: `modifiers.js` `ammoMult`, `u.ammo`).
 18. Show of Force accrues only while armies sit in an adjacent border Region and no war is ongoing (code: `showOfForce.js`).
 19. Show of Force stacks with exhaustion/active-war penalties in Diplomacy's Military readout.
-20. Fielding goods: market purchase of Cold Weapons from the Region's warehouses; Requisition override is Economics/polity.
+20. Fielding goods: market purchase of Cold Weapons from the Region's warehouses.
 21. War harm attributed to the enemy by default (polity attribution).
 22. Internal armed conflict resolved in `internal.js`; a side need not be a Country (tested).
 23. Sea lanes: transport and supply only; no fleet combat (not checked in code).
@@ -450,7 +450,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
 - `war/tactics.js` `TACTICS` (`aggressive`/`defensive` = seek_battle/hold); read by `combat.js`, `positions.js` (`unitSpeed`), `step.js` (supply factor, cohesion, siege strength).
 - `war/screening.js`: `screeningStrength`, `chargePlan` (reorders pairs in `fight`), `compel` → `battle|disengage|deflect` (`ctx.report.disengagements`). `combat.js`: rearguard pursuit and encirclement, `casualties` export.
 - `war/forts.js`: `blockadeType`, `supplyInterdicted`, `war.garrisons[province]` (absent = full), `war.garrisonPriority[region]`, orders `setGarrisonPriority {region, value}`, `sally {province}`, `assault {armyId}`. Edge fields `reduced`, `progress`, `owner`.
-- `war/logistics.js` `acquireUpkeep`: foraging, Requisition override, market draw, `u.ammo`. `step.js`: `raids`, `sallies`, `reduceForts`, `refillGarrisons`.
+- `war/logistics.js` `acquireUpkeep`: foraging, the Government's stock, market draw, `u.ammo`. `step.js`: `raids`, `sallies`, `reduceForts`, `refillGarrisons`.
 - `war/modifiers.js`: `estateMod`, `nationMaterial` (`state.nations.material`), `tierOf` (`countries.<id>.technologyTier`), `ammoMult`.
 - Diplomacy: treaty kind `MilitaryAccess {grantor}`; AI value for the grantor is shared enemies − `treaty.access.burden`, so it rarely grants in peace.
 
@@ -487,7 +487,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Terrain Combat Modifier = 1 / -
   - Data Structures > Army Position & Maneuver = 3 / 3
   - Data Structures > Evasion / Compel = 2 / 2
-  - Data Structures > Supply = 3 / 3
+  - Data Structures > Supply = 4 / 4
   - Data Structures > Fortress / Blockade Typing (derived) = 5 / 5
   - Data Structures > Settlements = 1 / -
   - Data Structures > Siege State = 2 / 2

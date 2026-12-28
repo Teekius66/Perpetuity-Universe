@@ -92,7 +92,7 @@
    "people": ["peasants","slaves"],
    "lords": ["clergy"],
    "start": 0.55,
-   "laws": [["duties","Corvee","people",0.5],["rights","LocalJurisdiction","lords",true],["requisitions","Grain","people",0.25],["rights","Retinue","people",0.3]]
+   "laws": [["duties","Corvee","people",0.5],["rights","LocalJurisdiction","lords",true],["duties","Requisition","people",0.25,["Grain"]],["rights","Retinue","people",0.3]]
   },
   "taxes": {"need":"fairness","people":["burghers","peasants","slaves"],"start":0.5,"laws":[["duties","Taxation","people",{"market":0.25,"wealth":0.02}],["rights","Retinue","people",0.3]]},
   "conscription": {

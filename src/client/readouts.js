@@ -89,7 +89,7 @@ export const readouts = {
     const g = ctx.state.admin.governments[country], cco = ctx.derive.economics.produceCCO(country), law = ctx.state.polity.law[country] ?? {}
     return { country, pressure: ctx.derive.polity.pressure(country), ledger: r2(g.ledger), upkeepFraction: r2(g.upkeepFraction ?? 0), cco, controlSupply: r2(ctx.derive.administration.controlSupply(country)), controlBonus: r2(g.controlBonus ?? 0), martialCost: r2(ctx.derive.war.martialCost(country)),
       controlDial: structuredClone(g.controlDial ?? { entries: [] }), observationDial: structuredClone(g.observationDial ?? { entries: [] }), spendingDial: structuredClone(g.spendingDial ?? { entries: [] }),
-      tax: structuredClone(law.duties?.Taxation ?? []), requisitions: structuredClone(law.requisitions ?? []), amalgam: Object.fromEntries(Object.entries(amalgam(ctx, country)).map(([k, v]) => [k, r2(v)])),
+      tax: structuredClone(law.duties?.Taxation ?? []), requisitions: structuredClone(law.duties?.Requisition ?? []).filter(e => e.value > 0), amalgam: Object.fromEntries(Object.entries(amalgam(ctx, country)).map(([k, v]) => [k, r2(v)])),
       propaganda: ctx.state.commitments.filter(c => c.type === 'propaganda' && c.actor.kind === 'government' && c.actor.country === country).map(c => ({ id: c.id, amount: c.params.amount, ideal: c.params.ideal ?? null, targets: c.params.targets })), propagandaDraw: ctx.derive.polity.propagandaDraw(country),
       debts: governmentDebts(ctx, country),
       autonomy: Object.entries(ctx.state.countries[country]?.autonomy ?? {}).map(([nation, r]) => ({ nation, status: r.status, since: r.since })),

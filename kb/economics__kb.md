@@ -97,7 +97,7 @@ changes no result. Of the causes listed under "Paying demand and goods flows",
 only these three are told apart; the rest wait for that change.
 
 **Requisition (settled 2026-11-01)**: an Internal Politics
-Requisition Duty is an in-kind claim on a good or Skilled Labor pool, scoped
+Requisition Duty is an in-kind claim on a share of the goods it names (one Duty since 2026-12-28, in war and in peace), scoped
 to a cell, Estate, Nation, Region or Empire. It resolves
 *before* the cell's cascade; any shortfall feeds subsistence Grievance
 through normal channels. Taxation is unchanged (post-cascade). Because it bypasses the Prestige/market structure, a shortage propagates through the normal cascade and prices to the wider society — except where the good is abundant, where no shortage arises (the Opinion cost remains; see Internal Politics).
@@ -257,7 +257,7 @@ Four laws act inside the economy step; their meaning is owned by `internal_polit
 - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
 - *Forced labour and skilled work for the state* come off before anything is sold. What forced hands make stays on the market, but its makers are not paid for it: under a local court the holders are, otherwise the worth goes into roads and depots, which wear out by themselves and cost the Ledger nothing. Forced labour thus never makes a good scarce; it makes people poor, and they buy their own food (designer, 2026-12-28).
 - *Road building* works like forced labour without a court: the goods are sold, the makers earn nothing, and only roads grow. Holders of a local court pass skilled work, forced labour, road building and requisitions on to others in their Region (`internal_politics__kb.md`, Duties passed on).
-- *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only.
+- *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only. What the stock covers of an army's need is no demand on the markets.
 - *Foreign trade*: goods of barred cells do not cross a border between trade zones. The barred part is taken Country-wide, so goods do not slip out through a zone that only passes them on. Barred cells sell at the price the good would have without the exports. **Limit**: a trade zone is one market, so trade inside a zone that reaches across a border is not stopped.
 
 ### Estate-Tariffs
@@ -295,7 +295,7 @@ raw-good extraction pool (authored per good): Agriculture <- Grain, Livestock, F
                                               Woodcraft   <- Timber
                                               Fishing*    <- Fish          Reagent Gathering* <- Magical Reagents
 Government inventory: requisitioned goods go to an abstract Government inventory consumed by upkeep
-                      (army supply still draws provincial warehouses)
+                      (armies eat from it first, then draw provincial warehouses)
 ```
 
 
@@ -406,11 +406,11 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Money (settled 2026-11-02) = 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5
   - Data Structures > Prices (settled shape 2026-11-02) = 1
-  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 4
+  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 5
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
   - Data Structures > Trade-Zone Network = 5
   - Data Structures > Trade-Zone Edges = 5
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 3
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 4
   - Data Structures > Estate-Tariffs = 4
   - Data Structures > Warehousing (per province) = 3
   - Rules = 9

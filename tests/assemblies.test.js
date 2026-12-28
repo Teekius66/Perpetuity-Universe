@@ -49,7 +49,7 @@ test('a law imposed by Control does not wait, and costs the seats that are again
 
 test('a seat speaks only on its domains: other laws are made at once, and without an assembly so is every law', async () => {
   const c = await noVeto(); law(c).rights.CouncilNational = entry(NOBLES, true, { domains: ['market'] }); fresh(c); await c.submit({ actor: gov, ...tax(0.02) }); await c.endTurn(); assert.equal(rate(c), 0.02)
-  await c.submit({ actor: gov, type: 'placeRequisition', params: { good: 'Bread', amount: 0.9, scope: EMPIRE } }); assert.equal((await c.endTurn()).report.considered.length, 1, 'the market is their matter')
+  await c.submit({ actor: gov, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope: EMPIRE, value: 0.9, goods: ['Bread'] }] } }); assert.equal((await c.endTurn()).report.considered.length, 1, 'the market is their matter')
   const d = await noVeto(); delete law(d).assemblies; fresh(d); await d.submit({ actor: gov, ...tax(0.95) }); await d.endTurn(); assert.equal(rate(d), 0.95)
 })
 

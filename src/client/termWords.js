@@ -85,6 +85,6 @@ export function orderText(a, N, D = {}) {
     case 'vetoJoint': { const e = (D.joint ?? []).find(x => x.id === p.id); return `Veto ${e ? `a decision of ${N(e.by)}: ${decisionText(e, N, D)}` : 'a decision of an ally'}` }
     case 'declareWar': return `Declare war on ${N(p.target)}`
     default: return null } }
-const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', placeRequisition: 'take goods by order', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
+const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
 /** A waiting or vetoed decision of a confederate (`state.diplomacy.joint`) as a phrase. */
 export const decisionText = (e, N, D) => orderText({ ...e.order, actor: { country: e.by } }, N, D) ?? DECISION[e.order.type] ?? e.order.type.replace(/([A-Z])/g, ' $1').toLowerCase()

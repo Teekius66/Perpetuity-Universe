@@ -59,7 +59,7 @@ test('the window opens a forced labour or skilled work law again with its list',
 })
 
 test('requisitioned goods leave the market: nothing is in the stock and in the stores at once', async () => {
-  const a = await demo(), b = await demo(), good = 'Grain'; b.c.state.polity.law[b.me].requisitions = [{ scope: EMPIRE, target: { good }, amount: 0.5, unit: 'fraction' }]; b.c._view = null
+  const a = await demo(), b = await demo(), good = 'Grain'; b.c.state.polity.law[b.me].duties.Requisition = [{ scope: EMPIRE, value: 0.5, goods: [good], declaredTurn: 0, seq: 0 }]; b.c._view = null
   await a.c.endTurn(); await b.c.endTurn(); const inv = c => c.state.admin.governments[a.me].inventory?.[good] ?? 0, zones = c => Object.entries(c.state.economy.lastTrade.zones).filter(([, z]) => z.owner === a.me).map(([z]) => z), onSale = c => sum(zones(c).map(z => c.state.economy.lastMarket[z][good].stock))
   assert.ok(inv(b.c) > inv(a.c) + 1); assert.ok(onSale(b.c) < onSale(a.c))
 })
@@ -129,7 +129,7 @@ test('hosts feed the army that stands with them, at most 30%, and pay for it', (
     for (const g of Object.keys(rules.pools[pool].combat.upkeep)) stock[g] = 1e6
     const ctx = { ruleset: rules, T: k => rules.tuning[k]?.value ?? 1, services: { economics: { draw: (p, g, q) => { drawn.push(q); return q } } }, derive: { worldmap: { regionOwner: () => 'X', regionProvinces: () => ['p'] }, polity: { duty: (k, id, d) => (id === 'Hospitality' ? v : d), right: () => undefined, compliance: () => ({ involuntary: 1 }) } },
       state: { meta: { turn: 1 }, countries: { X: {} }, economy: { warehouses: { p: { stock } }, lastTrade: {} }, world: { provinces: { p: {} }, regionSnapshot: { assignment: { p: 'r' } } }, polity: { cells, law: { X: { duties: { Hospitality: [{ scope: EMPIRE, value: v }] } } } }, war: { units: { u: unit }, armies: {} } } }
-    acquireUpkeep(ctx, { owner: 'X', units: ['u'], position: 'p', src: 'p' }, 0.5, { atWar: false, foraging: false }); return { supply: unit.supply, drawn: sum(drawn), wealth: cells['n|a|r'].wealth, mods: cells['n|a|r'].opinionGovMods ?? [] } }
+    acquireUpkeep(ctx, { owner: 'X', units: ['u'], position: 'p', src: 'p' }, 0.5, { foraging: false }); return { supply: unit.supply, drawn: sum(drawn), wealth: cells['n|a|r'].wealth, mods: cells['n|a|r'].opinionGovMods ?? [] } }
   const none = run(0), all = run(1); assert.ok(Math.abs(none.supply - 0.5) < 1e-9); assert.equal(none.wealth, 1000)
   assert.ok(Math.abs(all.supply - 0.65) < 1e-9); assert.ok(Math.abs(all.drawn / none.drawn - 0.7) < 1e-9); assert.ok(all.wealth < 1000); assert.ok(all.mods[0].value < 0)
 })

@@ -35,11 +35,16 @@ export const poolOfGood = def => (def?.tier === 'raw' ? def.extractPool : def?.r
 /** The goods skilled work for the state can be asked in: what the skilled trades make. */
 const skilledGoodsOf = new WeakMap()
 export function skilledGoods(ruleset) { const G = ruleset.goods; let l = skilledGoodsOf.get(G); if (!l) { const T = new Set(skilledPools(ruleset)); skilledGoodsOf.set(G, l = Object.keys(G).filter(g => T.has(poolOfGood(G[g])))) } return l }
-/** What a Duty of the cell names: `goods` of the skilled work for the state, `pools` of the forced labour. A Set, or null when the law names nothing and all of them count. */
+/** What a Duty of the cell names: `goods` of the skilled work for the state and of the requisition, `pools` of the forced labour. A Set, or null when the law names nothing and all of them count. */
 export function dutyList(ctx, key, id) {
   const field = DUTY_LISTS[id], list = ctx.state.polity.law?.[ctx.derive.worldmap.regionOwner(parseCellKey(key).region)]?.duties?.[id]; if (!list?.some(e => e[field])) return null
   const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
-export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Corvee: 'pools' }
+export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Requisition: 'goods', Corvee: 'pools' }
+/** The worth (0..1 of what the cell sells) of the goods a Requisition names; null = all goods. By last turn's production; before the first turn every good counts the same. */
+export function goodsWorth(ctx, key, goods) {
+  if (!goods) return 1
+  const made = Object.entries(ctx.state.economy?.lastTrade?.cells?.[key] ?? {}).map(([g, q]) => [g, q * (ctx.ruleset.goods[g]?.baseValue ?? 0)]), all = sum(made.map(x => x[1]))
+  return all > 0 ? sum(made.filter(([g]) => goods.includes(g)).map(x => x[1])) / all : goods.length / Math.max(1, Object.keys(ctx.ruleset.goods).length) }
 /** Free workers of a cell in the pools `pools` (null = every pool forced labour can be asked from). */
 export const freeWorkers = (ctx, key, pools = null) => sum(workPools(ctx.ruleset).filter(p => !pools || pools.has(p)).map(p => workersOf(ctx, key, p)))
 export const workersOf = (ctx, key, pool) => { const c = ctx.state.polity.cells[key]; return Math.max(0, (c.labour?.[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) }
@@ -60,12 +65,12 @@ export const isFreed = (freed, good) => freed === 'all' || (freed?.has(good) ?? 
 export function rightSize(ruleset, id, value, goods) {
   if (Array.isArray(value)) return id === 'SkilledLabourPermissions' ? value.length / Math.max(1, skilledPools(ruleset).length) : value.length ? 1 : 0
   const n = typeof value === 'number' ? value : value ? 1 : 0
-  const all = !goods ? null : id === 'TariffExemption' ? Object.keys(ruleset.goods) : id === 'SkilledLabourDuty' ? skilledGoods(ruleset) : id === 'Corvee' ? workPools(ruleset) : null
+  const all = !goods ? null : id === 'TariffExemption' || id === 'Requisition' ? Object.keys(ruleset.goods) : id === 'SkilledLabourDuty' ? skilledGoods(ruleset) : id === 'Corvee' ? workPools(ruleset) : null
   return all ? n * goods.length / Math.max(1, all.length) : n }
 /** Why the lists of a law entry are wrong, or null. */
 export function listFault(ruleset, e) {
   const names = (l, all) => Array.isArray(l) && l.length > 0 && l.every(x => all.includes(x))
-  if (e.goods !== undefined && !(e.kind === 'rights' && e.id === 'TariffExemption' && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs or to skilled work for the state, and must be known goods, at least one'
+  if (e.goods !== undefined && !(((e.kind === 'rights' && e.id === 'TariffExemption') || (e.kind === 'duties' && e.id === 'Requisition')) && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs, to requisition or to skilled work for the state, and must be known goods, at least one'
   if (e.pools !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && names(e.pools, workPools(ruleset)))) return 'pools belong to forced labour and must be known pools of work, at least one'
   if (e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && !e.value.every(p => skilledPools(ruleset).includes(p))) return 'unknown skilled trade'
   return null }

@@ -5,7 +5,7 @@ export function newPackage(ruleset, { id = 'new', name = 'New scenario', w = 12,
     provinces[`p:${x},${y}`] = { x, y, terrain: 'Grassland', forestation: 25, habitability: 'Settled', waterSource: 'none', maxArea: 100, maxArableArea: 60, maxPopulationDensity: 6, population: 400, urbanization: 0.1, sanitation: 0.5,
       infrastructureLevel: 30, tradeInfrastructureLevel: 40, owner: x < w / 2 ? 'alpha' : 'beta', provenance: 'manual' } }
   const presence = Object.fromEntries(Object.entries(provinces).map(([p, pr]) => [p, { [pr.owner === 'alpha' ? 'north' : 'south']: 400 }]))
-  const law = { rights: {}, duties: { Taxation: [{ scope: { kind: 'empire' }, value: { market: 0.05, wealth: 0 }, declaredTurn: 0 }] }, requisitions: [] }
+  const law = { rights: {}, duties: { Taxation: [{ scope: { kind: 'empire' }, value: { market: 0.05, wealth: 0 }, declaredTurn: 0 }] } }
   return { manifest: { schemaVersion: 1, id, name, description: '', seed }, ruleset: structuredClone(ruleset), overrides: {},
     world: { grid: { w, h, orientation: 'pointy-top-odd-r' }, hexes, provinces, edges: [], warehouses: {} },
     nations: { nations: { north: { name: 'Northerners', color: '#2980b9', reactionTemperament: 0.5, poolAffinity: {}, prefTraits: {} }, south: { name: 'Southerners', color: '#c0392b', reactionTemperament: 0.5, poolAffinity: {}, prefTraits: {} } }, presence },

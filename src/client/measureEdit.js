@@ -35,7 +35,6 @@ const VALUES = {
   setTariff: p => (p.good ? { id: 'tariffs', values: { [`${p.border === 'internal' ? 'inner' : 'tariff'}:${p.good}`]: pc(p.rate) } } : null),
   setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
   setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
-  placeRequisition: p => ({ id: 'requisition', values: { [`req:${p.good}`]: pc(p.amount) } }),
   governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
@@ -44,13 +43,14 @@ const VALUES = {
     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
       const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (e.id.startsWith('Veto.') && v) values[`${kind}:${e.id}`] = v === 'weak' ? 'weak' : 'strong'; else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
       if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)
+      else if (e.goods && e.id === 'Requisition') for (const g of goods) values[`take.${g}`] = e.goods.includes(g)
       else if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
       if (e.pools) for (const x of labourPools) values[`pool.${x}`] = e.pools.includes(x)
       if (e.binding) values[`bind.${e.id}`] = true
       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
     return kind ? { id: kind, values } : null },
 }
-const SCOPED = new Set(['taxes', 'requisition', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])
+const SCOPED = new Set(['taxes', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])
 /** How to change a measure of the package: {panel, values, pick, raisers, fixed} for one with a panel, {form, values, pick, ...} for one with an ordinary form, null when it has nothing to set or belongs to another screen.
  *  A form is offered only if it builds the very same measure again from the values. */
 export function editOf(act, { cells, raisers, forms, goods, trades, labourPools, skilledGoods }) {

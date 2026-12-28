@@ -344,5 +344,5 @@ const collectAiOrders = (state0, ruleset) => aiCountries.flatMap(c => agentFor(c
   1. **Where production physically happens**: kb gives yields per province and labour per cell `(Nation, Estate, Region)`. Spec assumes a cell's labour is spread over the Region's provinces by its population share per province — confirm or give the intended rule.
   2. **Region snapshot**: stored as `@cache` (needed for snapshot-and-drift stability) although the kb calls Regions "derived, not a stored entity" — OK?
   3. Unit of compliance vs. grievance severity (see kernel_engine Status).
-  4. `Question.tier` thresholds and the Council/Veto holder rule for domain gates on `setBorderPolicy`, `placeRequisition` (market vs skilled-labour) are my mapping.
+  4. `Question.tier` thresholds and the Council/Veto holder rule for domain gates on `setBorderPolicy`, the Requisition Duty (market vs skilled-labour) are my mapping.
 - **Deferred (numbers pass)**: every `// TUNE`; ritual catalogue; scarcity function shape; growth formula; band widths; Control→compliance scaling.

@@ -14,7 +14,6 @@ export const FORMS = {
     fields: o => [sel('entry', 'Entry', [...(o.rights ?? []).map(r => opt(`rights:${r}`, `Right · ${r}`)), ...(o.duties ?? []).map(d => opt(`duties:${d}`, `Duty · ${d}`))]), { name: 'value', label: 'Value', type: 'text', default: 'true' }, { name: 'domains', label: 'Seat domains', type: 'text', default: '' }],
     build: (v, o) => { const [kind, id] = String(v.entry).split(':'); const domains = SEATS.includes(id) ? String(v.domains ?? '').split(',').map(s => s.trim()).filter(Boolean) : []
       return { params: { entries: [{ kind, id, scope: o.scope, value: parseValue(v.value), ...(domains.length ? { domains } : {}) }] } } } },
-  placeRequisition: { group: 'Government', title: 'Requisition', scoped: true, fields: o => [sel('good', 'Good', o.goods), num('amount', 'Share', 0.1, { pct: true, min: 0, max: 1, step: 0.05 })], build: (v, o) => ({ params: { good: v.good, amount: +v.amount, scope: o.scope } }) },
   governmentSell: { group: 'Government', title: 'Sell goods (Government stock)', help: 'Sells goods from the Government inventory into the market of a province of your Country. Only what fits the warehouse is sold; the proceeds go to the Ledger at the zone\'s price and the sale presses that price down.',
     fields: o => [sel('good', 'Good', o.goods), num('qty', 'Quantity', 10, { min: 0.01, step: 1 }), PROVINCE(o, { mine: true })],
     build: v => (!v.good ? { error: 'a good is required' } : !(+v.qty > 0) ? { error: 'the quantity must be above 0' } : !v.province ? { error: 'a province of your Country is required' } : { params: { good: v.good, qty: +v.qty, province: v.province } }) },
@@ -136,14 +135,14 @@ form('setObservationAllocation', 'Apparatus', 'Observation allocation', () => [n
 /** Action menu (ui__kb, Rule 30): category > topic > action, at most six on every level. */
 const T = s => s.split(' ')
 export const ACTION_MENU = {
-  Economy: { Taxes: T('setTaxLaw placeRequisition setTariff setSubsidy setPriceBand setPlanningPosture'), Treasury: T('setSpendingDial borrow defaultDebt mint forgiveDebts grantWealth'), Goods: T('governmentBuy governmentSell governmentGrant'), Building: T('constructTradeInfra buildWarehouse claimProvince performRitual buildFortress'), Labour: T('structuralReform fundIncentive freeColonization liftFreeColonization') },
+  Economy: { Taxes: T('setTaxLaw screen:requisition setTariff setSubsidy setPriceBand setPlanningPosture'), Treasury: T('setSpendingDial borrow defaultDebt mint forgiveDebts grantWealth'), Goods: T('governmentBuy governmentSell governmentGrant'), Building: T('constructTradeInfra buildWarehouse claimProvince performRitual buildFortress'), Labour: T('structuralReform fundIncentive freeColonization liftFreeColonization') },
   Society: { Law: T('reformRightsDuties setBorderPolicy setMobilityGap declareConvergence'), Nations: T('setTitularNations setAssimilationPolicy answerAutonomy'), Persuasion: T('persuade setStandingPersuasion propaganda liftPropaganda'), People: T('directResettlement expel'), Regions: T('setRegionCapital transferProvinces reorganizeRegions') },
   Government: { Debates: T('proposeAnswer extendDebates liftExtendDebates'), Control: T('setControlAllocation setObservationAllocation'), Emergency: T('declareEmergencyPowers liftEmergencyPowers'), Insight: T('investigateCell commissionAudit counterIntelligence liftCovert') },
   Military: { Raise: T('mobilize demobilize fieldUnits setStandingShare'), Orders: T('orderMove setTactic setGarrisonPriority assault sally'), Organise: T('orderMerge cancelMerge mergeArmies splitArmy reassignContingent resortArmy refitArmor'), War: ['declareWar', 'screen:peace', 'annexProvince'] },
   Foreign: { Relations: ['screen:talks', 'screen:acts'] },
 }
 /** Decisions with a screen of their own; menus and lists name them as `screen:` entries (ui__kb, Interaction Principle 3). */
-export const SCREENS = { 'screen:talks': { title: 'Negotiate\u2026', help: 'Offer and demand terms, all in one draft' }, 'screen:acts': { title: 'Unilateral act\u2026', help: 'Tariffs, embargo, gifts, treaties to end, covert work' }, 'screen:peace': { title: 'Peace Conference\u2026', help: 'Settle a war: land, treaties, demands' } }
+export const SCREENS = { 'screen:requisition': { title: 'Requisition', help: 'Take a share of the goods you choose, by force, into your stock' }, 'screen:talks': { title: 'Negotiate\u2026', help: 'Offer and demand terms, all in one draft' }, 'screen:acts': { title: 'Unilateral act\u2026', help: 'Tariffs, embargo, gifts, treaties to end, covert work' }, 'screen:peace': { title: 'Peace Conference\u2026', help: 'Settle a war: land, treaties, demands' } }
 export const FORM_GROUPS = ['Government', 'Apparatus', 'War', 'Diplomacy']
 export const formsIn = group => Object.entries(FORMS).filter(([, f]) => f.group === group).map(([id, f]) => ({ id, title: f.title }))
 /** Build the order for a form. Returns { order } or { error }. */

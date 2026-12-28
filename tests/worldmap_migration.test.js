@@ -20,7 +20,7 @@ function world2({ ownerB = false } = {}) {
   for (const p of ['p:2,0', 'p:3,0']) { s.world.regionSnapshot.assignment[p] = 'r2'; if (ownerB) s.world.provinces[p].owner = 'B' }
   s.world.regionSnapshot.owners = { r1: 'A', r2: ownerB ? 'B' : 'A' }
   for (const n of ['v', 'k']) { const c = structuredClone(cell(s, n, 'r1')); c.key = `${n}|peasants|r2`; c.region = 'r2'; s.polity.cells[c.key] = c }
-  s.polity.law.B = { rights: {}, duties: {}, requisitions: [] }
+  s.polity.law.B = { rights: {}, duties: {} }
   return s }
 const setSat = (s, region, sub) => { for (const c of Object.values(s.polity.cells)) if (c.region === region) c.satisfaction = { subsistence: sub, comfort: 1, luxury: 1 } }
 const close = (a, b, m = '') => assert.ok(Math.abs(a - b) < 1e-6, `${m} ${a} vs ${b}`)

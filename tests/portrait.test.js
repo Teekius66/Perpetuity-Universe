@@ -5,9 +5,10 @@ import assert from 'node:assert/strict'
 import { makeCtx, resolveTurn } from '../src/engine/engine.js'
 import { parseCellKey } from '../src/kernel/ids.js'
 import { registerPolityActions } from '../src/modules/polity/actions.js'
+import { registerRemainingActions } from '../src/modules/polity/remaining.js'
 import { reinforcePortrait, tickPortrait } from '../src/modules/polity/portrait.js'
 import { ruleset, modules, registry, makeState } from './fixtures.js'
-registerPolityActions(registry)
+registerPolityActions(registry); registerRemainingActions(registry)
 
 const ctxOf = s => makeCtx(structuredClone(s), ruleset, { modules, registry, start: s })
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} !~ ${b}`)
@@ -23,13 +24,13 @@ const taxOrder = (market, wealth = 0, id = 'o1') => ({ id, type: 'setTaxLaw', ac
 const withTax = (s, market, wealth = 0) => { s.polity.law.A.duties.Taxation = [{ scope: { kind: 'empire' }, value: { market, wealth }, declaredTurn: 0 }]; return s }
 
 test('actionRecord: public Government acts of this Country, signed by their loads; covert, cell, other-Country and unknown acts are ignored', () => {
-  const { s } = world([act('setTaxLaw'), act('placeRequisition'), act('setTaxLaw', { visibility: 'covert' }), act('setTaxLaw', { actor: { kind: 'cell', key: 'x' } }),
+  const { s } = world([act('setTaxLaw'), act('reformRightsDuties', { loads: { [AX]: 1 } }), act('setTaxLaw', { visibility: 'covert' }), act('setTaxLaw', { actor: { kind: 'cell', key: 'x' } }),
     act('setTaxLaw', { actor: { kind: 'government', country: 'B' } }), act('noSuchType')])
   const ctx = ctxOf(s); near(ctx.derive.polity.actionRecord('A')[AX], 2); near(ctx.derive.polity.actionRecord('B')[AX], 1)
 })
 
 test('actionRecord: the realized direction on the entry (loads) wins over the type\'s static load; empty loads are silent', () => {
-  const { s } = world([act('setTaxLaw', { loads: { [AX]: -1 } }), act('placeRequisition', { loads: {} })])
+  const { s } = world([act('setTaxLaw', { loads: { [AX]: -1 } }), act('reformRightsDuties', { loads: {} })])
   near(ctxOf(s).derive.polity.actionRecord('A')[AX], -1)                          // a tax cut is Investment; a requisition that changed nothing says nothing
 })
 
@@ -68,7 +69,7 @@ test('opinionGov and compliance carry opinion.align x alignment: serving the cel
 })
 
 test('the structural requisition hit is this channel, and direction matters: raising the take hurts an Investment-leaning cell, lifting it pleases it', () => {
-  const raise = world([act('placeRequisition')]), lift = world([act('placeRequisition', { loads: { [AX]: -1 } })])
+  const raise = world([act('reformRightsDuties', { loads: { [AX]: 1 } })]), lift = world([act('reformRightsDuties', { loads: { [AX]: -1 } })])
   const og = (w, p) => { const ctx = ctxOf(w.s); ctx.state.polity.cells[w.keys[0]].pref = { [AX]: p }; ctx.bump(); return ctx.derive.polity.opinionGov(w.keys[0]) }
   assert.ok(og(raise, 1) > og(raise, -1))                                          // a bigger take: Extraction-leaning cells like it more
   assert.ok(og(lift, 1) < og(lift, -1))                                            // a lifted requisition: Investment-leaning cells like it more
@@ -86,13 +87,13 @@ test('axisShift: a tax rise is Extraction, a cut is Investment, no change is sil
 })
 
 test('axisShift: a bigger requisition is Extraction, a smaller or lifted one is Investment', () => {
-  const type = registry.get('placeRequisition'), s = makeState(); s.polity.law.A.requisitions = [{ scope: { kind: 'empire' }, target: { good: 'Grain' }, amount: 0.5, unit: 'fraction' }]
-  const ctx = ctxOf(s), o = (good, amount) => ({ id: 'r', type: 'placeRequisition', actor: { kind: 'government', country: 'A' }, params: { good, amount } })
-  assert.deepEqual(type.axisShift(ctx, o('Grain', 0.7)), { [AX]: 1 })
-  assert.deepEqual(type.axisShift(ctx, o('Grain', 0.2)), { [AX]: -1 })
-  assert.deepEqual(type.axisShift(ctx, o('Grain', 0)), { [AX]: -1 })
-  assert.deepEqual(type.axisShift(ctx, o('Grain', 0.5)), {})
-  assert.deepEqual(type.axisShift(ctx, o('Salt', 0.3)), { [AX]: 1 })              // a new requisition on another good
+  const type = registry.get('reformRightsDuties'), scope = { kind: 'empire' }, s = makeState(); s.polity.law.A.duties.Requisition = [{ scope, value: 0.5, goods: ['Grain'], declaredTurn: 0 }]
+  const ctx = ctxOf(s), o = (goods, value) => ({ id: 'r', type: 'reformRightsDuties', actor: { kind: 'government', country: 'A' }, params: { entries: [{ kind: 'duties', id: 'Requisition', scope, value, goods }] } })
+  assert.deepEqual(type.axisShift(ctx, o(['Grain'], 0.7)), { [AX]: 1 })
+  assert.deepEqual(type.axisShift(ctx, o(['Grain'], 0.2)), { [AX]: -1 })
+  assert.deepEqual(type.axisShift(ctx, o(['Grain'], null)), { [AX]: -1 })
+  assert.deepEqual(type.axisShift(ctx, o(['Grain'], 0.5)), {})
+  assert.deepEqual(type.axisShift(ctx, o(['Grain', 'Salt'], 0.5)), { [AX]: 1 })      // the same share of more goods
 })
 
 test('engine: the Decision Log entry carries the action id and the realized direction, taken before the law changed', () => {

@@ -95,8 +95,8 @@ unit = {                                  // a Contingent (see Contingents and A
 ```
 Fielding consumes Heavy Industry goods once, drawn from the recruiting
 warehouses in the provinces of the recruiting Region (warehouses are per province — Economics). Acquisition: market purchase with Ledger Wealth by
-default; a wartime Requisition Duty may override it (pre-cascade, two Opinion
-hits — `internal_politics__kb.md`); labour via Levy Duty. **Casualties**: Killed (permanent, deducted from
+default; armies eat first from the Government's stock, which a Requisition Duty
+fills (`internal_politics__kb.md`); labour via Levy Duty. **Casualties**: Killed (permanent, deducted from
 origin cell) · Wounded/scattered (temporary, returns after delay) ·
 Captured (open — likely discounted/delayed Killed, ransom hook deferred
 to Characters/Diplomacy). Disbandment returns labor immediately, no penalty.
@@ -354,8 +354,7 @@ Valid source: sufficient Warehousing, reachable through owned/allied/
 access-granted territory only. Pathing uses World Map's edge graph (not
 Economics' trade edges); `infrastructure_level` reduces decay. Upkeep is a
 real zero-sum draw against the nearest warehouse, competing with civilian
-consumption (through market prices by default, or pre-cascade under a wartime
-Requisition Duty). Local requisition (Vanguard) draws directly on occupied
+consumption (through market prices, for what the Government's stock does not cover). Local requisition (Vanguard) draws directly on occupied
 territory, bypassing home-source pathing. Interdiction: enemy occupation
 of a transit province breaks the edge for pathing that turn; besieging the
 source cuts it entirely. An unbroken path also gates Reinforcement (proposed, above).
@@ -363,7 +362,7 @@ source cuts it entirely. An unbroken path also gates Reinforcement (proposed, ab
 **Alpha form (2026-12-13, numbers and effects delegated to Claude by the designer; all placeholders)**:
 - **Warehousing**: the nearest source holding one turn of every need is used first; with none, the nearest friendly source.
 - **Access**: a `MilitaryAccess` treaty lets the grantee's supply use the grantor's territory.
-- **Requisition**: while at war, the source Region's Requisition Duties take upkeep straight from stock before the market, with the usual Opinion hit.
+- **Government's stock first** (designer, 2026-12-28): an army takes its upkeep from the stock of its Government and buys only the rest. The wartime taking by the Requisition Duty itself is gone: the Duty fills the stock.
 - **Foraging**: a Vanguard in enemy or occupied land feeds from that Region's stock, needing no supply path; the cells take two Opinion hits (direct and structural) on the Requisition scale.
 
 ### Fortress / Blockade Typing (derived)
@@ -668,7 +667,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
 17. Gunpowder bonus is conditional on live ammunition Supply.
 18. Show of Force only accrues its Military Leverage modifier while armies are stationed in a border Region adjacent to the specific target Country/Bloc and no war is ongoing between them (2026-11-10; formerly Troop Training).
 19. Show of Force's Leverage modifier stacks with War Exhaustion / active-war Military Leverage penalties, never substitutes for them.
-20. Fielding and Supply acquisition: market purchase (Ledger Wealth) by default; a wartime Requisition Duty is an override.
+20. Fielding and Supply acquisition: market purchase (Ledger Wealth) by default; upkeep comes from the Government's stock first (filled by a Requisition Duty, purchases or skilled work), in war and in peace.
 21. War harm is attributed to the enemy by default; a cell blames its own Government only when its causal role is very obviously incompetent.
 22. Internal armed conflict is resolved by War; a side need not be a Country.
 23. Sea lanes carry transport and supply only in alpha; no fleet combat, no naval pool.
@@ -755,7 +754,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
   - Data Structures > Terrain Combat Modifier = 1
   - Data Structures > Army Position & Maneuver = 3
   - Data Structures > Evasion / Compel = 2
-  - Data Structures > Supply = 3
+  - Data Structures > Supply = 4
   - Data Structures > Fortress / Blockade Typing (derived) = 5
   - Data Structures > Settlements = 1
   - Data Structures > Siege State = 2

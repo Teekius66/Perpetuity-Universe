@@ -1,7 +1,8 @@
 // economics/step.js — step 3, fixed resolution order. Scratch state lives on ctx.scratch only.
 import { parseCellKey } from '../../kernel/ids.js'
+import { dutyList, dutySize } from '../polity/lawEffects.js'
 import { passAmounts } from '../polity/standIn.js'
-import { resolveState, covers } from '../../kernel/scope.js'
+import { resolveState } from '../../kernel/scope.js'
 import { scopeCtx } from '../administration/module.js'
 import * as D from './derive.js'
 import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
@@ -149,19 +150,31 @@ function landSplit(ctx) {                                              // holder
     }
   }
 }
-function requisition(ctx) {                                            // PRE-cascade
+/** The Requisition Duty, before the cascade: its share of the goods it names (all, when it names none) goes from the makers into the Government's stock, in war and in peace. */
+function requisition(ctx) {
+  const S = ctx._stocks, P = ctx.derive.polity
   for (const country of Object.keys(ctx.state.admin.governments)) {
-    const law = ctx.state.polity.law[country]?.requisitions ?? [], sc = scopeCtx(ctx, country)
-    for (const e of law) { const keys = sc.cellKeys().filter(k => covers(e.scope, k, sc)), made = k => ctx.scratch.prod[k]?.[e.target.good] ?? 0, due = k => (e.unit === 'fraction' ? e.amount * made(k) : e.amount), reach = k => ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), passed = new Map()
-     for (const region of new Set(keys.map(k => parseCellKey(k).region))) for (const [k, q] of passAmounts(ctx, region, keys, k => Math.min(made(k), due(k) * reach(k)), made) ?? []) passed.set(k, q)      // what lords make others deliver for them (polity/standIn.js)
-     for (const k of keys) {
-      const have = made(k), asked = passed.get(k) ?? Math.min(have, due(k) * reach(k)), claimed = passed.has(k) ? asked : due(k), S = ctx._stocks
-      const delivered = have > 0 ? S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(e.target.good), asked) : 0      // out of the zone's store: what the Government takes is not on the market
-      if (ctx.scratch.prod[k]) ctx.scratch.prod[k][e.target.good] = have - delivered
-      if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1)
-      const g = gov(ctx, country); g.inventory ??= {}; g.inventory[e.target.good] = (g.inventory[e.target.good] ?? 0) + delivered
-      ctx.polityQueue.requisitionHits.push({ cell: k, country, target: e.target.good, claimed, delivered, value: delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1), essential: essentialness(ctx, e.target.good), shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
-    } } } }
+    if (!ctx.state.polity.law[country]?.duties?.Requisition?.length) continue
+    const owing = scopeCtx(ctx, country).cellKeys().filter(k => ctx.scratch.prod[k] && dutySize(ctx, k, 'Requisition') > 0).map(k => ({ k, region: parseCellKey(k).region, size: dutySize(ctx, k, 'Requisition'), goods: dutyList(ctx, k, 'Requisition'), reach: P.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)) }))
+    const g = gov(ctx, country), made = (k, good) => ctx.scratch.prod[k][good] ?? 0
+    for (const good of Object.keys(ctx.ruleset.goods)) { const at = owing.filter(o => (!o.goods || o.goods.has(good)) && made(o.k, good) > 0); if (!at.length) continue
+      const base = ctx.ruleset.goods[good].baseValue ?? 1, essential = essentialness(ctx, good), of = new Map(at.map(o => [o.k, o])), owes = k => { const o = of.get(k); return o.size * o.reach * made(k, good) }, passed = new Map()
+      for (const region of new Set(at.map(o => o.region))) for (const [k, q] of passAmounts(ctx, region, at.map(o => o.k), owes, k => made(k, good)) ?? []) passed.set(k, q)      // what lords make others deliver for them (polity/standIn.js)
+      for (const { k, size } of at) {
+        const have = made(k, good), asked = passed.get(k) ?? owes(k), claimed = passed.has(k) ? asked : size * have, delivered = S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(good), asked)      // out of the zone's store: what the Government takes is not on the market
+        ctx.scratch.prod[k][good] = have - delivered
+        if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * base
+        if (delivered > 0) (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered
+        ctx.polityQueue.requisitionHits.push({ cell: k, country, target: good, claimed, delivered, value: delivered * base, essential, shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
+      } } } }
+
+/** Armies eat from their Government's stock before the market (war/logistics.js): what it holds now is no demand on the markets. The workshops, which came earlier, still count the whole need. */
+function fedFromStock(ctx) {
+  const left = {}, T = ctx.state.economy.lastTrade
+  for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const held = ctx.state.admin.governments[r.owner]?.inventory; if (!(held?.[r.good] > 0)) continue
+    const l = (left[r.owner] ??= {}), q = Math.min(r.qty, l[r.good] ?? held[r.good]); l[r.good] = (l[r.good] ?? held[r.good]) - q; if (!(q > 0)) continue
+    const z = D.zoneOf(ctx, r.province), region = ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province
+    for (const m of [ctx.scratch.mil[z], T.army[z]?.[region]]) if (m?.[r.good]) m[r.good] = Math.max(0, m[r.good] - q) } }
 
 /** How much being deprived of a good is felt: its consumption tier. */
 const ESSENTIAL = { subsistence: 1.5, comfort: 1, luxury: 0.6 }
@@ -329,7 +342,7 @@ export function step3(ctx) {
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
   openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
-  production(ctx); landSplit(ctx); forcedWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+  production(ctx); landSplit(ctx); forcedWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); fedFromStock(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
   flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); publicWorks(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep

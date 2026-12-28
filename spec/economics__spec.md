@@ -169,12 +169,13 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
 Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
 ```js
 step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
-  production → landSplit → forcedWork → stateWork → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
+  production → landSplit → forcedWork → stateWork → requisition → fedFromStock → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
-requisition (pre-cascade; amounts first moved from holders of a court to others by passAmounts, polity/standIn.js): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
+requisition (pre-cascade; amounts first moved from holders of a court to others by passAmounts, polity/standIn.js): per Country, per good, per cell k with the Duty and the good in its list: have = prod[k][good];  claimed = dutySize(k) × have
   delivered = stock.take(zone(k), good, min(have, claimed × polity.compliance(k).involuntary × (1 − defiance.duty)))      // leaves the market (2026-12-28; before, the goods stayed in store as well)
   prod[k][good] −= delivered;  gov.inventory[good] += delivered
   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
+fedFromStock: per army upkeep row {owner, province, good, qty} (`upkeepBySource`): min(qty, what is left of the owner's inventory) comes off scratch.mil[zone] and lastTrade.army[zone][region], so the price pass sees only what armies will buy
 taxation (post-cascade): rate = polity.duty(key, 'Taxation', {market, wealth}) per cell;  due = rate.market × salesValue + rate.wealth × wealth
   paid = min(due × involuntary × (1 − defiance.tax), cash);  cash −= paid;  wealth = wealth + salesValue − purchases − paid (floored at 0);  tax[country] += paid
 planBudget (budget.js, after landSplit): resolves the whole list against L0 -> scratch.plan[country] = {debt, subsidies, priceBands}, the ceilings of debtService, paySubsidies and applyPriceBands
@@ -206,7 +207,7 @@ poolUnmetFrom(rows): for each pool tagged on mandatory rows:  unmet = clamp01(1 
 g.poolUnmet = that object          // replaces last turn's value every turn, never accumulated; upkeepFraction stays as the aggregate readout
 ```
   `produceCCO` reads it next turn (one-turn lag, like taxation landing). Defection of a deeply unmet pool (`administration__kb.md`, leaderless defection) is in code since 2026-12-12 (`economics/defection.js`, step 3 after `ledgerUpdate`; proposed, no test; shape in `administration__spec.md`). A `Government needs` generator that emits the mandatory rows is **(spec decision)**: today a scenario must author rows with `mandatory: true` and a `pool`. **Since 2026-11-21 the same one-turn lag also reaches the assembly caps**: `produceCCOByRegion` reads `poolUnmet`, so a Region assembly's cap falls with unmet upkeep of the pools staffed from its cells.
-- Requisition scope is enforced through Control (`administration__spec.md` `controlGrant`). **Hand-off consumed (2026-11-15)**: polity step 5 reads `polityQueue.requisitionHits` (`readPolityQueue`) and writes the direct Opinion-toward-Government hit (`req.opinionHit × burden`, `internal_politics__spec.md` Requisition Duty). **The structural hit (Extraction↔Investment alignment) is implemented since 2026-11-16 through the Government's action record, not in this module** (`placeRequisition.axisShift`, `internal_politics__spec.md`). Not implemented: essentialness weighting and crisis-acceptance softening of the direct hit.
+- Requisition scope is enforced through Control (`administration__spec.md` `controlGrant`). **Hand-off consumed (2026-11-15)**: polity step 5 reads `polityQueue.requisitionHits` (`readPolityQueue`) and writes the direct Opinion-toward-Government hit (`req.opinionHit × burden`, `internal_politics__spec.md` Requisition Duty). **The structural hit (Extraction↔Investment alignment) is implemented since 2026-11-16 through the Government's action record, not in this module** (`reformRightsDuties.axisShift`, `internal_politics__spec.md`). Not implemented: essentialness weighting and crisis-acceptance softening of the direct hit.
 - **(code-led)** the Ledger update buys goods only for `buy:<good>` lines and promised goods; it does not buy labour for Government items, nor add enterprises. (`persuade`, 2026-11-22, debits the Ledger from the Administration module's `apply`, not from `ledgerUpdate`; it is paid out of the start-of-turn-or-current balance in step 2 and `ledgerUpdate` then resolves the rest from `L0`: **not verified which balance `L0` reads**, to check when the Persuasion tests are run. Since 2026-11-29 `L0` is read at the start of step 3, so every step-2 change to the Ledger (`persuade`, a sale, a mint) is already in it; `governmentSell` and `mint` credit the Ledger in step 2 on that basis.)
 - **Government as seller / grantor (code 2026-11-29, written, tests not run)**: `actions.js` — events `governmentSell`, `governmentGrant` (Government actor only, class event, ungated, public, `costs()` `[]`):
 ```js
@@ -413,10 +414,10 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Money (settled 2026-11-02) = 1 / 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5 / 5
   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
-  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 4 / 4
+  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 5 / 5
   - Data Structures > Trade-Zone Network = 5 / 5
   - Data Structures > Trade-Zone Edges = 5 / 5
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 3 / 3
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 4 / 4
   - Data Structures > Estate-Tariffs = 4 / 4
   - Data Structures > Warehousing (per province) = 3 / 3
   - Rules = 9 / 9

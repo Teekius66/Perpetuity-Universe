@@ -41,7 +41,7 @@ export const MEASURES = {
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
 /** What a sized Duty names: the few it asks for, or the few it leaves out. */
-const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
+const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : e.id === 'Requisition' ? app.rules.goods : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
 const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
 const peopleIn = keys => keys.reduce((s, k) => s + (app.client.state.polity.cells[k]?.population ?? 0), 0)
 const needText = n => n.replaceAll('_', ' ')
@@ -61,7 +61,6 @@ export const actText = a => orderText({ actor: { country: app.me() }, ...a }, na
     : a.type === 'setTariff' ? `${a.params.border === 'internal' ? 'Internal' : 'External'} tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
     : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
-    : a.type === 'placeRequisition' ? `Requisition ${pct(a.params.amount)} of ${a.params.good} from ${scopeText(a.params.scope)}`
     : a.type === 'governmentGrant' ? `Grant ${count(a.params.qty)} ${a.params.good}${a.params.turns > 1 ? ` a turn for ${a.params.turns} turns` : ''} to ${scopeText(a.params.scope)}${a.params.order ? `, and order ${a.params.order.qty == null ? 'what is missing' : `${count(a.params.order.qty)} ${a.params.good}`}${a.params.order.turns > 1 ? ` over ${a.params.order.turns} turns` : ''}` : ''}`
     : a.type === 'grantWealth' && a.params.scope ? `Grant ${count(a.params.amount)} wealth to ${scopeText(a.params.scope)}`
     : a.type === 'forgiveDebts' && a.params.scope ? `Forgive the debts of ${scopeText(a.params.scope)}`

@@ -8,7 +8,7 @@ const turn = s => resolveTurn(s, ruleset, [], { modules, registry }).state
 const ctxOf = s => makeCtx(structuredClone(s), ruleset, { modules, registry, start: s })
 const withControl = s => { s.admin.governments.A.controlSupply = 1e9; s.admin.governments.A.controlDial = { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] }; return s }
 const requisitioned = (amount, { control = true } = {}) => {
-  const s = makeState({ labour: 400 }); s.polity.law.A.requisitions = [{ scope: { kind: 'empire' }, target: { good: 'Grain' }, amount, unit: 'fraction' }]
+  const s = makeState({ labour: 400 }); s.polity.law.A.duties.Requisition = [{ scope: { kind: 'empire' }, value: amount, goods: ['Grain'], declaredTurn: 0 }]
   return control ? withControl(s) : s }
 const mods = (c, prefix, key = 'opinionGovMods') => (c[key] ?? []).filter(m => String(m.id).startsWith(prefix))
 

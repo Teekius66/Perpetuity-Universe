@@ -64,7 +64,7 @@ test('levy: peasants go in the nobles\' place, man for man; a second order calls
 })
 
 test('requisition and skilled work: the same goods reach the Government, more of them from the peasants', async () => {
-  const good = 'Grain', req = async court => { const g = await game([...(court ? [COURT] : []), corvee(0.5)]); g.c.state.polity.law[g.me].requisitions = [{ scope: EMPIRE, target: { good }, amount: 0.3, unit: 'fraction' }]; g.c._view = null; await g.c.endTurn(); return g }
+  const good = 'Grain', req = async court => { const g = await game([...(court ? [COURT] : []), corvee(0.5)]); g.c.state.polity.law[g.me].duties.Requisition = [{ scope: EMPIRE, value: 0.3, goods: [good], declaredTurn: 0, seq: 0 }]; g.c._view = null; await g.c.endTurn(); return g }
   const took = (g, who) => sum(g.keys.filter(k => estate(k) === who).map(k => g.c.state.economy.lastIncome[k]?.requisition ?? 0)), a = await req(false), b = await req(true)
   assert.ok(took(a, 'peasants') > 0); near(took(b, 'nobility') / took(b, 'peasants'), 1 / 3, 1e-3)      // the court has half of the peasants' grain, so each owes 15 of 100; the peasants deliver 0.5 x 15 of the lords' part as well
   const skill = async court => game([...(court ? [COURT] : []), corvee(0.5), both('SkilledLabourDuty', 0.5, 0.5)], 1), c = await skill(false), d = await skill(true), paid = g => sum(g.keys.map(k => g.c.state.economy.lastTrade.duty[k]?.state ?? 0)); assert.ok(paid(c) > 0 && paid(d) > 0)

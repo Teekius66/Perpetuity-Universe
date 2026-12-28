@@ -20,7 +20,7 @@ export function buildState(pkg, ruleset) {
       laborProfile: defaultLaborProfile(pkg.polity.estates?.[estate]?.labourShare ?? {}, pkg.nations.nations?.[nation]?.poolAffinity), prefMods: {}, flags: {} } }
   const ownerOfRegion = r => provinces[regs.regions[r]?.provinces[0]]?.owner
   const law = {}, governments = {}
-  for (const [cid, cl] of Object.entries(pkg.polity.countryLaws)) { const t = structuredClone(pkg.polity.lawTemplates[cl.template]); law[cid] = { rights: t.rights ?? {}, duties: t.duties ?? {}, requisitions: t.requisitions ?? [], ...(t.assemblies ? { assemblies: t.assemblies } : {}) }; upgradeLaw(law[cid])
+  for (const [cid, cl] of Object.entries(pkg.polity.countryLaws)) { const t = structuredClone(pkg.polity.lawTemplates[cl.template]); law[cid] = { rights: t.rights ?? {}, duties: t.duties ?? {}, ...(t.requisitions ? { requisitions: t.requisitions } : {}), ...(t.assemblies ? { assemblies: t.assemblies } : {}) }; upgradeLaw(law[cid])
     for (const [k, v] of Object.entries(cl.overrides ?? {})) if (law[cid][k] && typeof v === 'object') Object.assign(law[cid][k], v) }   // other override keys (e.g. `estateLabels`, display data) stay in the package
   for (const cid of Object.keys(pkg.countries.countries)) { const g = pkg.polity.governments?.[cid] ?? {}
     governments[cid] = { ledger: g.ledger ?? 0, spendingDial: { entries: [] }, controlDial: { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] },

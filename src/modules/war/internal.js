@@ -72,7 +72,7 @@ export function formCountry(ctx, bloc) {
   const nation = Object.entries(pop).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'rebels', id = `free-${bloc.id}`
   ctx.state.countries[id] = { name: `Free ${nation}`, color: '#7f8c8d', titularNations: [nation], isPlayer: false, aiProfile: null, formedFrom: parent, formedTurn: ctx.state.meta.turn }
   ctx.state.admin.governments[id] = { ledger: 0, spendingDial: { entries: [] }, controlDial: { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] }, observationDial: { entries: [] }, inventory: {}, upkeepFraction: 0 }
-  ctx.state.polity.law[id] = structuredClone(ctx.state.polity.law[parent] ?? { rights: {}, duties: {}, requisitions: [] })              // the new Country starts with the parent's law
+  ctx.state.polity.law[id] = structuredClone(ctx.state.polity.law[parent] ?? { rights: {}, duties: {} })              // the new Country starts with the parent's law
   for (const p of held) { ctx.state.world.provinces[p].owner = id; delete W(ctx).occupations[p] }                                       // Regions re-derive at step 8
   for (const a of Object.values(W(ctx).armies)) if (a.owner === bloc.id) a.owner = id
   for (const c of ms) { c.defiance = {}; delete c.flags.rebel }

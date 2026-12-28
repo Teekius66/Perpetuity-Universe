@@ -46,7 +46,7 @@ test('Ledger: spending dial vs start-of-turn balance; never negative; unmet upke
   assert.ok(r.ledger >= 0); assert.ok(Math.abs(r.upkeepFraction - 0.5) < 1e-9)
 })
 test('requisition: delivered scaled by involuntary compliance, goods land in Government inventory', () => {
-  const s = makeState({ labour: 400 }); s.polity.law.A.requisitions = [{ scope: { kind: 'empire' }, target: { good: 'Grain' }, amount: 0.5, unit: 'fraction' }]
+  const s = makeState({ labour: 400 }); s.polity.law.A.duties.Requisition = [{ scope: { kind: 'empire' }, value: 0.5, goods: ['Grain'], declaredTurn: 0 }]
   const none = run(s); assert.ok(!(none.admin.governments.A.inventory?.Grain > 0))
   s.admin.governments.A.controlSupply = 1e9; s.admin.governments.A.controlDial = { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] }
   const some = run(s); assert.ok(some.admin.governments.A.inventory.Grain > 0)

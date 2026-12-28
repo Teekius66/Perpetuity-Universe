@@ -60,11 +60,24 @@ export const assemblyClaims = ctx => Object.keys(ctx.state.polity.cells).filter(
 
 // ---- older games and scenarios
 /** The Right `Council` of older data becomes the national seat, with an imperial assembly to sit in. Changes the law in place. */
-export function upgradeLaw(law) {
+export function upgradeLaw(law, armyGoods = null) {
+  mergeRequisitions(law, armyGoods)
   const old = law?.rights?.Council; if (!old) return law
   law.rights[SEAT.empire] ??= old; delete law.rights.Council
   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
   return law }
+/** One Requisition instead of two (designer 2026-12-28): the old list `requisitions` ({scope, target: {good}, amount}) becomes the Duty: for each scope one entry with its goods and, where they differed, the average share.
+ *  A Duty without goods next to such a list is from a save in which it only fed armies at war: it keeps to the goods armies use (`armyGoods`). */
+function mergeRequisitions(law, armyGoods) {
+  if (!Array.isArray(law?.requisitions)) return
+  const list = law.requisitions, D = (law.duties ??= {}), by = new Map(); delete law.requisitions
+  for (const e of D.Requisition ?? []) if (armyGoods && !e.goods && e.value > 0) e.goods = [...armyGoods]
+  for (const r of list) { const scope = r.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), e = by.get(k) ?? { scope, shares: {}, since: 0 }; e.shares[r.target.good] = Math.min(1, (e.shares[r.target.good] ?? 0) + r.amount); e.since = Math.max(e.since, r.since ?? 0); by.set(k, e) }
+  for (const [k, { scope, shares, since }] of by) { const goods = Object.keys(shares).filter(g => shares[g] > 0); if (!goods.length) continue
+    const old = (D.Requisition ??= []).find(e => JSON.stringify(e.scope) === k), value = goods.reduce((s, g) => s + shares[g], 0) / goods.length
+    if (old) { old.goods = [...new Set([...(old.goods ?? []), ...goods])]; old.value = Math.max(Number(old.value) || 0, value) } else D.Requisition.push({ scope, value, goods, declaredTurn: since }) } }
+/** The order `placeRequisition` of older saves as the law that replaced it; every other act is returned as it is. */
+export const upgradeAct = a => (a?.type !== 'placeRequisition' ? a : { ...a, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope: a.params.scope ?? { kind: 'empire' }, value: a.params.amount > 0 ? Math.min(1, a.params.amount) : null, ...(a.params.amount > 0 ? { goods: [a.params.good] } : {}) }] } })
 /** Also puts the Council seat before the Assembly seat, and sets the simple majority where two thirds were asked for (designer 2026-12-28). */
 export function upgradeRules(ruleset) {
   const R = ruleset?.rights, old = R?.Council, bar = ruleset?.tuning?.['decision.majority']

@@ -20,7 +20,7 @@ async function boot() {
   for (const id of ['country', 'lens']) $(id).onchange = refresh
   $('end').onclick = async () => { await run(1) }; $('run10').onclick = async () => { await run(10) }
   $('qtax').onclick = () => queue({ actor: { kind: 'government', country: $('country').value }, type: 'setTaxLaw', params: { market: +$('taxm').value, wealth: +$('taxw').value } })
-  $('qreq').onclick = () => queue({ actor: { kind: 'government', country: $('country').value }, type: 'placeRequisition', params: { good: $('reqgood').value, amount: +$('reqamt').value } })
+  $('qreq').onclick = () => queue({ actor: { kind: 'government', country: $('country').value }, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope: { kind: 'empire' }, value: +$('reqamt').value, goods: [$('reqgood').value] }] } })
   $('qctl').onclick = () => queue({ actor: { kind: 'government', country: $('country').value }, type: 'setControlAllocation', params: { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] } })
   $('clear').onclick = async () => { await client.clearOrders(); queued = []; renderOrders() }
   const me = () => ({ kind: 'government', country: $('country').value }), other = () => Object.keys(map.countries).find(x => x !== $('country').value)
@@ -47,7 +47,7 @@ async function refresh() {
   $('armies').innerHTML = '<tr><th>army</th><th>owner</th><th>at</th><th>men</th><th>coh.</th><th>supply</th></tr>' + armies.map(a => `<tr><td>${a.id}</td><td>${a.owner}</td><td>${a.position}→${a.destination ?? '—'}</td><td>${a.men}</td><td>${a.cohesion}</td><td>${a.supply}</td></tr>`).join('')
   const gov = await client.query('government', { country: c }), law = await client.query('law', { country: c })
   const tax = (law.duties.Taxation ?? []).map(e => `${e.scope.kind}: market ${e.value.market}, wealth ${e.value.wealth}`).join('; ') || 'none'
-  $('gov').innerHTML = `Ledger <b>${fmt(gov.ledger, 0)}</b> · upkeep unmet ${fmt(gov.upkeepFraction)}<br>Tax law: ${tax}<br>Requisitions: ${(law.requisitions ?? []).map(r => r.target.good + ' ' + r.amount).join(', ') || 'none'}<br>Inventory: ${Object.entries(gov.inventory ?? {}).map(([g, q]) => g + ' ' + Math.round(q)).join(', ') || '—'}`
+  $('gov').innerHTML = `Ledger <b>${fmt(gov.ledger, 0)}</b> · upkeep unmet ${fmt(gov.upkeepFraction)}<br>Tax law: ${tax}<br>Requisitions: ${(law.duties?.Requisition ?? []).map(r => (r.goods ?? ['all goods']).join(' + ') + ' ' + r.value).join(', ') || 'none'}<br>Inventory: ${Object.entries(gov.inventory ?? {}).map(([g, q]) => g + ' ' + Math.round(q)).join(', ') || '—'}`
   const mine = cells.filter(x => map.provinces[Object.keys(map.regions).find(p => map.regions[p] === x.key.split('|')[2])]?.owner === c)
   $('cells').innerHTML = '<tr><th>cell</th><th>pop</th><th>wealth</th><th>subs</th><th>grievance</th><th>compl.</th><th>rung</th></tr>' + mine.map(x => `<tr><td>${x.key}</td><td>${x.population}</td><td>${x.wealth}</td><td>${fmt(x.satisfaction.subsistence)}</td><td>${fmt(x.grievance.subsistence ?? 0)}</td><td>${fmt(x.compliance.total)}</td><td>${x.rung}</td></tr>`).join('')
   const h = await client.query('history'); $('hist').innerHTML = '<tr><th>turn</th><th>subsistence</th><th>grievance</th><th>ledger</th><th>Q</th></tr>' + h.slice(-12).map(s => { const v = s.countries[c]; return `<tr><td>${s.turn}</td><td>${fmt(v.subsistence)}</td><td>${fmt(v.grievance)}</td><td>${fmt(v.ledger, 0)}</td><td>${v.questions}</td></tr>` }).join('')

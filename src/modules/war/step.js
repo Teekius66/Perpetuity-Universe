@@ -55,7 +55,7 @@ function supply(ctx) {
     army.pathSevered = d >= 99                                                                          // no friendly source reachable: Reinforcement is gated on it (war/reinforce.js)
     army.src = src?.province ?? army.position                                                          // read back by Economics as military demand next turn
     const occupied = W(ctx).occupations[army.position]?.occupier === army.owner, enemyLand = atWar(ctx, army.owner, controller(ctx, army.position))
-    acquireUpkeep(ctx, army, base, { atWar: W(ctx).wars.some(w => w.active && (w.a === army.owner || w.b === army.owner)), foraging: occupied || enemyLand })   // real zero-sum draw
+    acquireUpkeep(ctx, army, base, { foraging: occupied || enemyLand })   // real zero-sum draw
     for (const u of units) { u.supply = clamp01(u.supply * statsOf(army, u).supply)
       if (army.arrived && tacticOf(army, detachmentOf(u)) === 'forced_march') u.cohesion = clamp01(u.cohesion - tk(ctx, 'war.march.cohesion'))
       if (u.supply < 0.5) u.cohesion = clamp01(u.cohesion - 0.02) } } }

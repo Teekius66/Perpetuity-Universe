@@ -12,10 +12,10 @@ test('demo package loads: 140 provinces (every hex, water included), sea/lake he
   for (const h of Object.values(m.hexes)) assert.ok(m.provinces[`p:${h.x},${h.y}`], `hex ${h.x},${h.y} has no province`)
   const regionIds = new Set(Object.values(m.regions)); for (const cell of await c.query('cells')) assert.ok(regionIds.has(cell.key.split('|')[2]))
 })
-test('real Action pipeline: setTaxLaw changes the law, placeRequisition fills Government inventory, bad order is rejected not thrown', async () => {
+test('real Action pipeline: setTaxLaw changes the law, the Requisition Duty fills Government inventory, bad order is rejected not thrown', async () => {
   const c = await boot(); const gov = { kind: 'government', country: 'vantiria' }
   await c.submit({ actor: gov, type: 'setTaxLaw', params: { market: 0.2, wealth: 0.01 } })
-  await c.submit({ actor: gov, type: 'placeRequisition', params: { good: 'Grain', amount: 0.2 } })
+  await c.submit({ actor: gov, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope: { kind: 'empire' }, value: 0.2, goods: ['Grain'] }] } })
   await c.submit({ actor: gov, type: 'setTaxLaw', params: { market: 'x' } })
   const { report } = await c.endTurn()
   assert.equal(report.executed.filter(i => i.startsWith('o')).length, 2); assert.equal(report.rejected.length, 1)   // cells also act (ids start with 'c')

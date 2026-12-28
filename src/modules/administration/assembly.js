@@ -10,7 +10,7 @@ import { actsOf, votersOf } from './decision.js'
 import { debateLength, durationOf } from './step.js'
 
 /** The Government acts that make or change law. Running the state (Control, grants, armies) and foreign policy are not law: the assembly has no vote on them. */
-export const LAWS = new Set(['reformRightsDuties', 'setTaxLaw', 'placeRequisition', 'setTariff', 'setBorderPolicy', 'setTitularNations', 'setAssimilationPolicy', 'setMobilityGap', 'declareConvergence', 'reorganizeRegions', 'transferProvinces', 'setAssembly'])
+export const LAWS = new Set(['reformRightsDuties', 'setTaxLaw', 'setTariff', 'setBorderPolicy', 'setTitularNations', 'setAssimilationPolicy', 'setMobilityGap', 'declareConvergence', 'reorganizeRegions', 'transferProvinces', 'setAssembly'])
 export const LAW_TIER = 'law'
 /** What a law is about: two laws with the same subject replace each other. */
 export function lawSubject(a) { const p = a.params ?? {}
@@ -114,6 +114,6 @@ export function registerAssemblyActions(reg) {
       const touched = ctx.derive.polity.right(key, SEAT[level]) === true && (seatDomains(ctx, key, level)?.length ?? 0) > 0 && (level === 'empire' ? !hasAssembly(ctx, { kind: 'empire', country: a.actor.country }) === on : regions.includes(id) && !hasAssembly(ctx, { kind: 'region', id }) === on)
       return { cost: touched && !on ? worth : 0, relief: touched && on ? worth : 0 } },
     affectedCells: (ctx, a) => cellsOf(ctx, a.actor.country).filter(k => (a.params.level === 'empire' || a.params.regions.includes(parseCellKey(k).region)) && ctx.derive.polity.right(k, SEAT[a.params.level]) === true),
-    apply: (ctx, a) => { const { level, regions, on } = a.params, L = (ctx.state.polity.law[a.actor.country] ??= { rights: {}, duties: {}, requisitions: [] }), A = (L.assemblies ??= {}), since = ctx.state.meta.turn
+    apply: (ctx, a) => { const { level, regions, on } = a.params, L = (ctx.state.polity.law[a.actor.country] ??= { rights: {}, duties: {} }), A = (L.assemblies ??= {}), since = ctx.state.meta.turn
       if (level === 'empire') { if (on) A.empire = { since }; else delete A.empire }
       else { A.regions ??= {}; for (const r of regions) if (!on) delete A.regions[r]; else A.regions[r] ??= { since } } } }) }

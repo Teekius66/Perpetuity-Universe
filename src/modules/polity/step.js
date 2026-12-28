@@ -31,7 +31,7 @@ const countryOfParty = (ctx, key) => typeof key !== 'string' ? null : key.starts
 /** Economics hand-offs of step 3 (`ctx.polityQueue`), consumed here and drained (spec decisions, confirmed 2026-11-15; sizes are tuning, "numbers pass"):
  *  requisitionHits {cell, target, claimed, delivered, value, shortfall}: the DIRECT Opinion-toward-Government hit of a Requisition — what the cell feels is what was taken,
  *    so a requisition that delivered nothing is no hit; size = req.opinionHit × burden, burden = share of the cell's own market output (base value) that was taken.
- *    The structural hit (Extraction↔Investment) is not a stock: the executed placeRequisition is a public Government act with a direction in the Decision Log (`loads`)
+ *    The structural hit (Extraction↔Investment) is not a stock: the executed reformRightsDuties is a public Government act with a direction in the Decision Log (`loads`)
  *    and reaches cells through the alignment channel (portrait.js). The offset by later benefits works only through decay.
  *  defaults {creditor, debtor, principal}: the creditor loses its claim (already gone with the removed obligation) and takes an Opinion hit and a Fairness grievance, size × loss,
  *    loss = principal / (wealth + principal). The debtor's net-position effect is Demotion's `netPosition`. **Cross-Country remedy (designer 2026-12-07; wired 2026-12-07)**: when the creditor

@@ -6,7 +6,7 @@ KB: `kb/internal_politics__kb.md`. Mirror of its `##/###` headings; cross-refere
 
 State and conventions:
 ```js
-state.polity = { cells: Record<CellKey, Cell>, law: Record<Country, {rights: Record<id, Entry[]>, duties: Record<id, Entry[]>, requisitions: ReqEntry[]}>,
+state.polity = { cells: Record<CellKey, Cell>, law: Record<Country, {rights: Record<id, Entry[]>, duties: Record<id, Entry[]>}>,
                  momentum: Record<`${cellKey}|${need}`, number> /*@cache*/, rung: Record<same, int> /*@cache*/, log: DecisionEntry[], petitions: {cell, need, turn}[],
                  mobilityGap: Record<Country, Record<`${fromEstate}>${toEstate}`, number>>,
                  portrait?: Record<Country, Record<axis, {baseline?: number, mods: Mod[]}>>,          // baseline absent = the Country's amalgam; written by reinforcePortrait (step 5) / worldgen
@@ -14,7 +14,7 @@ state.polity = { cells: Record<CellKey, Cell>, law: Record<Country, {rights: Rec
 Cell = {key: cellKey(nation, estate, region), nation, estate, region, population, labour, labourCommitted, laborProfile, wealth, satisfaction{subsistence,comfort,luxury},
         grievance: Record<need, 0..1>, pref: Record<axis, baseline>, prefMods: Record<axis, Mod[]>, opinionGovMods, prestigeMods, fairnessMods: Mod[], target, delivered, warHarm,
         flags?: {converged, parts}, defiance: {tax?}, hoardFrac}                  // Mod = {id, value, decay: {kind:'exp', rateKey} | {kind:'ctx', fn}, turn, source}
-Entry = {scope, value, declaredTurn, seq?}      // laws are scoped entries per Country (supersedes Cell.rights/duties in modules__spec); ReqEntry = {scope, target:{good}, amount, unit:'fraction'|'absolute', since}
+Entry = {scope, value, declaredTurn, seq?}      // laws are scoped entries per Country (supersedes Cell.rights/duties in modules__spec); `goods?`, `pools?` name what a Duty covers
 DecisionEntry (as written by engine `writeLog`) = {id: action id, actor: {kind:'government', country} | {kind:'cell', key}, action_type, visibility: 'public'|'covert', turn, affected_cells, loads?: Record<axis, ±1>}
                                   // loads = the act's realized direction on the Portrait axes (action type `axisShift`, else its static `axisLoads`), snapshotted when the act executes
 ctx.polityQueue = {requisitionHits: Hit[], defaults?: Default[]}      // per-turn hand-off from Economics step 3 (and, for `defaults`, from the Government's `defaultDebt` event at step 2), drained by readPolityQueue in step 5; never persisted;  Default = {creditor: CellKey, debtor: CellKey | `gov:<country>`, principal}
@@ -30,7 +30,7 @@ Code: `state.polity.cells`, `cellKey`/`parseCellKey` (`kernel/ids.js`), `worldma
 
 ### Government and Ledger (resource-holder, not a will — settled 2026-11-02)
 Code: `state.admin.governments[country]` = `{ledger, spendingDial: {entries, reserve, sink}, controlDial, inventory, upkeepFraction, poolUnmet, controlBonus, borrowedThisTurn}`; Ledger resolution is Economics `ledgerUpdate` (`economics__spec.md`, Resolution order)
-- Actions in code: `setTaxLaw`, `setSpendingDial`, `setControlAllocation`, `placeRequisition` (`polity/actions.js`); **`persuade` (`administration/actions.js`, 2026-11-22) debits the Ledger inside its `apply`**; the Ledger is a stock, never below 0, no Question or Opinion of its own.
+- Actions in code: `setTaxLaw`, `setSpendingDial`, `setControlAllocation` (`polity/actions.js`); **`persuade` (`administration/actions.js`, 2026-11-22) debits the Ledger inside its `apply`**; the Ledger is a stock, never below 0, no Question or Opinion of its own.
 - **Not in code**: debt-forgiveness events, Direct intervention and Restructuring as spending actions (the dial rows exist, the action types do not), enterprise income, State tariffs/minting inflows, war indemnities. **Borrow and the voluntary Default are Economics' Government events and are in code (`borrow` 2026-11-29, `defaultDebt` 2026-12-04, both written, tests not run: `economics__spec.md`, Credit); the Default's consequences are consumed here (Credit default consequences below).**
 - Unmet upkeep: `upkeepFraction` (aggregate readout) and, since 2026-11-15, per-pool `poolUnmet` written by `ledgerUpdate` from `pool`-tagged mandatory rows (`economics__spec.md`, Resolution order); Administration's `produceCCO` reads it. Unmet upkeep never spawns Questions.
 
@@ -61,7 +61,7 @@ divergeCell (every step 5): a converged cell splits by flags.parts when the part
 
 ### Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)
 Code: `kernel/scope.js` (`resolveState`, `covers`, `mergedEstateLabel`), `scopeCtx` (`administration/module.js`), `applyLawEntries` (`remaining.js`)
-- Laws are read with `resolveState(entries, cellKey, scopeCtx)` (most specific scope wins) and amounts add (Requisition, Control). `applyLawEntries` replaces the entry with the identical scope (`value === null` removes) — the `reformRightsDuties` action and rebel-peace concessions share it.
+- Laws are read with `resolveState(entries, cellKey, scopeCtx)` (most specific scope wins) and amounts add (Control). `applyLawEntries` replaces the entry with the identical scope (`value === null` removes) — the `reformRightsDuties` action and rebel-peace concessions share it.
 - **Not verified in this session** (read `kernel_engine__spec.md`/`scope.js` before relying on it): the full ladder (Cell < Nation < Regional-Estate < Region < Estate < Empire), same-rung "latest declared wins", the Precedence (Autonomy ↔ Unitarism) flag, and the technology flag hiding Estate/Empire scopes.
 - Mobility/Demotion/Convergence resolve per (Nation, Region) as the kb says (their own sections); Region split/merge scales cell state in `worldmap/regions.js` (not re-read).
 
@@ -123,7 +123,7 @@ entry = {id: a.id, actor, action_type, visibility: 'public' | 'covert', turn, af
 loads = typeof type.axisShift === 'function' ? type.axisShift(ctx, a) : type.axisLoads          // evaluated BEFORE type.apply (it reads the state the act changes); omitted when the type has none
 ```
 - **(spec decision, 2026-11-16, confirmed)** `id` is the action's own id (it was not written before, so `readDecisionLog`'s lookup by `harmQueue.logId` found nothing; no harm producer exists yet). `loads` snapshots the act's realized direction so the record can tell a tax cut from a tax rise; old entries without it fall back to the type's static `axisLoads`.
-- **Action type hook (Actions)**: `axisShift(ctx, a) → Record<axis, ±1>`, optional; implemented for `setTaxLaw` and `placeRequisition` (see Requisition Duty and below). `actions__spec.md` lists the hook (2026-11-16/18); the Actions kb text for it is in rev 2.
+- **Action type hook (Actions)**: `axisShift(ctx, a) → Record<axis, ±1>`, optional; implemented for `setTaxLaw` and `reformRightsDuties` (see Requisition Duty and below). `actions__spec.md` lists the hook (2026-11-16/18); the Actions kb text for it is in rev 2.
 - **Known schema gap (kb and this spec)**: the kb's entry schema in this section still reads `{actor, action_type, visibility, turn, affected_cells}` (no `id`, no `loads`); the code and the Actions kb have both. To be corrected in the kb at the planned chapter split of this file (the Decision Log section is untouched on purpose until then).
 
 ### Rights checklist (universal, per-cell configurable)
@@ -168,15 +168,15 @@ lawFactors(key, need)      // appended to needFactors
 stepMobility: total × law.marriage.mobility without MarriageAutonomy
 ```
 - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
-- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`; Requisition, of all goods) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
 - Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, RoadWork, Hospitality, LoyaltyOath `administration`.
 
 ### Duties passed on (designer, 2026-12-28)
-Code: `src/modules/polity/standIn.js`; used by `economics/laws.js`, `economics/step.js` (`requisition`), `war/mobilization.js`, `war/logistics.js`. Tests: `tests/stand_in.test.js`.
+Code: `src/modules/polity/standIn.js`; used by `economics/laws.js`, `economics/step.js` (`requisition`), `war/mobilization.js`. Tests: `tests/stand_in.test.js`.
 ```js
 bonds(region) = {lords: holders of LocalJurisdiction, serfs: Map<non-holder, size of Corvee>} | null
 passOn(owed, room): moved = min(Σ owed, Σ room) -> {kept = 1 − moved/Σ owed, used = moved/Σ room, moved}
-passAmounts(region, keys, owes, has): room(serf) = min(Corvee × owes, has − owes) -> Map<cell, new amount> | null      // requisition (goods), skilled work (worth), wartime blame
+passAmounts(region, keys, owes, has): room(serf) = min(Corvee × owes, has − owes) -> Map<cell, new amount> | null      // requisition (goods), skilled work (worth)
 regionLoads(region): Map<cell, {corvee, works, lent, pools, road}>      // works / lent = part of the serf's forced labour used for the lord's Corvee / RoadWork; limit min(Corvee size × delivered Duty, corvee left)
 taken(load, pool) -> {corvee, works, lent, road}      // sum ≤ 1; road takes what forced labour leaves
 ```
@@ -193,7 +193,7 @@ stepMobility: for each cell with scalar = clamp(right('EstateMobility'), 0..1) >
 
 ### Duties checklist (universal, per-cell configurable)
 Code: `derive.js` (`duty`), `ruleset.duties[id] = {prestigeWeight}`
-- Consumers verified: `Taxation` `{market, wealth}` (Economics), `Demotion` (scalar), Requisition (as `law.requisitions`, not a duty entry). Levy (War, mobilization); Corvée, Hospitality, Loyalty oath and Skilled-labour duty: Effects of Rights and Duties.
+- Consumers verified: `Taxation` `{market, wealth}` (Economics), `Demotion` (scalar), Requisition (scalar + `goods`; Economics `requisition`). Levy (War, mobilization); Corvée, Hospitality, Loyalty oath and Skilled-labour duty: Effects of Rights and Duties.
 
 ### Wealth flow (per Actor, per turn)
 Code: Economics step 3 (`economics__spec.md`); polity only reads `wealth`, `salesValue`, `cash`. Net position `wealth + claims − obligations` is derived in `demotion.js` (`netPosition`); no polity-side Wealth math.
@@ -215,8 +215,9 @@ delivered = claimed × compliance(key).involuntary          // involuntary from 
 Code: `economics/laws.js` `stateWork` (2026-12-28): the duty's share of the output of the skilled pools goes to `gov.inventory` before the market. Purchase: Government orders (`economics__spec.md`).
 
 ### Requisition Duty (settled 2026-11-01)
-Code: Government action `placeRequisition`, resolution in Economics `requisition` (`economics__spec.md`), hit in `step.js` (`readPolityQueue`), structural hit through `portrait.js` (`alignment`)
-- `placeRequisition {good, amount, scope}` (gate domain `market`; impact = cost proportional to amount × `salesValue`/scale; static `axisLoads: {extraction_investment: 1}`, realized direction `axisShift`, below) writes `law.requisitions` (replaces any entry for that good; amount 0 removes). Scope is the shared scope filter; pre-cascade resolution with delivered scaled by involuntary compliance; goods go to `gov.inventory`.
+Code: Government action `reformRightsDuties`, resolution in Economics `requisition` (`economics__spec.md`), hit in `step.js` (`readPolityQueue`), structural hit through `portrait.js` (`alignment`)
+- One Duty (2026-12-28): `duties.Requisition` entries `{scope, value 0..1, goods?}`, absent `goods` = all. `requisitionChange(ctx, country, entries, key)` = change of share × `goodsWorth` (worth of the named goods in the cell's own output); `lawImpact` adds it × `salesValue / (salesValue + wealth)`. Goods go to `gov.inventory`; `placeRequisition` and `law.requisitions` are gone.
+- Older data: `upgradeLaw(law, armyGoods?)` (`polity/say.js`; `buildState`, `readSnapshot`) merges `requisitions` per scope into one entry (average share, union of goods); in a save, a Duty without goods next to such a list keeps to `armyGoods` (combat upkeep and Gunpowder). `upgradeAct` turns saved orders, bills and proposals into `reformRightsDuties`.
 - **Direct Opinion hit (kb rev 2 alpha shape, implemented 2026-11-15)**: Economics pushes `{cell, country, target, claimed, delivered, value, shortfall}` per covered cell to `ctx.polityQueue.requisitionHits`; `readPolityQueue` consumes and drains it:
 ```js
 for h of requisitionHits:  skip if !cell or !(h.value > 0)                        // a requisition that took nothing (no Control) is no hit
@@ -224,10 +225,10 @@ for h of requisitionHits:  skip if !cell or !(h.value > 0)                      
   addOpinionMod(cell, {id: `req.${turn}.${h.target}`, value: −T('req.opinionHit') × burden, decay: exp(opinion.modDecay), turn, source: 'requisition'})
 ```
   The hit is on delivered goods, abundant goods included; the unmet claim shows up as defiance, not a second hit. It enters `opinionGov` (hence voluntary compliance) from the next turn.
-- **Structural hit (kb rev 4, 2026-11-16, confirmed)**: not a separate stock and no extra code in the queue reader. The executed `placeRequisition` is a public Decision Log entry whose `loads` carry its direction:
+- **Structural hit (kb rev 4, 2026-11-16, confirmed)**: not a separate stock and no extra code in the queue reader. The executed `reformRightsDuties` is a public Decision Log entry whose `loads` carry its direction:
 ```js
-placeRequisition.axisShift = (ctx, a) => { prev = law.requisitions entry for a.params.good ?.amount ?? 0, next = a.params.amount ?? 0
-  next > prev ? {extraction_investment: +1} : next < prev ? {extraction_investment: −1} : {} }        // a bigger take is Extraction; a smaller or lifted one is Investment
+reformRightsDuties.axisShift = (ctx, a) => { take = Σ cells requisitionChange(country, entries, cell) × population
+  {extraction_investment: sign(take)} (absent when 0), and conservatism_reformism: −1 unless every entry is Requisition }        // a bigger take is Extraction; a smaller or lifted one is Investment
 ```
   It feeds `actionRecord` and reaches each cell through `alignment` (Cell Preferences & Propaganda). The entry fades with age (a standing requisition does not renew it: settled for alpha).
 - **Not in code**: pool (labour) targets in the action (the kb scope allows goods or pools); weighting of the direct hit by how essential the good is and softening by crisis acceptance (kb open); offset by later benefits except through decay.
@@ -446,9 +447,9 @@ Code: per-rule notes
   - Data Structures > Prestige (derived, recomputed/turn) = 1 / 1
   - Data Structures > Duty compliance = 1 / 1
   - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
-  - Data Structures > Requisition Duty (settled 2026-11-01) = 4 / 4
+  - Data Structures > Requisition Duty (settled 2026-11-01) = 5 / 5
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
-  - Data Structures > Duties passed on (designer, 2026-12-28) = 2 / 2
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 3 / 3
   - Data Structures > Subinfeudation = 1 / -
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
