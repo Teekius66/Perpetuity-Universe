@@ -156,6 +156,8 @@ negotiationsOf(ctx, country) = every session naming the country, as readouts;  c
 - AI offers (`negotiation.js` `offerToPlayer`, called by `proposeTreaty`'s apply) and the lapse (`neg.offerPatience`, default 6): written 2026-12-26.
 
 **War ends the talks; allies; a failed peace (2026-12-27).** `treaties.js` `ceaseTalks(ctx)` runs in `warDeclared` after `joinWars`, and in `joinGuaranteedWars`: every open treaty session between two Countries at war gets `state 'withdrawn'`, `closedBy null`, `mark 0`, `reason WAR_BROKE_OUT`; pending proposals between them are dropped. `openNegotiation`, `sendTerms {with}` and `proposeTreaty` (except a Demand) refuse a counterpart at war.
+
+**A beaten side (2026-12-27).** `mustSign(ctx, n, c)` = an external peace session and `derive.war.beaten(c, other)`. `resolveNegotiations`: no walk-out, `sign` with every optional term, no Veto check, the player's Country included, no `failedPeace` note. `acceptTerms` and `sendTerms` of that side have no gate domain; `withdrawNegotiation` fails with `MUST_SIGN`. `talksDesk.beaten {me, them}`.
 `diplomacy/alliedPeace.js`:
 - `alliesIn(ctx, w, me)` = Countries with an active war of the same root (`chainedFrom ?? id`) against the same enemy. `demandsOf(ctx, ally, enemy)` = Cede specs over what the ally occupies (obligatory: claim or titular presence ≥ `cb.nationalism.share`, else the most populous one) and an optional MilitaryCap Demand at `peace.ally.cap` 0.75 of the enemy's men; `[]` for the player.
 - A supported demand is a term with `spec.onBehalf`; `checkTerm` allows it for Cede (recipient = that ally) and Demand, only for a Country of `alliesIn`. One province cannot be ceded to two Countries on one table. The giver of such a Cede is the other side of whoever put it (`giverOf`); a Demand is installed with `from` = the ally.
@@ -340,7 +342,7 @@ Code: per-rule notes
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1
   - Data Structures > Leverage (general) = 1 / -
   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3 / 3
-  - Data Structures > Negotiation Session (2026-11-10) = 13 / 13
+  - Data Structures > Negotiation Session (2026-11-10) = 14 / 14
   - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3 / 3
   - Data Structures > Sanction / Dependency / Alliance = 5 / 5
   - Data Structures > Cooperation / Facilitation Grant = 1 / 1

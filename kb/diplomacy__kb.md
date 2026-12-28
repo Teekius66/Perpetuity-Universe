@@ -172,7 +172,7 @@ Negotiation(A, B) = { terms (each side's proposals; the Peace Conference's are s
   - **Terms.** Peace terms: **Cede** a province and the treaty terms Dependency, Alliance, Confederation, Cooperation, **Demand** and **Sanction** (confirmed 2026-12-15; no Merger in alpha); each carries a class, **obligatory** (the default) or **optional**.
   - **Satisfaction** is the side's **`peace_evaluation` of the obligatory terms** on the table (both stacks), not the mean treaty stance; the walk-out threshold and the AI sign-off use the same approval level and gap.
   - **Optional terms** are accepted or refused one by one by their recipient: an AI recipient accepts an optional term when its `peace_evaluation` of the obligatory terms plus that term approves; a player recipient names the optional terms it accepts when signing off (none named = all). Any edit clears the acceptances.
-  - **Sign-off and the `war` Veto (2026-12-03).** Signing off is the Government decision that ends the war and is gated by the `war` Veto domain of the signing Country; putting and removing terms is not gated. In a Peace Conference an edit signs nobody off and clears both sign-offs. An AI side signs off only when the same gate would not block it.
+  - **Sign-off and the `war` Veto (2026-12-03).** Signing off is the Government decision that ends the war and is gated by the `war` Veto domain of the signing Country; putting and removing terms is not gated. In a Peace Conference an edit signs nobody off and clears both sign-offs. An AI side signs off only when the same gate would not block it. A **beaten** Country signs any table, without the gate, and cannot leave (2026-12-27, designer; `war__kb.md`, Rule 46b).
   - **White Peace (2026-12-03).** No obligatory term and no accepted optional term at conclusion: the war ends, nothing changes hands, no treaty is made, the Occupation of both sides is removed. Shown in the UI as **White Peace** with an explanation, never as a lack of terms; derived, never stored.
   - **Conclusion** installs the obligatory terms and the accepted optional terms **without the treaty Veto ratification**, removes Occupation and ends the war; the conference then closes. A Cede whose province no longer belongs to the ceding side is struck (2026-12-03, built on the designer's order, to be confirmed; proposed 2026-12-04: the same check guards the one-shot Propose Peace, `war__kb.md`). A conference whose war ends by another path closes without a mark.
   - **AI Countries (2026-12-04, proposed)** open a conference and put their demands with the player's own acts (`openPeaceConference`, `putTerm`; the rules are `ai_war__kb.md`); their sign-off, optional-term choices and walk-out are this file's automatic step above. AI proposals in a treaty session: `ai_diplomacy__kb.md`, Rules 12-14.
@@ -473,7 +473,7 @@ deniability cost.
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
   - Data Structures > Leverage (general) = 1
   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3
-  - Data Structures > Negotiation Session (2026-11-10) = 13
+  - Data Structures > Negotiation Session (2026-11-10) = 14
   - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3
   - Data Structures > Sanction / Dependency / Alliance = 5
   - Data Structures > Cooperation / Facilitation Grant = 1

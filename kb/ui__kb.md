@@ -40,6 +40,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
 // ∞ is the position after 100: turns run until Stop. Any multi-turn run stops on an urgent message, diplomacy news and a war declared on the player included.
+// Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
 ```
 - **ScopePicker** is global: every workspace reads the current Scope.
 - **OrdersTray** collects this turn's queued dial changes, commitments and
@@ -313,7 +314,8 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
 - **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties the rebels want, and secession). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
   - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
   - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
-- **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it.
+- **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it. One button takes the whole land of the side, occupied or not, another all that is occupied (2026-12-27).
+- **A beaten side** (`war__kb.md`, Rule 46b; 2026-12-27) is named at the top: it must accept any terms and cannot veto them. A beaten player is told the same and has no Leave.
 - **Demands of your allies** (Peace Conference; 2026-12-27): for each ally in this war, its obligatory and optional demands, each with a tick that supports it. While an obligatory one is missing, the screen says that this is a separate peace, that the ally fights on, and what it will think of you.
 - **Confederation** (2026-12-27): ticks for the joint spheres, and one line per duty for either side, with the amount set beside what the giver has now.
 - **A peace that failed** (2026-12-27): when a signed peace did not come about, the message log says why, and the conference shows the same as a warning the first time it is opened after that.
@@ -437,7 +439,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
 - *Map*: land coloured by trade zone, Country borders as thick lines over it. An arrow per net flow between zones, and a dashed one between Countries inside one zone; red at the end the goods leave, green at the end they reach, thicker for more.
 
 **World**
-- *Relations* (merged with the Mirror 2026-12-27, designer): one row per Country with the state of affairs, the tie, what you think of them, what they think of you, their causes for war and their share of world power. **A row opens in place** on the reasons: every remembered act with its turn, the alliance, how its people and its Government see your record, and its causes for war against you (state, structural, event). Below stand the ego-centred treaty graph, where selecting a Country opens the pair sheet (four Leverage readouts, never summed, CBs of both sides, treaties), and **What your rule stands for**: the observed Portrait as a **rose**, five axes, each with its two poles facing each other, named by the nouns of Internal Politics: Extraction and Investment, Homogenization and Pluralism, Fervor and Secularism, Ruthlessness and Restraint, Conservatism and Reformism.
+- *Relations* (merged with the Mirror 2026-12-27, designer): one row per Country with the state of affairs, the tie, what you think of them, what they think of you, their causes for war and their share of world power. **A row opens in place** on the reasons: every remembered act with its turn, the alliance, how its people and its Government see your record, and its causes for war against you (state, structural, event). Below stand, on the left, **Ties**: the ego-centred treaty graph, where a click on a Country marks it and shows its card in Details (four Leverage readouts, never summed, CBs of both sides, treaties); and on the right **Portrait** (both 2026-12-27, designer): the observed Portrait as a **rose**, five axes, each with its two poles facing each other, named by the nouns of Internal Politics: Extraction and Investment, Homogenization and Pluralism, Fervor and Secularism, Ruthlessness and Restraint, Conservatism and Reformism.
 - **Opinion between Countries is shown from −100% to 100%** (2026-12-27, designer): 0 is indifferent, a bar from the middle, left and red for bad, right and green for good. It is the one share that does not run from 0.
 - *Countries*: the table has a column **Relations** (2026-12-27, designer) with one state per Country: war, overlord, dependency, confederation, alliance, rivalry, cooperation, wary, or a dash. The first that applies counts. Rivalry: a sanction between the two, or either thinks very badly of the other (about −33% or lower). Wary: a cause for war between the two, or either thinks badly of the other (about −10% or lower). Both confirmed by the designer 2026-12-27.
 - *Treaties* (reworked 2026-12-27, designer): treaties in force as sentences, each with **End…**, which opens the Foreign Action Screen on it; **the Negotiations card**, read only: who, what is on the table, who signed, how ready the other side is, the outcome, and White Peace. Buttons only lead to a screen: **Negotiate…**, **Peace Conference…** (while at war), **Unilateral act…**, **Open**. Toward a Country you are at war with, **Negotiate…** reads **Propose Peace Conference…** everywhere, and **Open Peace Conference…** once a conference is going on; **Declare war** is not offered against it (2026-12-27). An offer from an AI Country is a row of the card and is answered on the Negotiation Screen.
@@ -541,7 +543,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 56. **The Negotiation Session and the Peace Conference have their own modal screen; leaving it keeps the draft, and only a sent draft is applied by the next turn (2026-12-25; sending apart from saving 2026-12-27).**
 57. **Diplomacy news raises a badge only for something new (2026-12-25).**
 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
-59. **The run slider ends in ∞ after 100 (2026-12-25).**
+59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
 
 ## Cross-references
@@ -578,7 +580,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
-  - Data Structures > Shell (persistent across workspaces) = 2
+  - Data Structures > Shell (persistent across workspaces) = 3
   - Data Structures > Workspace (top-level enum, replaces Screen) = 3
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
@@ -597,11 +599,11 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Event Draft (staged pipeline for events) = 1
   - Data Structures > Analysis Widgets = 5
   - Data Structures > Scope Breakdown (2026-12-27) = 3
-  - Data Structures > Negotiation Screen (2026-12-25) = 3
+  - Data Structures > Negotiation Screen (2026-12-25) = 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
   - Data Structures > Debate Screen (2026-12-26) = 6
-  - Data Structures > Workspace Specs = 14
+  - Data Structures > Workspace Specs = 15
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4
-  - Rules = 17
+  - Rules = 18
