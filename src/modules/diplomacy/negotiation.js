@@ -113,6 +113,8 @@ export function strongerParty(ctx, x, y) {
 export function vetoedByWar(ctx, n, country, terms) {
   if (!ctx.registry || !ctx.module?.('polity')?.gateHolders) return false
   return gate(ctx, { id: `ai-sign-${n.id}`, type: 'acceptTerms', actor: { kind: 'government', country }, params: { id: n.id, terms } }).blocked }
+/** A beaten Country (`war` module, `beaten`) signs whatever lies on the table, the player's own included: it accepts every optional term, cannot leave, and its `war` Veto holders have no say. */
+export const mustSign = (ctx, n, c) => !!n && isPeace(n) && !isInternal(n) && !!ctx.derive.war.beaten?.(c, otherOf(n, c))
 export const hooks = { stronger: (ctx, x, y) => strongerParty(ctx, x, y), vetoed: (ctx, n, country, terms) => vetoedByWar(ctx, n, country, terms) }        // a test can stand in for the Leverage readout and the Veto gate
 
 /** Close a session by a withdrawal of `by` (a choice, or an automatic walk-out). The stronger party leaves a mark. */
@@ -134,6 +136,7 @@ function conclude(ctx, n) {
     if (!r2.ok) { result.push({ term: t.id, installed: false, reason: r2.reason }); continue }
     enact(ctx, p); result.push({ term: t.id, installed: true }) }
   n.state = 'concluded'; n.closed = ctx.state.meta.turn; n.result = result }
+export const MUST_SIGN = 'every province is occupied and nobody fights beside you: any terms must be accepted'
 export const STALE_CEDE = 'the province no longer belongs to the ceding side'
 /** A concluded Peace Conference: the obligatory terms and the optional terms their recipient accepted are installed (treaties here, cessions and the end of the war by `services.war.enactPeace`); no treaty Veto ratification, as for the one-shot proposal.
  *  Cession re-check (2026-12-03): a Cede whose province no longer belongs to the ceding side is struck with its reason, the rest is installed. */
@@ -156,6 +159,7 @@ function concludeInternal(ctx, n) {
 function aiOptIn(ctx, n) {
   n.optIn ??= {}
   for (const t of tableOf(n).filter(x => classOf(x) === 'optional')) { const r = otherOf(n, t.by)
+    if (mustSign(ctx, n, r)) { n.optIn[t.id] = true; continue }
     if (ctx.state.countries[r].isPlayer) continue
     n.optIn[t.id] = approves(ctx.derive.war.peaceEvaluation(r, t.by, peaceTerms(n, [...obligatory(n), t], ctx)), ctx) } }
 
@@ -185,14 +189,15 @@ export function resolveNegotiations(ctx) {
     if (!sides.every(c => isCountry(ctx, c) && !ctx.state.countries[c].mergedInto)) { n.state = 'withdrawn'; n.closedBy = null; n.closed = turn; n.reason = 'a party no longer exists'; n.mark = 0; continue }
     if (isPeace(n)) { const w = warOf(ctx, n); if (!w || w.ended || !w.active) { n.state = 'withdrawn'; n.closedBy = null; n.closed = turn; n.reason = 'the war has ended'; n.mark = 0; continue } }
     if (lapsed(ctx, n)) { n.state = 'withdrawn'; n.closedBy = n.a; n.closed = turn; n.reason = 'the offer lapsed'; n.mark = 0; continue }
-    const sat = { a: satisfaction(ctx, n, n.a), b: satisfaction(ctx, n, n.b) }, low = ['a', 'b'].find(s => !ctx.state.countries[n[s]]?.isPlayer && sat[s] < n.walkout[s])          // a player side never walks out by itself
+    const sat = { a: satisfaction(ctx, n, n.a), b: satisfaction(ctx, n, n.b) }, low = ['a', 'b'].find(s => !mustSign(ctx, n, n[s]) && !ctx.state.countries[n[s]]?.isPlayer && sat[s] < n.walkout[s])          // a player side never walks out by itself
     if (low) { withdraw(ctx, n, n[low], 'walkout'); continue }
     if (isPeace(n) && !isInternal(n)) aiOptIn(ctx, n)
-    for (const s of ['a', 'b']) { const c = n[s]; if (ctx.state.countries[c]?.isPlayer || !canSign(n) || sat[s] < ctx.T('stance.approve')) continue
+    for (const s of ['a', 'b']) { const c = n[s]; if (mustSign(ctx, n, c)) { if (!n.accepted[s]) sign(ctx, n, c); continue }
+      if (ctx.state.countries[c]?.isPlayer || !canSign(n) || sat[s] < ctx.T('stance.approve')) continue
       if (isPeace(n) && ctx.state.countries[c] && hooks.vetoed(ctx, n, c, tableOf(n).filter(t => t.by !== c && classOf(t) === 'optional' && n.optIn?.[t.id]).map(t => t.id))) { theirs = 'their-veto'; continue }          // the war Veto holders refuse: no sign-off this turn
       if (isPeace(n) && !isInternal(n)) sign(ctx, n, c, Object.keys(n.optIn).filter(id => n.optIn[id])); else n.accepted[s] = true }
     if (n.accepted.a && n.accepted.b && canSign(n)) (isInternal(n) ? concludeInternal : isPeace(n) ? concludePeace : conclude)(ctx, n)
-    else if (isPeace(n)) for (const s of ['a', 'b']) if (n.signedTurn?.[s] === turn && ctx.state.countries[n[s]]?.isPlayer) notePeaceFailed(ctx, n.war, { side: n[s], why: theirs ?? 'unsigned' }) }          // signed this turn, and nothing came of it
+    else if (isPeace(n)) for (const s of ['a', 'b']) if (n.signedTurn?.[s] === turn && ctx.state.countries[n[s]]?.isPlayer && !mustSign(ctx, n, n[s])) notePeaceFailed(ctx, n.war, { side: n[s], why: theirs ?? 'unsigned' }) }          // signed this turn, and nothing came of it
   const closed = Object.values(all).filter(x => x.state !== 'open')
   for (const n of closed.slice(0, Math.max(0, closed.length - KEEP_CLOSED))) delete all[n.id] }                                  // insertion order = id order: the oldest go first
 
@@ -289,13 +294,13 @@ export function registerNegotiationActions(reg) {
   // In a Peace Conference this is the decision that ends the war, so the `war` Veto domain of the signing Country's Government gates it; the Veto holders judge the deal as it would stand:
   // ending the war relieves their cells (`neg.peace.relief`), a province the signer cedes costs the cells of the Region it lies in (`neg.peace.cede` x the ceded share of the Region's provinces).
   reg.register({ ...base, id: 'acceptTerms',
-    gateDomain: (ctx, a) => (peaceOf(ctx, a) ? 'war' : null),
+    gateDomain: (ctx, a) => { const n = peaceOf(ctx, a); return n && !mustSign(ctx, n, a.actor.country) ? 'war' : null },
     impact: (ctx, a, key) => signImpact(ctx, peaceOf(ctx, a), a.actor.country, a.params.terms, key),
     validate: (ctx, a) => { const n = mine(ctx, a); return n ? (canSign(n) ? { ok: true } : fail('the table is empty')) : fail('no such open negotiation of yours') },
     apply: (ctx, a) => sign(ctx, mine(ctx, a), a.actor.country, a.params.terms) })
   // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; `with` / `war` use the open session or open one.
   reg.register({ ...base, id: 'sendTerms',
-    gateDomain: (ctx, a) => { const p = a.params ?? {}; return p.sign && isPeace(bundleSession(ctx, a.actor.country, p).n ?? {}) ? 'war' : null },
+    gateDomain: (ctx, a) => { const p = a.params ?? {}; const n = p.sign ? bundleSession(ctx, a.actor.country, p).n : null; return n && isPeace(n) && !mustSign(ctx, n, a.actor.country) ? 'war' : null },
     impact: (ctx, a, key) => { const { n } = bundleSession(ctx, a.actor.country, a.params); if (n) layBundle(ctx, n, a.actor.country, a.params); return signImpact(ctx, n, a.actor.country, a.params.optional, key) },
     validate: (ctx, a) => { const p = a.params ?? {}, me = a.actor.country, { n, reason } = bundleSession(ctx, me, p); if (!n) return fail(reason)
       const bad = layBundle(ctx, n, me, p); if (bad.length) return { ok: false, reasons: bad.map(x => x.reason) }
@@ -307,6 +312,6 @@ export function registerNegotiationActions(reg) {
       if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me) }
       if (p.sign && canSign(n)) sign(ctx, n, me, p.optional) } })
   reg.register({ ...base, id: 'withdrawNegotiation',
-    validate: (ctx, a) => (mine(ctx, a) ? { ok: true } : fail('no such open negotiation of yours')),
+    validate: (ctx, a) => { const n = mine(ctx, a); return !n ? fail('no such open negotiation of yours') : mustSign(ctx, n, a.actor.country) ? fail(MUST_SIGN) : { ok: true } },
     apply: (ctx, a) => withdraw(ctx, mine(ctx, a), a.actor.country, 'withdrawn') })
 }

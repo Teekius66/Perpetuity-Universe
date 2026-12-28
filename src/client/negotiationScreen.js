@@ -1,7 +1,7 @@
 // client/negotiationScreen.js — the read side of the Negotiation screen (ui__kb, Negotiation Screen): the talks with one Country, or the Peace Conference of one war, with the player's draft laid on the table and checked.
 // The draft is screen state; `bundleOf` turns it into the one order that is sent (`sendTerms`). Derived only; nothing here changes the game state.
 import { makeCtx, gate } from '../engine/engine.js'
-import { satisfaction, blocOf, enact, asProposal, peaceTerms, internalTerms, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
+import { satisfaction, blocOf, enact, asProposal, peaceTerms, internalTerms, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
 import { alliedDemands, unmetAllies } from '../modules/diplomacy/alliedPeace.js'
 import { leverage, allianceBonus, reputation } from '../modules/diplomacy/readouts.js'
 import { treatiesOf, partiesOf } from '../modules/diplomacy/common.js'
@@ -115,7 +115,7 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
     offers: list.map(o => { const used = draft.items.some(i => i.offer === o.id), r = used ? { ok: true } : o.missing ? { ok: false, reasons: [o.missing] } : checkTerm(ctx, v, me, { axes: [], ...o.build(valuesOf(o)) }); return { ...o, blocked: r.ok || /goods|at least one axis|identical|same Alliance|covered by/.test(r.reasons?.[0] ?? '') ? null : r.reasons?.[0] } }),
     goods: internal ? [] : goodsRows(ctx, me, them), land: peace && !internal ? { take: landOf(ctx, them, me), give: landOf(ctx, me, them) } : null,
     proposals: (ctx.state.diplomacy.proposals ?? []).filter(p => p.status === 'pending' && ((p.from === them && p.to === me) || (p.from === me && p.to === them))).map(p => ({ id: p.id, incoming: p.to === me, spec: p, by: p.from, facts: p.to === me ? termFacts(ctx, base, { axes: [], ...p }, p.from, me, N) : null })),
-    sign: { blocked: !!signGate.blocked, holders: signGate.holders ?? [] }, order, changes, blocks, factors: internal ? null : factors(ctx, me, them), effects, effectsError: error,
+    beaten: { me: mustSign(ctx, base, me), them: mustSign(ctx, base, them) }, sign: { blocked: !!signGate.blocked, holders: signGate.holders ?? [] }, order, changes, blocks, factors: internal ? null : factors(ctx, me, them), effects, effectsError: error,
     leave: base.id ? { mark: !internal && strongerParty(ctx, me, them) === me ? negKey(ctx, 'neg.withdrawMark') : 0, opinion: internal ? null : r2(reputation(ctx, them, me)) } : null } }
 
 /** One simulated turn with and without the drafted table (both with no orders of the player). Slow: a whole turn twice. */

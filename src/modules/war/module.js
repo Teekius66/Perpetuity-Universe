@@ -9,6 +9,7 @@ import { controlState, siegeReadout, occupationReadout, occupationControlCost } 
 import { step4, atWar, armyStrength, cellsIn, logScore } from './step.js'
 import { cellsOfCountry as ownCells, provincesOfCountry } from '../worldmap/regions.js'
 import { stance, approves } from '../../kernel/stance.js'
+import { alliesIn } from '../diplomacy/alliedPeace.js'
 import { isBloc, martialCost, resolveInternalPeace, activeBlocs, internalSatisfaction, checkInternalTerm, internalPeaceImpact, enactInternalPeace, dissolveCountry } from './internal.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 const W = ctx => ctx.state.war
@@ -25,11 +26,18 @@ export function countryExhaustion(ctx, country) { const cs = cellsOfCountry(ctx,
 export function warScore(ctx, side) {                                                                // running signed total of per-cell harm; context only
   let s = 0; for (const e of W(ctx).score) { const k = e.harm?.killed ?? e.harm?.turns ?? 0, target = ctx.derive.worldmap.regionOwner(ctx.state.polity.cells[e.cells[0]]?.region); if (!target) continue
     if (e.side === side && target !== side) s += k; else if (e.side !== side && target === side) s -= k } return s }
+/** The Country is beaten in its war with `enemy` (designer 2026-12-27): Countries it is at war with occupy every province it holds, and nobody fights beside it. It must then accept any peace, whatever its Veto holders say. */
+export function beaten(ctx, side, enemy) {
+  const w = W(ctx).wars.find(x => x.active && !x.ended && !x.internal && [x.a, x.b].includes(side) && [x.a, x.b].includes(enemy)); if (!w || side === enemy) return false
+  const held = provincesOfCountry(ctx, side); if (!held.length) return false
+  const foes = new Set(W(ctx).wars.filter(x => x.active && !x.ended && !x.internal && [x.a, x.b].includes(side)).map(x => (x.a === side ? x.b : x.a)))
+  return held.every(p => foes.has(W(ctx).occupations[p]?.occupier)) && !alliesIn(ctx, w, side).length }
 export function peaceEvaluation(ctx, side, enemy, terms) {                                           // willingness to ACCEPT peace: weak/exhausted -> yes, strong + terms costly -> no; WarScore is only the modifier
   const own = sum(Object.values(W(ctx).armies).filter(a => a.owner === side).map(a => armyStrength(ctx, a))), foe = sum(Object.values(W(ctx).armies).filter(a => a.owner === enemy).map(a => armyStrength(ctx, a)))
   const myProvs = provincesOfCountry(ctx, side).length || 1, cede = (terms.cede ?? []).filter(c => (c.by ?? c.from) === side).length / myProvs, gain = (terms.cede ?? []).filter(c => c.to === side).length / myProvs
-  return stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
-    modifier: () => 1 + ctx.T('war.peace.scoreWeight') * Math.tanh(warScore(ctx, side) / 50) }) }
+  const willing = stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
+    modifier: () => 1 + ctx.T('war.peace.scoreWeight') * Math.tanh(warScore(ctx, side) / 50) })
+  return beaten(ctx, side, enemy) ? Math.max(willing, ctx.T('stance.approve')) : willing }
 /** A ratified peace: its treaty terms are installed, its cessions change the province owner (Regions re-derive at step 8), the Occupation between the two sides is removed and the war ends: whatever is held of a Country its holder is still at war with stays held (2026-12-27).
  *  Shared by the one-shot `proposePeace` handler and by a concluded Peace Conference session (diplomacy/negotiation.js, via `services.war.enactPeace`).
  *  A cession is carried out only if the province still belongs to the ceding side (`from`; proposed 2026-12-04, war__kb Peace Conference rev 4); a cession without `from` is not checked. Returns `{struck: [province, …]}` for the cessions that were not carried out. */
@@ -55,4 +63,4 @@ const handlers = {
 export function upkeepBySource(ctx) { const out = []
   for (const a of Object.values(W(ctx).armies)) for (const id of a.units) { const u = W(ctx).units[id]; for (const [g, q] of Object.entries(ctx.ruleset.pools[u.pool].combat.upkeep)) out.push({ province: a.src ?? a.position, good: g, qty: q * u.n * upkeepMult(ctx, u) }) }
   return out }
-export const warModule = { id: 'war', steps: { 4: ctx => { runBattlePlans(ctx); step4(ctx); stepShowOfForce(ctx); stepStandingCost(ctx) } }, handlers, derive: { martialCost: (ctx, c) => martialCost(ctx, c) + occupationControlCost(ctx, c), blocs: ctx => activeBlocs(ctx), upkeepBySource, occupiedShare, exhaustion, countryExhaustion, warScore, peaceEvaluation, atWar: (ctx, a, b) => atWar(ctx, a, b), showOfForce, retinueBoost, armyPosition, standingBurden, standingPetitions, controlState, siegeReadout, occupationReadout, internalSatisfaction, checkInternalTerm, internalPeaceImpact }, services: { enactPeace, enactInternalPeace, dissolveCountry } }
+export const warModule = { id: 'war', steps: { 4: ctx => { runBattlePlans(ctx); step4(ctx); stepShowOfForce(ctx); stepStandingCost(ctx) } }, handlers, derive: { martialCost: (ctx, c) => martialCost(ctx, c) + occupationControlCost(ctx, c), blocs: ctx => activeBlocs(ctx), upkeepBySource, occupiedShare, exhaustion, countryExhaustion, warScore, peaceEvaluation, beaten, atWar: (ctx, a, b) => atWar(ctx, a, b), showOfForce, retinueBoost, armyPosition, standingBurden, standingPetitions, controlState, siegeReadout, occupationReadout, internalSatisfaction, checkInternalTerm, internalPeaceImpact }, services: { enactPeace, enactInternalPeace, dissolveCountry } }

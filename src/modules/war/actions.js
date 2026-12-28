@@ -77,7 +77,7 @@ export function registerWarActions(reg) {
       grantCB(ctx, victim, me, 'Sovereignty', 'annexation', ctx.ruleset.tuning?.['cb.mag.default']?.value ?? 1)
       const k = ctx.ruleset.tuning?.['annex.reputation']?.value ?? 0.2, agreed = o => (ctx.state.diplomacy.treaties ?? []).some(t => t.status === 'active' && t.kind === 'Alliance' && t.parties?.includes(o) && t.parties.includes(me))
       for (const o of Object.keys(ctx.state.countries).sort()) if (o !== me && o !== victim && !agreed(o)) addReputation(ctx, o, me, -k * (0.5 + closeness(ctx, o, victim)), 'annexation') } })
-  reg.register({ id: 'proposePeace', module: 'war', class: 'event', gateDomain: () => 'war', defaultVisibility: 'public', costs: () => [],
+  reg.register({ id: 'proposePeace', module: 'war', class: 'event', gateDomain: (ctx, a) => { const w = ctx.state.war.wars.find(x => x.id === a.params?.war), me = a.actor.country; return w && !w.internal && ctx.derive.war.beaten?.(me, w.a === me ? w.b : w.a) ? null : 'war' }, defaultVisibility: 'public', costs: () => [],
     // Ending a war relieves the cells; in an internal war the Veto holders also judge the law conceded and the land that leaves.
     impact: (ctx, a, key) => { const w = ctx.state.war.wars.find(x => x.id === a.params?.war), base = { cost: 0, relief: 0.2 }; if (!w?.internal) return base
       const i = ctx.derive.war.internalPeaceImpact(w.id, a.params.terms ?? {}, key, ctx.ruleset.tuning?.['neg.peace.cede']?.value ?? 0.3); return { cost: i.cost, relief: Math.min(1, base.relief + i.relief) } },

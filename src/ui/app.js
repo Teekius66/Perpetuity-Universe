@@ -68,14 +68,17 @@ export async function run(n) {
     try { const r = await app.client.endTurn(); rep = r.report; X.collect(app, rep, r.turn); await X.diploNews(app, r.turn) } finally { document.body.inert = false } }
   app.ui.report = rep; $('status').textContent = ''; app.ui.armed = null; app.ui.feedOpen ||= app.ui.feed.some(m => m.unread && m.urgent); await renderAll() }
 
+/** The nation one plays only to watch the world: known by its name, whatever its id (designer 2026-12-27). */
+export const isObserver = name => name?.trim().toLowerCase() === 'observer'
 /** Run N: the page stays usable (look, pan, switch views; orders are locked), shows each turn as it arrives and can be stopped. */
 async function runMany(n) {
   const stop = h('button', { id: 'run-stop', onclick: () => app.client.stop() }, 'Stop'), locked = ['run5', 'runN', 'end', 'country'].map($); let rep, done = 0
+  const watching = n === Infinity && isObserver(app.pkg.countries.countries[app.me()]?.name)                 // the observer's endless run: no news ends it, only the Stop button
   const progress = () => { $('status').textContent = `resolving turn ${done + 1} of ${n === Infinity ? '∞' : n}…` }
   locked.forEach(e => { e.disabled = true }); $('status').after(stop); progress()
   try { await app.client.runTurns(n, { onTurn: async (report, turn) => { rep = report; done++
     const urgent = X.collect(app, report, turn)
-    if (await X.diploNews(app, turn) || urgent) return true
+    if ((await X.diploNews(app, turn) || urgent) && !watching) return true
     if (done < n) { progress(); await renderAll({ quiet: true }) } } }) } finally { stop.remove(); locked.forEach(e => { e.disabled = false }) }
   return rep }
 const runAhead = () => { if ((navigator.hardwareConcurrency ?? 0) >= 4) app.client.setRunAhead(app.ui.runN) }      // the second worker needs a core to spare

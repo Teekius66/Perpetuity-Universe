@@ -10,7 +10,7 @@ export function h(tag, props, ...kids) {
   if (tag === 'button' && !el.title) el.title = TIPS[el.dataset.action] ?? TIPS[el.textContent] ?? el.textContent
   return el }
 export function svg(tag, props, ...kids) {
-  const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props ?? {})) if (v != null) el.setAttribute(k, v)
+  const el = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(props ?? {})) if (typeof v === 'function') el.addEventListener(k.slice(2), v); else if (v != null) el.setAttribute(k, v)
   for (const kid of kids.flat(Infinity)) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)))
   return el }
 export const fmt = (x, d = 2) => (typeof x === 'number' ? (Number.isInteger(x) ? String(x) : x.toFixed(d)) : x == null ? '—' : String(x))
