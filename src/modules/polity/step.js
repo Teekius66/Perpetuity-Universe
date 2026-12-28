@@ -101,7 +101,7 @@ export function step5(ctx) {
   still(ctx, () => { for (const k of Object.keys(P.cells)) updateGrievance(ctx, k) })      // presence and owners hold still here
   standingPersuasion(ctx)
   readDecisionLog(ctx)
-  for (const c of Object.values(P.cells)) { for (const key of ['opinionGovMods', 'prestigeMods', 'fairnessMods']) { if (!c[key]) continue
+  for (const c of Object.values(P.cells)) { for (const key of ['opinionGovMods', 'prestigeMods', 'fairnessMods', 'disobeyMods']) { if (!c[key]) continue
     const s = { baseline: 0, mods: c[key] }; tick(s, ctx); c[key] = s.mods } }
   for (const c of Object.values(P.cells)) for (const ax of Object.keys(c.prefMods ?? {})) { const st = { baseline: 0, mods: c.prefMods[ax] }; tick(st, ctx); c.prefMods[ax] = st.mods }   // preference modifier stacks decay (pref.modDecay)
   tickPortrait(ctx)                                         // Government Portrait reinforcement stacks decay (pref.modDecay)

@@ -102,3 +102,4 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
 
 /* Laws: the ticks of a list */
 .law-ticks .deb-checks{max-height:none}
+dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:8px;padding:12px 16px}dialog.veto-win::backdrop{background:rgba(0,0,0,.45)}

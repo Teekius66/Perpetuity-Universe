@@ -4,7 +4,7 @@ import { parseCellKey } from '../kernel/ids.js'
 import { resolveEntry } from '../kernel/scope.js'
 import { scopeCtx } from '../modules/administration/module.js'
 import { lawSubject } from '../modules/administration/assembly.js'
-import { SEAT, claimsAssembly, hasAssembly, lawSize, seatDomains } from '../modules/polity/say.js'
+import { SEAT, claimsAssembly, hasAssembly, lawSize, seatBinding, seatDomains } from '../modules/polity/say.js'
 import { netPosition } from '../modules/polity/demotion.js'
 import { convergenceCandidates } from '../modules/polity/convergence.js'
 import { retinueScalar } from '../modules/war/internal.js'
@@ -40,7 +40,7 @@ function lawFacts(ctx, keys, all) {
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
 
 /** The chosen cells as the Rights and Duties are weighed against them. `entries[id]` = {weight, now: the average size, held: people who have it,
- *  reach: the share of them a law for `scope` would hold for (the others have a narrower law of their own), reachNow: the part of `now` that is theirs, own: whether `scope` has a law on it, values: the different values held, domains (council seats): what those seated may speak on}. */
+ *  reach: the share of them a law for `scope` would hold for (the others have a narrower law of their own), reachNow: the part of `now` that is theirs, own: whether `scope` has a law on it, values: the different values held, domains (council seats): what those seated may speak on, bound: people whose seat makes decisions obligatory}. */
 export function entryFacts(client, { country, kind, keys, scope = { kind: 'empire' } }) {
   const ctx = client.viewCtx(), P = ctx.derive.polity, all = people(ctx, keys), E = ctx.state.economy, mine = new Set(keys), zones = new Set(keys.map(k => ctx.derive.economics.cellZone(k)))
   const debt = keys.filter(k => netPosition(ctx, k) < 0), read = (k, id) => (kind === 'rights' ? P.right(k, id) : P.duty(k, id, 0))
@@ -50,7 +50,7 @@ export function entryFacts(client, { country, kind, keys, scope = { kind: 'empir
     lent: sum((E.obligations ?? []).filter(o => mine.has(o.creditor)).map(o => o.principal)), bought: E.lastIncome ? sum(keys.map(k => Math.abs(E.lastIncome[k]?.purchases ?? 0))) : null,
     tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'), ...lawFacts(ctx, keys, all),
     entries: Object.fromEntries(Object.entries(ctx.ruleset[kind] ?? {}).map(([id, def]) => [id, { weight: def.prestigeWeight ?? 0, now: mean(ctx, keys, k => size(read(k, id))), held: sum(keys.filter(k => size(read(k, id)) > 0).map(k => cellsOf(ctx)[k].population)),
-      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))] } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
+      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))], bound: people(ctx, keys.filter(k => seatBinding(ctx, k, id === SEAT.region ? 'region' : 'empire'))) } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
 
 /** The laws for the whole Country that are not Rights, Duties or rates: how open the border is, central planning, the ruling Nations and the policy toward each, and moving between Estates. */
 export function realmFacts(client, { country }) {
@@ -69,12 +69,12 @@ export function sayFacts(client, { country }) {
     regions: [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(id => ({ id, exists: hasAssembly(ctx, { kind: 'region', id }), seats: people(ctx, at(id).filter(k => R(k, 'CouncilRegional'))), claim: at(id).some(k => claimsAssembly(ctx, k)) })) } }
 /** What a law is about: two laws with the same subject replace each other. */
 export const subjectOf = lawSubject
-/** The check of every law of the bunch: {ok, why, refusers, foreign, overridden, assembly, dial}. `assembly` = the assemblies that take it into consideration first ({assemblies, turns, share, passes, against}), null when it is made at once.
+/** The check of every law of the bunch: {ok, why, refusers, foreign, others, overridden, assembly, dial}. `refusers` = whose Veto stops it, `others` = who else holds a Veto and would resent forcing it; a weak Veto does not stop a law that is debated first. `assembly` = the assemblies that take it into consideration first ({assemblies, turns, share, need, weak, passes, against, bound}), null when it is made at once.
  *  `forced` = the subjects the player imposes by Control, past a Veto or an assembly. A foreign refusal can not be imposed. */
 export async function checkLaws(client, { country, acts, forced = new Set() }) {
   const out = []
-  for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], imposed = (p.blocked || p.assembly) && !foreign.length && forced.has(subjectOf(a))
-    out.push({ ok: p.valid && (!p.blocked || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: p.blocked ? p.holders : [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
+  for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], stopped = p.blocked && !(p.weakOnly && p.assembly), imposed = (p.blocked || p.assembly) && !foreign.length && forced.has(subjectOf(a))
+    out.push({ ok: p.valid && (!stopped || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: stopped || (p.blocked && imposed) ? p.holders : [], others: p.others ?? [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
   return out }
 
 /** Orders of the bunch, as they are sent. */
@@ -94,7 +94,7 @@ export class LawForecast {
   constructor(client) { const lane = extra => new PackageForecast(new Proxy(client, { get: (t, k) => (k === 'orders' ? [...t.orders, ...extra()] : Reflect.get(t, k, t)) }))
     Object.assign(this, { laws: [], without: lane(() => []), with: lane(() => this.laws) }) }
   get(country, orders, onChange) {
-    this.laws = orders.map((o, i) => ({ id: `law.${String(i).padStart(3, '0')}`, ...o, considered: true }))      // what the laws do once in force, also those an assembly debates first
+    this.laws = orders.map((o, i) => ({ id: `law.${String(i).padStart(3, '0')}`, ...o, considered: true, ...(o.forceThroughControl ? {} : { voted: true }) }))      // what the laws do once in force, also those an assembly debates first
     const ask = { country, keys: [], acts: [], turns: 1 }, tell = () => onChange(now()), a = this.without.get(ask, tell), b = this.with.get(ask, tell)
     const now = () => ({ done: a.done && b.done, error: a.error ?? b.error, base: a.rows[0] ?? null, end: b.rows[0] ?? null })
     return now() }

@@ -1292,15 +1292,15 @@
   ]
  },
  "rights": {
-  "CouncilRegional": {
-   "valueType": "bool",
-   "silentDefault": false,
-   "prestigeWeight": 1
-  },
   "CouncilNational": {
    "valueType": "bool",
    "silentDefault": false,
    "prestigeWeight": 2
+  },
+  "CouncilRegional": {
+   "valueType": "bool",
+   "silentDefault": false,
+   "prestigeWeight": 1
   },
   "Veto.war": {
    "valueType": "veto",
@@ -2618,7 +2618,7 @@
    "status": "placeholder"
   },
   "decision.majority": {
-   "value": 0.6666666666666666,
+   "value": 0.5,
    "status": "authored"
   },
   "concession.rightK": {

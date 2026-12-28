@@ -80,7 +80,7 @@ export function* forecastTurns(job, deps) {
   const dropped = [], sent = []
   acts.forEach((x, act) => { const v = deps.registry.get(x.type).validate?.(before, debateAct(country, keys[0], x)); if (v?.ok === false) dropped.push({ act, reason: (v.reasons ?? ['invalid']).join('; ') }); else sent.push(act) })
   let state = start, orders = job.orders.filter(o => !mine(o))
-  if (sent.length) orders.push({ id: 'forecast', actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts: sent.map(i => acts[i]), accept: true, vetoes: sent.map(() => []) } })
+  if (sent.length) orders.push({ id: 'forecast', actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts: sent.map(i => acts[i]), accept: true, considered: true, vetoes: sent.map(() => []) } })
   for (let i = 0; i < job.turns; i++) {
     const r = runTurn({ state, ruleset, orders }, deps); state = r.state; orders = []
     for (const x of r.report.rejected) if (x.id.startsWith('forecast.')) dropped.push({ act: sent[Number(x.id.slice(9))], reason: x.reasons.join('; ') })

@@ -169,7 +169,7 @@ duration(Question) = 1 turn    scope: a single Region
                    = 3 turns   scope: several Regions, not more than half of the Country's
                    = 5 turns   scope: cells from more than half of the Country's Regions
 ```
-- **Resolution by decision — Quickening (designer 2026-11-24; supersedes the sketch of 2026-11-10; the object confirmed 2026-11-25)**: a debated Question can be **decided on any turn of its debate**, without waiting for its duration, when (a) **at least two thirds of the voting Weight is in favour** — an absolute majority of all the voters of the assembly, not of those who happen to take part — and (b) **nothing gates it**: no covering Veto holder, no faction that stands to lose by the proposed new configuration of Rights and Duties, refuses it. A faction that opposes the proposal can therefore stop an early decision only through a Veto it holds; without a Veto it can be outvoted. Otherwise the debate runs its full duration (plus any extension), then resolves under the existing gating rules (Veto holders; forcing it through Control with its entitlement-loss cost; Internal Politics).
+- **Resolution by decision — Quickening (designer 2026-11-24; supersedes the sketch of 2026-11-10; the object confirmed 2026-11-25)**: a debated Question can be **decided on any turn of its debate**, without waiting for its duration, when (a) **more than half of the voting Weight is in favour, or two thirds when a holder of a weak Veto refuses** (designer, 2026-12-28; before, always two thirds) — a majority of all the voters of the assembly, not of those who happen to take part — and (b) **nothing gates it**: no covering holder of a strong Veto, no faction that stands to lose by the proposed new configuration of Rights and Duties, refuses it. A faction that opposes the proposal can therefore stop an early decision only through a Veto it holds; without a Veto it can be outvoted. Otherwise the debate runs its full duration (plus any extension), then resolves under the existing gating rules (Veto holders; forcing it through Control with its entitlement-loss cost; Internal Politics).
   **The decision object (confirmed 2026-11-25)** — what is voted on is an **answer** of the Government to the Question:
 ```
 answer = Government event proposeAnswer {questionKey, act}
@@ -178,8 +178,8 @@ answer = Government event proposeAnswer {questionKey, act}
   stored   = polity.debate[key].proposal = {act, turn}; one per debate, replaceable while the debate is open
 voters(assembly) = cells of the assembly with agenda strength (Council seat, Petition Right) or a covering Veto of the act's domain
 support(h)       = approves(stance(h, act))        // the stance skeleton (self-interest × Preference alignment), using the act's impact on h
-decided          = Σ Weight(h: support) ≥ T('decision.majority') × Σ Weight(voters)    // 2/3
-                   and the ordinary gating verdict of the act's domain is not blocked
+decided          = Σ Weight(h: support) > 1/2 × Σ Weight(voters);  ≥ 2/3 when a holder of a weak Veto refuses one of the acts
+                   and no holder of a strong Veto refuses
 check            = every turn, at step 6, for every open debate that has a proposal (before the queue opens new debates, so a freed slot is used at once)
 on decided       = the act is queued and executes as a Government action at the next step 2; the debate ends RESOLVED: no expiry modifier, the freeze ends,
                    its slot is freed, its extension (if any) stops costing; the Question stays live only while the ordinary compliance trigger holds
@@ -187,15 +187,15 @@ on decided       = the act is queued and executes as a Government action at the 
   With no voters (no Council seat, Petition or Veto in the assembly) the Government answers alone: nothing is voted on, and the act is adopted at once if nothing gates it. Question-time Persuasion is **not** an answer (it is applied at once, Internal Politics); a Right granted by any act the Government takes during a debate counts as a **concession** for every debate whose faction gains from it (Internal Politics, Question handling). A routine Question in standing administration has no assembly and no vote.
   **Spec decisions made while building it (proposed, awaiting OK)**: the adopted act is judged once more by the ordinary gate when it executes at step 2 (the state may have changed since the vote), so it can still be refused then; a debate whose proposal is no longer valid or is gated simply goes on to its natural end (the proposal stays until it ends or is replaced).
 - **Package (designer 2026-12-27)**: the open debates of a Country that end on the same turn take **one package of measures** (several acts) and **one vote**.
-  - Voters: the voters of all its debates. A voter's stances on the measures are summed; the majority is the same two thirds.
+  - Voters: the voters of all its debates. A voter's stances on the measures are summed; the majority is the same.
   - One invalid or Veto-refused measure holds back the whole package.
   - A stored proposal can be replaced, or withdrawn by proposing an empty package (2026-12-27).
   - **Accept, draft, discard (designer 2026-12-27)**: the Government decides the debates of a package itself.
     - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run at once when the turn is ended, after the Government's other orders (2026-12-27; before, a turn later). The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
     - **The calm lasts to the debate's planned end** (designer 2026-12-27): after Accept the rise of escalation stays frozen for the natural length of the debate, so deciding early costs no calm turns. The slot is freed at once; the Government can still use Persuasion during the calm. An answer adopted by vote (AI Governments) still ends the freeze at once.
-    - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept. The two-thirds vote above stays for answers of AI Governments.
+    - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept, and the Government can force it through (designer, 2026-12-28). The vote above stays for answers of AI Governments.
     - **Save draft** keeps the measures between turns and decides nothing. A debate that ends with only a draft is unaddressed.
-    - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted.
+    - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted, only forced through. This holds for strong Vetoes; a weak one is counted anew with every change of the package, since the vote may override it.
     - A grant above what the Government holds can be accepted; the rest is a promise it owes (`internal_politics__kb.md`).
   - Adoption executes every measure and closes every debate in the group (designer 2026-12-27).
   - An issue the package does **not address** still leaves its grievance when the package was adopted by vote, not by Accept: the raisers get the expiry modifier at adoption, unless enough was already conceded.
@@ -222,12 +222,16 @@ The **Council** (whole Country) and the **Assemblies** (one per Region) limit th
 
 | Outcome | When | Price |
 |---|---|---|
-| Passed | two thirds of the voting Weight in favour, on any turn; in force one turn later | none |
-| Accepted | the Government decides without the majority; only a Veto stops it (**proposed**, read from the rule for debates) | seats against it take an entitlement loss, as when a Veto is forced |
+| Passed | more than half of the voting Weight in favour, two thirds against a weak Veto, on any turn; in force one turn later | none |
+| Overruled after passing | the Government sets the decision aside in the turn before it takes effect | those who voted for it lose what it would have given them; unlawful where it was obligatory |
+| Accepted | the Government decides without the majority; only a Veto stops it (**proposed**, read from the rule for debates) | if the majority is against it, those against take the loss the law itself brings them; unlawful where the decision is obligatory |
 | Imposed by Control | instead of asking the assembly; in force at once (**proposed**) | the same |
+| Forced through a Veto | the Government accepts or imposes it although a Veto stands; in force at once | see Forcing through a Veto, `internal_politics__kb.md` |
 | Withdrawn | the Government gives it up | none |
 | Lapsed | the time is over without a majority | none |
 
+- **Council and Veto work in tandem (designer, 2026-12-28)**: a law that only a weak Veto stops is still taken into consideration, because the vote may override it. A strong Veto refuses it at once.
+- **Obligatory decisions** bind the Government in every debate, also in one raised by a Question: accepting an answer against the majority is unlawful toward the holders of such a seat who voted against it.
 - The Government can add measures to win votes, and change the numbers of the law; the clock goes on.
 - **AI Governments** need the vote, and do not bring a lapsed law back while the refusal is fresh.
 
@@ -290,7 +294,7 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
 11. Surplus auto-fill of Control/Observation is free (no extra labour, Coordination or Wealth); surplus is split by ratio, floors by priority.
 12. Each assembly (Region, Country) has a queue cap on simultaneously debated Questions, derived from Coordination — never a stored or fixed number, at least one (2026-11-10, confirmed 2026-11-21).
 13. The Government controls the whole agenda by default; Council seat and Petition Right holders claim a share of the slots and open their own cell's Questions, and unclaimed share reverts to the Government (2026-11-10, confirmed 2026-11-21).
-14. A debated Question runs 1 turn (the faction that raised it is in one Region), 3 turns (several Regions, not more than half of the Country's) or 5 turns (cells from more than half of the Country's Regions); it can be **decided on any turn** when two thirds of the voting Weight is in favour of the Government's proposed answer and nothing gates it (no refusing Veto holder); a decided debate ends resolved (no expiry modifier, freeze over, slot freed) (2026-11-10, scope by faction 2026-11-22, decision rule designer 2026-11-24, decision object confirmed 2026-11-25).
+14. A debated Question runs 1 turn (the faction that raised it is in one Region), 3 turns (several Regions, not more than half of the Country's) or 5 turns (cells from more than half of the Country's Regions); it can be **decided on any turn** when more than half of the voting Weight (two thirds against a weak Veto) is in favour of the Government's proposed answer and no holder of a strong Veto refuses it; a decided debate ends resolved (no expiry modifier, freeze over, slot freed) (2026-11-10, scope by faction 2026-11-22, decision rule designer 2026-11-24, decision object confirmed 2026-11-25).
 15. The assembly queue and the active slate are independent limits (debating capacity vs. Government attention), both derived from Coordination (2026-11-10).
 16. The Government can prolong the debate of a Question beyond its natural timespan with `extendDebates`, holding the same share of Control and Coordination, `s0 × k²` per extended Question with k the turns of prolongation, summed and capped at 1 (2026-11-20, confirmed).
 17. The scope of a Question is the scope of the faction that raised it (the cells of the Country with a live Question on the same issue): one Region, several Regions, or cells from more than half of the Country's Regions; multi-Region and country-wide Questions are debated in the Country's assembly (2026-11-22, assembly confirmed 2026-11-24).

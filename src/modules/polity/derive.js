@@ -80,7 +80,8 @@ export function needFactors(ctx, key, id) {
 export function compliance(ctx, key) {
   const c = cell(ctx, key), vol = Math.min(1, sigmoid(ctx.T('opinion.k') * ctx.derive.polity.opinionGov(key)) + oathCompliance(ctx, key))
   const grant = ctx.derive.administration.controlGrant(key) * controlReach(ctx, key), inv = (1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))) * courtReach(ctx, key)
-  return { voluntary: vol, involuntary: inv, total: Math.min(1, vol + inv) } }
+  const obey = c.disobeyMods?.length ? 1 - clamp01(sum(c.disobeyMods.map(m => m.value))) : 1      // the Government set aside a decision that bound it (behaviour.js, breakLaw)
+  return { voluntary: vol * obey, involuntary: inv * obey, total: Math.min(1, vol + inv) * obey } }
 export function questions(ctx) {                                   // recomputed every read; independent of the Government slate
   const out = []
   for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const comp = ctx.derive.polity.compliance(k).total

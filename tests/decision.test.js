@@ -52,11 +52,11 @@ test('proposeAnswer: a Government order on a Question that is debated in an asse
   w.d.decided = { turn: 1 }; bad(ok, /not being debated/)
 })
 
-test('two thirds of the voting Weight decide a debate; half does not; the act is queued as an answer and the debate ends RESOLVED (freeze over, no modifier, slot freed, extension dropped)', () => {
+test('more than half of the voting Weight decides a debate; half does not; the act is queued as an answer and the debate ends RESOLVED (freeze over, no modifier, slot freed, extension dropped)', () => {
   const w = dworld({ petition: ['v', 'k'], extend: true }); assert.equal(addressed(w.ctx, w.qv, w.g), true)
   assert.deepEqual(votersOf(w.ctx, w.d, { actor: gov, type: 'testAct', params: {} }), ['k|peasants|r1', 'v|peasants|r1'])
   propose(w, { relief: { v: 1 }, cost: { k: 50 } })                                  // v approves, k refuses: half of the voting Weight
-  assert.deepEqual(decideDebates(w.ctx), [], 'half is below two thirds'); assert.equal(w.d.decided, undefined)
+  assert.deepEqual(decideDebates(w.ctx), [], 'half is no majority'); assert.equal(w.d.decided, undefined)
   withMajority(0.4, () => { w.ctx.bump(); assert.deepEqual(decideDebates(w.ctx), [fk(w.qv)]) })                  // the same vote passes a lower bar: the bar is the tuning key
   w.d.decided = undefined; w.s.admin.answers = []; w.ctx.bump(); propose(w, { relief: { v: 1, k: 1 } })
   assert.deepEqual(decideDebates(w.ctx), [fk(w.qv)], 'both approve'); const [ans] = w.s.admin.answers
@@ -113,5 +113,5 @@ test('the proposeAnswer form builds an order; the Action type is registered; bot
   const o = { me: 'A' }, f = buildOrder('proposeAnswer', { questionKey: 'q1', type: 'reformRightsDuties', params: '{"entries":[]}' }, o)
   assert.deepEqual(f.order.params, { questionKey: 'q1', act: { type: 'reformRightsDuties', params: { entries: [] } } })
   assert.match(buildOrder('proposeAnswer', { questionKey: '', type: 'x', params: '' }, o).error, /Question/); assert.match(buildOrder('proposeAnswer', { questionKey: 'q1', type: ' ', params: '' }, o).error, /act type/); assert.match(buildOrder('proposeAnswer', { questionKey: 'q1', type: 'x', params: '{bad' }, o).error, /JSON/)
-  assert.ok(registry.get('proposeAnswer')); close(T('decision.majority'), 2 / 3); assert.ok(T('concession.rightK') > 0)
+  assert.ok(registry.get('proposeAnswer')); close(T('decision.majority'), 0.5); assert.ok(T('concession.rightK') > 0)
 })

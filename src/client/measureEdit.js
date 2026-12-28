@@ -46,6 +46,7 @@ const VALUES = {
       if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)
       else if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
       if (e.pools) for (const x of labourPools) values[`pool.${x}`] = e.pools.includes(x)
+      if (e.binding) values[`bind.${e.id}`] = true
       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
     return kind ? { id: kind, values } : null },
 }

@@ -136,19 +136,21 @@ Council seats and Vetoes: next section.
 ### Council seats, Vetoes and assemblies (designer, 2026-12-28)
 `polity/say.js`; test `tests/assemblies.test.js`. Ids are older than the names: `CouncilNational` = Council seat, `CouncilRegional` = Assembly seat, `assemblies.empire` = the Council. Screens take names from `client/lawWords.js` (`RIGHT`, `bodyName`).
 ```
-law.rights.CouncilRegional | CouncilNational = [{scope, value: bool, domains?: [domain]}]      // absent = all DOMAINS, [] = none
+law.rights.CouncilRegional | CouncilNational = [{scope, value: bool, domains?: [domain], binding?: true}]      // domains absent = all DOMAINS, [] = none; binding = obligatory decisions, absent = consultative
 law.rights['Veto.<domain>'] = [{scope, value: false | 'weak' | 'strong'}]                       // valueType 'veto'; true = strong
 law.assemblies = {empire?: {since}, regions?: {[region]: {since}}}
 sits(ctx, key, scope) -> [domain] | null       // the seat's domains, if that assembly exists and the cell belongs to it
-blockers(ctx, country, domain, verdicts, judge, may) -> [cell]      // the refusing Veto holders that really stop the act: strong ones always; weak ones unless
-                                               // Weight(in favour) > Weight(against) over all Veto holders and all seats with speaksOn(domain)
+blockers(ctx, domain, verdicts, judge, voters) -> [cell]      // the refusing Veto holders that really stop the act: strong ones always; weak ones unless
+                                               // Weight(in favour) >= veto.weakMajority x Weight(voters); voters = administration.votersFor(ctx, act, domain), null = no body
+overruleVeto(ctx, ignored, act) -> [others]    // behaviour.js: fairnessMods `veto.<turn>.<domain>`, value veto.force.ignored | strong | weak, one per turn and domain
+breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and disobeyMods `unlawful.<turn>`; compliance x (1 - sum of disobeyMods)
 ```
-- Used by the engine `gate` (result also `overridden`) and by treaty ratification.
+- Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
 - `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
 - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
 - Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
-- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3.
-- `upgradeLaw`, `upgradeRules`: older saves and packages (`Council`). Autonomy is granted by a strong `Veto.autonomyTitular`.
+- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4. The last six decay with `opinion.modDecay` where they are modifiers.
+- `upgradeLaw`, `upgradeRules`: older saves and packages (`Council`; the order of the seats; `decision.majority` above 0.6 becomes 0.5). Autonomy is granted by a strong `Veto.autonomyTitular`.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)
 Code: `polity/lawEffects.js` (readouts, `LAW_DEFAULTS`: tuning keys `law.*`), `economics/laws.js` (step 3), `war/logistics.js` (`hosted`). Tests: `tests/nine_laws.test.js`

@@ -8,7 +8,7 @@ import { recordObservations, observedEscalation, liveThreshold, auditDraw, cellS
 import { openDebates, agendaOf, parseAssembly } from './queue.js'
 import { decideDebates, onAct as concede } from './decision.js'
 import { hasAssembly } from '../polity/say.js'
-import { bills, onConsider, considerationOf } from './assembly.js'
+import { bills, onConsider, considerationOf, votersFor } from './assembly.js'
 import { emergencyFactors, applyEmergencyCosts, emergencyReadout } from './emergency.js'
 export function scopeCtx(ctx, country) {
   const owner = k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -34,7 +34,7 @@ export function slateReadout(ctx, country) {
   return { attention: g.attention ?? [], standing: g.standing ?? [], questions, unaddressed: questions.filter(q => q.status === 'unaddressed').map(q => q.key), waiting: questions.filter(q => q.status === 'waiting').map(q => q.key),
     assemblies: asms.map(asm => { const a = agendaOf(ctx, parseAssembly(asm)); return { assembly: asm, exists: hasAssembly(ctx, parseAssembly(asm)), cap: a.cap, slots: a.slots, open: Object.values(D).filter(d => d.assembly === asm && !d.expired && !d.decided).length } }) } }
 export const administrationModule = { id: 'administration', steps: { 6: ctx => { applyEmergencyCosts(ctx); step6(ctx); recordObservations(ctx); decideDebates(ctx); openDebates(ctx) } },      // Emergency Powers' legitimacy cost, then the slate, then the votes of open debates (a decided debate frees its slot), then the queue
-  onConsider,                                                                                                                        // engine hook: a law of the Government goes to its assembly first
+  onConsider, votersFor,                                                                                                                        // engine hook: a law of the Government goes to its assembly first
   onAct: (ctx, a, t) => concede(ctx, a, t),                                                                                          // engine hook before an action applies: a Right granted during a debate is a concession
   derive: {
   observedEscalation, liveThreshold, cellSeen, cellThreshold,

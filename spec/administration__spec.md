@@ -155,7 +155,7 @@ openDebates(ctx)   (step 6, after the slate and after decideDebates):
 - `slateReadout` status `addressed` = decided and not `decided.unaddressed`; before, every decided debate read `unaddressed`.
 - **Confirmed 2026-11-21 (designer)**: the cap mapping (`assembly.k` 0.2, linear in the Assembly's Coordination); the agenda-share formula and Petition (and each Council seat) carrying a share; a holder opens only its own cell's Questions; the Government's slots are the remainder; a waiting Question is not addressed. **Designer 2026-11-22**: the scope (and with it the length and the assembly) of a Question follows its faction. **Confirmed 2026-11-24**: multi-Region and country-wide Questions in the Country's assembly (the Empire assembly with the Country's Coordination and all its cells as potential holders). **Still a spec decision** (a scenario/test hook, not in the kb): `since` = next turn; the population split of an overridden `coordinationSupply`.
 - A Question holds its slot from the turn it starts debate until its natural length is over, or longer while extended, or until it expires or is decided; the queue and the slate are independent limits, both Coordination-derived.
-- **Resolution by decision — Quickening (kb 2026-11-24, designer rule; the object confirmed 2026-11-25; in code 2026-11-25, tests not yet run)**: a debated Question can be decided on **any turn of its debate**, without waiting for its duration, when **two thirds of the voting Weight is in favour** (an absolute majority of all the voters, not of those who take part) **and nothing gates it** (no refusing covering Veto holder). This **replaces** the earlier sketch (a Weight majority above 0.5 with no strong veto, or full consensus under a strong veto). The decision object is an **answer** of the Government (`actions.js`, `decision.js`):
+- **Resolution by decision — Quickening (kb 2026-11-24, designer rule; the object confirmed 2026-11-25; in code 2026-11-25, tests not yet run)**: a debated Question can be decided on **any turn of its debate**, without waiting for its duration, when **more than half of the voting Weight is in favour, two thirds against a weak Veto** (2026-12-28; a majority of all the voters, not of those who take part) **and nothing gates it** (no refusing covering Veto holder). This **replaces** the earlier sketch (a Weight majority above 0.5 with no strong veto, or full consensus under a strong veto). The decision object is an **answer** of the Government (`actions.js`, `decision.js`):
 ```js
 // event proposeAnswer {questionKey, act: {type, params}}  — Government actor only; class event; ungated (gateDomain null); public; costs() []
 validate: the Question is live, of the actor's Country, and its debate has an assembly, has neither expired nor been decided, and is addressed;
@@ -167,7 +167,7 @@ decideDebates(ctx) (step 6, after the slate, BEFORE openDebates), for each debat
   skip if the act type's validate says not ok now;  skip if gate(ctx, act).blocked          // a covering Veto holder (or a foreign Veto) refuses
   voters = votersOf(...);  W = polity.weight
   if voters is not empty:  fns = polity.stanceFns(ctx, act.type);  yes = Σ W(h) for h in voters with approves(stance(h, act, ctx, fns), ctx)
-                           skip unless yes ≥ T('decision.majority') × Σ W(h)               // the stance skeleton: self-interest (acceptance + relief − cost) × Preference alignment
+                           skip unless voteOn(...).passes               // the stance skeleton: self-interest (acceptance + relief − cost) × Preference alignment
   (no voters → the Government answers alone: adopted at once, the gate above being clear)
   adopt: state.admin.answers.push({...act, id: nextId('ans')});  debate.decided = {turn, type, id};  drop the debate's `extendDebates` commitment;  return the key
 resolveTurn (engine): planned = [...orders, ...aiOrders, ...state.admin.answers];  state.admin.answers = []       // the adopted act runs at the NEXT step 2: validated against the start-of-turn state, gated again by the ordinary gate(), logged, with its `loads`
@@ -188,7 +188,16 @@ setAssembly {level: 'empire' | 'region', regions?: [Region], on}      // event, 
 - `mustConsider`: a Government act in `LAWS` that is not an answer, was not through a Veto draft (`vetoSettled`) and is not a forecast (`considered`), when `assembliesFor` is not empty.
 - `bills(ctx)` shapes the records like Questions (tier `law`), so the slate, `proposeAnswer`, `extendDebates` and the Debate Screen read them unchanged. `votersOf` leaves out the Petition Right when `bill` is set.
 - The vote runs in step 6 of the turn in which the law is declared; a passed law executes at the next step 2 as an answer.
-- `passOver`: entitlement loss of the seats against, for Accept and for `forceThroughControl`; cells already charged as Veto holders are skipped.
+- **2026-12-28, Council and Veto in tandem**
+```
+voteOn(ctx, d | [d], acts) -> {voters, share, majority, weak, need, passes}     // majority: > decision.majority (0.5); weak = holders of a weak Veto who refuse an act; then passes: >= veto.weakMajority
+votersFor(ctx, act, domain) -> [cell] | null     // the debate the act answers, else the competent body, law or not; null = no body
+proposeAnswer {..., accept, force?, considered?}     // force: through the Vetoes of `vetoes` and an open weak one, at the price of overruleVeto; considered: the forecast's, skips the weak check
+overruleDecision {questionKey}     // event, early; valid while an act of debate.decided.ids is in admin.answers; sets ctx.overruled, which the engine skips
+```
+  - `vetoOf` returns strong and foreign refusals only. An adopted act carries `voted: true`, so the gate does not count weak Vetoes again.
+  - Engine: an act stopped by weak Vetoes alone (`weakOnly`) is offered to `onConsider` before it is refused.
+- `passOver`: nothing when the majority is in favour. Otherwise entitlement loss of the voters against (laws only; cells already charged as Veto holders are skipped) and `breakLaw` for those with a binding seat (every debate), for Accept and for `forceThroughControl`.
 - `settleBills` (polity step 5): lapses, keeps the record `question.reopen` turns. A new law with the same `lawSubject` takes the place of the old one and keeps `since`.
 - `retargetLaws` (world map) moves `assemblies.regions` with a reorganization.
 
@@ -235,7 +244,7 @@ Code: `polity/actions.js` (`setControlAllocation`, `placeRequisition`), `diploma
 | `extendDebates {questionKey}` | commitment | — | in code (2026-11-20, not yet run): share of Control and Coordination taken off the supplies, `s0 × k²` |
 | `liftExtendDebates {id}` | event | — | in code (2026-11-20, not yet run) |
 | `persuade {questionKey, amount}` | event | — | in code (2026-11-22, not yet run; **confirmed 2026-11-24**): Ledger-paid decaying Opinion modifier on the faction, a concession in the debate |
-| `proposeAnswer {questionKey, act}` | event | — | in code (2026-11-25, not yet run; **confirmed 2026-11-25**): attaches the answer the holders vote on; adopted by two thirds of the voting Weight with no refusing Veto (Assembly Queue). Since 2026-12-27 also `questionKeys`, `acts`, `vetoes` and `draft` (kept, never voted on) or `accept` (below) |
+| `proposeAnswer {questionKey, act}` | event | — | in code (2026-11-25, not yet run; **confirmed 2026-11-25**): attaches the answer the holders vote on; adopted by the vote with no refusing strong Veto (Assembly Queue). Since 2026-12-27 also `questionKeys`, `acts`, `vetoes` and `draft` (kept, never voted on) or `accept` (below) |
 | `escalateExternalQuestion {questionKey}` | event | — | target: marks an external Question existential for this turn's slate |
 | `setPlanningPosture {value 0..1}` | dial | — | target: Economics reads `gov.planningPosture` |
 | `setBorderPolicy {scope, policy}` | dial | market | target: Economics `frictionOf` / `zoneEdgeGate` read it |
@@ -259,7 +268,7 @@ Code: per-rule notes
 11. Surplus auto-fill costs nothing: no claim, no order (in `resolveAllocation`).
 12. `queueCap` derived each turn from the assembly's Coordination, at least 1 (in code, 2026-11-21; confirmed).
 13. Government holds the whole agenda by default; Council/Petition holders claim `agendaShare` of the slots and open their own cell's Questions (in code, 2026-11-21; confirmed).
-14. The length of a debate is 1 / 3 / 5 turns by the scope of the Question's faction (in code, 2026-11-22); **it can be decided on any turn when two thirds of the voting Weight is in favour of the Government's proposed answer and no Veto holder refuses it; a decided debate ends resolved (no expiry modifier, freeze over, slot freed) (kb 2026-11-24/25; in code 2026-11-25, not yet run)**.
+14. The length of a debate is 1 / 3 / 5 turns by the scope of the Question's faction (in code, 2026-11-22); **it can be decided on any turn when the vote (`voteOn`) is in favour of the Government's proposed answer and no holder of a strong Veto refuses it; a decided debate ends resolved (no expiry modifier, freeze over, slot freed) (kb 2026-11-24/25; in code 2026-11-25, not yet run)**.
 15. Slate and queue are independent limits (in code).
 16. `extendDebates`: the held share of Control and Coordination is `min(1, Σ s0 × k²)` over the extended Questions, applied by multiplying both supplies by `1 − share` (in code, 2026-11-20); an extended debate keeps its queue slot.
 17. The scope of a Question is the scope of its faction: one Region = 'region' (that Region's assembly); several Regions, not more than half of the Country's = 'multi'; more than half = 'empire' (the Country's assembly) (in code, 2026-11-22; the designer's rule, the Country's assembly for the last two confirmed 2026-11-24).

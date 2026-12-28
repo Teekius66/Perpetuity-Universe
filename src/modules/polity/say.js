@@ -1,5 +1,6 @@
 // polity/say.js — who has a say in the laws (kb internal_politics__kb.md, Council seats, Vetoes and assemblies; spec: internal_politics__spec.md, same heading): council seats, their domains, the strength of a Veto, and whether an assembly exists.
 // A SEAT is a Right of its own per level (`CouncilRegional`, `CouncilNational`) with the domains its holders may speak on (`domains` on the law entry; absent = all of them, [] = none). It gives a voice, never a block.
+// `binding: true` on the entry = what the body decides is obligatory for the Government toward these holders; absent = consultative.
 // A VETO is the Right `Veto.<domain>` = false | 'weak' | 'strong' (`true` reads as 'strong').
 // An ASSEMBLY exists by law: `polity.law[country].assemblies = {empire?: {since}, regions?: {[region]: {since}}}`. A seat counts only while its assembly exists.
 import { parseCellKey } from '../../kernel/ids.js'
@@ -11,7 +12,8 @@ export const DOMAINS = ['war', 'treaty', 'taxLaw', 'market', 'skilledLabour', 'a
 /** The domains a need can be answered in: a seat lets its holders put a Question of that need on the agenda only when it covers one of them. Placeholder table (proposed). */
 export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'],
   solidarity: ['administration'], purpose_meaning: ['skilledLabour', 'administration'], faith_cosmology: ['administration', 'autonomyTitular'], security: ['war', 'treaty', 'retinue'], demobilization: ['war', 'administration'], excellence: ['skilledLabour', 'administration'], superiority: ['war', 'treaty'] }
-export const SAY_DEFAULTS = { 'assembly.claim': 0.04, 'assembly.claimGap': 0.2, 'assembly.worth': 0.3 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders
+export const SAY_DEFAULTS = { 'assembly.claim': 0.04, 'assembly.claimGap': 0.2, 'assembly.worth': 0.3, 'assembly.bindingWorth': 0.5, 'assembly.unlawful': 0.5, 'assembly.disobey': 0.25,
+  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one
 export const sayKey = (ctx, k) => ctx.ruleset.tuning?.[k]?.value ?? SAY_DEFAULTS[k]
 const ownerOf = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
 
@@ -19,12 +21,16 @@ const ownerOf = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).
 export const lawSize = v => (typeof v === 'number' ? v : v === 'weak' ? 0.5 : v && typeof v === 'object' && !Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : v ? 1 : 0)
 /** 'strong' | 'weak' | null */
 export const vetoLevel = (ctx, key, domain) => { const v = ctx.derive.polity.right(key, `Veto.${domain}`); return v === 'weak' ? 'weak' : v === true || v === 'strong' ? 'strong' : null }
+/** The strongest Veto the cell holds on any matter: 'strong' | 'weak' | null. */
+export const anyVeto = (ctx, key) => { const l = DOMAINS.map(d => vetoLevel(ctx, key, d)); return l.includes('strong') ? 'strong' : l.includes('weak') ? 'weak' : null }
+const seatEntry = (ctx, key, kind) => { const country = ownerOf(ctx, key), e = resolveEntry(ctx.state.polity.law[country]?.rights?.[SEAT[kind]] ?? [], key, scopeCtx(ctx, country)); return e?.value === true ? e : null }
+/** Are the decisions of this body obligatory toward the cell? */
+export const seatBinding = (ctx, key, kind) => seatEntry(ctx, key, kind)?.binding === true
 /** The domains the cell's seat of this level ('region' | 'empire') speaks on; null = no seat. Whether the assembly exists is `sits`. */
 export function seatDomains(ctx, key, kind) {
-  const country = ownerOf(ctx, key), e = resolveEntry(ctx.state.polity.law[country]?.rights?.[SEAT[kind]] ?? [], key, scopeCtx(ctx, country))
-  return e?.value === true ? e.domains ?? DOMAINS : null }
-/** The seats of a cell as one text; two cells whose seats differ in domains do not have the same Rights (Convergence). */
-export function seatsMark(ctx, key) { return ['region', 'empire'].map(k => (seatDomains(ctx, key, k) ?? ['-']).slice().sort().join()).join('|') }
+  const e = seatEntry(ctx, key, kind); return e ? e.domains ?? DOMAINS : null }
+/** The seats of a cell as one text; two cells whose seats differ in domains, or in how binding they are, do not have the same Rights (Convergence). */
+export function seatsMark(ctx, key) { return ['region', 'empire'].map(k => (seatDomains(ctx, key, k) ?? ['-']).slice().sort().join() + (seatBinding(ctx, key, k) ? '!' : '')).join('|') }
 export const holdsSeat = (ctx, key) => SEATS.some(id => ctx.derive.polity.right(key, id) === true)
 
 /** Does the assembly exist? `scope` = {kind: 'region', id} | {kind: 'empire', country}. */
@@ -38,15 +44,13 @@ export function sits(ctx, key, scope) {
 /** Has the cell a voice on this domain in any assembly that exists? */
 export const speaksOn = (ctx, key, domain) => !!sits(ctx, key, { kind: 'region', id: parseCellKey(key).region })?.includes(domain) || !!sits(ctx, key, { kind: 'empire', country: ownerOf(ctx, key) })?.includes(domain)
 
-/** Which of the Veto holders who refuse really stop the act. `verdicts` = [{cell, yes}] of the holders. A strong Veto always stops it. A weak one is overridden when, among the cells with a say on the domain
- *  (every Veto holder and every seat that speaks on it), those in favour outweigh those against by political Weight. `judge(cell)` = is this cell in favour? `may` = who counts at all. */
-export function blockers(ctx, country, domain, verdicts, judge, may = () => true) {
-  const no = verdicts.filter(v => !v.yes).map(v => v.cell); if (!no.length) return []
-  const weak = no.filter(k => vetoLevel(ctx, k, domain) === 'weak'); if (!weak.length) return no
-  const W = k => ctx.derive.polity.weight(k), held = new Set(verdicts.map(v => v.cell)), sum = list => list.reduce((s, k) => s + W(k), 0)
-  const others = Object.keys(ctx.state.polity.cells).filter(k => !held.has(k) && ownerOf(ctx, k) === country && speaksOn(ctx, k, domain) && may(k)), agree = new Set(others.filter(judge))
-  const forIt = sum(verdicts.filter(v => v.yes).map(v => v.cell)) + sum([...agree]), against = sum(no) + sum(others.filter(k => !agree.has(k)))
-  return forIt > against ? no.filter(k => !weak.includes(k)) : no }
+/** Which of the Veto holders who refuse really stop the act (designer 2026-12-28: Council and Veto in tandem). `verdicts` = [{cell, yes}] of the holders. A strong Veto always stops it. A weak one is overridden when at least
+ *  two thirds (`veto.weakMajority`) of the competent body, by political Weight, are in favour; without a body it stops it too. `voters` = the cells that vote there (null = no body), `judge(cell)` = is this cell in favour? */
+export function blockers(ctx, domain, verdicts, judge, voters = null) {
+  const no = verdicts.filter(v => !v.yes).map(v => v.cell), weak = no.filter(k => vetoLevel(ctx, k, domain) === 'weak'); if (!weak.length || !voters?.length) return no
+  const known = new Map(verdicts.map(v => [v.cell, v.yes])), W = k => ctx.derive.polity.weight(k); let all = 0, yes = 0
+  for (const k of voters) { all += W(k); if (known.get(k) ?? judge(k)) yes += W(k) }
+  return yes >= sayKey(ctx, 'veto.weakMajority') * all - 1e-9 ? no.filter(k => !weak.includes(k)) : no }
 
 // ---- the Claim to a regional assembly (kb: a regional seat without an assembly)
 export const CLAIM = 'regional_assembly'
@@ -61,8 +65,12 @@ export function upgradeLaw(law) {
   law.rights[SEAT.empire] ??= old; delete law.rights.Council
   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
   return law }
+/** Also puts the Council seat before the Assembly seat, and sets the simple majority where two thirds were asked for (designer 2026-12-28). */
 export function upgradeRules(ruleset) {
-  const R = ruleset?.rights; if (!R?.Council) return ruleset
-  const { Council, ...rest } = R; ruleset.rights = { [SEAT.region]: { ...Council, prestigeWeight: (Council.prestigeWeight ?? 0) / 2 }, [SEAT.empire]: { ...Council }, ...rest }
-  for (const [id, d] of Object.entries(ruleset.rights)) if (id.startsWith('Veto.')) d.valueType = 'veto'
+  const R = ruleset?.rights, old = R?.Council, bar = ruleset?.tuning?.['decision.majority']
+  if (bar?.value > 0.6) bar.value = 0.5
+  if (!old && !R?.[SEAT.region]) return ruleset
+  const { Council, [SEAT.region]: region, [SEAT.empire]: empire, ...rest } = R
+  ruleset.rights = { [SEAT.empire]: empire ?? { ...old }, [SEAT.region]: region ?? { ...old, prestigeWeight: (old.prestigeWeight ?? 0) / 2 }, ...rest }
+  if (old) for (const [id, d] of Object.entries(ruleset.rights)) if (id.startsWith('Veto.')) d.valueType = 'veto'
   return ruleset }

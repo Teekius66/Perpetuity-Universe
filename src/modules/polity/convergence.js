@@ -44,7 +44,7 @@ export function mergeConverged(ctx, keyA, keyB) {
   m.pref = {}; m.prefMods = {}
   for (const ax of new Set([...Object.keys(a.pref ?? {}), ...Object.keys(b.pref ?? {}), ...Object.keys(a.prefMods ?? {}), ...Object.keys(b.prefMods ?? {})])) {
     m.pref[ax] = blend(a.pref?.[ax], wa, b.pref?.[ax], wb); m.prefMods[ax] = [...scaled(a.prefMods?.[ax], fa), ...scaled(b.prefMods?.[ax], fb)] }
-  for (const k of ['opinionGovMods', 'prestigeMods', 'fairnessMods']) m[k] = [...scaled(a[k], fa), ...scaled(b[k], fb)]    // a population-weighted mean of two stacks
+  for (const k of ['opinionGovMods', 'prestigeMods', 'fairnessMods', ...(a.disobeyMods || b.disobeyMods ? ['disobeyMods'] : [])]) m[k] = [...scaled(a[k], fa), ...scaled(b[k], fb)]    // a population-weighted mean of two stacks
   const partsOf = (c, f) => (c.flags?.parts ?? [{ estate: c.estate, share: 1 }]).map(p => ({ ...p, share: p.share * f }))
   m.flags = { ...(a.flags ?? {}), converged: true, parts: [...partsOf(a, fa), ...partsOf(b, fb)] }
   m.defiance = {}; m.hoardFrac = Math.max(a.hoardFrac ?? 0, b.hoardFrac ?? 0)

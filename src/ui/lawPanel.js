@@ -5,7 +5,7 @@ import { app } from './app.js'
 import { slider } from './bundleForm.js'
 import { entryFacts } from '../client/lawBook.js'
 import { RIGHT_GROUPS, lawWord } from '../client/lawWords.js'
-import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, vetoLine, assemblyEntry, assemblyActs } from './sayPanel.js'
+import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, vetoLine, VETO_HELP, assemblyEntry, assemblyActs } from './sayPanel.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 const open = new Set()                                                          // the groups the player unfolded or folded, kept between openings
@@ -66,7 +66,7 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
 
 /** `only` = the one entry the panel shows (a window for a single law). */
 export function lawPanel(kind, only = null) {
-  const ids = P => P.rules[kind].filter(id => (only ? id === only : id !== 'Taxation')), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
+  const ids = P => P.rules[kind].filter(id => (only === 'Veto' ? id.startsWith('Veto.') : only ? id === only : id !== 'Taxation')), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
   function entry(P, V, F, id) {
     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
@@ -85,12 +85,12 @@ export function lawPanel(kind, only = null) {
     const tell = () => { const on = given(V, key), v = sizeNow()
       told.replaceChildren(...hints(kind, id, F, v, has, kind !== 'duties' ? 0 : given(V, 'duties:Corvee') && V['duties:Corvee'] !== 'inherit' ? Number(V['duties:Corvee']) / 100 : F.entries.Corvee?.now ?? 0).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
     row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
-  return { scoped: true, help: 'Only what you change becomes law.',
-    body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
+  return { scoped: true, help: only === 'Veto' ? VETO_HELP : 'Only what you change becomes law.',
+    body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties' || only) return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
       return h('div', { class: 'law-list' }, RIGHT_GROUPS.map((g, i) => { const mine = list.filter(id => lawWord(kind, id).group === g), changed = mine.some(id => given(V, `${kind}:${id}`)) || (i === 0 && assemblyActs(V).length > 0)
         return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.filter(id => !id.startsWith('Veto.')).map(id => entry(P, V, F, id)), i === 0 ? assemblyEntry(P, V) : null, i === 0 ? vetoLine(P, V, F, mine.filter(id => id.startsWith('Veto.')), id => entry(P, V, F, id)) : null) : null })) },
     acts: (P, V) => [...(kind === 'rights' ? assemblyActs(V) : []), ...ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
       const duty = kind === 'duties' && v !== 'inherit' && Number(v) > 0 ? LISTS[id] : null, every = duty ? (id === 'Corvee' ? P.rules.labourPools : P.rules.skilledGoods) : [], asked = every.filter(x => V[`${duty.mark}.${x}`] !== false)
       const value = duty && !asked.length ? 0 : v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } })] } }
+      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id), ...(V[`bind.${id}`] ? { binding: true } : {}) } : {}) }] } } })] } }

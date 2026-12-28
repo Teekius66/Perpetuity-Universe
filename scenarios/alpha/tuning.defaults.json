@@ -260,7 +260,7 @@
  "petition.comparable": {"value": 1, "status": "placeholder"},
  "persuade.costK": {"value": 1, "status": "placeholder"},
  "persuade.popUnit": {"value": 1000, "status": "placeholder"},
- "decision.majority": {"value": 0.6666666666666666, "status": "authored"},
+ "decision.majority": {"value": 0.5, "status": "authored"},
  "concession.rightK": {"value": 1, "status": "placeholder"},
  "emergency.maxMagnitude": {"value": 1, "status": "placeholder"},
  "emergency.coordK": {"value": 0.5, "status": "placeholder"},

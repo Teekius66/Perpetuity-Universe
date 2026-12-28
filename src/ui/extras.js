@@ -21,7 +21,7 @@ export function collect(app, rep, turn) {
   for (const d of rep.disengagements ?? []) if (d.owner === app.me()) add('battle', 'Military', `${d.outcome} at ${d.province}`)
   for (const [key, d] of Object.entries(app.client.state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== app.me()) continue
     const what = actText(d.bill.law), now = turn - 1
-    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}`)
+    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`)
     else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, true)
     else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, true) }
   if (rep.entitlementLosses?.length) add('entitlement', 'Polity', `${rep.entitlementLosses.length} entitlement loss(es)`)

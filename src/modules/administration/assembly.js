@@ -2,8 +2,9 @@
 // A law the Government declares on a domain some seat speaks on is not enacted at once: the competent assembly takes it into consideration. That is a debate like any other (`polity.debate[key]`, decision.js), but called by the
 // Government: the record carries `bill`, its proposal is the law itself, its voters are the seats that speak on the domain and the Veto holders. It ends enacted (vote or Accept), withdrawn, or lapsed.
 import { parseCellKey } from '../../kernel/ids.js'
+import { gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
-import { SEAT, hasAssembly, seatDomains, sits, sayKey } from '../polity/say.js'
+import { SEAT, hasAssembly, seatBinding, seatDomains, sits, sayKey } from '../polity/say.js'
 import { parseAssembly } from './queue.js'
 import { actsOf, votersOf } from './decision.js'
 import { debateLength, durationOf } from './step.js'
@@ -19,39 +20,52 @@ const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k =
 const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)
 /** The Regions a law is made for; null = the whole Country. */
 function landOf(a) {
-  const p = a.params ?? {}, scopes = p.entries ? p.entries.map(e => e.scope) : a.type === 'setAssembly' ? (p.level === 'region' ? p.regions.map(region => ({ region })) : [null]) : [p.scope]
+  const p = a.params ?? {}, scopes = Array.isArray(p.entries) ? p.entries.map(e => e.scope) : a.type === 'setAssembly' ? (p.level === 'region' ? p.regions.map(region => ({ region })) : [null]) : [p.scope]
   const out = new Set(); for (const s of scopes) { if (s?.region) out.add(s.region); else if (s?.kind === 'group') for (const k of s.cells) out.add(parseCellKey(k).region); else return null }
   return out }
 /** The assemblies that take up this law, none when no seat there speaks on its domain. A law for one Region goes to that Region's assembly if it exists; any other to the imperial assembly; without one, to the assemblies of the Regions it touches together. */
 export function assembliesFor(ctx, a) {
   const country = a.actor?.country, domain = LAWS.has(a.type) ? ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? null : null
   if (!domain || !ctx.state.polity.law[country]?.assemblies) return []
-  const land = landOf(a), own = [...(land ?? regionsOf(ctx, country))].filter(id => hasAssembly(ctx, { kind: 'region', id })), empire = hasAssembly(ctx, { kind: 'empire', country })
+  return competent(ctx, country, landOf(a), domain) }
+/** The bodies that decide on a matter of this land (null = the whole Country); none when no seat there speaks on it. */
+function competent(ctx, country, land, domain) {
+  const own = [...(land ?? regionsOf(ctx, country))].filter(id => hasAssembly(ctx, { kind: 'region', id })), empire = hasAssembly(ctx, { kind: 'empire', country })
   const list = land?.size === 1 && own.length ? own.map(r => `region:${r}`) : empire ? [`empire:${country}`] : own.sort().map(r => `region:${r}`)
   return list.some(asm => { const s = parseAssembly(asm); return cellsOf(ctx, country).some(k => sits(ctx, k, s)?.includes(domain)) }) ? list : [] }
+/** Who votes when an act is put to the competent body: the voters of the debate it answers, else of the Council or Assembly that covers it, whether or not the act is a law (a war or a treaty is not debated, but its support counts against a weak Veto). null = no body speaks on it. */
+export function votersFor(ctx, a, domain) {
+  const d = a.answerOf ? ctx.state.polity.debate?.[a.answerOf] : null; if (d?.assembly) return votersOf(ctx, d, a, domain)
+  const country = a.actor?.country ?? ctx.derive.worldmap.regionOwner(parseCellKey(a.actor.key).region); if (!ctx.state.polity.law[country]?.assemblies) return null
+  const list = competent(ctx, country, landOf(a), domain); return list.length ? votersOf(ctx, { assembly: list[0], assemblies: list, bill: true }, a, domain) : null }
 /** Must the law wait for an assembly? Not when it answers a debate or has been through one, nor when the forecast asks what it will do once in force (`considered`). */
 export const mustConsider = (ctx, a) => (a.actor?.kind !== 'government' || a.answerOf || a.vetoSettled || a.considered || !LAWS.has(a.type) ? [] : assembliesFor(ctx, a))
 /** One Region: 1 turn; several: 3; more than half of the Country's: 5 (the same lengths as a Question's). */
 export function lawScope(ctx, a) { const land = landOf(a), all = regionsOf(ctx, a.actor.country).length; return !land ? (all > 1 ? 'empire' : 'region') : land.size <= 1 ? 'region' : land.size > 0.5 * all ? 'empire' : 'multi' }
 
 const judge = (ctx, acts) => { const fns = acts.map(a => ctx.module('polity').stanceFns(ctx, a.type)); return k => approves(acts.reduce((s, a, i) => s + stance(k, a, ctx, fns[i]), 0), ctx) }
-/** The vote on some acts as it would fall now: {voters: [{cell, weight, yes}], share, passes}. `d` = a debate record, or {assembly, assemblies, bill: true} for a law not declared yet. */
-export function voteOn(ctx, d, acts) {
-  const says = judge(ctx, acts), voters = [...new Set(acts.flatMap(a => votersOf(ctx, d, a)))].sort().map(cell => ({ cell, weight: ctx.derive.polity.weight(cell), yes: says(cell) }))
-  const total = voters.reduce((s, v) => s + v.weight, 0), yes = voters.reduce((s, v) => s + (v.yes ? v.weight : 0), 0)
-  return { voters, share: total > 0 ? yes / total : 1, passes: !voters.length || yes >= ctx.T('decision.majority') * total - 1e-9 } }
-/** What the player is told before declaring a law: null when no assembly takes it up. */
+/** The vote on some acts as it would fall now: {voters: [{cell, weight, yes}], share, majority, weak, need, passes}. More than half of the voting Weight decides; when a holder of a weak Veto refuses one of the acts (`weak`), two thirds do.
+ *  `ds` = a debate record or several with one package, or {assembly, assemblies, bill: true} for a law not declared yet. */
+export function voteOn(ctx, ds, acts) {
+  const says = judge(ctx, acts), voters = [...new Set([ds].flat().flatMap(d => acts.flatMap(a => votersOf(ctx, d, a))))].sort().map(cell => ({ cell, weight: ctx.derive.polity.weight(cell), yes: says(cell) }))
+  const total = voters.reduce((s, v) => s + v.weight, 0), yes = voters.reduce((s, v) => s + (v.yes ? v.weight : 0), 0), weak = [...new Set(acts.flatMap(a => gate(ctx, a).weak ?? []))]
+  const majority = !voters.length || yes > ctx.T('decision.majority') * total + 1e-9, need = weak.length ? sayKey(ctx, 'veto.weakMajority') : ctx.T('decision.majority')
+  return { voters, share: total > 0 ? yes / total : 1, majority, weak, need, passes: weak.length ? yes >= need * total - 1e-9 : majority } }
+/** Is what these bodies decide obligatory toward the cell? */
+export const bindsFor = (ctx, d, key) => (d.assemblies ?? [d.assembly]).filter(Boolean).map(parseAssembly).some(s => sits(ctx, key, s) && seatBinding(ctx, key, s.kind))
+/** What the player is told before declaring a law: null when no assembly takes it up. `bound` = those against it toward whom the decision is obligatory. */
 export function considerationOf(ctx, a) {
   const list = mustConsider(ctx, a); if (!list.length) return null
-  const { voters, share, passes } = voteOn(ctx, { assembly: list[0], assemblies: list, bill: true }, [a])
-  return { assemblies: list, turns: durationOf(ctx, lawScope(ctx, a)), share, passes, against: voters.filter(v => !v.yes).map(v => v.cell) } }
+  const d = { assembly: list[0], assemblies: list, bill: true }, { voters, share, passes, need, weak, majority } = voteOn(ctx, d, [a]), against = voters.filter(v => !v.yes).map(v => v.cell)
+  return { assemblies: list, turns: durationOf(ctx, lawScope(ctx, a)), share, need, weak, passes, against, bound: majority ? [] : against.filter(k => bindsFor(ctx, d, k)) } }
 
-/** Seat holders who were passed over: the loss the law itself brings each of them, as when a Veto is forced through Control. `skip` = cells already charged. */
+/** The Government acts although the majority is against it. On a law of its own those against bear the loss the law itself brings them; toward the holders of a binding seat it is unlawful, in any debate. `skip` = cells whose Veto was forced through, already charged. */
 export function passOver(ctx, d, acts, skip = []) {
-  const { voters, passes } = voteOn(ctx, d, acts); if (passes) return []
-  const against = voters.filter(v => !v.yes && !skip.includes(v.cell)).map(v => v.cell)
-  for (const a of acts) ctx.module('polity').entitlementLoss(ctx, against, a)
-  return against }
+  const { voters, majority } = voteOn(ctx, d, acts); if (majority) return []
+  const against = voters.filter(v => !v.yes && !skip.includes(v.cell)).map(v => v.cell), bound = voters.filter(v => !v.yes && bindsFor(ctx, d, v.cell)).map(v => v.cell), polity = ctx.module('polity')
+  if (d.bill) for (const a of acts) polity.entitlementLoss(ctx, against, a)
+  for (const k of bound) polity.breakLaw(ctx, k, acts[0]?.id ?? 'debate')
+  return d.bill ? [...new Set([...against, ...bound])] : bound }
 
 /** Engine hook: a law about to be enacted. true = an assembly has taken it into consideration instead. A law imposed by Control goes through, and those it overrules resent it. */
 export function onConsider(ctx, a, holders = []) {

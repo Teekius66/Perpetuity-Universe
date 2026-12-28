@@ -2,7 +2,7 @@
 import { stance, approves } from '../kernel/stance.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
-import { LAW_TIER } from '../modules/administration/assembly.js'
+import { LAW_TIER, bindsFor, voteOn } from '../modules/administration/assembly.js'
 import { CLAIM, claimsAssembly, sits, vetoLevel } from '../modules/polity/say.js'
 import { parseAssembly } from '../modules/administration/queue.js'
 import { votersOf, entitlementSize, actsOf, addresses, debateAct, vetoOf } from '../modules/administration/decision.js'
@@ -20,6 +20,14 @@ export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'p
 
 const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
 const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
+/** What the vote decided at the end of last turn and takes effect in this one: [{key, need, law, acts, assemblies, bound: people toward whom it is obligatory, order: the queued order that overrules it}]. One entry per package. */
+export function decisionsDue(client, country) {
+  const ctx = client.viewCtx(), waiting = new Set((ctx.state.admin?.answers ?? []).map(a => a.id)), seen = new Set(), out = []
+  for (const [key, d] of Object.entries(ctx.state.polity.debate ?? {})) { const id = d.decided?.ids?.[0]; if (key.split('|')[0] !== country || !id || !waiting.has(id) || seen.has(id)) continue
+    seen.add(id); const acts = actsOf(d.proposal), { voters } = voteOn(ctx, d, acts.map(x => debateAct(country, key, x)))
+    out.push({ key, need: key.split('|')[1], law: d.bill?.law ?? null, acts, assemblies: d.assemblies ?? [d.assembly], bound: sum(voters.filter(v => v.yes && bindsFor(ctx, d, v.cell)).map(v => ctx.state.polity.cells[v.cell].population)),
+      order: client.orders.find(o => o.type === 'overruleDecision' && o.actor?.country === country && o.params.questionKey === key)?.id ?? null }) }
+  return out }
 /** Debates answered by one package: the same deadline, but a law under consideration is always decided by itself. */
 const packageOf = (ctx, q) => { const d = ctx.state.polity.debate[q.key]; return d.bill ? q.key : dueOf(ctx, d) }
 /** The topic of a debate in words. */
@@ -50,7 +58,7 @@ export function debateScreen(client, { key, country }) {
   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(ctx, group, country),
-    order: order?.id ?? null, accepted: !!order?.params.accept, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), vote: open && acts.length ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+    order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), vote: open && acts.length ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
 
 /** What each measure promises beyond what the Government holds, after the measures before it: null or {unit: 'wealth' | good, amount}. Such an act becomes a promise when it runs (economics/promises.js). */
@@ -147,9 +155,8 @@ function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   for (const a of list) { const check = ctx.registry.get(a.type)?.validate?.(ctx, a); if (!ctx.registry.types.has(a.type) || check?.ok === false) return { invalid: `${a.type}: ${(check?.reasons ?? ['unknown']).join('; ')}` } }
   const fns = list.map(a => ctx.module('polity').stanceFns(ctx, a.type))
   const raisers = new Set(group.flatMap(q => q.cells))
-  const voters = [...new Set(group.flatMap(q => list.flatMap(a => votersOf(ctx, ctx.state.polity.debate[q.key], a))))].sort()
-    .map(k => ({ cell: k, weight: r2(weight(k)), raiser: raisers.has(k), yes: approves(sum(list.map((a, i) => stance(k, a, ctx, fns[i]))), ctx) }))
-  const total = sum(voters.map(v => weight(v.cell))), yes = sum(voters.filter(v => v.yes).map(v => weight(v.cell))), need = ctx.T('decision.majority')
+  const debates = group.map(q => ctx.state.polity.debate[q.key]), V = voteOn(ctx, debates, list), voters = V.voters.map(v => ({ ...v, weight: r2(v.weight), raiser: raisers.has(v.cell) }))
+  const bound = V.majority ? [] : V.voters.filter(v => !v.yes && debates.some(d => bindsFor(ctx, d, v.cell))).map(v => v.cell)
   const mine = Object.keys(ctx.state.polity.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
   const sizes = list.map(a => entitlementSize(ctx, a, mine))
   const gainOf = k => sum(sizes.map(s => s.gain[k])), lossOf = k => sum(sizes.map(s => s.loss[k]))
@@ -157,5 +164,5 @@ function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   const losers = new Set(effects.pay.map(x => x.cell)), inGroup = new Set(group.map(q => q.key))
   const harm = openOf(ctx, country).filter(o => !inGroup.has(o.key)).map(o => ({ key: o.key, name: o.name, cells: o.cells.filter(k => losers.has(k)) })).filter(o => o.cells.length)
   const entries = sizes.map((s, i) => ({ act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length }))
-  return { voters, share: voters.length ? r2(yes / total) : null, need: r2(need), passes: !refused.length && (!voters.length || yes >= need * total - 1e-9), blockedBy: refused.length ? refused : null, effects, entries, harm, regions: approval(ctx, list, mine, k => sum(list.map((a, i) => stance(k, a, ctx, fns[i]) - acceptance(ctx, k, a, 0) * fns[i].modifier(k, a)))) }
+  return { voters, share: voters.length ? r2(V.share) : null, need: r2(V.need), majority: V.majority, weak: V.passes ? [] : V.weak, objected: V.weak, bound, passes: !refused.length && V.passes, blockedBy: refused.length ? refused : null, effects, entries, harm, regions: approval(ctx, list, mine, k => sum(list.map((a, i) => stance(k, a, ctx, fns[i]) - acceptance(ctx, k, a, 0) * fns[i].modifier(k, a)))) }
 }

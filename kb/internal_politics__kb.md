@@ -341,15 +341,19 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
 - **Names (designer, 2026-12-28)**: the **Council** sits for the whole Country, an **Assembly** for one Region. In lower case, "assembly" means either. The screens call each by its name.
 - **Seats are two Rights**: a *Council seat* and an *Assembly seat*, the latter in the Assembly of the cell's Region. A seat counts only while its body exists.
 - **Domains**: a seat names the domains on which its holders may voice an opinion, ask and demand (the Veto domains; all when none is named). On the others they are not heard: they cannot vote on such an act, nor put such a Question on the agenda with the seat alone. A seat never blocks.
-  - Losing the seat, or a domain of it, is an entitlement loss; gaining one is a relief. All domains together weigh as much as the seat. Cells whose domains differ do not count as identical for Convergence.
+- **Consultative or obligatory** (designer, 2026-12-28): the law on a seat also says whether what its body decides by the needed majority is only advice or binds the Government toward these holders. A seat without the word is consultative.
+  - The Government can overrule either. Overruling an obligatory decision is **unlawful**: the holders on the winning side feel wronged (Fairness) and obey less, in willing and enforced compliance alike; both wear off. Overruling a consultative one costs only what those on the winning side lose by it (`administration__kb.md`).
+  - Losing the seat, or a domain of it, is an entitlement loss; gaining one is a relief. All domains together weigh as much as the seat, obligatory decisions half as much (**proposed**). Cells whose seats differ in this do not count as identical for Convergence.
 - **Veto**, per domain:
 
 | Level | Effect |
 |---|---|
 | Strong | its holder blocks the decision, whether it is the Government's own or answers another Estate |
-| Weak | its holder blocks it, unless those with a say on the domain (Veto holders and seats that speak on it) who are in favour outweigh those against, by political Weight |
+| Weak | its holder blocks it, unless two thirds of the Council or Assembly are in favour, by political Weight (designer, 2026-12-28; replaces the plain comparison of Weight). Where no body speaks on the domain it blocks like a strong one (**proposed**) |
 | None | |
 
+  - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country. The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
+  - A weak Veto that two thirds override has been heard: nobody resents it.
   - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
 - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
 - **Claim to an Assembly**: cells with an Assembly seat in a Region without an Assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A Council seat without a Council claims nothing.
@@ -641,7 +645,7 @@ Debating spends the Government's slate attention (Administration). Both modifier
 - **Conceding comparable weight**: Persuasion during the debate counts as a concession; once the concession of a debate reaches `petition.comparable` (Opinion units) its expiry leaves **no** modifier at all, petitioning or not.
 - **A Right as a concession (confirmed 2026-11-24)**: a Right granted during a debate also counts. Any Government act executed while the Question is discussed (a `reformRightsDuties` bundle, or an answer adopted by the holders, `administration__kb.md`) adds to the debate's concession `concession.rightK × mean over the cells of the faction of entitlement_gain_size` (Entitlement loss, size measure). **Proposed**: only the gain to the faction's own cells counts; the conversion key `concession.rightK` puts it in the unit of Persuasion's `amount` (Opinion units, numbers pass); a loss the act imposes on the faction is not subtracted.
 - **Consultation** carries no refusal penalty: a cell without Petition has no refusal clock.
-- **Early resolution of a debate (designer 2026-11-24)** is the decision rule in `administration__kb.md` (Assembly Queue, Resolution by decision): two thirds of the voting Weight in favour of the Government's answer and no refusing Veto holder. An answer adopted that way ends the debate **resolved**: no expiry modifier, whatever the concession. Persuasion alone does not end a debate (it is applied at once and gives nothing to vote on).
+- **Early resolution of a debate (designer 2026-11-24)** is the decision rule in `administration__kb.md` (Assembly Queue, Resolution by decision): more than half of the voting Weight (two thirds against a weak Veto) in favour of the Government's answer and no refusing holder of a strong Veto. An answer adopted that way ends the debate **resolved**: no expiry modifier, whatever the concession. Persuasion alone does not end a debate (it is applied at once and gives nothing to vote on).
 
 ### Government Portrait (Country-level root trait bundle)
 ```

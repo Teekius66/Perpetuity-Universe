@@ -6,7 +6,7 @@ import { scopeCtx } from '../administration/module.js'
 import { covers } from '../../kernel/scope.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { effectivePref } from './cellstate.js'
-import { vetoLevel } from './say.js'
+import { anyVeto, sayKey, vetoLevel } from './say.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -37,6 +37,18 @@ export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.alig
 export function entitlementLoss(ctx, holders, a) {                     // forced through Control: same acceptance function as any loss; no bespoke penalty
   const t = ctx.registry.get(a.type)
   for (const k of holders) imposeLoss(ctx, k, t.impact?.(ctx, a, k)?.cost ?? 0, a) }
+/** The Government forces its act through a Veto (designer 2026-12-28): huge unfairness for those whose Veto is ignored, less for every other holder of a strong Veto on any matter, a little less still for a weak one; cells without a Veto don't mind.
+ *  Several acts of one turn on the same matter count once. Returns the other holders. */
+export function overruleVeto(ctx, ignored, a) {
+  const country = a.actor.country ?? countryOf(ctx, a.actor.key), turn = ctx.state.meta.turn, id = `veto.${turn}.${ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? ''}`, mine = new Set(ignored), others = []
+  for (const [k, c] of cellsOfCountry(ctx, country)) { const level = mine.has(k) ? 'ignored' : anyVeto(ctx, k); if (!level) continue
+    const value = sayKey(ctx, `veto.force.${level}`), had = (c.fairnessMods ??= []).find(m => m.id === id); if (level !== 'ignored') others.push(k)
+    if (had) had.value = Math.max(had.value, value); else c.fairnessMods.push({ id, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'veto' }) }
+  return others }
+/** The Government sets aside a decision that was obligatory toward this cell: unlawful, so it feels wronged and obeys less for a while (`compliance`). */
+export function breakLaw(ctx, k, source) {
+  const c = cells(ctx)[k], turn = ctx.state.meta.turn, id = `unlawful.${turn}`, decay = { kind: 'exp', rateKey: 'opinion.modDecay' }; if ((c.disobeyMods ??= []).some(m => m.id === id)) return
+  c.disobeyMods.push({ id, value: sayKey(ctx, 'assembly.disobey'), decay, turn, source }); (c.fairnessMods ??= []).push({ id, value: sayKey(ctx, 'assembly.unlawful'), decay: { ...decay }, turn, source: 'unlawful' }) }
 /** One cell takes a loss of this size: a decaying Fairness modifier, as large as it is unaccepted. */
 export function imposeLoss(ctx, k, cost, a) {
   { const acc = acceptance(ctx, k, a, cost), c = cells(ctx)[k]

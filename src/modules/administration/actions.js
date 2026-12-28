@@ -4,7 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { addOpinionMod } from '../polity/cellstate.js'
 import { opinionModDecay } from '../polity/transfer.js'
 import { extensions, isListed, addressed, factionOf, countryOf } from './step.js'
-import { NOT_ANSWERS, actsOf, adoptPackage, debateAct, vetoOf } from './decision.js'
+import { NOT_ANSWERS, actsOf, adoptPackage, debateAct, overrule, vetoOf, weakVeto } from './decision.js'
 import { registerEmergencyActions } from './emergency.js'
 import { registerObservationActions } from './observation.js'
 import { registerAssemblyActions } from './assembly.js'
@@ -16,7 +16,7 @@ export function persuasionCost(ctx, q, amount) {
 const answerKeys = p => [...new Set([p?.questionKey, ...(p?.questionKeys ?? [])].filter(Boolean))]
 /** The Veto verdict of each measure: the one the order carries (settled when the measure was drafted), else as the state stands. */
 const verdicts = (ctx, a, acts) => acts.map((x, i) => a.params.vetoes?.[i] ?? vetoOf(ctx, a.actor.country, answerKeys(a.params)[0], x))
-// proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, vetoes?}: with `accept` the Government decides the debates itself, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
+// proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, force?, vetoes?, considered?}: `considered` = the forecast asks what a package does once in force, so an open weak Veto does not stop it; with `accept` and `force` it goes through a Veto of its own estates, never through a foreign one; with `accept` the Government decides the debates itself, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
 export function registerAdministrationActions(reg) {
   registerObservationActions(reg)
   registerAssemblyActions(reg)
@@ -72,13 +72,21 @@ export function registerAdministrationActions(reg) {
         if (NOT_ANSWERS.has(act.type)) return no('this is not an answer to vote on')
         const v = ctx.registry.get(act.type).validate?.(ctx, debateAct(a.actor.country, keys[0], act))
         if (v && v.ok === false) return no(`the proposed act is invalid: ${(v.reasons ?? []).join('; ')}`) }
-      if (a.params.accept) { const by = verdicts(ctx, a, acts).flat(); if (by.length) return no(`veto by ${[...new Set(by)].join(', ')}`) }
+      if (a.params.accept && !a.params.considered) { const by = [...new Set(verdicts(ctx, a, acts).flat())], stop = a.params.force ? by.filter(k => !k.includes('|')) : by; if (stop.length) return no(`veto by ${stop.join(', ')}`)
+        const w = a.params.force ? null : weakVeto(ctx, keys.map(k => ctx.state.polity.debate[k]), acts.map(x => debateAct(a.actor.country, keys[0], x))); if (w?.weak.length) return no(`weak veto by ${w.weak.join(', ')}: two thirds of the vote are needed`) }
       return { ok: true } },
     apply: (ctx, a) => { const acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
-      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
+      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, force: !!a.params.force, vetoes: verdicts(ctx, a, acts), debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
         if (!acts.length) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
         d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },
     affectedCells: () => [] })
+  // overruleDecision {questionKey}: the Government sets aside an answer or a law that the vote adopted at the end of last turn, before it takes effect (designer 2026-12-28).
+  reg.register({ id: 'overruleDecision', module: 'administration', class: 'event', early: true, gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+    validate: (ctx, a) => { const key = a.params?.questionKey, d = ctx.state.polity.debate?.[key]
+      if (a.actor.kind !== 'government') return no('a Government order is required')
+      if (!d || key.split('|')[0] !== a.actor.country) return no('not a debate of your Country')
+      return d.decided?.ids?.some(id => (ctx.state.admin?.answers ?? []).some(x => x.id === id)) ? { ok: true } : no('there is no decision waiting to take effect') },
+    apply: (ctx, a) => { if (!ctx.state.polity.debate?.[a.params.questionKey]?.decided?.overruled) overrule(ctx, a.actor.country, a.params.questionKey, a.id) }, affectedCells: () => [] })
   registerEmergencyActions(reg)
 }

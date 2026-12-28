@@ -125,7 +125,7 @@ gate(action) = cells whose Veto, strong or weak, covers the action's domain
 - Covering Right → approval is a stance check: material self-interest ×
   Preference-vector alignment (the shared stance-times-modifier skeleton).
 - **Strength comes from privileges, not a parameter** (settled 2026-11-02): which Rights a cell holds (Veto domain, Council seat, Petition) with its Weight/Control/Pressure state. A Veto-holding cell (e.g. nobles) can block; a consultation-only or rightless cell (e.g. peasants in a strongly feudal state) can be almost freely ignored. The same stance function governs Veto-to-declare and Veto-to-continue war.
-- Refusal blocks the action. The refusal of a **weak** Veto is overridden when those with a say on the domain who are in favour outweigh those against (`internal_politics__kb.md`, Council seats, Vetoes and assemblies).
+- Refusal blocks the action. The refusal of a **weak** Veto is overridden when two thirds of the Council or Assembly are in favour (`internal_politics__kb.md`, Council seats, Vetoes and assemblies).
 - A law that passes the gate may still wait for an assembly (`administration__kb.md`, Assemblies and laws under consideration).
 - The ruler may **force it through Control**: this
   overrides a held Right, so it registers as an **entitlement-loss event** on

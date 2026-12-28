@@ -1,5 +1,6 @@
 // client/readouts.js — the UI's read side: named, JSON-serialisable queries over a read-only ctx. No game data is stored here (UI Rule 4); every number is a derived readout
 // or a field of State. Every query takes (client, ctx, args). The UI never touches State or the engine directly.
+import { anyVeto } from '../modules/polity/say.js'
 import { skilledPools, skilledGoods, workPools } from '../modules/polity/lawEffects.js'
 import { validate, gate } from '../engine/engine.js'
 import { needOf } from '../modules/war/logistics.js'
@@ -39,6 +40,8 @@ const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 1
 const owner = (ctx, c) => ctx.derive.worldmap.regionOwner(c.region)
 const cellsOf = (ctx, country) => Object.values(ctx.state.polity.cells).filter(c => !country || owner(ctx, c) === country).sort((a, b) => (a.key < b.key ? -1 : 1))
 const provincesOf = (ctx, country) => Object.entries(ctx.state.world.provinces).filter(([, p]) => !country || p.owner === country).map(([id]) => id)
+/** Who else holds a Veto on any matter: they resent it when one is forced through. */
+const otherVetoes = (ctx, country, holders) => Object.keys(ctx.state.polity.cells).filter(k => !holders.includes(k) && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country && anyVeto(ctx, k))
 export const PORTRAIT_AXES = ['extraction_investment', 'homogenizing_pluralist', 'fervor_secular', 'ruthlessness_restraint', 'conservatism_reformism']
 
 /** The Government's own debts (obligations whose debtor is `gov:<country>`), one row per creditor cell, largest principal first (ties by key). `foreign` = the creditor cell belongs to another Country (a default
@@ -253,5 +256,5 @@ export const readouts = {
     const v = validate(ctx, a); if (v.ok === false) return { valid: false, reasons: v.reasons ?? ['invalid'], class: t.class }
     const g = gate(ctx, a), p = a.params ?? {}, kind = { foreignPropaganda: 'propaganda', covertInfluence: 'influence' }[a.type]
     const meter = kind ? { committed: p.labour, need: opThreshold(ctx, { ...p, kind }) } : null
-    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, holders: g.holders ?? [], foreign: g.foreign ?? [], overridden: g.overridden ?? [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
+    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, holders: g.holders ?? [], foreign: g.foreign ?? [], overridden: g.overridden ?? [], weakOnly: !!g.weakOnly, others: g.blocked && a.actor.kind === 'government' ? otherVetoes(ctx, a.actor.country, g.holders) : [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
 }

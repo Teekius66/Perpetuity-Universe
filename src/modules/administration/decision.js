@@ -1,7 +1,7 @@
 // administration/decision.js — resolution of a debate by decision (kb administration__kb.md, Assembly Queue, "Resolution by decision", designer 2026-11-24; the object confirmed 2026-11-25)
 // and the entitlement size measure (kb internal_politics__kb.md, Entitlement loss: `entitlement_loss_size` / `entitlement_gain_size` = the cost / relief of an act's `impact` on a cell).
 //
-// A debated Question can be decided on ANY turn of its debate when (a) two thirds of the voting Weight (`decision.majority`) supports the Government's answer and (b) nothing gates it (no covering Veto holder refuses).
+// A debated Question can be decided on ANY turn of its debate when (a) more than half of the voting Weight (`decision.majority`) supports the Government's answer, two thirds when a holder of a weak Veto refuses it, and (b) no holder of a strong Veto refuses it (designer 2026-12-28).
 // The answer is `polity.debate[key].proposal = {act: {type, params}, turn}` (event `proposeAnswer`, actions.js). Checked at step 6 for every open debate that has one; an adopted act is queued in
 // `state.admin.answers` and the engine runs it as an ordinary Government action at the NEXT step 2 (resolveTurn); the debate ends RESOLVED (`decided`): no expiry modifier, the freeze ends, the slot frees.
 import { expiryModifier } from '../polity/step.js'
@@ -13,7 +13,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { addressed, factionOf, countryOf, debateLength } from './step.js'
 import { parseAssembly } from './queue.js'
 import { sits } from '../polity/say.js'
-import { passOver } from './assembly.js'
+import { bindsFor, passOver, voteOn } from './assembly.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 
 /** Does this package address the Question? A measure reaches a raising cell when it relieves it (tax cut, Right granted, Duty lifted) or, for a material need, supplies or cheapens a good of that need.
@@ -39,13 +39,26 @@ export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
 
 /** A measure of a debate as the Government action it becomes. `answerOf` marks it: a grant above what the Government holds is then a promise, not an error. */
 export const debateAct = (country, key, x) => ({ actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public', answerOf: key })
-/** Who refuses a measure by Veto as the state stands: cell keys and, for a foreign Veto, Countries. [] = nobody. Asked once, when the measure is put in the draft; the draft keeps the answer. */
+/** Who refuses a measure by a strong Veto as the state stands: cell keys and, for a foreign Veto, Countries. [] = nobody. A weak Veto is no verdict on a measure: it raises the vote the package needs (`voteOn`). Asked once, when the measure is put in the draft; the draft keeps the answer. */
 export function vetoOf(ctx, country, key, x) {
   const a = debateAct(country, key, x); if (!ctx.registry.types.has(a.type)) return []
-  const g = gate(ctx, a); return g.blocked ? [...(g.holders ?? [])] : [] }
+  const g = gate(ctx, a); return [...(g.strong ?? []), ...(g.foreign ?? [])] }
+
+/** The weak Vetoes that still stop a package in these debates: {weak, share, need}; none once the vote overrides them. */
+export function weakVeto(ctx, ds, acts) { const v = voteOn(ctx, ds, acts); return { weak: v.passes ? [] : v.weak, share: v.share, need: v.need } }
+
+/** The Government sets aside what the vote decided, before it takes effect (order `overruleDecision`). Those who voted for it lose what it would have given them; toward the holders of a binding seat it is also unlawful. Returns who minds. */
+export function overrule(ctx, country, key, id) {
+  const D = ctx.state.polity.debate, d = D[key], polity = ctx.module('polity'), { ids } = d.decided, same = Object.values(D).filter(x => x.decided?.ids?.[0] === ids[0]), acts = actsOf(d.proposal).map((x, i) => ({ ...debateAct(country, key, x), id: `${id}.${i}` })), minds = new Set()
+  for (const x of same) { const { voters } = voteOn(ctx, x, acts)
+    for (const { cell, yes } of voters) { if (!yes || minds.has(cell)) continue
+      const lost = sum(acts.map(a => ctx.registry.get(a.type).impact?.(ctx, a, cell)?.relief ?? 0)); if (lost > 0) polity.imposeLoss(ctx, cell, lost, acts[0]); if (bindsFor(ctx, x, cell)) polity.breakLaw(ctx, cell, id); if (lost > 0 || bindsFor(ctx, x, cell)) minds.add(cell) }
+    x.decided.overruled = true }
+  ctx.overruled = new Set([...(ctx.overruled ?? []), ...ids]); if (minds.size) ctx.report?.entitlementLosses?.push({ id, holders: [...minds] })
+  return [...minds] }
 
 /** Acts that cannot be an answer to vote on: Persuasion is applied at once; the others manage the debate itself. */
-export const NOT_ANSWERS = new Set(['proposeAnswer', 'persuade', 'extendDebates', 'liftExtendDebates'])
+export const NOT_ANSWERS = new Set(['proposeAnswer', 'overruleDecision', 'persuade', 'extendDebates', 'liftExtendDebates'])
 
 /** The size of what an act takes from / gives to each of `keys`, read from the act type's `impact` hook (`cost` = loss, `relief` = gain; both >= 0, one scale). Derived, never stored. */
 export function entitlementSize(ctx, a, keys) {
@@ -60,9 +73,9 @@ export function rightConcession(ctx, a, keys) {
 
 /** The voters of a debate on this act: the seats of its assembly (or assemblies) that speak on the act's domain, the covering Veto holders, and, unless the Government called the debate for a law of its own (`bill`), everyone there with the Petition Right.
  *  An act of no domain is open to every seat that speaks on anything. */
-export function votersOf(ctx, d, act) {
+export function votersOf(ctx, d, act, about) {
   const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
-  const domain = ctx.registry.get(act.type).gateDomain?.(ctx, act) ?? null, vetoes = domain ? ctx.module('polity').gateHolders(ctx, act.actor, domain) : []
+  const domain = about ?? ctx.registry.get(act.type).gateDomain?.(ctx, act) ?? null, vetoes = domain ? ctx.module('polity').gateHolders(ctx, act.actor, domain) : []
   const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const on = sits(ctx, k, asm); return (domain ? on?.includes(domain) : on?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
   return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
 
@@ -77,24 +90,27 @@ export function decideDebates(ctx) {
   for (const { country, proposal, debates } of packages.values()) {
     const acts = actsOf(proposal).map(a => debateAct(country, debates[0].key, a))
     // one invalid or refused measure holds back the whole package: it stays a proposal until the debates end
-    if (acts.some(act => ctx.registry.get(act.type).validate?.(ctx, act)?.ok === false || gate(ctx, act).blocked)) continue
-    const voters = [...new Set(debates.flatMap(({ d }) => acts.flatMap(a => votersOf(ctx, d, a))))].sort(), W = k => ctx.derive.polity.weight(k)
-    if (voters.length) {                                                                                           // with no voters the Government answers alone
-      const fns = acts.map(a => ctx.module('polity').stanceFns(ctx, a.type)), total = sum(voters.map(W))
-      if (sum(voters.filter(k => approves(sum(acts.map((a, i) => stance(k, a, ctx, fns[i]))), ctx)).map(W)) < ctx.T('decision.majority') * total - 1e-9) continue }
+    if (acts.some(act => ctx.registry.get(act.type).validate?.(ctx, act)?.ok === false || vetoOf(ctx, country, debates[0].key, act).length)) continue
+    if (!voteOn(ctx, debates.map(x => x.d), acts).passes) continue                                                // with no voters the Government answers alone
     adoptPackage(ctx, { country, proposal, debates, byKey }); decided.push(...debates.map(x => x.key)) }
   return decided }
 
 /** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key, needed for a package that was voted on.
- *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again; they run in the same step 2, under the ids `<id of the order>.<index>`. */
-export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, id: order }) {
-  const own = accepted ? debates.filter(({ d }) => d.bill) : []; for (const { key, d } of own) { const lost = passOver(ctx, d, actsOf(proposal).map((a, i) => ({ ...debateAct(country, key, a), id: `${order}.${i}` }))); if (lost.length) ctx.report?.entitlementLosses?.push({ id: order, holders: lost }) }      // a law put in force against its assembly
-  const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : {}) }))
+ *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again; they run in the same step 2, under the ids `<id of the order>.<index>`.
+ *  `force` = it goes through the Vetoes `vetoes` (per measure) and an open weak one, at their price. */
+export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, force = false, vetoes = [], id: order }) {
+  if (accepted) { const run = actsOf(proposal).map((a, i) => ({ ...debateAct(country, debates[0].key, a), id: `${order}.${i}` })), polity = ctx.module('polity'), lost = new Set(), others = new Set()
+    if (force) { const { weak } = weakVeto(ctx, debates.map(x => x.d), run)                                        // through the Vetoes: a strong one on its own measure, a weak one the vote did not override
+      run.forEach((a, i) => { const by = [...new Set([...(vetoes[i] ?? []), ...(gate(ctx, a).weak ?? []).filter(k => weak.includes(k))])].filter(k => k.includes('|')); if (!by.length) return
+        polity.entitlementLoss(ctx, by, a); for (const k of polity.overruleVeto(ctx, by, a)) others.add(k); for (const k of by) lost.add(k) }) }
+    for (const { d } of debates) for (const k of passOver(ctx, d, run, [...lost])) lost.add(k)                       // against the majority of the body
+    if (lost.size) ctx.report?.entitlementLosses?.push({ id: order, holders: [...lost], others: [...others].filter(k => !lost.has(k)) }) }
+  const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : { voted: true }) }))
   let n = 0; const ids = acts.map(act => { const id = accepted ? `${order}.${n++}` : ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
   for (const { key, d } of debates) {
     const q = byKey?.[key], missed = !accepted && q.tier !== 'request' && !d.bill && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
     if (missed) expiryModifier(ctx, key, q.cells, d)
-    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
+    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? {} : { ids }), ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
   if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
   ctx.bump() }

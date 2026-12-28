@@ -6,7 +6,7 @@ import { EngineClient } from '../src/client/engineClient.js'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { gate } from '../src/engine/engine.js'
 import { checkLaws, sayFacts } from '../src/client/lawBook.js'
-import { debateGroups, debateScreen } from '../src/client/debateScreen.js'
+import { debateGroups, debateScreen, decisionsDue } from '../src/client/debateScreen.js'
 import { RIGHT, bodyName } from '../src/client/lawWords.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
@@ -58,15 +58,16 @@ test('the same law with other numbers replaces the first in the assembly, and th
   assert.equal(Object.values(c.state.polity.debate).filter(x => x.bill).length, 1); assert.equal(bill(c)[0], key); assert.equal(bill(c)[1].since, d.since); assert.equal(bill(c)[1].proposal.act.params.market, 0.9)
 })
 
-test('a strong Veto blocks; a weak one is overridden when those in favour outweigh those against', async () => {
+test('a strong Veto blocks; a weak one is overridden by two thirds of the body, and blocks where there is no body', async () => {
   const c = await noVeto(), ONE = { kind: 'estateRegion', estate: 'nobility', region: own(c)[0].region }, act = { id: 'x', actor: gov, ...tax(0.95, NOBLES) }      // it costs the nobility only
   delete law(c).rights.CouncilNational; const verdict = level => { law(c).rights['Veto.taxLaw'] = entry(ONE, level); fresh(c); return gate(c.viewCtx(), act) }
   assert.equal(verdict('strong').blocked, true); assert.equal(verdict(true).blocked, true, 'an older law is a strong one')
   assert.equal(verdict('weak').blocked, true, 'nobody else has a say')
   law(c).rights.CouncilNational = entry(PEASANTS, true); const w = verdict('weak'); assert.equal(w.blocked, false); assert.ok(w.overridden.length && w.overridden.every(k => k.includes('nobility')))
   assert.equal(verdict('strong').blocked, true)
-  law(c).rights.CouncilNational = [...entry(NOBLES, true), ...entry({ ...ONE, estate: 'peasants' }, true)]; assert.equal(verdict('weak').blocked, true, 'the whole nobility outweighs the peasants of one Region')
+  law(c).rights.CouncilNational = [...entry(NOBLES, true), ...entry({ ...ONE, estate: 'peasants' }, true)]; assert.equal(verdict('weak').blocked, true, 'the peasants of one Region are no two thirds')
   law(c).rights.CouncilNational = entry(PEASANTS, true, { domains: ['war'] }); assert.equal(verdict('weak').blocked, true, 'the peasants have no say on taxes')
+  law(c).rights.CouncilNational = entry(PEASANTS, true); delete law(c).assemblies; assert.equal(verdict('weak').blocked, true, 'without a Council nobody can override it')
 })
 
 test('a Veto guards itself: its holders judge the law that takes it away; only strong, weak and none are Vetoes', async () => {
@@ -91,7 +92,7 @@ test('a national seat without an imperial assembly claims nothing', async () => 
 
 test('older data: Council becomes the national seat with an imperial assembly; an assembly follows its Region through a reorganization', () => {
   const L = upgradeLaw({ rights: { Council: entry(NOBLES, true) }, duties: {} }); assert.ok(L.rights.CouncilNational && !L.rights.Council && L.assemblies.empire)
-  const R = upgradeRules({ rights: { Council: { valueType: 'bool', silentDefault: false, prestigeWeight: 2 }, 'Veto.war': { valueType: 'bool' } } }).rights; assert.deepEqual(Object.keys(R), ['CouncilRegional', 'CouncilNational', 'Veto.war']); assert.equal(R['Veto.war'].valueType, 'veto')
+  const R = upgradeRules({ rights: { Council: { valueType: 'bool', silentDefault: false, prestigeWeight: 2 }, 'Veto.war': { valueType: 'bool' } } }).rights; assert.deepEqual(Object.keys(R), ['CouncilNational', 'CouncilRegional', 'Veto.war'], 'the Council seat comes first'); assert.equal(R['Veto.war'].valueType, 'veto')
   const M = { rights: {}, duties: {}, assemblies: { regions: { r1: { since: 3 }, r2: { since: 1 } } } }; retargetLaws(M, { assignment: { a: 'r5', b: 'r6', c: 'r2' }, targets: () => ['r5', 'r6'] }); assert.deepEqual(Object.keys(M.assemblies.regions).sort(), ['r2', 'r5', 'r6'])
 })
 
@@ -105,4 +106,50 @@ test('the panels read back what they made: a seat with its domains, a weak Veto,
 test('an AI Country lives with its assemblies: ten turns run and its laws pass, wait or lapse', async () => {
   const c = await boot(); for (let i = 0; i < 10; i++) await c.endTurn({ autopilot: true })
   assert.equal(c.state.meta.turn, 10); for (const d of Object.values(c.state.polity.debate ?? {})) if (d.bill) assert.ok(d.assembly && d.proposal)
+})
+
+const mods = (c, k, id) => (c.state.polity.cells[k].fairnessMods ?? []).filter(m => m.id.startsWith(id)).reduce((s, m) => s + m.value, 0), total = c => k => c.viewCtx().derive.polity.compliance(k).total
+const cellsAt = (c, estate) => own(c).filter(x => x.estate === estate && x.population > 0).map(x => x.key)
+
+test('a law under a weak Veto alone is debated and needs two thirds; a strong Veto refuses it at once', async () => {
+  const c = await noVeto(); law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'weak'); fresh(c); const [w] = await checkLaws(c, { country: me, acts: [tax(0.95)] })
+  assert.ok(w.ok && w.assembly && !w.refusers.length); assert.ok(w.assembly.weak.length > 0); assert.ok(Math.abs(w.assembly.need - 2 / 3) < 1e-9); assert.equal(w.assembly.passes, false)
+  await c.submit({ actor: gov, ...tax(0.95) }); let r = (await c.endTurn()).report; assert.equal(r.considered.length, 1); assert.equal(r.refused.filter(x => x.type === 'setTaxLaw').length, 0)
+  const [key] = bill(c), s = debateScreen(c, { key, country: me }); assert.ok(s.vote.weak.length > 0); assert.equal(s.vote.blockedBy, null)
+  const accept = { actor: gov, type: 'proposeAnswer', params: { questionKey: key, acts: [tax(0.95)], accept: true } }, t = c.registry.get('proposeAnswer')
+  assert.match(t.validate(c.viewCtx(), accept).reasons[0], /^weak veto by .* two thirds/); assert.equal(t.validate(c.viewCtx(), { ...accept, params: { ...accept.params, force: true } }).ok, true)
+  await c.submit({ ...accept, params: { ...accept.params, force: true } }); await c.endTurn(); assert.equal(rate(c), 0.95); assert.ok(s.vote.weak.every(k => mods(c, k, 'veto.') > 0.3))
+  const d = await noVeto(); law(d).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(d); await d.submit({ actor: gov, ...tax(0.95) }); r = (await d.endTurn()).report; assert.equal(r.considered.length, 0); assert.equal(bill(d), undefined)
+})
+
+test('forcing through a Veto: huge for those ignored, less for the other holders of a strong one, a little less for a weak one, nothing for the rest', async () => {
+  const c = await noVeto(), [r1, r2, r3] = [...new Set(own(c).map(x => x.region))], at = region => ({ kind: 'estateRegion', estate: 'nobility', region }); delete law(c).assemblies; delete law(c).rights.CouncilNational
+  law(c).rights['Veto.taxLaw'] = entry(at(r1), 'strong'); law(c).rights['Veto.war'] = [...entry(at(r2), 'strong'), ...(r3 ? entry(at(r3), 'weak') : [])]; fresh(c)
+  const act = { ...tax(0.95, NOBLES), forceThroughControl: true }, [w] = await checkLaws(c, { country: me, acts: [tax(0.95, NOBLES)] }); assert.equal(w.ok, false); assert.ok(w.refusers.length && w.others.length)
+  await c.submit({ actor: gov, ...act }); await c.endTurn(); assert.equal(c.viewCtx().derive.polity.duty(cellsAt(c, 'nobility')[0], 'Taxation', {}).market, 0.95)
+  const of = (estate, region) => cellsAt(c, estate).filter(k => k.endsWith(`|${region}`)).map(k => mods(c, k, 'veto.')), ignored = of('nobility', r1)[0], strong = of('nobility', r2)[0]
+  assert.ok(ignored > strong && strong > 0, `${ignored} ${strong}`); if (r3) { const weak = of('nobility', r3)[0]; assert.ok(strong > weak && weak > 0) } ; assert.ok(cellsAt(c, 'peasants').every(k => mods(c, k, 'veto.') === 0))
+})
+
+test('an obligatory decision: to act against the majority is unlawful, those people feel wronged and obey less; a consultative one costs only what the law takes', async () => {
+  const run = async binding => { const c = await noVeto(); law(c).rights.CouncilNational = entry(NOBLES, true, binding ? { binding: true } : {}); fresh(c); const [w] = await checkLaws(c, { country: me, acts: [tax(0.95)] }); await c.submit({ actor: gov, ...tax(0.95), forceThroughControl: true }); await c.endTurn(); return { c, w } }
+  const a = await run(true), b = await run(false), k = a.w.assembly.bound[0]; assert.ok(k); assert.deepEqual(b.w.assembly.bound, [])
+  assert.ok(mods(a.c, k, 'unlawful.') > 0); assert.equal(mods(b.c, k, 'unlawful.'), 0); assert.ok(total(a.c)(k) < total(b.c)(k) * 0.85, 'they obey less')
+  for (let i = 0; i < 12; i++) await a.c.endTurn(); assert.ok(a.c.state.polity.cells[k].disobeyMods.reduce((s, m) => s + m.value, 0) < 0.1, 'it wears off')
+})
+
+test('the Government may overrule what the vote passed before it takes effect: the law is dropped, and where it was obligatory that is unlawful', async () => {
+  for (const binding of [true, false]) { const c = await noVeto(), before = rate(c); law(c).rights.CouncilNational = entry(NOBLES, true, binding ? { binding: true } : {}); fresh(c); await c.submit({ actor: gov, ...tax(0.01) }); await c.endTurn()
+    const [due] = decisionsDue(c, me); assert.equal(due.law.type, 'setTaxLaw'); assert.equal(due.bound > 0, binding); assert.equal(due.order, null)
+    await c.submit({ actor: gov, type: 'overruleDecision', params: { questionKey: due.key } }); assert.ok(decisionsDue(c, me)[0].order); await c.endTurn()
+    assert.equal(rate(c), before); assert.deepEqual(decisionsDue(c, me), []); assert.equal(cellsAt(c, 'nobility').some(k => mods(c, k, 'unlawful.') > 0), binding)
+    assert.equal(c.registry.get('overruleDecision').validate(c.viewCtx(), { actor: gov, params: { questionKey: due.key } }).ok, false) }
+})
+
+test('obligatory decisions are part of the seat: stored, judged, read back, and only a seat can have them', async () => {
+  const c = await noVeto(), t = c.registry.get('reformRightsDuties'), act = (id, more) => ({ actor: gov, type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id, scope: NOBLES, value: true, ...more }] } }), k = cellsAt(c, 'nobility')[0]
+  assert.equal(t.validate(c.viewCtx(), act('CouncilNational', { binding: true })).ok, true); assert.equal(t.validate(c.viewCtx(), act('Petition', { binding: true })).ok, false)
+  assert.ok(t.impact(c.viewCtx(), act('CouncilNational', { binding: true }), k).relief > 0); delete law(c).assemblies; fresh(c)
+  await c.submit(act('CouncilNational', { binding: true })); await c.endTurn(); assert.equal(law(c).rights.CouncilNational.find(e => e.scope.estate === 'nobility').binding, true); assert.ok(t.impact(c.viewCtx(), act('CouncilNational'), k).cost > 0)
+  assert.equal(editOf(act('CouncilNational', { binding: true }), { cells: [], raisers: new Set(), forms: {} }).values['bind.CouncilNational'], true)
 })
