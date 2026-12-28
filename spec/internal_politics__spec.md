@@ -160,11 +160,11 @@ updateGrievance: + accum × clamp01(shortfall) × (1 + law.oath.grievance × Loy
 lawFactors(key, need)      // appended to needFactors
   identity_autonomy: immunity −law.immunity.autonomy, marriage +law.marriage.autonomy
   security:          courtSafety −law.immunity.safety (holders) | lawless +law.immunity.fear × immune share of the Region's people (the others)
-  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee')
+  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee') × forcedPart      // forcedPart = free labour in the named pools / all free labour
 stepMobility: total × law.marriage.mobility without MarriageAutonomy
 ```
 - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
-- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set). `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
 - Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, Hospitality, LoyaltyOath `administration`.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)

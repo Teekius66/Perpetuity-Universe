@@ -1,6 +1,6 @@
 // client/readouts.js — the UI's read side: named, JSON-serialisable queries over a read-only ctx. No game data is stored here (UI Rule 4); every number is a derived readout
 // or a field of State. Every query takes (client, ctx, args). The UI never touches State or the engine directly.
-import { skilledPools } from '../modules/polity/lawEffects.js'
+import { skilledPools, skilledGoods, workPools } from '../modules/polity/lawEffects.js'
 import { validate, gate } from '../engine/engine.js'
 import { needOf } from '../modules/war/logistics.js'
 import { mobilizationPlan } from '../modules/war/mobilization.js'
@@ -176,7 +176,7 @@ export const readouts = {
     const tree = build(cells, 0), mark = nodes => { if (!nodes?.length) return; const hot = nodes.reduce((a, b) => (b.heat > a.heat ? b : a)); hot.hottest = true; nodes.forEach(n => mark(n.children)) }; mark(tree)
     return { order, measure, tree, total: Math.round(sum(cells.map(val))), cells: { shown: shown.size, all: cells.length } } },
   /** Ruleset lists the forms need (ids only). */
-  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), trades: skilledPools(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
+  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), trades: skilledPools(r), labourPools: workPools(r), skilledGoods: skilledGoods(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
     axes: Object.entries(r.axes ?? {}).map(([id, d]) => ({ id, doc: d.doc, postAlpha: !!d.postAlpha })), axisNames: PORTRAIT_AXES, needs: Object.keys(r.needs ?? {}), terrain: Object.keys(r.terrain ?? {}) } },
   route(client, ctx, { armyId, to }) { const a = ctx.state.war.armies[armyId]; return a ? { from: a.position, path: findPath(ctx, a.position, to, a) ?? null } : null },
   regionCard(client, ctx, { id }) {

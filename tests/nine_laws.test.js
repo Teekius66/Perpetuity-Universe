@@ -7,7 +7,7 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
 import { entryFacts, ownCells } from '../src/client/lawBook.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { parseCellKey } from '../src/kernel/ids.js'
-import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered } from '../src/modules/polity/lawEffects.js'
+import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered, dutyList, forcedPart, skilledGoods, workPools } from '../src/modules/polity/lawEffects.js'
 import { splitImports, exportable, homePrices, sellPrice, noteForeign } from '../src/modules/economics/laws.js'
 import { collectTariffs } from '../src/modules/economics/trade.js'
 import { acquireUpkeep } from '../src/modules/war/logistics.js'
@@ -25,12 +25,42 @@ test('silence and the ordinary state play the same turn', async () => {
   const seen = c => JSON.stringify(Object.fromEntries(Object.entries(c.state.polity.cells).map(([k, x]) => [k, [x.population, x.wealth, x.labour, x.grievance]]))); assert.equal(seen(law), seen(plain))
 })
 
-test('forced labour: own output falls by what is delivered, roads and depots grow, grievance rises', async () => {
-  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1]]), out = (c, k) => sum(Object.entries(c.state.economy.lastTrade.cells[k] ?? {}).map(([g, q]) => q * rules.goods[g].baseValue))
-  assert.ok(!keys.some(k => law.viewCtx().derive.polity.right(k, 'LocalJurisdiction') === true)); assert.ok(sum(keys.map(k => out(law, k))) < 0.98 * sum(keys.map(k => out(plain, k))))
+const base = (c, k) => sum(Object.entries(c.state.economy.lastTrade.cells[k] ?? {}).map(([g, q]) => q * rules.goods[g].baseValue)), sold = (c, keys) => sum(keys.map(k => c.state.polity.cells[k].salesValueBase ?? 0))
+test('forced labour: the goods are made as before, the makers earn nothing for them, roads and depots grow, grievance rises', async () => {
+  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1]])
+  assert.ok(!keys.some(k => law.viewCtx().derive.polity.right(k, 'LocalJurisdiction') === true)); assert.ok(Math.abs(sum(keys.map(k => base(law, k))) / sum(keys.map(k => base(plain, k))) - 1) < 1e-9)
+  assert.ok(sold(law, keys) < 0.98 * sold(plain, keys)); const D = law.state.economy.lastTrade.duty; assert.ok(sum(keys.map(k => D[k]?.unpaid ?? 0)) > 0)
   const mine = Object.keys(law.state.world.provinces).filter(p => law.state.world.provinces[p].owner === me), roads = c => sum(mine.map(p => c.state.economy.tradeInfra[p])), depots = c => sum(mine.map(p => c.state.economy.warehouses[p]?.private ?? 0))
   assert.ok(roads(law) > roads(plain)); assert.ok(depots(law) > depots(plain))
-  const ctx = law.viewCtx(), k = keys.find(x => dutyDelivered(ctx, x, 'Corvee') > 0.01); assert.ok(lawFactors(ctx, k, 'fairness')[0].value > 0); assert.ok(sum(keys.map(x => law.state.economy.lastTrade.duty[x]?.works ?? 0)) > 0)
+  const ctx = law.viewCtx(), k = keys.find(x => dutyDelivered(ctx, x, 'Corvee') > 0.01); assert.ok(lawFactors(ctx, k, 'fairness')[0].value > 0); assert.ok(sum(keys.map(x => D[x]?.works ?? 0)) > 0)
+})
+
+test('unpaid people without savings go hungry for want of money, not of goods', async () => {
+  const a = await demo(), b = await demo(); decree(b.c, b.me, [['duties', 'Corvee', 1]]); const keys = ownCells(a.c.viewCtx(), a.me)
+  for (const { c } of [a, b]) for (const k of keys) c.state.polity.cells[k].wealth = 0
+  await a.c.endTurn(); await b.c.endTurn()
+  const lack = (c, why) => sum(keys.flatMap(k => (c.state.economy.lastConsumption[k] ?? []).filter(r => r.tier === 'subsistence' && r.why === why).map(r => r.need - r.granted - sum(Object.values(r.got)))))
+  assert.ok(lack(b.c, 'money') > lack(a.c, 'money')); assert.ok(lack(b.c, 'stock') <= lack(a.c, 'stock') + 1e-6)
+})
+
+test('forced labour and skilled work take only the pools and goods the law names', async () => {
+  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1, EMPIRE, { pools: ['Mining'] }], ['duties', 'SkilledLabourDuty', 1, EMPIRE, { goods: ['Tools'].filter(g => skilledGoods(rules).includes(g)).concat(skilledGoods(rules).filter(g => rules.goods[g].extractPool === 'Woodcraft')).slice(0, 1) }]]), ctx = law.viewCtx(), [good] = law.state.polity.law[me].duties.SkilledLabourDuty[0].goods
+  const inv = c => c.state.admin.governments[me].inventory ?? {}, D = law.state.economy.lastTrade.duty, mined = sum(keys.map(k => sum(Object.entries(law.state.economy.lastTrade.cells[k] ?? {}).filter(([g]) => rules.goods[g].extractPool === 'Mining').map(([g, q]) => q * rules.goods[g].baseValue)))), unpaid = sum(keys.map(k => D[k]?.unpaid ?? 0))
+  assert.ok(unpaid > 0 && unpaid <= mined + 1e-6); for (const g of skilledGoods(rules)) if (g !== good) assert.ok((inv(law)[g] ?? 0) <= (inv(plain)[g] ?? 0) + 1e-6, g)
+  for (const k of keys) { const p = forcedPart(ctx, k); assert.ok(p >= 0 && p < 1); assert.deepEqual([...dutyList(ctx, k, 'Corvee')], ['Mining']) }
+  const all = rightSize(rules, 'Corvee', 1), one = rightSize(rules, 'Corvee', 1, ['Mining']); assert.ok(one > 0 && one < all)
+  assert.equal(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Mining', 'Agriculture'] }), null); assert.ok(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Cavalry'] })); assert.ok(listFault(rules, { kind: 'duties', id: 'SkilledLabourDuty', value: 1, goods: ['Grain'] }))
+})
+
+test('the window opens a forced labour or skilled work law again with its list', () => {
+  const pools = workPools(rules), goods = skilledGoods(rules), of = e => editOf({ type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', scope: EMPIRE, ...e }] } }, { cells: [], raisers: new Set(), forms: {}, goods: Object.keys(rules.goods), trades: skilledPools(rules), labourPools: pools, skilledGoods: goods }).values
+  const a = of({ id: 'Corvee', value: 0.5, pools: ['Mining'] }); assert.deepEqual(pools.filter(p => a[`pool.${p}`]), ['Mining']); const b = of({ id: 'SkilledLabourDuty', value: 0.5, goods: [goods[0]] }); assert.deepEqual(goods.filter(g => b[`state.${g}`]), [goods[0]])
+})
+
+test('requisitioned goods leave the market: nothing is in the stock and in the stores at once', async () => {
+  const a = await demo(), b = await demo(), good = 'Grain'; b.c.state.polity.law[b.me].requisitions = [{ scope: EMPIRE, target: { good }, amount: 0.5, unit: 'fraction' }]; b.c._view = null
+  await a.c.endTurn(); await b.c.endTurn(); const inv = c => c.state.admin.governments[a.me].inventory?.[good] ?? 0, zones = c => Object.entries(c.state.economy.lastTrade.zones).filter(([, z]) => z.owner === a.me).map(([z]) => z), onSale = c => sum(zones(c).map(z => c.state.economy.lastMarket[z][good].stock))
+  assert.ok(inv(b.c) > inv(a.c) + 1); assert.ok(onSale(b.c) < onSale(a.c))
 })
 
 test('forced labour under a local court works for the court: nothing is lost, the holders earn it', async () => {

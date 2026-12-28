@@ -26,6 +26,23 @@ export function skilledPools(ruleset) { const P = ruleset.pools; let l = trades.
 export function closedPools(ctx, key) { const v = R(ctx, key, 'SkilledLabourPermissions')
   if (v === undefined || v === null || v === 'all' || v === true) return null
   const open = Array.isArray(v) ? v : [], shut = skilledPools(ctx.ruleset).filter(p => !open.includes(p)); return shut.length ? new Set(shut) : null }
+/** The pools forced labour can be asked from: farming and the trades. Soldiers are the levy's matter. */
+export const workPools = ruleset => [FARMING, ...skilledPools(ruleset)]
+/** The pool that makes a good. */
+export const poolOfGood = def => (def?.tier === 'raw' ? def.extractPool : def?.recipe?.pool)
+/** The goods skilled work for the state can be asked in: what the skilled trades make. */
+const skilledGoodsOf = new WeakMap()
+export function skilledGoods(ruleset) { const G = ruleset.goods; let l = skilledGoodsOf.get(G); if (!l) { const T = new Set(skilledPools(ruleset)); skilledGoodsOf.set(G, l = Object.keys(G).filter(g => T.has(poolOfGood(G[g])))) } return l }
+/** What a Duty of the cell names: `goods` of the skilled work for the state, `pools` of the forced labour. A Set, or null when the law names nothing and all of them count. */
+export function dutyList(ctx, key, id) {
+  const field = DUTY_LISTS[id], list = ctx.state.polity.law?.[ctx.derive.worldmap.regionOwner(parseCellKey(key).region)]?.duties?.[id]; if (!list?.some(e => e[field])) return null
+  const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
+export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Corvee: 'pools' }
+/** Free workers of a cell in the pools `pools` (null = every pool forced labour can be asked from). */
+export const freeWorkers = (ctx, key, pools = null) => { const c = ctx.state.polity.cells[key]; return sum(workPools(ctx.ruleset).filter(p => !pools || pools.has(p)).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
+/** The part of a cell's free labour that forced labour is asked from. */
+export function forcedPart(ctx, key) { const pools = dutyList(ctx, key, 'Corvee'); if (!pools) return 1; const all = freeWorkers(ctx, key); return all > 0 ? freeWorkers(ctx, key, pools) / all : 0 }
+
 /** A labour target without the closed trades: their part goes to the open ones in proportion. */
 export function openTarget(target, shut) {
   const pools = Object.keys(target), lost = sum(pools.filter(p => shut.has(p)).map(p => target[p])), rest = sum(pools.filter(p => !shut.has(p)).map(p => target[p])); if (!(rest > 0)) return target
@@ -38,14 +55,17 @@ export function freedGoods(ctx, key) {
   const country = ctx.derive.worldmap.regionOwner(parseCellKey(key).region), goods = resolveEntry(ctx.state.polity.law?.[country]?.rights?.TariffExemption ?? [], key, scopeCtx(ctx, country))?.goods
   return goods ? new Set(goods) : 'all' }
 export const isFreed = (freed, good) => freed === 'all' || (freed?.has(good) ?? false)
-/** The size (0..1) of a Right's value in a comparison of laws; `goods` = the list of a tariff law. */
+/** The size (0..1) of a Right's value in a comparison of laws; `goods` = the list a law names (goods, or the pools of forced labour). */
 export function rightSize(ruleset, id, value, goods) {
   if (Array.isArray(value)) return id === 'SkilledLabourPermissions' ? value.length / Math.max(1, skilledPools(ruleset).length) : value.length ? 1 : 0
   const n = typeof value === 'number' ? value : value ? 1 : 0
-  return id === 'TariffExemption' && goods ? n * goods.length / Math.max(1, Object.keys(ruleset.goods).length) : n }
+  const all = !goods ? null : id === 'TariffExemption' ? Object.keys(ruleset.goods) : id === 'SkilledLabourDuty' ? skilledGoods(ruleset) : id === 'Corvee' ? workPools(ruleset) : null
+  return all ? n * goods.length / Math.max(1, all.length) : n }
 /** Why the lists of a law entry are wrong, or null. */
 export function listFault(ruleset, e) {
-  if (e.goods !== undefined && !(e.kind === 'rights' && e.id === 'TariffExemption' && Array.isArray(e.goods) && e.goods.length && e.goods.every(g => ruleset.goods?.[g]))) return 'goods belong to the freedom from tariffs and must be known goods, at least one'
+  const names = (l, all) => Array.isArray(l) && l.length > 0 && l.every(x => all.includes(x))
+  if (e.goods !== undefined && !(e.kind === 'rights' && e.id === 'TariffExemption' && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs or to skilled work for the state, and must be known goods, at least one'
+  if (e.pools !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && names(e.pools, workPools(ruleset)))) return 'pools belong to forced labour and must be known pools of work, at least one'
   if (e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && !e.value.every(p => skilledPools(ruleset).includes(p))) return 'unknown skilled trade'
   return null }
 
@@ -66,5 +86,5 @@ export function lawFactors(ctx, key, id) {
   const out = [], put = (name, value) => { if (value) out.push({ id: name, value }) }
   if (id === 'identity_autonomy') { if (R(ctx, key, 'LegalImmunity') === true) put('immunity', -lawKey(ctx, 'law.immunity.autonomy')); if (R(ctx, key, 'MarriageAutonomy') === false) put('marriage', lawKey(ctx, 'law.marriage.autonomy')) }
   if (id === 'security') { if (R(ctx, key, 'LegalImmunity') === true) put('courtSafety', -lawKey(ctx, 'law.immunity.safety')); else put('lawless', lawKey(ctx, 'law.immunity.fear') * immuneShare(ctx, parseCellKey(key).region)) }
-  if (id === 'fairness') put('corvee', lawKey(ctx, 'law.corvee.grievance') * dutyDelivered(ctx, key, 'Corvee'))
+  if (id === 'fairness') put('corvee', lawKey(ctx, 'law.corvee.grievance') * dutyDelivered(ctx, key, 'Corvee') * forcedPart(ctx, key))
   return out }

@@ -250,7 +250,8 @@ proportion; Government purchases and sales. Paying demand still does not move go
 ### Laws in the market (designer, 2026-12-28)
 Four laws act inside the economy step; their meaning is owned by `internal_politics__kb.md` (Effects of Rights and Duties).
 - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
-- *Forced labour and skilled work for the state* come off before anything is sold. Under a local court the product changes hands and stays on the market; otherwise the labour is missing from production and becomes roads and depots, which wear out by themselves and cost the Ledger nothing.
+- *Forced labour and skilled work for the state* come off before anything is sold. What forced hands make stays on the market, but its makers are not paid for it: under a local court the holders are, otherwise the worth goes into roads and depots, which wear out by themselves and cost the Ledger nothing. Forced labour thus never makes a good scarce; it makes people poor, and they buy their own food (designer, 2026-12-28).
+- *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only.
 - *Foreign trade*: goods of barred cells do not cross a border between trade zones. The barred part is taken Country-wide, so goods do not slip out through a zone that only passes them on. Barred cells sell at the price the good would have without the exports. **Limit**: a trade zone is one market, so trade inside a zone that reaches across a border is not stopped.
 
 ### Estate-Tariffs

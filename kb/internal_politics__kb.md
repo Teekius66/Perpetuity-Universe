@@ -365,13 +365,13 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Marriage autonomy | without it one unit of Control goes further on them (they need a quarter less), they are unhappier (Identity/Autonomy), and half as many change Estate | |
 | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
 | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
-| Skilled-labour duty (0-100%) | that share of what their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
-| Corvée (0-100%) | that share of their labour builds roads and depots and restores ruined fortresses of the Region; where other cells hold Local Jurisdiction, the product goes to them instead | their own output falls by the same share, and Fairness grievance rises |
+| Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
+| Corvée (0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
 | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
 | Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
 
 - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
-- Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions. A longer or shorter list is a gain or a loss of the Right in proportion.
+- Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 ```

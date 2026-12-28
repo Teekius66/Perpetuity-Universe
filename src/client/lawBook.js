@@ -14,7 +14,7 @@ import { titularOf } from '../modules/nations/core.js'
 import { policyOf, TKp } from '../modules/nations/policy.js'
 import { PackageForecast } from './packageForecast.js'
 import { borderFacts } from './measureFacts.js'
-import { skilledPools, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
+import { skilledPools, skilledGoods, workPools, poolOfGood, dutyList, freeWorkers, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), size = v => (Array.isArray(v) ? (v.length ? 1 : 0) : v && typeof v === 'object' ? 1 : lawSize(v))
 const cellsOf = ctx => ctx.state.polity.cells, people = (ctx, keys) => sum(keys.map(k => cellsOf(ctx)[k].population))
@@ -25,12 +25,16 @@ const trained = (ctx, k) => { const c = cellsOf(ctx)[k]; return sum(fieldablePoo
 
 /** What the nine laws of `polity/lawEffects.js` mean for the chosen cells: how willing and how firmly held they are, what their Duties took last turn, the tariffs they paid, their skilled workers by trade, and the lists of the laws they live under. */
 function lawFacts(ctx, keys, all) {
-  const P = ctx.derive.polity, C = cellsOf(ctx), E = ctx.state.economy, took = { state: 0, court: 0, works: 0, host: 0 }, pools = skilledPools(ctx.ruleset), goods = Object.keys(ctx.ruleset.goods), mine = new Set(keys), regions = new Set(keys.map(k => parseCellKey(k).region))
+  const P = ctx.derive.polity, C = cellsOf(ctx), E = ctx.state.economy, took = { state: 0, court: 0, works: 0, unpaid: 0, host: 0 }, pools = skilledPools(ctx.ruleset), goods = Object.keys(ctx.ruleset.goods), mine = new Set(keys), regions = new Set(keys.map(k => parseCellKey(k).region))
   for (const k of keys) for (const [x, v] of Object.entries(E.lastTrade?.duty?.[k] ?? {})) took[x] += v
-  const shut = keys.map(k => closedPools(ctx, k)), free = keys.map(k => freedGoods(ctx, k)).filter(Boolean), free0 = c => sum(Object.entries(c.labour ?? {}).map(([p, n]) => (ctx.ruleset.pools[p]?.combat ? 0 : Math.max(0, n - (c.labourCommitted?.[p] ?? 0)))))
-  const made = k => sum(Object.entries(E.lastTrade?.cells?.[k] ?? {}).map(([g, q]) => { const d = ctx.ruleset.goods[g], pool = d?.extractPool ?? d?.recipe?.pool; return pools.includes(pool) ? q * d.baseValue : 0 })), reach = k => P.compliance(k).involuntary * (1 - (C[k].defiance?.duty ?? 0))
+  const shut = keys.map(k => closedPools(ctx, k)), free = keys.map(k => freedGoods(ctx, k)).filter(Boolean)
+  const outOf = (k, ok) => sum(Object.entries(E.lastTrade?.cells?.[k] ?? {}).map(([g, q]) => { const d = ctx.ruleset.goods[g]; return d && ok(g, poolOfGood(d)) ? q * d.baseValue : 0 })), listed = id => { const ks = keys.filter(k => P.duty(k, id, 0) > 0).map(k => dutyList(ctx, k, id)); return x => ks.length > 0 && ks.every(l => !l || l.has(x)) }
+  const reach = k => P.compliance(k).involuntary * (1 - (C[k].defiance?.duty ?? 0))
   return { willing: mean(ctx, keys, k => P.compliance(k).voluntary), firm: mean(ctx, keys, k => P.compliance(k).involuntary), took, tariffs: E.lastIncome ? sum(keys.map(k => Math.max(0, -(E.lastIncome[k]?.flows?.tariffs ?? 0)))) : null,
-    workers: sum(keys.map(k => free0(C[k]) * reach(k))), skilledOutput: E.lastTrade ? sum(keys.map(k => made(k) * reach(k))) : null, lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
+    sales: E.lastTrade ? sum(keys.map(k => outOf(k, () => true))) : null,
+    stateGoods: (on => skilledGoods(ctx.ruleset).map(id => ({ id, worth: E.lastTrade ? sum(keys.map(k => outOf(k, g => g === id) * reach(k))) : null, on: on(id) })))(listed('SkilledLabourDuty')),
+    labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
+    lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
     neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
 

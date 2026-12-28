@@ -169,10 +169,11 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
 Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
 ```js
 step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
-  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
+  production → landSplit → forcedWork → stateWork → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
 requisition (pre-cascade): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
-  delivered = min(have, claimed × polity.compliance(k).involuntary);  prod[k][good] −= delivered;  gov.inventory[good] += delivered
+  delivered = stock.take(zone(k), good, min(have, claimed × polity.compliance(k).involuntary × (1 − defiance.duty)))      // leaves the market (2026-12-28; before, the goods stayed in store as well)
+  prod[k][good] −= delivered;  gov.inventory[good] += delivered
   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
 taxation (post-cascade): rate = polity.duty(key, 'Taxation', {market, wealth}) per cell;  due = rate.market × salesValue + rate.wealth × wealth
   paid = min(due × involuntary × (1 − defiance.tax), cash);  cash −= paid;  wealth = wealth + salesValue − purchases − paid (floored at 0);  tax[country] += paid
@@ -282,11 +283,12 @@ realised(shipment) = baseValue − stateTariff(origin) − Σ estateTariff(trans
 estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity Right) ; stateTariff = Diplomacy action Impose Tariff / Tariff Exemption (diplomacy__spec.md)
 ```
 - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
-- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool, × (1 − works)) → `landSplit` → `courtWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
+- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.
-  - `publicWorks`: `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
+  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod`, so the cell is not paid for them; the zone's stock keeps them. With `court` the holders get the amount in their `prod`, by population. `stateWork`: only the named goods, `stock.take` from the cell's zone.
+  - `publicWorks` (workers = `freeWorkers` in the named pools × works): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
   - `collectTariffs`: a cell with the good in `freedGoods` pays no import part; the part is not collected from the others.
-  - `lastTrade.duty: Record<cell, {state?, court?, works?, host?}>` = what each Duty took last turn (UI only).
+  - `lastTrade.duty: Record<cell, {state?, court?, works? (workers), unpaid? (worth they were not paid for), host?}>` = what each Duty took last turn (UI only).
 - Applied to the flow in `pricePass` when implemented (the gap test `pre(hi) > pre(lo) × (1 + friction)` becomes `(1 + friction + tariffs)`); revenue to the holder cell / the Ledger (State tariffs are a Ledger inflow). `derive.economics.tariffAsymmetry` (readout for Diplomacy) depends on it. State tariffs will also lower `borderOpenness` (Trade-Zone Network).
 
 ### Warehousing (per province)

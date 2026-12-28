@@ -7,7 +7,7 @@ import { entryFacts } from '../client/lawBook.js'
 import { RIGHT_GROUPS, lawWord } from '../client/lawWords.js'
 import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, vetoLine, assemblyEntry, assemblyActs } from './sayPanel.js'
 
-const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+const sum = a => a.reduce((s, x) => s + x, 0), num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 const open = new Set()                                                          // the groups the player unfolded or folded, kept between openings
 const numeric = (rules, kind, id) => ['scalar', 'amount', 'rate'].includes(rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool'))
 
@@ -25,28 +25,31 @@ const MEANS = {
   MarriageAutonomy: (F, v) => (v ? null : `Each unit of Control holds them as firmly as ${num(1 / (1 - F.lawKeys['law.marriage.control']))} units do now. Moving between estates slows to ${pct(F.lawKeys['law.marriage.mobility'])}, and they miss their freedom.`),
   LegalImmunity: (F, v) => (v ? `Taxes and duties reach ${pct(F.lawKeys['law.immunity.control'])} less of them, however much Control you spend. Today they reach ${pct(F.firm)}.${F.neighbours > 0 ? ` ${num(F.neighbours)} neighbours feel less safe.` : ''}` : `Taxes and duties reach ${pct(F.firm)} of them today.`),
   SkilledLabourPermissions: F => `${num(F.trades.reduce((s, t) => s + t.workers, 0))} of them have a skilled trade.`,
-  SkilledLabourDuty: (F, v) => `${F.skilledOutput === null ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(F.skilledOutput * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
-  Corvee: (F, v) => `You can reach about ${num(F.workers)} workers: this takes about ${num(F.workers * v)} of them from their own work, and they resent it. ${F.courts ? 'Where there is a local court, the court gets what they make.' : 'Nobody there holds a local court, so they work on roads and depots.'}`,
+  SkilledLabourDuty: (F, v, has) => `${F.stateGoods.every(g => g.worth === null) ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(sum(F.stateGoods.filter(has).map(g => g.worth)) * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
+  Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
+    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. An oath of this size adds ${pct(F.lawKeys['law.oath.voluntary'] * v)}, and makes each new grievance ${pct(F.lawKeys['law.oath.grievance'] * v)} larger.`,
   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
 }
 /** Lines under one entry. `v` = the chosen size, null = no change. */
-function hints(kind, id, F, v) {
-  const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now)
+function hints(kind, id, F, v, has = () => true) {
+  const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now, has)
   return [say, SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
-/** The Rights that name a list: what is listed, the words, and the entry the ticks make. Values `<mark>.<name>` = false for what is not ticked. */
+/** The Rights and Duties that name a list: what is listed, the words, and the entry the ticks make (for a sized Duty `field` = where its list goes). Values `<mark>.<name>` = false for what is not ticked. */
 const LISTS = {
   TariffExemption: { mark: 'free', add: 'Free from tariffs', remove: 'Pays tariffs', title: 'Goods without tariffs for them:', items: F => F.tariffGoods.map(g => ({ id: g.id, label: g.id, on: g.free })), entry: (ids, all) => (!ids.length ? { value: false } : ids.length === all.length ? { value: true } : { value: true, goods: ids }) },
+  SkilledLabourDuty: { mark: 'state', field: 'goods', title: 'Goods they make for the state:', items: F => F.stateGoods.map(g => ({ id: g.id, label: g.id, on: g.on })) },
+  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools that are forced:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
   SkilledLabourPermissions: { mark: 'trade', add: 'Choose the trades', remove: 'Close all', title: 'Trades open to them:', items: F => F.trades.map(t => ({ id: t.id, label: `${t.id} (${num(t.workers)})`, on: t.open })), entry: (ids, all) => ({ value: ids.length === all.length ? 'all' : ids }) },
 }
-/** The ticks of a list Right, with one tick for all of them. */
-function ticks(L, F, V) {
-  const items = L.items(F), at = x => `${L.mark}.${x.id}`, has = x => V[at(x)] !== false, all = h('input', { type: 'checkbox', onchange: e => { for (const x of items) V[at(x)] = e.target.checked; draw() } }), box = h('div', { class: 'deb-checks' }), count = h('span', { class: 'muted' })
+/** The ticks of a list, with one tick for all of them. `changed` is called after each tick. */
+function ticks(L, F, V, changed = () => {}) {
+  const items = L.items(F), at = x => `${L.mark}.${x.id}`, has = x => V[at(x)] !== false, all = h('input', { type: 'checkbox', onchange: e => { for (const x of items) V[at(x)] = e.target.checked; draw(); changed() } }), box = h('div', { class: 'deb-checks' }), count = h('span', { class: 'muted' })
   const draw = () => { const n = items.filter(has).length; all.checked = n === items.length; all.indeterminate = n > 0 && n < items.length; count.textContent = `${n} of ${items.length}`
-    box.replaceChildren(...items.map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: has(x), onchange: e => { V[at(x)] = e.target.checked; draw() } }), x.label))) }
+    box.replaceChildren(...items.map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: has(x), onchange: e => { V[at(x)] = e.target.checked; draw(); changed() } }), x.label))) }
   draw(); return h('div', { class: 'law-ticks' }, h('div', null, L.title, ' ', h('label', { class: 'deb-check' }, all, '(Un)select all'), ' ', count), box) }
 /** The ticks when the player starts: what these people have now, or everything when they have nothing yet. */
 function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`${L.mark}.${x.id}`] !== undefined) || !items.some(x => x.on)) return
@@ -58,17 +61,20 @@ export function lawPanel(kind) {
   function entry(P, V, F, id) {
     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
-    const list = kind === 'rights' ? LISTS[id] : null, picks = list && h('div')
-    const set = v => { if (list && v === 'add') startTicks(list, F, V); if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
+    const list = LISTS[id] ?? null, has = x => !list || V[`${list.mark}.${x.id}`] !== false, picks = list && h('div')
+    const set = v => { if (list && v !== null && v !== 'remove' && v !== 'inherit') startTicks(list, F, V); if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
     const seat = SEAT_IDS.includes(id) ? seatTicks(P, V, id) : null, veto = id.startsWith('Veto.')
-    const draw = () => { const on = given(V, key), v = !on || V[key] === 'inherit' ? null : V[key] === 'add' || V[key] === 'strong' ? 1 : V[key] === 'weak' ? 0.5 : V[key] === 'remove' ? 0 : Number(V[key]) / 100
+    const sizeNow = () => (!given(V, key) || V[key] === 'inherit' ? null : V[key] === 'add' || V[key] === 'strong' ? 1 : V[key] === 'weak' ? 0.5 : V[key] === 'remove' ? 0 : Number(V[key]) / 100)
+    const draw = () => { const on = given(V, key), v = sizeNow()
       row.className = on ? 'law-entry bf-own' : 'law-entry'
       const radio = (x, label, title, off = false) => h('label', { title, class: off ? 'deb-same' : '' }, h('input', { type: 'radio', disabled: off, name: `law.${key}`, value: x, checked: (V[key] ?? 'keep') === x, onchange: () => set(x === 'keep' ? null : x) }), label)
       control.replaceChildren(...(sized ? [slider({ label: w.name, min: 0, max: 100, step: 1, unit: '%' }, on && V[key] !== 'inherit' ? Number(V[key]) : +(e.now * 100).toFixed(1), x => set(String(x)), key), on ? h('button', { onclick: () => set(null) }, 'Don’t change') : null].filter(Boolean)
         : [h('span', { class: 'deb-tri' }, ...(veto ? [radio('strong', 'Strong'), radio('weak', 'Weak'), radio('remove', 'None')] : [radio('add', list?.add ?? 'Grant')]), radio('keep', 'Don’t change'), ...(veto ? [] : [radio('remove', list?.remove ?? 'Take away')]), radio('inherit', 'As the wider law', e.own ? 'Lifts the law for exactly these people; what holds for the wider group applies to them again' : 'These people have no law of their own on this', !e.own))]))
-      if (picks) picks.replaceChildren(...(V[key] === 'add' ? [ticks(list, F, V)] : []))
+      if (picks) picks.replaceChildren(...((sized ? v > 0 : V[key] === 'add') ? [ticks(list, F, V, sized ? tell : undefined)] : []))
       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
-      told.replaceChildren(...hints(kind, id, F, v).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+      tell() }
+    const tell = () => { const on = given(V, key), v = sizeNow()
+      told.replaceChildren(...hints(kind, id, F, v, has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
     row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
   return { scoped: true, help: 'Only what you change becomes law.',
     body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
@@ -76,5 +82,6 @@ export function lawPanel(kind) {
         return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.filter(id => !id.startsWith('Veto.')).map(id => entry(P, V, F, id)), i === 0 ? assemblyEntry(P, V) : null, i === 0 ? vetoLine(P, V, F, mine.filter(id => id.startsWith('Veto.')), id => entry(P, V, F, id)) : null) : null })) },
     acts: (P, V) => [...(kind === 'rights' ? assemblyActs(V) : []), ...ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
-      const value = v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } })] } }
+      const duty = kind === 'duties' && v !== 'inherit' && Number(v) > 0 ? LISTS[id] : null, every = duty ? (id === 'Corvee' ? P.rules.labourPools : P.rules.skilledGoods) : [], asked = every.filter(x => V[`${duty.mark}.${x}`] !== false)
+      const value = duty && !asked.length ? 0 : v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
+      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } })] } }
