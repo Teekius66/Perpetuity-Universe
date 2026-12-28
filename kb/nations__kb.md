@@ -172,5 +172,5 @@ The axis values are the Nation/Country Preference baselines (Internal Politics: 
   - Data Structures > Nation pool affinity (settled 2026-11-02) = 2
   - Data Structures > Assimilation Drift = 5
   - Data Structures > Statehood Pathway = 4
-  - Data Structures > Placeholder world (alpha scenario seed — 2026-11-09) = 1
+  - Data Structures > Placeholder world (alpha scenario seed — 2026-11-09) = 2
   - Rules = 1

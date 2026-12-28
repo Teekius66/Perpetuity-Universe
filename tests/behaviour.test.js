@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
-const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
+const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (const law of Object.values(c.state.polity.law)) delete law.assemblies; return c }      // laws at once: assemblies are tested in assemblies.test.js
 const gov = { kind: 'government', country: 'vantiria' }
 const cellsOf = (c, estate) => Object.values(c.state.polity.cells).filter(x => x.estate === estate && c.ctx().derive.worldmap.regionOwner(x.region) === 'vantiria')
 

@@ -1,10 +1,11 @@
 // ui/lawPanel.js — the Rights and the Duties as a panel (ui__kb, Laws): every entry with its name in plain words, what it does, what the chosen people have now, ready choices or a slider, and what the choice changes.
-// Used by the law window (views/laws.js) and by the Debate Screen (views/measures.js). Values: `rights:<id>` / `duties:<id>` = 'add' | 'remove' | 'inherit' | a number in per cent, absent = don't change; `dom.<domain>` = a domain the council seat can refuse; `free.<good>` / `trade.<pool>` = false for a good or a trade left out of a list.
+// Used by the law window (views/laws.js) and by the Debate Screen (views/measures.js). Values: `rights:<id>` / `duties:<id>` = 'add' | 'remove' | 'inherit' | a number in per cent, absent = don't change; a Veto takes 'strong' | 'weak' for 'add'; a council seat has its domains (sayPanel.js); `free.<good>` / `trade.<pool>` = false for a good or a trade left out of a list.
 import { h } from './dom.js'
 import { app } from './app.js'
 import { slider } from './bundleForm.js'
 import { entryFacts } from '../client/lawBook.js'
-import { RIGHT_GROUPS, lawWord, DOMAIN } from '../client/lawWords.js'
+import { RIGHT_GROUPS, lawWord } from '../client/lawWords.js'
+import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, vetoLine } from './sayPanel.js'
 
 const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 const open = new Set()                                                          // the groups the player unfolded or folded, kept between openings
@@ -33,7 +34,7 @@ const MEANS = {
 /** Lines under one entry. `v` = the chosen size, null = no change. */
 function hints(kind, id, F, v) {
   const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now)
-  return [say, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
+  return [say, SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
 /** The Rights that name a list: what is listed, the words, and the entry the ticks make. Values `<mark>.<name>` = false for what is not ticked. */
@@ -53,18 +54,18 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
 
 
 export function lawPanel(kind) {
-  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), domains = P => P.rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5)), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
+  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
   function entry(P, V, F, id) {
     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
     const list = kind === 'rights' ? LISTS[id] : null, picks = list && h('div')
     const set = v => { if (list && v === 'add') startTicks(list, F, V); if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
-    const seat = id === 'Council' ? h('div', { class: 'deb-checks' }, 'The seat can refuse laws on: ', domains(P).map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: !!V[`dom.${x}`], onchange: ev => { V[`dom.${x}`] = ev.target.checked } }), DOMAIN[x] ?? x))) : null
-    const draw = () => { const on = given(V, key), v = !on || V[key] === 'inherit' ? null : V[key] === 'add' ? 1 : V[key] === 'remove' ? 0 : Number(V[key]) / 100
+    const seat = SEAT_IDS.includes(id) ? seatTicks(P, V, id) : null, veto = id.startsWith('Veto.')
+    const draw = () => { const on = given(V, key), v = !on || V[key] === 'inherit' ? null : V[key] === 'add' || V[key] === 'strong' ? 1 : V[key] === 'weak' ? 0.5 : V[key] === 'remove' ? 0 : Number(V[key]) / 100
       row.className = on ? 'law-entry bf-own' : 'law-entry'
       const radio = (x, label, title, off = false) => h('label', { title, class: off ? 'deb-same' : '' }, h('input', { type: 'radio', disabled: off, name: `law.${key}`, value: x, checked: (V[key] ?? 'keep') === x, onchange: () => set(x === 'keep' ? null : x) }), label)
       control.replaceChildren(...(sized ? [slider({ label: w.name, min: 0, max: 100, step: 1, unit: '%' }, on && V[key] !== 'inherit' ? Number(V[key]) : +(e.now * 100).toFixed(1), x => set(String(x)), key), on ? h('button', { onclick: () => set(null) }, 'Don’t change') : null].filter(Boolean)
-        : [h('span', { class: 'deb-tri' }, radio('add', list?.add ?? 'Grant'), radio('keep', 'Don’t change'), radio('remove', list?.remove ?? 'Take away'), radio('inherit', 'As the wider law', e.own ? 'Lifts the law for exactly these people; what holds for the wider group applies to them again' : 'These people have no law of their own on this', !e.own))]))
+        : [h('span', { class: 'deb-tri' }, ...(veto ? [radio('strong', 'Strong'), radio('weak', 'Weak'), radio('remove', 'None')] : [radio('add', list?.add ?? 'Grant')]), radio('keep', 'Don’t change'), ...(veto ? [] : [radio('remove', list?.remove ?? 'Take away')]), radio('inherit', 'As the wider law', e.own ? 'Lifts the law for exactly these people; what holds for the wider group applies to them again' : 'These people have no law of their own on this', !e.own))]))
       if (picks) picks.replaceChildren(...(V[key] === 'add' ? [ticks(list, F, V)] : []))
       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
       told.replaceChildren(...hints(kind, id, F, v).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
@@ -72,8 +73,8 @@ export function lawPanel(kind) {
   return { scoped: true, help: 'Only what you change becomes law.',
     body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
       return h('div', { class: 'law-list' }, RIGHT_GROUPS.map((g, i) => { const mine = list.filter(id => lawWord(kind, id).group === g), changed = mine.some(id => given(V, `${kind}:${id}`))
-        return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.map(id => entry(P, V, F, id))) : null })) },
-    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove'
+        return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.filter(id => !id.startsWith('Veto.')).map(id => entry(P, V, F, id)), i === 0 ? vetoLine(P, V, F, mine.filter(id => id.startsWith('Veto.')), id => entry(P, V, F, id)) : null) : null })) },
+    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
-      const value = v === 'inherit' ? null : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(id === 'Council' && v === 'add' ? { domains: domains(P).filter(x => V[`dom.${x}`]) } : {}) }] } } }) } }
+      const value = v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
+      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } }) } }

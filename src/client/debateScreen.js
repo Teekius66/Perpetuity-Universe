@@ -2,6 +2,9 @@
 import { stance, approves } from '../kernel/stance.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { addressed, debateLength } from '../modules/administration/step.js'
+import { LAW_TIER } from '../modules/administration/assembly.js'
+import { CLAIM, claimsAssembly, sits, vetoLevel } from '../modules/polity/say.js'
+import { parseAssembly } from '../modules/administration/queue.js'
 import { votersOf, entitlementSize, actsOf, addresses, debateAct, vetoOf } from '../modules/administration/decision.js'
 import { targetCells } from '../modules/polity/reforms.js'
 import { acceptance } from '../modules/polity/behaviour.js'
@@ -17,14 +20,18 @@ export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'p
 
 const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
 const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
+/** Debates answered by one package: the same deadline, but a law under consideration is always decided by itself. */
+const packageOf = (ctx, q) => { const d = ctx.state.polity.debate[q.key]; return d.bill ? q.key : dueOf(ctx, d) }
+/** The topic of a debate in words. */
+export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: regional assembly' : need)
 const openOf = (ctx, country) => ctx.derive.polity.topics().filter(q => q.country === country && isOpen(ctx, q))
 
 /** Open debates of a Country grouped by deadline, earliest first: each group is one package. */
 export function debateGroups(client, country) {
   const ctx = client.viewCtx(), out = new Map()
-  for (const q of openOf(ctx, country)) { const due = dueOf(ctx, ctx.state.polity.debate[q.key])
-    if (!out.has(due)) out.set(due, { due, turnsLeft: Math.max(0, due - ctx.state.meta.turn), issues: [] })
-    out.get(due).issues.push({ key: q.key, need: q.need, tier: q.tier, request: q.tier === 'request', name: q.name }) }
+  for (const q of openOf(ctx, country)) { const due = dueOf(ctx, ctx.state.polity.debate[q.key]), id = packageOf(ctx, q)
+    if (!out.has(id)) out.set(id, { due, turnsLeft: Math.max(0, due - ctx.state.meta.turn), issues: [] })
+    out.get(id).issues.push({ law: q.law ?? null, key: q.key, need: q.need, tier: q.tier, request: q.tier === 'request', name: q.name }) }
   return [...out.values()].sort((a, b) => a.due - b.due) }
 
 /** The package of one deadline, seen from the debate `key`. Returns null when the Question is gone. */
@@ -32,17 +39,17 @@ export function debateScreen(client, { key, country }) {
   const ctx = client.viewCtx(), S = ctx.state, all = ctx.derive.polity.topics(), q = all.find(x => x.key === key && x.country === country)
   if (!q) return null
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
-  const group = open ? openOf(ctx, country).filter(o => dueOf(ctx, S.polity.debate[o.key]) === dueOf(ctx, d)) : [q]
+  const group = open ? openOf(ctx, country).filter(o => packageOf(ctx, o) === packageOf(ctx, q)) : [q]
   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
   const saved = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => saved?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
   const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
-  if (open) { for (const x of S.polity.shelved?.[country] ?? []) carry(x.act, x.turn)
-    for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
+  if (open && !d.bill) { for (const x of S.polity.shelved?.[country] ?? []) carry(x.act, x.turn)
+    for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (!x.bill && !d.bill && dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
   const voters = open && !acts.length ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
-    due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, suggested: open ? suggestions(ctx, group, country) : [],
+    due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(ctx, group, country),
     order: order?.id ?? null, accepted: !!order?.params.accept, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), vote: open && acts.length ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
 
@@ -65,8 +72,8 @@ function issueOf(ctx, q) {
   const why = [...new Set(members.map(m => m.region))].map(region => { const list = members.filter(m => m.region === region).sort((a, b) => b.gap * b.population - a.gap * a.population)
     return { region, ...roll(list), cells: list.map(m => ({ cell: m.cell, nation: m.nation, estate: m.estate, gap: r2(m.gap), population: Math.round(m.population) })) } }).sort((a, b) => b.gap * b.population - a.gap * a.population)
   const petition = q.cells.some(k => ctx.derive.polity.right(k, 'Petition'))
-  const request = q.tier === 'request', inaction = request || (d?.conceded ?? 0) >= ctx.T('petition.comparable') ? 0 : r2(ctx.T('debate.expiryGrievance') * (petition ? ctx.T('petition.expiryMult') : 1))
-  const header = { key: q.key, name: q.name, need: q.need, tier: q.tier, request, raisers: q.cells, assembly: d?.assembly ?? null, since: d?.since ?? null, petition,
+  const request = q.tier === 'request', inaction = request || q.law || (d?.conceded ?? 0) >= ctx.T('petition.comparable') ? 0 : r2(ctx.T('debate.expiryGrievance') * (petition ? ctx.T('petition.expiryMult') : 1))
+  const header = { key: q.key, name: q.name, need: q.need, tier: q.tier, request, raisers: q.cells, assembly: d?.assembly ?? null, assemblies: d?.assemblies ?? null, since: d?.since ?? null, petition,
     turnsLeft: d ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, inaction, conceded: r2(d?.conceded ?? 0) }
   return { key: q.key, need: q.need, header, why, overall: roll(members) }
 }
@@ -93,6 +100,9 @@ function suggestions(ctx, group, country) {
   const offer = (act, need) => { const id = JSON.stringify(act); if (!out.has(id)) out.set(id, { act, needs: [] }); out.get(id).needs.push(need) }
   for (const q of group) {
     const tax = answerFor(ctx, q); if (tax) offer(tax, q.need)
+    const claimed = q.need === CLAIM || q.need === 'identity_autonomy' ? [...new Set(q.cells.filter(k => claimsAssembly(ctx, k)).map(k => parseCellKey(k).region))].sort() : []
+    if (claimed.length) offer({ type: 'setAssembly', params: { level: 'region', regions: claimed, on: true } }, q.need)
+    if (q.need === CLAIM) continue
     let best = null
     const material = ctx.ruleset.needs[q.need]?.kind === 'material'      // goods shortages are answered by taxes and Duties, the rest also by Rights (a Veto is never offered)
     for (const [kind, value] of [['rights', true], ['duties', null]]) for (const id of Object.keys(ctx.ruleset[kind] ?? {})) {
@@ -105,6 +115,16 @@ function suggestions(ctx, group, country) {
     const home = demobWish(ctx, q, country); if (home) { offer(home.act, q.need); out.get(JSON.stringify(home.act)).why ??= home.why } }
   return [...out.values()]
 }
+/** What those against a law would ask for in return: per matter their seats (or Vetoes) speak on, the Right or lighter Duty that gains them most. Nothing is asked for where they have no say. At most three. */
+function demands(ctx, d, country, acts) {
+  const actor = { kind: 'government', country }, list = acts.map(x => ({ actor, ...x })); if (!list.length) return []
+  const fns = list.map(a => ctx.module('polity').stanceFns(ctx, a.type)), against = [...new Set(list.flatMap(a => votersOf(ctx, d, a)))].filter(k => !approves(sum(list.map((a, i) => stance(k, a, ctx, fns[i]))), ctx))
+  const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), says = (k, x) => !!vetoLevel(ctx, k, x) || asms.some(asm => sits(ctx, k, asm)?.includes(x)), best = {}
+  for (const [kind, value] of [['rights', true], ['duties', null]]) for (const id of Object.keys(ctx.ruleset[kind] ?? {})) { if (id.startsWith('Veto')) continue
+    const act = { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: { kind: 'empire' }, value }] } }, a = { actor, ...act }, x = ctx.registry.get(a.type).gateDomain(ctx, a), who = x ? against.filter(k => says(k, x)) : []
+    if (!who.length || ctx.registry.get(a.type).validate(ctx, a).ok === false) continue
+    const { gain, loss } = entitlementSize(ctx, a, who), net = sum(who.map(k => gain[k] - loss[k])); if (net > 0 && !(best[x]?.net >= net)) best[x] = { act, net } }
+  return Object.values(best).sort((a, b) => b.net - a.net).slice(0, 3).map(b => ({ act: b.act, needs: ['those against it'] })) }
 const blank = country => ({ actor: { kind: 'government', country }, type: 'reformRightsDuties', params: { entries: [] } })
 
 const FELT = 0.005      // a smaller change is not noticed

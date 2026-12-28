@@ -90,9 +90,9 @@ test('pipeline: reform + gap orders drive Mobility end to end; population conser
 })
 test('Convergence: trigger is checklist distance 0 (a Council seat blocks it); declared route merges at step 8 and conserves everything', () => {
   const s = world(); assert.ok(convergenceCandidates(ctxOf(s)).some(p => p.includes(K('nobles')) && p.includes(K('peasants'))), 'no laws differ: distance 0')
-  s.polity.law.A.rights.Council = [{ scope: estate('nobles'), value: true, declaredTurn: 0 }]
+  s.polity.law.A.rights.CouncilNational = [{ scope: estate('nobles'), value: true, declaredTurn: 0 }]
   assert.ok(!convergenceCandidates(ctxOf(s)).some(p => p.includes(K('nobles'))), 'Council seat differs -> distance > 0')
-  delete s.polity.law.A.rights.Council
+  delete s.polity.law.A.rights.CouncilNational
   s.polity.cells[K('nobles')].laborProfile = { Cavalry: 1 }; s.polity.cells[K('peasants')].laborProfile = { Agriculture: 1 }
   s.polity.cells[K('nobles')].grievance = { subsistence: 0.6 }; s.polity.cells[K('peasants')].grievance = { subsistence: 0.2 }
   const pop0 = totalPop(s), peasPop = s.polity.cells[K('peasants')].population
@@ -113,7 +113,7 @@ test('Convergence: estate-forced route (top rung, defiance) runs the same merge;
   assert.ok(acts.includes('forceConvergence'), `acts: ${acts}`)
   const merged = run(s, [], 1); assert.ok(Object.values(merged.polity.cells).some(c => c.flags?.converged), 'estate-forced merge executed')
   const mk = Object.keys(merged.polity.cells).find(k => merged.polity.cells[k].flags?.converged)
-  merged.polity.law.A.rights.Council = [{ scope: estate(merged.polity.cells[mk].flags.parts[0].estate), value: true, declaredTurn: 9 }]
+  merged.polity.law.A.rights.CouncilNational = [{ scope: estate(merged.polity.cells[mk].flags.parts[0].estate), value: true, declaredTurn: 9 }]
   const keys = divergeCell(ctxOf(merged), mk); assert.ok(keys && keys.length >= 2)
   assert.ok(!merged.polity.cells[mk]); assert.ok(Math.abs(totalPop(merged) - totalPop(world())) < 1e-6)
 })

@@ -1,5 +1,6 @@
 // countries/module.js — a thin Countries module: derives, plus step 8 (dissolution of Countries without land, lifecycle.js). kb countries__kb.md rev 2 (2026-11-29, alpha forms proposed); spec countries__spec.md.
 // A Country stays a record in state.countries, territory lives on provinces, relations in state.diplomacy / state.war; this module only reads them.
+import { SEATS } from '../polity/say.js'
 import { sympathy, foreignStanding, governmentStanding, opinion, satisfaction, cellsOf, dependencyStrain } from './standing.js'
 import { provincesOfCountry } from '../worldmap/regions.js'
 import { stepLifecycle, isDefunct, playerStatus } from './lifecycle.js'
@@ -25,7 +26,7 @@ export function relationState(ctx, a, b) {
 export function governmentReadout(ctx, c) {
   const keys = cellsOf(ctx, c), P = ctx.derive.polity, vetoIds = Object.keys(ctx.ruleset.rights ?? {}).filter(id => id.startsWith('Veto.'))
   let w = 0, council = 0, veto = 0, either = 0, grants = 0
-  for (const k of keys) { const wt = P.weight(k), hasC = P.right(k, 'Council') === true, hasV = vetoIds.some(id => P.right(k, id) === true)
+  for (const k of keys) { const wt = P.weight(k), hasC = SEATS.some(id => P.right(k, id) === true), hasV = vetoIds.some(id => !!P.right(k, id))
     w += wt; if (hasC) council += wt; if (hasV) veto += wt; if (hasC || hasV) either += wt; grants += ctx.derive.administration.controlGrant(k) }
   const supply = keys.length ? ctx.derive.administration.controlSupply(c) : 0, institutional = w > 0 ? either / w : 0
   return { councilShare: w > 0 ? council / w : 0, vetoShare: w > 0 ? veto / w : 0, institutional, personalistic: w > 0 ? 1 - institutional : 0, controlShare: supply > 0 ? Math.min(1, grants / supply) : 0 } }

@@ -143,7 +143,7 @@ test('recognition route: rebels take it (independence goal / refused), a foreign
   await c.submit({ actor: K, type: 'proposeTreaty', params: { to: b.id, kind: 'Alliance', tier: 'Guarantee', guarantor: 'kerinia' } }); await c.endTurn()
   const g = D(c).treaties.find(t => t.tier === 'Guarantee'); assert.deepEqual(g.parties, ['kerinia', b.id]); const chained = W(c).wars.find(w => w.chained && w.a === 'kerinia' && w.b === 'vantiria'); assert.ok(chained && chained.active, 'the guarantor entered the bloc\'s war')
   const w = W(c).wars.find(x => x.internal); tune(c, 'civil.concession', 1)
-  await c.submit({ actor: V, type: 'proposePeace', params: { war: w.id, terms: { concessions: [{ kind: 'rights', id: 'Council', scope: { kind: 'estate', estate: 'peasants' }, value: true }] } } }); await c.endTurn()
+  await c.submit({ actor: V, type: 'proposePeace', params: { war: w.id, terms: { concessions: [{ kind: 'rights', id: 'CouncilNational', scope: { kind: 'estate', estate: 'peasants' }, value: true }] } } }); await c.endTurn()
   assert.equal(W(c).wars.find(x => x.internal).lastProposal.accepted, false, 'a recognised bloc holds out for independence')
   tune(c, 'civil.secedeValue', 2)
   await c.submit({ actor: V, type: 'proposePeace', params: { war: w.id, terms: { secede: true } } }); await c.endTurn()

@@ -7,6 +7,8 @@ import { step6, addressed, extensionShare, questionScope } from './step.js'
 import { recordObservations, observedEscalation, liveThreshold, auditDraw, cellSeen, cellThreshold } from './observation.js'
 import { openDebates, agendaOf, parseAssembly } from './queue.js'
 import { decideDebates, onAct as concede } from './decision.js'
+import { hasAssembly } from '../polity/say.js'
+import { bills, onConsider, considerationOf } from './assembly.js'
 import { emergencyFactors, applyEmergencyCosts, emergencyReadout } from './emergency.js'
 export function scopeCtx(ctx, country) {
   const owner = k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -14,23 +16,25 @@ export function scopeCtx(ctx, country) {
   return { country, cellKeys: () => (keys ??= cellsOfCountry(ctx, country).map(([k]) => k)), cellCountry: owner, T: ctx.T }
 }
 const gov = (ctx, c) => ctx.state.admin.governments[c]
-const TIER = { existential: 0, structural: 1, routine: 2, request: 3 }
+const TIER = { existential: 0, structural: 1, routine: 2, request: 3, law: -1 }
 /** Readout of the Government's slate and assemblies (derived, nothing stored): every live Question of the Country with its tier, priority, scope, HANDLING (ignored | consulted | debated, Internal Politics) and STATUS —
  *  'slate' (on attention and debated), 'standing' (routine, handled by standing administration), 'debate' (the debate is open or extended though the slate no longer lists it),
  *  'addressed' (decided: its measures are adopted, though the faction may still be unsatisfied),
  *  'request' (a Request nobody has taken up: it costs nothing),
+ *  'lapsed' (a law that found no majority in its assembly),
  *  'waiting' (on the slate but its assembly has no free slot: not addressed), 'unaddressed' (its faction may escalate); and the assemblies in play: cap, slots, open debates.
  *  A row's `debate` is the debate record, including the Government's proposed answer (`proposal`) and, once adopted, `decided`. */
 export function slateReadout(ctx, country) {
   const g = gov(ctx, country) ?? {}, att = new Set((g.attention ?? []).map(a => a.questionKey)), std = new Set(g.standing ?? []), D = ctx.state.polity.debate ?? {}, Wt = ctx.state.polity.waiting ?? {}
   const questions = ctx.derive.polity.topics().filter(q => q.country === country).map(q => { const on = addressed(ctx, q, g)
-    return { key: q.key, name: q.name, need: q.need, cells: q.cells, tier: q.tier, gap: q.gap, priority: q.priority, scope: questionScope(ctx, q), petition: q.petition, handling: !on && !D[q.key]?.decided ? 'ignored' : q.petition ? 'debated' : 'consulted',
-      status: D[q.key]?.decided && !D[q.key].decided.unaddressed ? 'addressed' : !on ? (Wt[q.key] ? 'waiting' : q.tier === 'request' ? 'request' : 'unaddressed') : att.has(q.key) ? 'slate' : std.has(q.key) ? 'standing' : 'debate', debate: D[q.key] ?? null } })
+    return { key: q.key, name: q.name, need: q.need, cells: q.cells, tier: q.tier, gap: q.gap, priority: q.priority, scope: q.law ? D[q.key].scope : questionScope(ctx, q), ...(q.law ? { law: q.law } : {}), petition: q.petition, handling: !on && !D[q.key]?.decided ? 'ignored' : q.petition ? 'debated' : 'consulted',
+      status: q.law && D[q.key].expired ? 'lapsed' : D[q.key]?.decided && !D[q.key].decided.unaddressed ? 'addressed' : !on ? (Wt[q.key] ? 'waiting' : q.tier === 'request' ? 'request' : 'unaddressed') : att.has(q.key) ? 'slate' : std.has(q.key) ? 'standing' : 'debate', debate: D[q.key] ?? null } })
     .sort((a, b) => TIER[a.tier] - TIER[b.tier] || b.priority - a.priority || a.key.localeCompare(b.key))
-  const asms = [...new Set([...questions.map(q => (q.scope === 'region' ? `region:${q.cells[0].split('|')[2]}` : `empire:${country}`)), ...Object.values(D).map(d => d.assembly).filter(a => a && a.endsWith(`:${country}`))])].sort()
+  const asms = [...new Set([...questions.map(q => (q.debate?.assembly ? q.debate.assembly : q.scope === 'region' ? `region:${q.cells[0].split('|')[2]}` : `empire:${country}`)), ...Object.values(D).map(d => d.assembly).filter(a => a && a.endsWith(`:${country}`))])].sort()
   return { attention: g.attention ?? [], standing: g.standing ?? [], questions, unaddressed: questions.filter(q => q.status === 'unaddressed').map(q => q.key), waiting: questions.filter(q => q.status === 'waiting').map(q => q.key),
-    assemblies: asms.map(asm => { const a = agendaOf(ctx, parseAssembly(asm)); return { assembly: asm, cap: a.cap, slots: a.slots, open: Object.values(D).filter(d => d.assembly === asm && !d.expired && !d.decided).length } }) } }
+    assemblies: asms.map(asm => { const a = agendaOf(ctx, parseAssembly(asm)); return { assembly: asm, exists: hasAssembly(ctx, parseAssembly(asm)), cap: a.cap, slots: a.slots, open: Object.values(D).filter(d => d.assembly === asm && !d.expired && !d.decided).length } }) } }
 export const administrationModule = { id: 'administration', steps: { 6: ctx => { applyEmergencyCosts(ctx); step6(ctx); recordObservations(ctx); decideDebates(ctx); openDebates(ctx) } },      // Emergency Powers' legitimacy cost, then the slate, then the votes of open debates (a decided debate frees its slot), then the queue
+  onConsider,                                                                                                                        // engine hook: a law of the Government goes to its assembly first
   onAct: (ctx, a, t) => concede(ctx, a, t),                                                                                          // engine hook before an action applies: a Right granted during a debate is a concession
   derive: {
   observedEscalation, liveThreshold, cellSeen, cellThreshold,
@@ -44,4 +48,5 @@ export const administrationModule = { id: 'administration', steps: { 6: ctx => {
   extensionShare: (ctx, country) => extensionShare(ctx, country),
   emergency: emergencyReadout,
   slate: slateReadout,
+  bills, consideration: considerationOf,
 } }

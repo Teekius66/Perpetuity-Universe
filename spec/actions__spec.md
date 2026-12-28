@@ -13,7 +13,7 @@ Code: `src/engine/engine.js` (`ActionRegistry`, `validate`)
  *  @property {object} target  @property {object} params
  *  @property {'dial'|'commitment'|'event'} class
  *  @property {Resource[]} costs                      // claims on pools/stocks
- *  @property {string|null} gate                      // consent domain (Veto/Council domain) or null
+ *  @property {string|null} gate                      // consent domain (Veto domain) or null
  *  @property {'public'|'covert'} visibility
  *  @property {boolean} [forceThroughControl]         // ruler overriding a refusal
  */
@@ -147,7 +147,7 @@ title Action lifecycle
 Draft --> Previewed : preview() (pure, observation-bounded)
 Previewed --> Queued : add to Orders tray
 Queued --> Rejected : validate fails (step 2)
-Queued --> Gated : covering Veto/Council cells
+Queued --> Gated : covering Veto cells
 Queued --> Executed : no covering Right
 Gated --> Executed : stance approves
 Gated --> Refused : stance refuses
@@ -194,21 +194,22 @@ runDue(ctx, step)                                                    // runs ctx
 ### Gating (derived, never stored)
 Code: `src/engine/engine.js` (`gate`)
 ```js
-gate(ctx, a) -> {blocked:false, verdicts?} | {blocked:true, holders, verdicts, foreign?}
+gate(ctx, a) -> {blocked:false, verdicts?, overridden?: [cell]} | {blocked:true, holders, verdicts, foreign?}
   domain  = registry.get(a.type).gateDomain?.(ctx, a) ?? null           // null → executes ("slips past attention")
-  holders = polity.gateHolders(ctx, a.actor, domain)                    // cells holding a covering Veto/Council seat — privileges, not a parameter
+  holders = polity.gateHolders(ctx, a.actor, domain)                    // cells holding a covering Veto, strong or weak — privileges, not a parameter
   foreign = diplomacy.foreignVetoes?.(ctx, a, domain) ?? []             // (code-led) DomainVeto grantee Countries
   verdicts = holders.map(c => ({cell:c, s: stance(c, a, ctx, polity.stanceFns(ctx, a.type))}))   // kernel/stance.js: selfInterest × modifier
-  blocked = foreign.length > 0 || any verdict with !approves(s, ctx)
+  refusers = polity.blockers(ctx, country, domain, verdicts, judge)      // of those with !approves(s, ctx): strong Vetoes, and weak ones that are not outweighed (polity/say.js)
+  blocked = foreign.length > 0 || refusers.length > 0
 ```
 - A foreign Veto cannot be forced through Control: `step2` refuses at once. Domestic refusal with `forceThroughControl` calls `polity.entitlementLoss(ctx, holders, a)` and records `report.entitlementLosses`; costs are only the polity decaying Fairness modifier, no bespoke penalty. **(code-led)** foreign Vetoes are not in `actions__kb.md`; `diplomacy__spec.md` Axis Bundle records the DomainVeto hook (reputation-threshold, not a full stance).
 - The same `stanceFns(a.type)` serves Veto-to-declare and Veto-to-continue war; the difference comes from live state (Exhaustion).
-- Veto domains: `war, autonomy-titular, market, skilled-labour, administration, retinue, treaty, taxLaw`; `per-entry` = domain of each Rights/Duties entry changed. **(code-led)** polity gates `Veto.<domain>` holders by strict `=== true`; Council seats are not a separate blocking rule (`polity/remaining.js` DOMAIN comment: Veto only). `reorganizeRegions` uses domain `administration` (kb: every Veto holder of the Country) with `impact` zero, so a holder only blocks it for reasons outside the Reorganization itself (World Map spec, Not in code). **`directResettlement` and `expel` also use `administration`** (2026-11-19, the ruleset has no movement domain) but with a real `impact`: a covered cell's cost is the share moved (resettlement, only where its Movement autonomy Right is held) or 1 (Expulsion). `extendDebates`, `liftExtendDebates`, `persuade`, `proposeAnswer`, `declareEmergencyPowers`, `liftEmergencyPowers` and the Government's economic Events (**`defaultDebt` included: no Veto domain covers a voluntary Default, designer 2026-12-07**) are ungated (`gateDomain` null). `proposeTreaty` (Merger included), `answerProposal`, `imposeSanction`, `denounceTreaty` and `recognizeBloc` use domain `treaty`. **(2026-12-21: Council seats do block, for the domains their law names; see Gating.)**
+- Veto domains: `war, autonomy-titular, market, skilled-labour, administration, retinue, treaty, taxLaw`; `per-entry` = domain of each Rights/Duties entry changed. **(code-led)** polity gates the holders of `Veto.<domain>` (`vetoLevel`); council seats never block. `reorganizeRegions` uses domain `administration` (kb: every Veto holder of the Country) with `impact` zero, so a holder only blocks it for reasons outside the Reorganization itself (World Map spec, Not in code). **`directResettlement` and `expel` also use `administration`** (2026-11-19, the ruleset has no movement domain) but with a real `impact`: a covered cell's cost is the share moved (resettlement, only where its Movement autonomy Right is held) or 1 (Expulsion). `extendDebates`, `liftExtendDebates`, `persuade`, `proposeAnswer`, `declareEmergencyPowers`, `liftEmergencyPowers` and the Government's economic Events (**`defaultDebt` included: no Veto domain covers a voluntary Default, designer 2026-12-07**) are ungated (`gateDomain` null). `proposeTreaty` (Merger included), `answerProposal`, `imposeSanction`, `denounceTreaty` and `recognizeBloc` use domain `treaty`. **(2026-12-21: Council seats do block, for the domains their law names; see Gating.)**
 - **The Negotiation Session's actions (2026-12-03/04; kb: `actions__kb.md` Gating rev 2 and Rule 19, `war__kb.md` Peace Conference rev 3, Rule 46)**: `openNegotiation`, `openPeaceConference`, `putTerm`, `removeTerm` and `withdrawNegotiation` are **ungated**; **`acceptTerms` is the one session action with a session-dependent gate**: `gateDomain(ctx, a)` returns `war` when `a.params.id` is an open Peace Conference of the actor and `null` for a treaty session (and for an unknown session). Opening a conference is not gated because it only sets a table; signing off is the Government decision that ends the war, like `proposePeace`. The Veto holders' stance reads the action's `impact(ctx, a, key)` for each covered cell: `relief = neg.peace.relief` (ending the war) and `cost = min(1, neg.peace.cede × s)`, where `s` is the share of the cell's Region provinces that the signer cedes in the deal as it would stand (every obligatory term, the signer's own optional terms, and the other side's optional terms the signer names in `params.terms`, all of them when none are named); both keys are in `scenarios/alpha/tuning.defaults.json` since 2026-12-07 (0.2 and 0.3, placeholders; the code keeps the same defaults as a fallback). A refusal can be forced through Control like any domestic refusal (`forceThroughControl`, entitlement loss on the holders); an AI side's sign-off is checked by the same `gate` at step 7 (Turn pipeline).
 - **Decision rule of a debate (kb 2026-11-24; in code 2026-11-25, tests not run)**: an answer adopted by two thirds of the voting Weight is executed with its gating already cleared by construction (the check that adopts it reads `gate()` for the act's domain: not blocked; it is gated once more at execution). It reuses `gate` and the stance skeleton; it adds no gating path of its own (`administration__spec.md`, Assembly Queue).
 - Tests: `tests/engine.test.js` (refusal blocks; force-through executes and records loss; approval); `tests/peace_conference.test.js` (the `gateDomain` and `impact` of `acceptTerms`, written 2026-12-04, not run).
 
-**2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** `polity/behaviour.js` `gateHolders` = Veto holders plus cells where `councilDomains(key)` (`polity/derive.js`, from the winning law entry, `kernel/scope.js` `resolveEntry`) includes the domain. This supersedes the earlier line that Council seats are not a blocking rule.
+**2026-12-28 (designer)**: `gateHolders` = Veto holders only; a seat is a voice. After a clear gate, `step2` asks the module hook `onConsider(ctx, a, holders)`; true = an assembly took the law up (`report.considered`), nothing is paid or applied (`administration__spec.md`, Assemblies and laws under consideration).
 
 ### Shared pools
 Code: `src/kernel/allocation.js`, pool wiring in the owning modules
@@ -360,7 +361,7 @@ Code: `src/engine/engine.js`, `src/kernel/*` (per-rule notes)
 - **Implemented 2026-12-01 to 2026-12-04, tests written and not yet run** (`tests/negotiation.test.js`, `tests/peace_conference.test.js`, `tests/ai_peace.test.js`, `tests/default_debt.test.js`): the six Negotiation Session types (table above); the Peace Conference as a session of kind `peace`; the session-dependent gate of `acceptTerms` and its `impact`; an AI side's Veto-checked sign-off at step 7; the step-2 guard of the two open actions; AI orders for a Peace Conference (`ai/aiPeace.js`, proposed); **`defaultDebt`**. **Run `npm run build:data` first** (`neg.walkoutGap` and `neg.withdrawMark` are in the tuning file since 2026-12-03; **`neg.peace.relief`, `neg.peace.cede`, `ai.peace.cooldown` and `cb.mag.default` since 2026-12-07**; `grant.opinion` was already there since 2026-11-30, the changelog of 2026-12-04 listed it wrongly as a code default).
 - **Not in code**: `class` enforcement, `ActionRegistry.listFor`, Decision-Log `ref`, stamped query results (`stamp`/`asOfTurn`; `EngineClient.query` returns plain values), Ledger-never-negative assertion. (`preview`, `preflight`, `listActions`, `rawObject`, `save` and `load` are on `EngineClient` — the earlier line saying otherwise was stale, corrected 2026-12-20.) `EngineClient` still lives in `kernel_engine__spec.md` §13. **Also not in code**: any type other than `setTaxLaw` and `placeRequisition` with a direction; gating that reads the realized direction; a UI form for `defaultDebt`. (The forms for `governmentSell`, `governmentGrant`, `mint`, `borrow`, the Merger kind and the negotiation actions exist since 2026-12-01/03: `ui__spec.md`.)
 - **(code-led, confirmed 2026-11-12)**: `ClaimLedger` signature; `validate(ctx, a)`; foreign DomainVeto in `gate()`; `step2` ordering; `TurnReport` shape; `submit/clearOrders/removeOrder` replace `setOrders/getOrders`; cell choice by `propose`/`utility`/`minRung`; `setObservationAllocation` as an event in code (to be fixed to dial); `armedRevolt` as the registered name of the kb's armed rung.
-- **(code-led, found 2026-11-13)**: `armedRevolt` is `permitted` with an internal Retinue check; no cell type uses `granted`; polity gating needs `Veto.<domain> === true` and ignores Council seats; non-Government `propaganda` redirects pool labour and is covert for every actor; `placeRequisition` with amount 0 is the lift.
+- **(code-led, found 2026-11-13)**: `armedRevolt` is `permitted` with an internal Retinue check; no cell type uses `granted`; polity gating reads `Veto.<domain>` and ignores council seats; non-Government `propaganda` redirects pool labour and is covert for every actor; `placeRequisition` with amount 0 is the lift.
 - **(code-led, 2026-11-19)**: `freeColonization` is registered by the World Map module (`module: 'worldmap'`), not Economics as the earlier types table said (the kb's Existing actions row still lists it under Economics: `actions__kb.md` rev 5 still records the question as open); `settle` checks the `Settlement` Right inside its own `propose`/`validate` like `armedRevolt`.
 - **(code-led, 2026-11-24)**: `persuade` is registered by the Administration module (`module: 'administration'`), as the kb's Administration actions list has it; the polity target row of the older types table that listed `persuade` (and the Internal Politics kb's "Persuasion Event") is now this row. **Resolved 2026-11-29**: `actions__kb.md` Existing actions rev 4 lists the Administration debate types, Merger and the Economics Government events.
 - **(code-led, 2026-11-28)**: Emergency Powers is a commitment with `costs()` `[]`, ungated, registered by the Administration module (from `emergency.js`); the kb's gate column left it open.
@@ -384,7 +385,7 @@ Code: `src/engine/engine.js`, `src/kernel/*` (per-rule notes)
   - Data Structures > Cell actions (cells are actors — settled 2026-11-03) = 1 / 1
   - Data Structures > Turn pipeline (simultaneous planning, fixed resolution order) = 3 / 2
   - Data Structures > War declaration timing (settled 2026-11-02) = 1 / 1
-  - Data Structures > Gating (derived, never stored) = 3 / 3
+  - Data Structures > Gating (derived, never stored) = 4 / 4
   - Data Structures > Shared pools = 1 / -
   - Data Structures > Decision Log write path = 2 / 2
   - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4 / 4

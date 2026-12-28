@@ -70,7 +70,7 @@ Ownership is on `province.owner` (single source of truth); `capital` is derived 
                              "prefBaseline": { "extraction_investment": -0.2, "conservatism_reformism": -0.6 },
                              "estateModifier": { "Cavalry": { "def": 1.1, "atk": 1.1, "speed": 0.9, "upkeep": 1.2 } },
                              "populationShare": 0.03 } },
-  "lawTemplates": { "default": { "rights": { "Council": [ { "scope": {"kind":"estate","estate":"nobility"}, "value": true } ] },
+  "lawTemplates": { "default": { "rights": { "CouncilNational": [ { "scope": {"kind":"estate","estate":"nobility"}, "value": true } ] },
                                  "duties": { "Taxation": [ { "scope": {"kind":"estate","estate":"peasantry"}, "value": {"market":0.1,"wealth":0.0} } ] } } },
   "countryLaws": { "vantiria": { "template": "default", "overrides": { "rights": {}, "duties": {} } } },
   "cells": { "vantir|nobility|r1": { "population": 3000, "wealth": 400, "labour": { "Cavalry": 300 } } },

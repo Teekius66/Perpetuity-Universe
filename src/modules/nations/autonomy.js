@@ -11,7 +11,7 @@ export const AUTONOMY_DEFAULTS = { 'autonomy.answerTurns': 3, 'autonomy.impact':
 const TK = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AUTONOMY_DEFAULTS[k]
 const RIGHT = 'Veto.autonomyTitular'
 const cellsOf = (ctx, nation, country) => cellsOfCountry(ctx, country).filter(([, c]) => c.nation === nation && c.population > 0).map(([k]) => k)
-const holds = (ctx, nation, country) => { const ks = cellsOf(ctx, nation, country); return ks.length > 0 && ks.every(k => ctx.derive.polity.right(k, RIGHT) === true) }
+const holds = (ctx, nation, country) => { const ks = cellsOf(ctx, nation, country); return ks.length > 0 && ks.every(k => [true, 'strong'].includes(ctx.derive.polity.right(k, RIGHT))) }
 export const autonomyOf = (ctx, country, nation) => ctx.state.countries?.[country]?.autonomy?.[nation] ?? null
 export const autonomyRefused = (ctx, nation, country) => autonomyOf(ctx, country, nation)?.status === 'refused'
 const treat = (ctx, nation, country, value, source) => pushStanding(ctx, nation, country, { id: `auto.${ctx.state.meta.turn}.${nation}`, value, decay: { kind: 'exp', rateKey: 'titular.decay' }, source })

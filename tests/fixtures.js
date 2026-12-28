@@ -24,7 +24,7 @@ export const ruleset = {
     comfort: { class: 'secondary', kind: 'material', tier: 'comfort', accum: 0.1, decay: 0.2 },
     fairness: { class: 'secondary', kind: 'fairness', accum: 0.1, decay: 0.2 },
   },
-  rights: { MarketAccess: { silentDefault: true }, Lending: { silentDefault: true }, Council: { silentDefault: false, prestigeWeight: 1 } },
+  rights: { MarketAccess: { silentDefault: true }, Lending: { silentDefault: true }, CouncilRegional: { silentDefault: false, prestigeWeight: 1 }, CouncilNational: { silentDefault: false, prestigeWeight: 1 } },
   duties: { Taxation: { prestigeWeight: 0 } },
 }
 export const modules = [worldmapModule, administrationModule, economicsModule, polityModule]

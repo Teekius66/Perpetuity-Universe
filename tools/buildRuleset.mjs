@@ -59,7 +59,7 @@ const consumption = { subsistence: [{ any: ['Bread', 'Preserved Food'], perCapit
   comfort: [{ any: ['Furniture/Household Goods'], perCapita: 0.005 }, { any: ['Medicine'], perCapita: 0.005 }], luxury: [{ any: ['Consumer/Luxury Goods'], perCapita: 0.002 }, { any: ['Printed Goods'], perCapita: 0.002 }] }
 const rights = {}
 const R = (id, valueType, silentDefault, w = 0) => rights[id] = { valueType, silentDefault, prestigeWeight: w }
-R('Council', 'bool', false, 2); for (const d of ['war', 'autonomyTitular', 'market', 'skilledLabour', 'administration', 'retinue', 'treaty', 'taxLaw']) R(`Veto.${d}`, 'bool', false, 1)
+R('CouncilRegional', 'bool', false, 1); R('CouncilNational', 'bool', false, 2); for (const d of ['war', 'autonomyTitular', 'market', 'skilledLabour', 'administration', 'retinue', 'treaty', 'taxLaw']) R(`Veto.${d}`, 'veto', false, 1)
 R('LocalJurisdiction', 'scopeList', false, 1); R('Petition', 'bool', true, 0.2); R('Retinue', 'scalar', 0, 0.5); R('MarriageAutonomy', 'bool', true); R('MovementAutonomy', 'bool', true)
 R('LegalImmunity', 'bool', false, 1); R('SkilledLabourPermissions', 'bitmask', 'all'); R('MarketAccess', 'bool', true); R('ForeignTradeAccess', 'bool', true); R('Minting', 'bool', false, 0.5)
 R('Lending', 'bool', true); R('TradeInfraConstruction', 'bool', true); R('Settlement', 'bool', true); R('TariffExemption', 'bool', false, 0.3); R('EstateMobility', 'scalar', 0, 0)

@@ -5,6 +5,7 @@ import { stepDemotion, netPosition } from './demotion.js'
 import { convergenceCandidates, checklistDistance, divergeCell, runConvergence } from './convergence.js'
 import { scopeCtx } from '../administration/module.js'
 import { covers, resolveState, resolveEntry } from '../../kernel/scope.js'
+import { SEATS, DOMAINS, lawSize, seatDomains } from './say.js'
 import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
 import { rightSize, listFault } from './lawEffects.js'
 const clamp01 = x => Math.min(1, Math.max(0, x))
@@ -19,15 +20,16 @@ export const remainingHandlers = { 'polity.converge': runConvergence }       // 
 
 // Veto domain of each Rights/Duties entry (gating is per-entry; no covering Right -> executes)
 const DOMAIN = { Taxation: 'taxLaw', Requisition: 'market', MarketAccess: 'market', ForeignTradeAccess: 'market', SkilledLabourPermissions: 'skilledLabour', SkilledLabourDuty: 'skilledLabour',
-  Retinue: 'retinue', EstateMobility: 'administration', Demotion: 'administration', Levy: 'administration', LocalJurisdiction: 'administration', Council: 'administration',
+  Retinue: 'retinue', EstateMobility: 'administration', Demotion: 'administration', Levy: 'administration', LocalJurisdiction: 'administration', CouncilRegional: 'administration', CouncilNational: 'administration',
   TariffExemption: 'taxLaw', MarriageAutonomy: 'administration', LegalImmunity: 'administration', Corvee: 'administration', Hospitality: 'administration', LoyaltyOath: 'administration' }
-const loss = (before, after) => { const n = v => (typeof v === 'number' ? v : v && typeof v === 'object' ? Object.values(v).reduce((a, b) => a + b, 0) : v ? 1 : 0); return n(after) - n(before) }
+const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // a Veto guards itself: its holders judge its own removal
+const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
 
 /** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
 export function applyLawEntries(ctx, country, entries) {
   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {}, requisitions: [] })
   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => JSON.stringify(x.scope) !== k)
-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains?.length ? { domains: [...e.domains] } : {}), ...(e.goods ? { goods: [...e.goods] } : {}) }); law[e.kind][e.id] = list } }
+    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.goods ? { goods: [...e.goods] } : {}) }); law[e.kind][e.id] = list } }
 
 /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
 export function lawImpact(ctx, country, entries, key) {
@@ -41,10 +43,9 @@ export function lawImpact(ctx, country, entries, key) {
       next = resolveState(after, key, sc) ?? (e.kind === 'rights' ? ctx.ruleset.rights?.[e.id]?.silentDefault : 0) }
     const old = e.id === 'TariffExemption' ? resolveEntry(list, key, sc)?.goods : undefined, lists = old || e.goods || Array.isArray(cur) || Array.isArray(next)
     l += e.kind === 'rights' ? -(lists ? rightSize(ctx.ruleset, e.id, next, e.goods) - rightSize(ctx.ruleset, e.id, cur, old) : loss(cur, next)) : loss(cur, next)
-    if (e.kind === 'rights' && e.id === 'Council') {          // blocking domains are part of the seat: each one lost is a loss, each one gained a relief
-      const had = ctx.derive.polity.councilDomains?.(key) ?? [], has = next === true ? e.domains ?? [] : []
-      if (next === true && cur === true) l += had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length
-      else l += next === true ? -has.length : had.length } }
+    if (e.kind === 'rights' && SEATS.includes(e.id)) {          // what a seat may speak on is part of it: all domains together weigh as much as the seat
+      const had = cur === true ? seatDomains(ctx, key, e.id === SEATS[0] ? 'region' : 'empire') ?? [] : [], has = next === true ? e.domains ?? DOMAINS : []
+      l += (had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length) / DOMAINS.length } }
   return { cost: l > 0 ? clamp01(0.3 * l) : 0, relief: l < 0 ? clamp01(-0.3 * l) : 0 } }
 
 /** What each cell of Country `from` loses by coming under the law of `to`: the loss size of swapping every Right and Duty either law writes. Read BEFORE the change of owner. */
@@ -58,11 +59,12 @@ export function lawChangeCost(ctx, key, from, to) {
 export function registerRemainingActions(reg) {
   // Generic Rights/Duties reform bundle: sets scoped entries (most specific scope wins at read). value === null removes the entry for that scope.
   reg.register({ id: 'reformRightsDuties', module: 'polity', class: 'event', defaultVisibility: 'public', costs: () => [], axisLoads: { conservatism_reformism: -1 },
-    gateDomain: (ctx, a) => (a.params.entries ?? []).map(e => DOMAIN[e.id]).find(Boolean) ?? null,
+    gateDomain: (ctx, a) => (a.params.entries ?? []).map(e => domainOf(e.id)).find(Boolean) ?? null,
     validate: (ctx, a) => { const es = a.params?.entries; if (!Array.isArray(es) || !es.length) return { ok: false, reasons: ['entries required'] }
       for (const e of es) if (!['rights', 'duties'].includes(e.kind) || !ctx.ruleset[e.kind]?.[e.id]) return { ok: false, reasons: [`unknown ${e.kind}.${e.id}`] }
-      for (const e of es) if (e.domains !== undefined && !(e.id === 'Council' && Array.isArray(e.domains) && e.domains.every(d => ctx.ruleset.rights?.[`Veto.${d}`])))
-        return { ok: false, reasons: ['domains belong to the Council law and must be Veto domains'] }
+      for (const e of es) if (e.domains !== undefined && !(SEATS.includes(e.id) && Array.isArray(e.domains) && e.domains.every(d => ctx.ruleset.rights?.[`Veto.${d}`])))
+        return { ok: false, reasons: ['domains belong to a council seat and must be Veto domains'] }
+      for (const e of es) if (e.kind === 'rights' && e.id.startsWith('Veto.') && ![true, false, null, 'weak', 'strong'].includes(e.value)) return { ok: false, reasons: ['a Veto is strong, weak or none'] }
       const fault = es.map(e => listFault(ctx.ruleset, e)).find(Boolean); if (fault) return { ok: false, reasons: [fault] }
       return { ok: true } },
     impact: (ctx, a, key) => lawImpact(ctx, a.actor.country, a.params.entries, key),

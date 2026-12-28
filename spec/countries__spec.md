@@ -138,7 +138,7 @@ Code: `countries/module.js` (`governmentReadout`); the Government *record* — L
 ```js
 // display only, never stored, never read back as an input (Rule 5); alpha form (code 2026-11-29, spec decision, proposed)
 governmentReadout(c) = { councilShare, vetoShare, institutional, personalistic, controlShare }
-  councilShare  = Σ weight of c's cells holding Council (`right(cell, 'Council') === true`) / Σ weight
+  councilShare  = Σ weight of c's cells holding a council seat (`CouncilRegional` or `CouncilNational`) / Σ weight
   vetoShare     = Σ weight of cells holding any `Veto.<domain>` Right (ids read from `ruleset.rights`) / Σ weight
   institutional = Σ weight of cells holding Council or any Veto / Σ weight;   personalistic = 1 − institutional   (0 for a Country without cells)
   controlShare  = min(1, Σ controlGrant(cell) over c's cells / controlSupply(c)), 0 when the supply is 0        // shown, not folded into the index
@@ -172,5 +172,5 @@ Code: per-rule notes
   - Data Structures > Sovereignty & Dependency (freeform social-contract model) = 3 / 3
   - Data Structures > Confederation (settled 2026-11-02) = 2 / 2
   - Data Structures > Country Lifecycle = 8 / 8
-  - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 2 / 2
+  - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 3 / 3
   - Rules = 4 / -

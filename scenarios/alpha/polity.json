@@ -122,7 +122,7 @@
  "lawTemplates": {
   "family": {
    "rights": {
-    "Council": [
+    "CouncilNational": [
      {
       "scope": {
        "kind": "estate",
@@ -237,11 +237,16 @@
      }
     ]
    },
-   "requisitions": []
+   "requisitions": [],
+   "assemblies": {
+    "empire": {
+     "since": 0
+    }
+   }
   },
   "alatyr": {
    "rights": {
-    "Council": [
+    "CouncilNational": [
      {
       "scope": {
        "kind": "estate",
@@ -316,7 +321,12 @@
      }
     ]
    },
-   "requisitions": []
+   "requisitions": [],
+   "assemblies": {
+    "empire": {
+     "since": 0
+    }
+   }
   },
   "yuku": {
    "rights": {
@@ -501,7 +511,7 @@
   },
   "venz": {
    "rights": {
-    "Council": [
+    "CouncilNational": [
      {
       "scope": {
        "kind": "estate",
@@ -566,11 +576,16 @@
      }
     ]
    },
-   "requisitions": []
+   "requisitions": [],
+   "assemblies": {
+    "empire": {
+     "since": 0
+    }
+   }
   },
   "retlaytiland": {
    "rights": {
-    "Council": [
+    "CouncilNational": [
      {
       "scope": {
        "kind": "estate",
@@ -615,7 +630,12 @@
      }
     ]
    },
-   "requisitions": []
+   "requisitions": [],
+   "assemblies": {
+    "empire": {
+     "since": 0
+    }
+   }
   }
  },
  "countryLaws": {

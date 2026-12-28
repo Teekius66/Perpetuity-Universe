@@ -484,7 +484,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Terrain Combat Modifier = 1 / -
   - Data Structures > Army Position & Maneuver = 3 / 3
   - Data Structures > Evasion / Compel = 2 / 2
-  - Data Structures > Supply = 2 / 2
+  - Data Structures > Supply = 3 / 3
   - Data Structures > Fortress / Blockade Typing (derived) = 5 / 5
   - Data Structures > Settlements = 1 / -
   - Data Structures > Siege State = 2 / 2

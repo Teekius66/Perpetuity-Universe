@@ -20,18 +20,18 @@ const pref = v => Object.fromEntries(AXES.map((a, i) => [a, v[i]]))
  *  `shares` = the Estate split of the titular Nation where it is not the global one (Yuku, designer 2026-11-28: Overlords 2%, Slaves 80%, Free people 18% = the nobility, peasants and burghers Estates; no clergy). */
 export const COUNTRIES = [
   { id: 'family', name: 'Family', color: '#1e5b2e', at: [0.5, 0.1], weight: 1, hint: ['Arctic', 'Hill', 'Jungle'], nation: { id: 'family', name: 'Family', temperament: 0.4, affinity: { 'Shock Infantry': 1.1, Woodcraft: 1.2 } }, pref: pref([0.2, 0.8, 0.5, 0, 0.3]),
-    labels: { nobility: 'Nobility', peasants: 'Peasantry (serfs)' }, grant: { Council: ['nobility'], 'Veto.taxLaw': ['nobility'], 'Veto.market': ['nobility'], 'Veto.war': ['nobility'], LegalImmunity: ['nobility'], LocalJurisdiction: ['nobility'] },
+    labels: { nobility: 'Nobility', peasants: 'Peasantry (serfs)' }, grant: { CouncilNational: ['nobility'], 'Veto.taxLaw': ['nobility'], 'Veto.market': ['nobility'], 'Veto.war': ['nobility'], LegalImmunity: ['nobility'], LocalJurisdiction: ['nobility'] },
     deny: { MovementAutonomy: ['peasants'], MarriageAutonomy: ['peasants'], Petition: ['peasants'] }, corvee: { peasants: 0.4 }, tax: 0.05 },
   { id: 'alatyr', name: 'Alatyr', color: '#f4f1ea', at: [0.5, 0.9], weight: 1, hint: [], nation: { id: 'gospels', name: 'Gospels', temperament: 0.5, affinity: { Culture: 1.2, Teaching: 1.2 } }, pref: pref([-0.2, 0.5, 0, 0.2, 0.9]),
-    labels: { clergy: 'Clergy', peasants: 'Peasantry' }, grant: { Council: ['clergy'], 'Veto.taxLaw': ['clergy'], LegalImmunity: ['clergy'], LocalJurisdiction: ['clergy'] }, deny: { MarriageAutonomy: ['peasants'] }, corvee: { peasants: 0.15 }, tax: 0.06 },
+    labels: { clergy: 'Clergy', peasants: 'Peasantry' }, grant: { CouncilNational: ['clergy'], 'Veto.taxLaw': ['clergy'], LegalImmunity: ['clergy'], LocalJurisdiction: ['clergy'] }, deny: { MarriageAutonomy: ['peasants'] }, corvee: { peasants: 0.15 }, tax: 0.06 },
   { id: 'yuku', name: 'Yuku', color: '#b5651d', at: [0.9, 0.5], weight: 1, hint: ['Desert', 'Jungle', 'Steppe'], nation: { id: 'yukan', name: 'Yukan', temperament: 0.8, affinity: { Cavalry: 1.3 } }, pref: pref([1, 0.2, 1, -0.5, 0.5]),
     labels: { burghers: 'Free people' }, shares: { overlords: 0.02, slaves: 0.8, burghers: 0.18 }, grant: { 'Veto.war': ['overlords', 'nobility'], 'Veto.market': ['overlords', 'nobility'], LegalImmunity: ['overlords', 'nobility'], LocalJurisdiction: ['overlords', 'nobility'] },
     deny: { MovementAutonomy: ['slaves', 'peasants'], MarriageAutonomy: ['slaves', 'peasants'], Petition: ['slaves', 'peasants'], Lending: ['slaves', 'peasants'] }, corvee: { slaves: 0.6, peasants: 0.6 }, tax: 0.08 },
   { id: 'venz', name: 'Venz', color: '#c0392b', at: [0.5, 0.5], weight: 2.5, hint: [], nation: { id: 'venzs', name: 'Venzs', temperament: 0.5, affinity: { Bureaucrats: 1.1 } }, pref: pref([0.2, 0.4, 0.5, -0.2, 0.5]),
-    labels: { nobility: 'Nobility', peasants: 'Peasantry (serfs)' }, grant: { Council: ['nobility'], 'Veto.taxLaw': ['nobility'], 'Veto.market': ['nobility'] }, deny: { MovementAutonomy: ['peasants'] }, corvee: { peasants: 0.2 }, tax: 0.05 },
+    labels: { nobility: 'Nobility', peasants: 'Peasantry (serfs)' }, grant: { CouncilNational: ['nobility'], 'Veto.taxLaw': ['nobility'], 'Veto.market': ['nobility'] }, deny: { MovementAutonomy: ['peasants'] }, corvee: { peasants: 0.2 }, tax: 0.05 },
   { id: 'retlaytiland', name: 'Retlaytiland', color: '#1abc9c', at: [0.08, 0.5], weight: 1, hint: ['Wetland', 'Grassland', 'Jungle'], coastal: true,
     nation: { id: 'retlaytilanian', name: 'Retlaytilanian', temperament: 0.6, affinity: { 'Trade/Commerce': 1.2, Fishing: 1.2 } }, pref: pref([-0.5, 0, -0.2, -0.2, 0.15]),     // designer 2026-11-28
-    labels: { burghers: 'Burghers', peasants: 'Peasantry (free)' }, grant: { Council: ['burghers'], 'Veto.taxLaw': ['burghers'], 'Veto.market': ['burghers'] }, deny: {}, corvee: {}, tax: 0.04 },
+    labels: { burghers: 'Burghers', peasants: 'Peasantry (free)' }, grant: { CouncilNational: ['burghers'], 'Veto.taxLaw': ['burghers'], 'Veto.market': ['burghers'] }, deny: {}, corvee: {}, tax: 0.04 },
 ]
 
 const ESTATES = {      // four Estates everywhere (alpha scope); population shares sum to 1; every number a placeholder
@@ -68,7 +68,7 @@ export function lawTemplate(c) {
   for (const [id, es] of Object.entries(c.deny)) rights[id] = [...(rights[id] ?? []), ...es.map(e => ent(e, false))]
   const duties = { Taxation: [{ scope: { kind: 'empire' }, value: { market: c.tax, wealth: 0 }, declaredTurn: 0 }] }
   if (Object.keys(c.corvee).length) duties.Corvee = Object.entries(c.corvee).map(([e, v]) => ent(e, v))
-  return { rights, duties, requisitions: [] }
+  return { rights, duties, requisitions: [], ...(c.grant.CouncilNational ? { assemblies: { empire: { since: 0 } } } : {}) }      // those with a national seat have an assembly to sit in
 }
 
 export function assembleAlpha(seed = ALPHA_SEED, over = {}) {

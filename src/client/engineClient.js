@@ -4,6 +4,8 @@ import { preview, previewBooks, preflight, listActions } from '../engine/preview
 import { makeSnapshot, readSnapshot } from './saveGames.js'
 import { createModules, createRegistry } from '../modules/index.js'
 import { buildState } from '../data/loaders/buildState.js'
+import { mustConsider } from '../modules/administration/assembly.js'
+import { upgradeRules } from '../modules/polity/say.js'
 import { effectiveRuleset } from '../data/loaders/readPackage.js'
 import * as D from '../modules/economics/derive.js'
 import { cloneState, cloneForTurn } from '../kernel/clone.js'
@@ -23,7 +25,7 @@ import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/li
 const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts, ...mobilizationReadouts, ...warReadouts }
 export class EngineClient {
   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
-  async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
+  async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = upgradeRules(effectiveRuleset(baseRuleset, pkg.overrides)); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
   /** Compute turns in a background worker: ahead of End Turn, and without freezing the page. `spawn()` returns a module Worker running client/turnWorker.js.
    *  Without it (Node, tests) turns resolve on this thread, with the same result. */
   enablePrecompute(spawn, options) { this.spawn = spawn; this.background = new Precompute(spawn, options); this.prepare() }
@@ -49,11 +51,11 @@ export class EngineClient {
   orderFrom(order) { return { id: `o${this.state.meta.turn}.${this.seq++}`, ...order } }
   /** A dial takes effect the moment it is set; every other act waits in the queue for End Turn. Returns the queue length. */
   async submit(order) { this.guard(); const a = this.orderFrom(order); if (!this.applyDial(a)) this.orders.push(a); this.prepare(); return this.orders.length }
-  /** false = not a dial, invalid, or gated and refused: it stays in the queue, so the turn report names the reason. */
+  /** false = not a dial, invalid, gated and refused, or a law an assembly must consider first: it stays in the queue, so the turn report names the reason. */
   applyDial(a) {
     const t = this.registry.get(a.type); if (t.class !== 'dial') return false
     const state = cloneState(this.state), ctx = makeCtx(state, this.ruleset, { modules: this.modules, registry: this.registry, start: this.state })
-    if (!validate(ctx, a).ok || gate(ctx, a).blocked || (t.costs?.(ctx, a) ?? []).length) return false
+    if (!validate(ctx, a).ok || gate(ctx, a).blocked || mustConsider(ctx, a).length || (t.costs?.(ctx, a) ?? []).length) return false
     const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads
     for (const m of ctx.modules) m.onAct?.(ctx, a, t)
     t.apply(ctx, a); writeLog(ctx, a, t, loads)

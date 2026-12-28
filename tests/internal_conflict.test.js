@@ -68,10 +68,10 @@ test('concession: the Government offers Rights/Duties terms at the Peace Confere
   const c = await boot(); tune(c, 'civil.concession', 6); const cell = ready(c); await c.endTurn(); const b = blocsOf(c)[0], w = W(c).wars.find(x => x.internal)
   await c.submit({ actor: V, type: 'proposePeace', params: { war: w.id, terms: { concessions: [] } } }); await c.endTurn()
   assert.equal(W(c).wars.find(x => x.internal).lastProposal.accepted, false, 'independence-seekers refuse an empty offer'); assert.equal(blocsOf(c)[0].status, 'active')
-  const entries = [{ kind: 'rights', id: 'Council', scope: { kind: 'estate', estate: 'peasants' }, value: true }, { kind: 'duties', id: 'Taxation', scope: { kind: 'estate', estate: 'peasants' }, value: { market: 0, wealth: 0 } }]
+  const entries = [{ kind: 'rights', id: 'CouncilNational', scope: { kind: 'estate', estate: 'peasants' }, value: true }, { kind: 'duties', id: 'Taxation', scope: { kind: 'estate', estate: 'peasants' }, value: { market: 0, wealth: 0 } }]
   const committed = totalCommitted(c); await c.submit({ actor: V, type: 'proposePeace', params: { war: w.id, terms: { concessions: entries } } }); await c.endTurn()
   const fin = blocsOf(c)[0]; assert.equal(fin.status, 'conceded'); assert.equal(W(c).wars.find(x => x.internal).active, false)
-  assert.equal(c.ctx().derive.polity.right(cell.key, 'Council'), true, 'the concession is now law'); assert.deepEqual(c.ctx().derive.polity.duty(cell.key, 'Taxation'), { market: 0, wealth: 0 })
+  assert.equal(c.ctx().derive.polity.right(cell.key, 'CouncilNational'), true, 'the concession is now law'); assert.deepEqual(c.ctx().derive.polity.duty(cell.key, 'Taxation'), { market: 0, wealth: 0 })
   assert.equal(Object.values(W(c).armies).filter(a => a.owner === b.id).length, 0); assert.ok(totalCommitted(c) < committed, 'retinue returned to its cells')
   assert.ok(!Object.values(W(c).occupations).some(o => o.occupier === b.id))
 })

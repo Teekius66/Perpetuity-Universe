@@ -128,10 +128,27 @@ loads = typeof type.axisShift === 'function' ? type.axisShift(ctx, a) : type.axi
 
 ### Rights checklist (universal, per-cell configurable)
 Code: `derive.js` (`right`), `ruleset.rights[id] = {silentDefault, prestigeWeight}`
-- Silence = allowed (`silentDefault`). Ids consumed in code: `MarketAccess`, `Lending`, `TradeInfraConstruction`, `EstateMobility` (scalar 0–1), `Veto.<domain>` (strict `=== true`; domains in `remaining.js` DOMAIN: taxLaw, market, skilledLabour, retinue, administration), `Forbid.<actionId>` (a law forbidding a cell action), `Council` (**consulted, non-blocking is not implemented: Veto only**), **`Petition` (read by the assembly queue and the slate for the priority multiplier, the agenda share and `handling`: `administration__spec.md`)**. The rest of the kb checklist is scenario data in `ruleset.rights` with no consumer yet (Land is Economics' `land`; Retinue is read by War).
+- Silence = allowed (`silentDefault`). Ids consumed in code: `MarketAccess`, `Lending`, `TradeInfraConstruction`, `EstateMobility` (scalar 0–1), `Veto.<domain>` (`'strong'` | `'weak'` | false; `true` reads as strong; domains in `remaining.js` DOMAIN: taxLaw, market, skilledLabour, retinue, administration), `Forbid.<actionId>` (a law forbidding a cell action), `CouncilRegional` and `CouncilNational` (voice only, next section), **`Petition` (read by the assembly queue and the slate for the priority multiplier, the agenda share and `handling`: `administration__spec.md`)**. The rest of the kb checklist is scenario data in `ruleset.rights` with no consumer yet (Land is Economics' `land`; Retinue is read by War).
 - **Not verified**: Precedence flag (see Scope section).
 
-**2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** Law entry `{id:"Council", value:true, scope, domains?:[domain]}`; `reformRightsDuties` validates the domains; `lawImpact`, `lawChangeCost`, `checklistDistance` read them; the reform form has a "Council domains" field.
+Council seats and Vetoes: next section.
+
+### Council seats, Vetoes and assemblies (designer, 2026-12-28)
+`polity/say.js`; test `tests/assemblies.test.js`.
+```
+law.rights.CouncilRegional | CouncilNational = [{scope, value: bool, domains?: [domain]}]      // absent = all DOMAINS, [] = none
+law.rights['Veto.<domain>'] = [{scope, value: false | 'weak' | 'strong'}]                       // valueType 'veto'; true = strong
+law.assemblies = {empire?: {since}, regions?: {[region]: {since}}}
+sits(ctx, key, scope) -> [domain] | null       // the seat's domains, if that assembly exists and the cell belongs to it
+blockers(ctx, country, domain, verdicts, judge, may) -> [cell]      // the refusing Veto holders that really stop the act: strong ones always; weak ones unless
+                                               // Weight(in favour) > Weight(against) over all Veto holders and all seats with speaksOn(domain)
+```
+- Used by the engine `gate` (result also `overridden`) and by treaty ratification.
+- `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
+- `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
+- Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
+- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3.
+- `upgradeLaw`, `upgradeRules`: older saves and packages (`Council`). Autonomy is granted by a strong `Veto.autonomyTitular`.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)
 Code: `polity/lawEffects.js` (readouts, `LAW_DEFAULTS`: tuning keys `law.*`), `economics/laws.js` (step 3), `war/logistics.js` (`hosted`). Tests: `tests/nine_laws.test.js`
@@ -405,13 +422,15 @@ Code: per-rule notes
   - Data Structures > Government benefits (settled shape 2026-11-01) = 1 / -
   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2 / 2
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
-  - Data Structures > Rights checklist (universal, per-cell configurable) = 2 / 2
+  - Data Structures > Rights checklist (universal, per-cell configurable) = 3 / 3
+  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 1 / 1
+  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 1 / 1
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1 / 1
   - Data Structures > Wealth flow (per Actor, per turn) = 1 / 1
   - Data Structures > Prestige (derived, recomputed/turn) = 1 / 1
   - Data Structures > Duty compliance = 1 / 1
-  - Data Structures > Skilled-labour Duty — make vs. buy = 1 / 1
+  - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
   - Data Structures > Requisition Duty (settled 2026-11-01) = 4 / 4
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
   - Data Structures > Subinfeudation = 1 / -

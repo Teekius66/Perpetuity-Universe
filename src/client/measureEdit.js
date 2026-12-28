@@ -1,5 +1,6 @@
 // client/measureEdit.js — from a choice of people to a scope, and from a measure in the debate package back to the panel or form it was made with, so that it can be changed there (ui__kb, Debate Screen). No DOM.
 import { estateParts } from '../kernel/scope.js'
+import { DOMAINS } from '../modules/polity/say.js'
 export const DIMS = ['nation', 'estate', 'region']
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), noPick = () => ({ nation: new Set(), estate: new Set(), region: new Set() })
 
@@ -38,11 +39,12 @@ const VALUES = {
   governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
+  setAssembly: p => ({ id: 'assemblies', values: p.level === 'empire' ? { 'asm.empire': p.on ? 'on' : 'off' } : Object.fromEntries(p.regions.map(r => [`asm.region:${r}`, p.on ? 'on' : 'off'])) }),
   reformRightsDuties: (p, { goods = [], trades = [] }) => { const values = {}, kind = p.entries[0]?.kind
     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
-      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
+      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (e.id.startsWith('Veto.') && v) values[`${kind}:${e.id}`] = v === 'weak' ? 'weak' : 'strong'; else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
       if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
-      for (const x of e.domains ?? []) values[`dom.${x}`] = true }
+      if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
     return kind ? { id: kind, values } : null },
 }
 const SCOPED = new Set(['taxes', 'requisition', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])

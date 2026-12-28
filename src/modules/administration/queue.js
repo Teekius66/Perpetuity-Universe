@@ -4,6 +4,7 @@
 // Slate attention and queue slots are independent limits. Routine Questions in standing administration are not queued (spec decision). Debate state lives in `polity.debate[key]`.
 import { parseCellKey } from '../../kernel/ids.js'
 import { extendedNow, extensionShare, debateLength, questionScope, durationOf, assemblyOf, regionOf } from './step.js'
+import { sits, NEED_DOMAINS } from '../polity/say.js'
 export { regionOf }
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const TIER = { existential: 0, structural: 1, routine: 2, request: 3 }
@@ -22,16 +23,16 @@ export function assemblyCoordination(ctx, scope) {
   return Math.max(0, base) * held }
 /** Maximum simultaneously open (debated) Questions of an assembly: derived, never stored. At least 1 (an assembly can always debate something). */
 export const queueCap = (ctx, scope) => Math.max(1, Math.floor(ctx.T('assembly.k') * assemblyCoordination(ctx, scope) + 1e-9))
-/** How much of the agenda a cell can claim: a Petition Right and each Council seat the cell holds. */
-export function holderStrength(ctx, key) {
-  const council = Object.keys(ctx.ruleset.rights ?? {}).filter(id => id.startsWith('Council') && ctx.derive.polity.right(key, id) === true).length
-  return (ctx.derive.polity.right(key, 'Petition') ? 1 : 0) + council }
+/** How much of the agenda of this assembly a cell can claim: a Petition Right, and a seat that speaks on something in an assembly that exists. */
+export const holderStrength = (ctx, key, scope) => (ctx.derive.polity.right(key, 'Petition') ? 1 : 0) + (sits(ctx, key, scope)?.length ? 1 : 0)
+/** May this holder put a Question of this need on the agenda? With the Petition Right any; with a seat alone only one that can be answered in a domain the seat speaks on. */
+export const mayRaise = (ctx, key, scope, need) => !!ctx.derive.polity.right(key, 'Petition') || !!sits(ctx, key, scope)?.some(d => (NEED_DOMAINS[need] ?? []).includes(d))
 /** The agenda of one assembly (a Region's or the Country's): `cap`, the claimed `shares` and the `slots` {government, [cellKey]: n}. The Government keeps whatever the holders do not claim; a holder's share is
  *  assembly.agendaK × Weight × strength / Σ Weight of the assembly's cells (scaled down if the claims exceed 1). */
 export function agendaOf(ctx, scope) {
   const cap = queueCap(ctx, scope), cells = Object.keys(ctx.state.polity.cells).filter(k => (scope.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === scope.country : parseCellKey(k).region === scope.id)).sort()
   const tot = sum(cells.map(k => ctx.derive.polity.weight(k))) || 1
-  let shares = cells.map(k => [k, holderStrength(ctx, k) * ctx.derive.polity.weight(k)]).filter(([, r]) => r > 0).map(([k, r]) => [k, ctx.T('assembly.agendaK') * r / tot])
+  let shares = cells.map(k => [k, holderStrength(ctx, k, scope) * ctx.derive.polity.weight(k)]).filter(([, r]) => r > 0).map(([k, r]) => [k, ctx.T('assembly.agendaK') * r / tot])
   const claimed = sum(shares.map(([, s]) => s)); if (claimed > 1) shares = shares.map(([k, s]) => [k, s / claimed])
   const slots = {}; for (const [k, s] of shares) slots[k] = Math.floor(cap * clamp01(s) + 1e-9)
   slots.government = cap - sum(Object.values(slots))
@@ -51,7 +52,7 @@ export function openDebates(ctx) {
   for (const [country, g] of Object.entries(ctx.state.admin.governments)) {
     const listed = new Set((g.attention ?? []).map(a => a.questionKey))
     const cands = live.filter(q => listed.has(q.key) && !D[q.key] && q.country === country).sort((a, b) => TIER[a.tier] - TIER[b.tier] || b.priority - a.priority || (a.key < b.key ? -1 : 1))
-    for (const q of cands) { const scope = questionScope(ctx, q), asm = assemblyOf(ctx, q, scope), a = (agendas[asm] ??= agendaOf(ctx, parseAssembly(asm))), request = q.tier === 'request', u = ((request ? asked : used)[asm] ??= {}), taken = k => (u[k] ?? 0) + (request ? used[asm]?.[k] ?? 0 : 0), holder = q.cells.find(k => (a.slots[k] ?? 0) > taken(k)) ?? 'government'      // the biggest contributor with a free agenda slot, else the Government
+    for (const q of cands) { const scope = questionScope(ctx, q), asm = assemblyOf(ctx, q, scope), a = (agendas[asm] ??= agendaOf(ctx, parseAssembly(asm))), request = q.tier === 'request', u = ((request ? asked : used)[asm] ??= {}), taken = k => (u[k] ?? 0) + (request ? used[asm]?.[k] ?? 0 : 0), holder = q.cells.find(k => (a.slots[k] ?? 0) > taken(k) && mayRaise(ctx, k, parseAssembly(asm), q.need)) ?? 'government'      // the biggest contributor with a free agenda slot, else the Government
       if (taken(holder) < a.slots[holder]) { D[q.key] = { since: turn + 1, duration: durationOf(ctx, scope), assembly: asm, holder, scope }; u[holder] = (u[holder] ?? 0) + 1 }
       else if (q.tier === 'existential') D[q.key] = { since: turn + 1, duration: durationOf(ctx, scope), assembly: asm, holder: 'government', scope, bypass: true }     // existential Questions are never held back by the cap (kb rev 9, proposed): a debate outside the slots
       else waiting[q.key] = true } }

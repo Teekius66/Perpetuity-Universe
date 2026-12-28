@@ -15,9 +15,9 @@ const fake = ({ rec = {}, amalgam = {}, holds = [] } = {}) => {
   const state = { countries: { A: { titularNations: ['a'] }, B: { titularNations: ['b'] } },
     world: { provinces: { p1: { owner: 'A', population: 100 }, p2: { owner: 'A', population: 300 }, p3: { owner: 'B', population: 200 } } },
     nations: { presence: { p1: { a: 100 }, p2: { a: 300, b: 50 }, p3: { b: 150 } } },
-    polity: { cells: { [AK]: { nation: 'a', population: 400, pref: {} }, [BK]: { nation: 'b', population: 100, pref: {} }, [NK]: { nation: 'b', population: 200, pref: {} } } },
+    polity: { cells: { [AK]: { nation: 'a', region: 'rA', population: 400, pref: {} }, [BK]: { nation: 'b', region: 'rA', population: 100, pref: {} }, [NK]: { nation: 'b', region: 'rB', population: 200, pref: {} } } },
     diplomacy: { treaties: [], claims: [] }, war: { wars: [] } }
-  const ctx = { state, T: k => TUNING[k], ruleset: { tuning: {}, rights: { Council: {}, 'Veto.war': {} } },
+  const ctx = { state, T: k => TUNING[k], ruleset: { tuning: {}, rights: { CouncilNational: {}, 'Veto.war': {} } },
     derive: { worldmap: { regionOwner: r => (r === 'rA' ? 'A' : 'B') },
       polity: { actionRecord: c => rec[c] ?? {}, awareness: () => 1, weight: k => state.polity.cells[k].population, amalgam: c => amalgam[c] ?? {}, right: (k, id) => holds.includes(`${k}#${id}`) },
       administration: { controlSupply: () => 100, controlGrant: () => 10 }, diplomacy: { activeCBs: (a, b) => [`${a}>${b}`] } } }
@@ -67,10 +67,10 @@ test('territory, population, capital, isEmpty and relationState are derived from
   assert.deepEqual(r.casus_belli, ['A>B']); assert.deepEqual(r.casus_belli_against, ['B>A']); close(r.opinion, opinion(ctx, 'A', 'B'))
 })
 
-test('Government readout: the Weight share holding Council or a Veto is institutional, the rest personalistic; the Control share is shown, not folded in', () => {
-  const a = fake({ holds: [`${AK}#Council`] }).ctx, ra = governmentReadout(a, 'A')
+test('Government readout: the Weight share holding CouncilNational or a Veto is institutional, the rest personalistic; the Control share is shown, not folded in', () => {
+  const a = fake({ holds: [`${AK}#CouncilNational`] }).ctx, ra = governmentReadout(a, 'A')
   close(ra.councilShare, 0.8); close(ra.vetoShare, 0); close(ra.institutional, 0.8); close(ra.personalistic, 0.2); close(ra.controlShare, 0.2, '2 cells x 10 of a supply of 100')
-  const b = fake({ holds: [`${AK}#Council`, `${BK}#Veto.war`] }).ctx, rb = governmentReadout(b, 'A'); close(rb.vetoShare, 0.2); close(rb.institutional, 1); close(rb.personalistic, 0)
+  const b = fake({ holds: [`${AK}#CouncilNational`, `${BK}#Veto.war`] }).ctx, rb = governmentReadout(b, 'A'); close(rb.vetoShare, 0.2); close(rb.institutional, 1); close(rb.personalistic, 0)
   assert.deepEqual(governmentReadout(fake().ctx, 'C'), { councilShare: 0, vetoShare: 0, institutional: 0, personalistic: 0, controlShare: 0 })
 })
 

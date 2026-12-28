@@ -49,7 +49,7 @@ for (const [rid, reg] of Object.entries(regs.regions)) for (const n of ['vantir'
   for (const [eid, e] of Object.entries(estates)) { const P = Math.round(pop * e.populationShare); if (P < 1) continue
     cells[`${n}|${eid}|${rid}`] = { population: P, wealth: Math.round(P * e.wealthPerCap), labour: Object.fromEntries(Object.entries(e.labourShare).map(([k, v]) => [k, Math.round(P * v)])) } } }
 const polity = { estates: Object.fromEntries(Object.entries(estates).map(([k, v]) => [k, { label: v.label, populationShare: v.populationShare, prefBaseline: v.prefBaseline, wealthPerCap: v.wealthPerCap, labourShare: v.labourShare }])),
-  lawTemplates: { default: { rights: { Council: [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }], 'Veto.taxLaw': [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }], 'Veto.market': [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }] },
+  lawTemplates: { default: { assemblies: { empire: { since: 0 } }, rights: { CouncilNational: [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }], 'Veto.taxLaw': [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }], 'Veto.market': [{ scope: { kind: 'estate', estate: 'nobility' }, value: true, declaredTurn: 0 }] },
                              duties: { Taxation: [{ scope: { kind: 'empire' }, value: { market: 0.05, wealth: 0 }, declaredTurn: 0 }] }, requisitions: [] } },
   countryLaws: { vantiria: { template: 'default' }, kerinia: { template: 'default' } }, cells,
   governments: { vantiria: { ledger: 500, commitBureaucrats: 1 }, kerinia: { ledger: 500, commitBureaucrats: 1 } } }

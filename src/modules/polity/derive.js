@@ -1,11 +1,12 @@
 // polity/derive.js — derived readouts (Rule 1: derived on read). All values 0..1 where stated.
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { parseCellKey } from '../../kernel/ids.js'
-import { resolveState, resolveEntry } from '../../kernel/scope.js'
+import { resolveState } from '../../kernel/scope.js'
 import { value as stackValue } from '../../kernel/modifiers.js'
 import { scopeCtx } from '../administration/module.js'
 import { alignmentParts } from './portrait.js'
 import { demobClaims } from './demobilize.js'
+import { assemblyClaims, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
 import { controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
@@ -15,9 +16,6 @@ export function right(ctx, key, id) {                              // silence = 
   return rightIn(ctx, countryOf(ctx, key), key, id) }
 const rightIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.rights?.[id]
   return (entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined) ?? ctx.ruleset.rights?.[id]?.silentDefault }
-/** The domains the Council law covering this cell names (none when it holds no seat): the only acts its Council seat can block. */
-export const councilDomains = (ctx, key) => { const country = countryOf(ctx, key), e = resolveEntry(ctx.state.polity.law[country]?.rights?.Council ?? [], key, scopeCtx(ctx, country))
-  return e?.value === true ? e.domains ?? [] : [] }
 const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; return entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined }
 export const duty = (ctx, key, id, dflt) => dutyIn(ctx, countryOf(ctx, key), key, id) ?? dflt
 export const marketAccess = (ctx, key) => right(ctx, key, 'MarketAccess') !== false
@@ -30,7 +28,7 @@ const LEARNED = ['Teaching', 'Culture', 'Bureaucrats', 'Diplomacy', 'Trade/Comme
 const vetoIds = ruleset => { const R = ruleset.rights; if (!R) return []; let v = vetoes.get(R); if (!v) vetoes.set(R, v = Object.keys(R).filter(id => id.startsWith('Veto.'))); return v }
 export const awareness = (ctx, key) => { const c = cell(ctx, key), tot = sum(Object.values(c.labour)) || 1
   let share = 0; for (const p of LEARNED) share += (c.labour[p] ?? 0) / tot
-  const R = ctx.derive?.polity?.right, held = !R ? 0 : (R(key, 'Council') === true ? 1 : 0) + (R(key, 'Petition') === true ? 1 : 0) + (vetoIds(ctx.ruleset).some(id => R(key, id) === true) ? 1 : 0)      // political Rights held: Council seat / Petition / any Veto
+  const R = ctx.derive?.polity?.right, held = !R ? 0 : (holdsSeat(ctx, key) ? 1 : 0) + (R(key, 'Petition') === true ? 1 : 0) + (vetoIds(ctx.ruleset).some(id => !!R(key, id)) ? 1 : 0)      // political Rights held: Council seat / Petition / any Veto
   return clamp01((ctx.ruleset.tuning?.['aware.rights']?.value ?? 0.03) * held + ctx.T('aware.base') + ctx.T('aware.k') * share + (ctx.ruleset.tuning?.['aware.print']?.value ?? 0.1) * (c.satisfaction?.luxury ?? 0) + (ctx.ruleset.tuning?.['aware.urban']?.value ?? 0) * (ctx.derive.polity?.urbanization?.(c.region) ?? urbanizationOf(ctx, c.region))) }   // printed goods are a luxury-tier good
 /** kb Pressure(Country): Σ severity × Population × Weight over the Country's cells; severity = the sum of the grievance buckets (proposed). `mean` is that severity averaged by Population × Weight. */
 export function pressure(ctx, country) {
@@ -40,7 +38,7 @@ export function pressure(ctx, country) {
   return { total, mean: base > 0 ? total / base : 0 } }
 export const prestige = (ctx, key) => { const c = cell(ctx, key), R = ctx.ruleset.rights ?? {}, Du = ctx.ruleset.duties ?? {}
   const country = countryOf(ctx, key)
-  let p = 0; for (const id of Object.keys(R)) { const v = rightIn(ctx, country, key, id); p += (R[id].prestigeWeight ?? 0) * (typeof v === 'number' ? v : v ? 1 : 0) }
+  let p = 0; for (const id of Object.keys(R)) { const v = rightIn(ctx, country, key, id); p += (R[id].prestigeWeight ?? 0) * (typeof v === 'object' ? (v ? 1 : 0) : lawSize(v)) }
   for (const id of Object.keys(Du)) { const v = dutyIn(ctx, country, key, id); const burden = typeof v === 'number' ? v : v && typeof v === 'object' ? sum(Object.values(v)) : v ? 1 : 0; p -= (Du[id].prestigeWeight ?? 0) * burden }
   return p + (c.prestigeMods ? stackValue({ baseline: 0, mods: c.prestigeMods }) : 0) }
 export const weight = (ctx, key) => cell(ctx, key).population * Math.max(ctx.T('eps.prestige'), ctx.derive.polity.prestige(key))
@@ -73,6 +71,7 @@ export function needFactors(ctx, key, id) {
     out.push({ id: 'nonTitular', value: N?.nonTitularCost?.(key) ?? 0 },             // a non-titular Nation's cost (Nations: size x concentration x titular.cost; 0 while the key is 0)
       { id: 'suppression', value: N?.suppressionCost?.(key) ?? 0 },                   // the mandatory cost of suppressing the cell's Nation (nations/policy.js)
       { id: 'titularEase', value: -(N?.titularIdentityEase?.(key) ?? 0) },            // Identity+ of a titular Nation, only while its cultural need is delivered (nations/needs.js; 0 while titular.identity is 0)
+      { id: 'assemblyClaim', value: claimsAssembly(ctx, key) ? sayKey(ctx, 'assembly.claim') : 0 },      // a regional seat with no assembly to sit in (say.js)
       { id: 'accommodation', value: -(N?.accommodationEase?.(key) ?? 0) })            // accommodation eases it
     if (country) out.push({ id: 'dependency', value: ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }) }      // a dependency its subject is unhappy with (countries/standing.js)
   if (id === 'security') out.push({ id: 'war', value: clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0), harm: clamp01(c.warHarm ?? 0) })          // war-attributable grievance (also read back as the Exhaustion readout)
@@ -112,10 +111,11 @@ export function requests(ctx) {
   for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const country = countryOf(ctx, k), asks = Object.keys(ctx.ruleset.needs).filter(id => (c.grievance?.[id] ?? 0) >= min && !pressed.has(`${country}|${id}`)); if (!asks.length) continue
     const comp = ctx.derive.polity.compliance(k).total
     for (const id of asks) if (c.grievance[id] <= comp) claims.push({ cell: k, need: id, gap: c.grievance[id], tier: 'request' }) }
+  claims.push(...assemblyClaims(ctx))                       // a regional seat claims an assembly to sit in (say.js)
   claims.push(...demobClaims(ctx))                          // in peace the levied ask to go home (demobilize.js)
   return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
-/** Everything that can be put on the slate and debated: the Questions, then the Requests. */
-export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests()]
+/** Everything that can be debated: the Questions, then the Requests, then the laws an assembly has under consideration. */
+export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests(), ...(ctx.derive.administration?.bills?.() ?? [])]
 export const cellLabel = k => k.split('|').join(' ')
 export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
-export const politySvc = { factionQuestions, requests, topics, duty, councilDomains, right, marketAccess, canLend, awareness, urbanization: urbanizationOf, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }
+export const politySvc = { factionQuestions, requests, topics, duty, seatsMark, right, marketAccess, canLend, awareness, urbanization: urbanizationOf, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }

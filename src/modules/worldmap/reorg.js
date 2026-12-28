@@ -76,6 +76,7 @@ export function retargetLaws(L, res) {
       for (const t of ts) { const ne = r === undefined || t === r ? e : { ...e, scope: { ...e.scope, region: t } }, k = keyOf(ne), old = out.get(k); if (!old || better(ne, old)) out.set(k, ne) } }
     return [...out.values()] }
   for (const kind of ['rights', 'duties']) for (const id of Object.keys(L[kind] ?? {})) L[kind][id] = remap(L[kind][id], scopeKey, (n, o) => (n.declaredTurn ?? 0) >= (o.declaredTurn ?? 0))
+  const R = L.assemblies?.regions; if (R) L.assemblies.regions = Object.fromEntries(Object.entries(R).flatMap(([r, x]) => (live.has(r) ? [r] : res.targets(r)).map(t => [t, x])))      // an assembly goes on in every Region that took the place of its own
   if (L.requisitions) L.requisitions = remap(L.requisitions, e => `${scopeKey(e)}|${e.target?.good}`, (n, o) => n.amount > o.amount) }
 
 /** Battle Plan targets naming a Region that disappeared follow its land (all Countries' plans: a capture target may be foreign). */

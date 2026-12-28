@@ -11,7 +11,9 @@ import { gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { addressed, factionOf, countryOf, debateLength } from './step.js'
-import { parseAssembly, holderStrength } from './queue.js'
+import { parseAssembly } from './queue.js'
+import { sits } from '../polity/say.js'
+import { passOver } from './assembly.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 
 /** Does this package address the Question? A measure reaches a raising cell when it relieves it (tax cut, Right granted, Duty lifted) or, for a material need, supplies or cheapens a good of that need.
@@ -53,18 +55,20 @@ export function rightConcession(ctx, a, keys) {
   const { gain } = entitlementSize(ctx, a, keys)
   return ctx.T('concession.rightK') * sum(keys.map(k => gain[k])) / keys.length }
 
-/** The voters of a debate: the cells of its assembly with agenda strength (Council seat or Petition Right) plus the covering Veto holders of the act's domain. */
+/** The voters of a debate on this act: the seats of its assembly (or assemblies) that speak on the act's domain, the covering Veto holders, and, unless the Government called the debate for a law of its own (`bill`), everyone there with the Petition Right.
+ *  An act of no domain is open to every seat that speaks on anything. */
 export function votersOf(ctx, d, act) {
-  const asm = parseAssembly(d.assembly), cells = Object.keys(ctx.state.polity.cells).filter(k => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id))
+  const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
   const domain = ctx.registry.get(act.type).gateDomain?.(ctx, act) ?? null, vetoes = domain ? ctx.module('polity').gateHolders(ctx, act.actor, domain) : []
-  return [...new Set([...cells.filter(k => holderStrength(ctx, k) > 0), ...vetoes])].sort() }
+  const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const on = sits(ctx, k, asm); return (domain ? on?.includes(domain) : on?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
+  return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
 
 /** Step 6 (before the queue opens new debates, so a freed slot is used at once). Debates of one Country with the same deadline and the same measures are ONE package with ONE vote. Returns the keys decided this turn. */
 export function decideDebates(ctx) {
   const P = ctx.state.polity, byKey = Object.fromEntries(ctx.derive.polity.topics().map(q => [q.key, q])), packages = new Map(), decided = []
   for (const [key, d] of Object.entries(P.debate ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
     const q = byKey[key]; if (!q || !d.proposal || d.proposal.draft || !d.assembly || d.decided || d.expired) continue
-    const country = countryOf(ctx, q), id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(actsOf(d.proposal))}`
+    const country = countryOf(ctx, q), id = `${d.bill ? key : ''}${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(actsOf(d.proposal))}`
     if (!packages.has(id)) packages.set(id, { country, proposal: d.proposal, debates: [] })
     packages.get(id).debates.push({ key, d }) }
   for (const { country, proposal, debates } of packages.values()) {
@@ -81,10 +85,11 @@ export function decideDebates(ctx) {
 /** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key, needed for a package that was voted on.
  *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again; they run in the same step 2, under the ids `<id of the order>.<index>`. */
 export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, id: order }) {
+  const own = accepted ? debates.filter(({ d }) => d.bill) : []; for (const { key, d } of own) { const lost = passOver(ctx, d, actsOf(proposal).map((a, i) => ({ ...debateAct(country, key, a), id: `${order}.${i}` }))); if (lost.length) ctx.report?.entitlementLosses?.push({ id: order, holders: lost }) }      // a law put in force against its assembly
   const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : {}) }))
   let n = 0; const ids = acts.map(act => { const id = accepted ? `${order}.${n++}` : ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
   for (const { key, d } of debates) {
-    const q = byKey?.[key], missed = !accepted && q.tier !== 'request' && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+    const q = byKey?.[key], missed = !accepted && q.tier !== 'request' && !d.bill && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
     if (missed) expiryModifier(ctx, key, q.cells, d)
     d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing

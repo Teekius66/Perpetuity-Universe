@@ -138,7 +138,7 @@ Code: `src/modules/administration/queue.js` (`assemblyCoordination`, `queueCap`,
 assemblyCoordination(Region r)  = (gov.coordinationSupply defined ? gov.coordinationSupply × pop(r's cells) / pop(the Country's cells) : economics.produceCCOByRegion(r).coordination) × (1 − extensionShare(owner))      // the pools staffed from r's cells, degraded like the Country's; Σ over a Country's Regions = produceCCO(country)
 assemblyCoordination(Empire c)  = (gov.coordinationSupply ?? economics.produceCCO(c).coordination) × (1 − extensionShare(c))      // the whole Country
 queueCap(scope)                 = max(1, floor(T('assembly.k') × assemblyCoordination(scope)))       // derived, never stored; at least one slot
-holderStrength(cell)            = (right(cell, 'Petition') ? 1 : 0) + #{Council* rights the cell holds (=== true)}
+holderStrength(cell)            = (right(cell, 'Petition') ? 1 : 0) + (sits(cell, assembly)?.length ? 1 : 0)      // say.js: a seat with a domain, in an assembly that exists
 agendaOf(assembly): holders = cells of the assembly (a Region's, or all the Country's) with holderStrength > 0;  share(h) = T('assembly.agendaK') × Weight(h) × holderStrength(h) / Σ Weight(the assembly's cells)  (scaled down if Σ shares > 1)
   slots[h] = floor(cap × share(h));  slots.government = cap − Σ slots[h]        // the Government keeps whatever the holders do not claim
 openDebates(ctx)   (step 6, after the slate and after decideDebates):
@@ -176,6 +176,21 @@ the debate ends RESOLVED: addressed() is false from now on (the freeze ends), th
   **(spec decision, proposed 2026-11-25)**: the check runs before the queue opens new debates (a freed slot is used the same step); the adopted act is gated once more at execution (the state may have changed since the vote), so it can still be refused then; a proposal that is invalid or gated just stays until the debate ends or it is replaced; routine Questions in standing administration (no assembly) are never voted; the stance's self-interest input is `acceptance + relief − cost` of the act's `impact` on the voter (polity `stanceFns`), as for any Veto holder. **Not decided by the designer**: a Government answer to a Question that has no debate (it is an ordinary act: ordinary gate, force-through, entitlement loss).
 - **(spec decision, kb rev 6, proposed 2026-12-19; written, not run)** `openDebates` (`queue.js`): an existential Question with no free slot starts a debate with `holder: 'government'`, `bypass: true`; bypassed debates are not counted in `used`, so they never take a slot from others. Tests: `tests/admin_investigate.test.js`.
 - Open: `g` shape and Weight × right-strength split (numbers pass).
+
+### Assemblies and laws under consideration (designer, 2026-12-28)
+`administration/assembly.js`; test `tests/assemblies.test.js`.
+```
+module hook onConsider(ctx, act, vetoHolders) -> bool      // engine, after the gate, before the costs; true = taken up, report.considered gets {id, type}
+polity.debate['<country>|law|<billId>'] = {since, duration, scope, assembly, assemblies: ['empire:<c>' | 'region:<r>', ...], holder: 'government', bypass: true,
+                                           bill: {law: {type, params}, turn}, proposal: {act, acts, turn}, decided?, expired?, ended?}
+setAssembly {level: 'empire' | 'region', regions?: [Region], on}      // event, domain administration
+```
+- `mustConsider`: a Government act in `LAWS` that is not an answer, was not through a Veto draft (`vetoSettled`) and is not a forecast (`considered`), when `assembliesFor` is not empty.
+- `bills(ctx)` shapes the records like Questions (tier `law`), so the slate, `proposeAnswer`, `extendDebates` and the Debate Screen read them unchanged. `votersOf` leaves out the Petition Right when `bill` is set.
+- The vote runs in step 6 of the turn in which the law is declared; a passed law executes at the next step 2 as an answer.
+- `passOver`: entitlement loss of the seats against, for Accept and for `forceThroughControl`; cells already charged as Veto holders are skipped.
+- `settleBills` (polity step 5): lapses, keeps the record `question.reopen` turns. A new law with the same `lawSubject` takes the place of the old one and keeps `since`.
+- `retargetLaws` (world map) moves `assemblies.regions` with a reorganization.
 
 ### Government upkeep (execution side — settled 2026-11-02)
 Code: Economics (`economics/upkeep.js` `poolUnmetFrom`, `ledgerUpdate` writes `gov.poolUnmet` each turn; `produceCCO` applies it — see `economics__spec.md`, Resolution order); nothing in `administration/`
@@ -272,7 +287,8 @@ Code: per-rule notes
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 1 / -
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2 / 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8 / 8
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 11 / 11
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 12 / 12
+  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 1 / 1
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1 / 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1 / 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6 / 6

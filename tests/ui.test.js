@@ -7,7 +7,7 @@ import { EngineClient } from '../src/client/engineClient.js'
 import { scopeOf, scopeLabel, matchesFilter } from '../src/ui/scope.js'
 import { FORMS, buildOrder, defaults } from '../src/ui/forms.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
-const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
+const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (const law of Object.values(c.state.polity.law)) delete law.assemblies; return c }      // laws at once: assemblies are tested in assemblies.test.js
 const V = { kind: 'government', country: 'vantiria' }, sum = a => a.reduce((s, x) => s + x, 0)
 
 test('scope syntax: the six kinds + empire, and the impossible (Nation, Estate) pair is an error, not a guess', () => {
@@ -21,7 +21,7 @@ test('forms: scope-aware drafts carry the chosen Scope; every form builds with i
   let r = buildOrder('setTaxLaw', { market: '0.2', wealth: '0.05' }, o); assert.deepEqual(r.order.params, { scope: o.scope, market: 0.2, wealth: 0.05 }); assert.equal(r.order.actor.country, 'vantiria')
   assert.match(buildOrder('setTaxLaw', { market: 0.2, wealth: 0 }, { ...o, scopeError: 'pick a Region' }).error, /Region/, 'a scoped form refuses an impossible scope')
   r = buildOrder('reformRightsDuties', { entry: 'rights:EstateMobility', value: '0.5' }, o); assert.deepEqual(r.order.params.entries[0], { kind: 'rights', id: 'EstateMobility', scope: o.scope, value: 0.5 })
-  assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:Council', value: 'true' }, o).order.params.entries[0].value, true); assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:Council', value: 'remove' }, o).order.params.entries[0].value, null)
+  assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:CouncilNational', value: 'true' }, o).order.params.entries[0].value, true); assert.equal(buildOrder('reformRightsDuties', { entry: 'rights:CouncilNational', value: 'remove' }, o).order.params.entries[0].value, null)
   assert.deepEqual(buildOrder('reformRightsDuties', { entry: 'duties:Taxation', value: '{"market":0.1,"wealth":0}' }, o).order.params.entries[0].value, { market: 0.1, wealth: 0 })
   assert.deepEqual(buildOrder('declareWar', { target: 'kerinia', goals: ['annex', 'tribute'] }, o).order.params.goals, [{ type: 'annex' }, { type: 'tribute' }])
   assert.equal(buildOrder('setMobilityGap', { from: 'a', to: 'a', gap: 1 }, o).error, 'pick two different Estates')

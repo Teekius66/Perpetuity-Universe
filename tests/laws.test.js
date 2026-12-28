@@ -10,7 +10,7 @@ import { snapshot } from '../src/client/packageForecast.js'
 import { editOf } from '../src/client/measureEdit.js'
 
 const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8'))
-async function demo(turns = 2) { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (let i = 0; i < turns; i++) await c.endTurn(); return { c, me: c.state.player } }
+async function demo(turns = 2) { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (const law of Object.values(c.state.polity.law)) delete law.assemblies; for (let i = 0; i < turns; i++) await c.endTurn(); return { c, me: c.state.player } }
 const reform = (kind, id, scope, value) => ({ type: 'reformRightsDuties', params: { entries: [{ kind, id, scope, value }] } })
 const EMPIRE = { kind: 'empire' }, PEASANTS = { kind: 'estate', estate: 'peasants' }
 /** The consequences once both runs are done. */
@@ -47,8 +47,8 @@ test('a bunch is checked law by law; an imposed Veto passes, an impossible law n
 })
 
 test('two laws on the same matter have one subject, laws for other people another', () => {
-  assert.equal(subjectOf(reform('rights', 'Council', EMPIRE, true)), subjectOf(reform('rights', 'Council', EMPIRE, false)))
-  assert.notEqual(subjectOf(reform('rights', 'Council', EMPIRE, true)), subjectOf(reform('rights', 'Council', PEASANTS, true)))
+  assert.equal(subjectOf(reform('rights', 'CouncilNational', EMPIRE, true)), subjectOf(reform('rights', 'CouncilNational', EMPIRE, false)))
+  assert.notEqual(subjectOf(reform('rights', 'CouncilNational', EMPIRE, true)), subjectOf(reform('rights', 'CouncilNational', PEASANTS, true)))
   assert.notEqual(subjectOf({ type: 'setTariff', params: { good: 'Bread', rate: 0 } }), subjectOf({ type: 'setTariff', params: { good: 'Grain', rate: 0 } }))
 })
 
@@ -72,8 +72,8 @@ test('a law lifted for a group can be changed again from a debate package', () =
 
 test('a law for the whole country does not reach groups that have a law of their own', async () => {
   const { c, me } = await demo(), keys = ownCells(c.viewCtx(), me), pop = f => keys.filter(f).reduce((s, k) => s + c.state.polity.cells[k].population, 0), F = scope => entryFacts(c, { country: me, kind: 'rights', keys, scope }).entries
-  const all = F(EMPIRE); assert.ok(Math.abs(all.Council.reach - pop(k => k.split('|')[1] !== 'nobility') / pop(() => true)) < 1e-9); assert.equal(all.Council.reachNow, 0); assert.equal(all.Council.own, false); assert.ok(Math.abs(all.Minting.reach - 1) < 1e-9)
-  assert.equal(F({ kind: 'estate', estate: 'nobility' }).Council.own, true)
+  const all = F(EMPIRE); assert.ok(Math.abs(all.CouncilNational.reach - pop(k => k.split('|')[1] !== 'nobility') / pop(() => true)) < 1e-9); assert.equal(all.CouncilNational.reachNow, 0); assert.equal(all.CouncilNational.own, false); assert.ok(Math.abs(all.Minting.reach - 1) < 1e-9)
+  assert.equal(F({ kind: 'estate', estate: 'nobility' }).CouncilNational.own, true)
 })
 
 test('a forecast that fails is reported once and does not start over', async () => {

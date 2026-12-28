@@ -9,6 +9,7 @@ import { oathGrievance } from './lawEffects.js'
 import { addOpinionMod } from './cellstate.js'
 import { tickPortrait, reinforcePortraitFromActs, judgePortrait } from './portrait.js'
 import { isListed, addressed, factionOf, questionKeyOf, debateLength } from '../administration/step.js'
+import { settleBills } from '../administration/assembly.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 
 export function updateGrievance(ctx, key) {
@@ -113,7 +114,8 @@ export function step5(ctx) {
   const wishes = ctx.derive.polity.requests()
   settleRequests(ctx, wishes)
   const asked = new Set([...qs.map(q => questionKeyOf(ctx, q)), ...wishes.map(q => q.key)]), reopen = ctx.ruleset.tuning?.['question.reopen']?.value ?? QUESTION_REOPEN
-  for (const [key, d] of Object.entries(P.debate ?? {})) if (!asked.has(key) || (d.expired && ctx.state.meta.turn - (d.ended ?? d.since) >= reopen)) delete P.debate[key]      // no longer live (no modifier), or over long enough to be raised again ...
+  settleBills(ctx, reopen); for (const [key, d] of Object.entries(P.debate ?? {})) if (d.bill && !d.decided && !d.expired) asked.add(key)
+  for (const [key, d] of Object.entries(P.debate ?? {})) if (!d.bill && (!asked.has(key) || (d.expired && ctx.state.meta.turn - (d.ended ?? d.since) >= reopen))) delete P.debate[key]      // no longer live (no modifier), or over long enough to be raised again ...
   for (const key of Object.keys(P.petitionClock ?? {})) if (!live.has(key)) delete P.petitionClock[key]      // ... and its petition clock
   ctx.state.commitments = ctx.state.commitments.filter(c => c.type !== 'extendDebates' || asked.has(c.params.questionKey))      // ... and its extension lapses
   for (const key of Object.keys(P.momentum)) if (!live.has(key)) { P.momentum[key] *= 1 - ctx.T('mom.decay'); if (P.momentum[key] < ctx.T('eps.modifier')) { delete P.momentum[key]; delete P.rung[key] } else P.rung[key] = rungOf(ctx, P.momentum[key], P.rung[key] ?? 0) } }

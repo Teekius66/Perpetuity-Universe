@@ -1,5 +1,6 @@
 // client/saveGames.js — save snapshot format and storage. A snapshot is plain JSON and carries its own ruleset,
 // so a game keeps the numbers it was started with. Spec: kernel_engine__spec.md §13.
+import { upgradeLaw, upgradeRules } from '../modules/polity/say.js'
 export const SAVE_FORMAT = 'elental.save', SAVE_VERSION = 1
 
 export const makeSnapshot = client => structuredClone({ format: SAVE_FORMAT, version: SAVE_VERSION, turn: client.state.meta.turn,
@@ -11,7 +12,9 @@ export function readSnapshot(snapshot) {
   if (s?.format !== SAVE_FORMAT) throw new Error('not an Elental save')
   if (s.version !== SAVE_VERSION) throw new Error(`save version ${s.version} is not supported (expected ${SAVE_VERSION})`)
   if (!s.state?.meta || !s.ruleset?.tuning) throw new Error('the save is incomplete')
-  return structuredClone({ ruleset: s.ruleset, state: s.state, orders: s.orders ?? [], seq: s.seq ?? 0, history: s.history ?? [] })
+  const out = structuredClone({ ruleset: s.ruleset, state: s.state, orders: s.orders ?? [], seq: s.seq ?? 0, history: s.history ?? [] })
+  upgradeRules(out.ruleset); for (const law of Object.values(out.state.polity?.law ?? {})) upgradeLaw(law)      // a save from before the seats were split
+  return out
 }
 
 /** Named slots. `backend` = {get, set, delete, keys}, all async or sync; IndexedDB in the browser. */

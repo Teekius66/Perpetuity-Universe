@@ -176,7 +176,7 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
 - **Military tab**: the **standing-share dial** per cell with bulk scope filters. Changing it is a political decision — a Government order goes through an Event Draft with the gating panel; a **cell petition** appears as a Question. The widget shows who pays the upkeep, the Government's compensation (spending dial) and the covered cells' compliance state.
 
 ### Veto Factors Panel (2026-11-10)
-Part of the Event Draft **gating panel**. For each covering Veto/Council holder it lists, next to the stance estimate (self-interest × Preference alignment), the **factors that could keep it from using the Veto in this vote**: the acceptance factors (crisis severity, its own exposure, burden share, visible alternatives), concessions or benefits the Government could add (compensation, a Right granted, which offset an entitlement loss), its Opinion-toward-Government and the Control cost and entitlement loss it would face if the act is forced through; the factors pushing the other way are listed too. Each factor links to its source (Why? entry or stock); factors the player cannot observe show `unknown` under the visibility stamp, never a guess.
+Part of the Event Draft **gating panel**. For each covering Veto holder it lists, next to the stance estimate (self-interest × Preference alignment), the **factors that could keep it from using the Veto in this vote**: the acceptance factors (crisis severity, its own exposure, burden share, visible alternatives), concessions or benefits the Government could add (compensation, a Right granted, which offset an entitlement loss), its Opinion-toward-Government and the Control cost and entitlement loss it would face if the act is forced through; the factors pushing the other way are listed too. Each factor links to its source (Why? entry or stock); factors the player cannot observe show `unknown` under the visibility stamp, never a guess.
 
 **Diplomacy lens (2026-12-25)**: native resolution Country. Fill = that Country's opinion (Foreign Standing) of the player. Diagonal stripes = ties with the player: cooperation and alliance (green), sanction or embargo (red), dependency (orange; the direction is named in the tooltip and legend); several ties alternate their colours. The occupation cross-hatch stays distinct.
 
@@ -264,7 +264,7 @@ Target scale is shown ("× Region population").
 ### Event Draft (staged pipeline for events)
 ```
 draft → preview (pure; observation-bounded) → gating panel → commit (irreversible)
-gating panel = covering Veto/Council cells, their stance estimate (self-interest ×
+gating panel = covering Veto cells, their stance estimate (self-interest ×
                Preference alignment), the Veto factors panel, and the "force through
                Control" option with an entitlement-loss warning on the holder cells
 ```
@@ -373,6 +373,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - A measure that would not be carried out is named with the reason.
 - **Issues**: gap, people, raisers, assembly; Why by Region.
 - **What the estates think** (designer 2026-12-27: first in the right half): the share of the voting Weight in favour, voters, and a **mini-map** of the Country. Greenest = the Region whose people like the measures most, reddest = those most unhappy; pale = it leaves them as they are. The colours are relative to the strongest feeling. Below: gains and burdens, harm to debates outside the package.
+- **Laws under consideration** (designer, 2026-12-28; `administration__kb.md`): on the same screen, each in a tab of its own. The package starts with the law; "Wanted by those against it" offers what would win them. At the foot: **Withdraw the law**, **Leave it to the vote**, **Accept**.
 - **Requests** (`internal_politics__kb.md`): debated on the same screen, marked as a request, with no penalty warning and no extension. Polity > Questions lists them in a card of their own.
 - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.
 
@@ -393,6 +394,9 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
+  - *Say in government* (designer, 2026-12-28): the two council seats, each with ticks for its domains; all Vetoes stand behind **one line, "Veto"**, which opens to one entry per domain with Strong / Weak / None. The matrix folds its Veto rows in the same way.
+  - *Assemblies* (designer, 2026-12-28): a chapter to found or close the imperial assembly and, by ticks, those of Regions. Regions with a claim are marked.
+  - *A law that an assembly takes up* says which one, for how long, and how the vote would fall now. A tick imposes it by Control. The consequences are then those of the turn in which it is in force.
   - *Consequences next turn*, of the whole bunch and worked out by the real turn: per Estate and in all, burden (taxes and goods taken), grievance, Opinion, output and Wealth, each with the part that comes from these laws, and how many people petition, refuse or are ready to take up arms. One button enacts everything.
 - *Laws matrix*: Rights/Duties entries (rows) × scope columns. Each
   entry shows its effective value and whether it is inherited or overridden
@@ -400,7 +404,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   through a reform draft. Convergence distance between cell pairs is a readout.
   - **Columns** follow the scope ladder: Cell, Nation, Regional-Estate, Region, plus Estate and Empire columns **only when the technology flag enables them** (hidden in alpha). Laws are set per administrative Region by default.
   - **Pending-law lighting**: a Laws cell whose entry has a queued reform lights up for the scope it was drafted against — **green** if the preview says it will apply next turn, **orange** if the preview says a Veto holder would refuse it (it only passes if forced through Control). **(proposed reading of green/orange)**
-  - **Predefined value choices**: the Value control is generated from the entry's declared value type in the ruleset — boolean Rights → Granted / Forbidden / Inherit; enumerations → dropdown of the declared options; scalars → slider over the declared range; **Veto** → per-domain checkboxes from the Veto domain list. No free text; raw JSON only under Debug Mode. The offered choices and the scopes offered are exactly those the entry declares for its scope group. **(proposed reading of "same as the right/duty scope group has")**
+  - **Predefined value choices**: the Value control is generated from the entry's declared value type in the ruleset — boolean Rights → Granted / Forbidden / Inherit; enumerations → dropdown of the declared options; scalars → slider over the declared range; **Veto** → per domain Strong / Weak / None. No free text; raw JSON only under Debug Mode. The offered choices and the scopes offered are exactly those the entry declares for its scope group. **(proposed reading of "same as the right/duty scope group has")**
   - **Narrative description**: the reform popup shows, for the selected Right/Duty, **one narrative paragraph, without mechanics**, saying what the entry changes in the world. Authored as `narrative` text on each `ruleset.rights[id]` / `ruleset.duties[id]` entry (content still to be written).
 - *Orders for goods* (designer, 2026-12-27; on the Government tab): the good, the amount a turn, the number of turns or until cancelled, and where to buy: the Empire, Regions (ticked, or clicked on a mini-map coloured by what each has to sell) or cells. Beside it what is in stock and on order, for sale there, the price, what one turn would buy and cost, the total and the Ledger. Below it the running orders with what they bought last turn and so far, each with Cancel.
 - *Government ledger* (designer, 2026-12-27; on the Government tab): last turn's **income and spending** by cause, each with its share, and, in a card of its own, the **taxes received**: how much of what the law asks was collected and why the rest was not (out of the Government's reach, refused, no cash), by tax, and by Estate, Nation and Region with the share of their income it took. Before a turn is on record (a new game, an old save) both cards show an **estimate for the coming turn**, marked as such, never an empty card. Below them the **obligations**: every line the Government pays (`actions__kb.md`, Government spending), in the order it is paid. The order changes by drag and drop or arrows, the guaranteed amount is a number (empty = all that is due), the share of the rest a slider; when the shares pass 100% the other lines give way in proportion. Moving the slider of a line paid in full turns it into one paid by share. **Every change applies at once; there is no Apply button.** Each line shows what it would get now and what it got last turn; a promise shows what is still owed and since when. This replaces the Spending Dial in Apparatus.
@@ -601,8 +605,8 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Scope Breakdown (2026-12-27) = 3
   - Data Structures > Negotiation Screen (2026-12-25) = 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
-  - Data Structures > Debate Screen (2026-12-26) = 6
-  - Data Structures > Workspace Specs = 15
+  - Data Structures > Debate Screen (2026-12-26) = 7
+  - Data Structures > Workspace Specs = 16
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4

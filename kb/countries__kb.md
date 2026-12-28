@@ -113,7 +113,7 @@ readout** of Rights/Control configuration (Council and Veto Rights held,
 Control spending) that nothing reads back as an input. Countries exposes it
 for display only.
 
-**Alpha form (2026-11-29, proposed)**: `institutional` = the Weight share of the Country's cells that hold a Council seat or any Veto; `personalistic` = 1 − `institutional`; the readout also reports the Council share, the Veto share and the share of the Control supply that reaches the Country's cells, as separate display fields. The Control spending term is shown but not folded into the index (**open**: whether and how it should be). The readout and the Dependency satisfaction terms are shown on the Government card.
+**Alpha form (2026-11-29, proposed)**: `institutional` = the Weight share of the Country's cells that hold a council seat (either kind) or any Veto; `personalistic` = 1 − `institutional`; the readout also reports the Council share, the Veto share and the share of the Control supply that reaches the Country's cells, as separate display fields. The Control spending term is shown but not folded into the index (**open**: whether and how it should be). The readout and the Dependency satisfaction terms are shown on the Government card.
 
 ## Rules
 1. Countries owns statehood; Nations owns peoplehood — never conflate.
@@ -153,5 +153,5 @@ for display only.
   - Data Structures > Sovereignty & Dependency (freeform social-contract model) = 3
   - Data Structures > Confederation (settled 2026-11-02) = 2
   - Data Structures > Country Lifecycle = 8
-  - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 2
+  - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 3
   - Rules = 4

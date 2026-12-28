@@ -26,7 +26,7 @@ export function makeCtx(state, ruleset, {modules, registry, start, viewer}) {
   return ctx
 }
 
-export class TurnReport { constructor() { this.executed = []; this.rejected = []; this.refused = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
+export class TurnReport { constructor() { this.executed = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
   reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, reasons}) }
   refuse(a, g) { this.refused.push({id: a.id, type: a.type, holders: g.holders}) } }
 
@@ -46,10 +46,12 @@ export function gate(ctx, a) {
   if (!domain) return {blocked: false}
   const holders = ctx.module('polity').gateHolders(ctx, a.actor, domain).filter(c => !t.gateFilter || t.gateFilter(ctx, a, c)), foreign = ctx.module('diplomacy')?.foreignVetoes?.(ctx, a, domain) ?? []      // DomainVeto grantees (Countries) also hold a Veto
   if (!holders.length && !foreign.length) return {blocked: false}
-  const verdicts = holders.map(c => ({cell: c, s: stance(c, a, ctx, ctx.module('polity').stanceFns(ctx, a.type))}))
-  const refusers = verdicts.filter(v => !approves(v.s, ctx))
+  const polity = ctx.module('polity'), judge = c => stance(c, a, ctx, polity.stanceFns(ctx, a.type)), verdicts = holders.map(c => ({cell: c, s: judge(c)})), refused = verdicts.filter(v => !approves(v.s, ctx))
+  const country = a.actor.country ?? ctx.derive.worldmap?.regionOwner(ctx.state.polity.cells[a.actor.key]?.region)
+  const stop = polity.blockers && refused.length ? new Set(polity.blockers(ctx, country, domain, verdicts.map(v => ({cell: v.cell, yes: approves(v.s, ctx)})), c => approves(judge(c), ctx), c => !t.gateFilter || t.gateFilter(ctx, a, c))) : null      // a weak Veto can be outweighed
+  const refusers = stop ? refused.filter(v => stop.has(v.cell)) : refused, overridden = refused.filter(v => !refusers.includes(v)).map(v => v.cell)
   if (foreign.length) return {blocked: true, foreign, holders: [...refusers.map(v => v.cell), ...foreign], verdicts}
-  return refusers.length ? {blocked: true, holders: refusers.map(v => v.cell), verdicts} : {blocked: false, verdicts}
+  return refusers.length ? {blocked: true, holders: refusers.map(v => v.cell), verdicts} : {blocked: false, verdicts, ...(overridden.length ? {overridden} : {})}
 }
 export function validate(ctx, a) {
   const t = ctx.registry.get(a.type), v = t.validate ? t.validate(ctx, a) : {ok: true}
@@ -81,6 +83,7 @@ function act(ctx, a) {
   if (g.foreign?.length) { refuse(); return }                                    // a foreign Veto cannot be forced through Control
   if (g.blocked && !a.forceThroughControl) { refuse(); return }
   if (g.blocked) { ctx.module('polity').entitlementLoss(ctx, g.holders, a); ctx.report.entitlementLosses.push({id: a.id, holders: g.holders}) }
+  if (ctx.modules.some(m => m.onConsider?.(ctx, a, g.holders ?? []))) { ctx.report.considered.push({id: a.id, type: a.type}); ctx.bump(true); return }      // module hook: an assembly takes the law into consideration instead
   if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); return }
   const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change
   for (const m of ctx.modules) m.onAct?.(ctx, a, t)                                         // module hook, BEFORE apply (it reads the state the act is about to change): a Right granted during a debate is a concession

@@ -3,15 +3,16 @@
 const opt = (v, l = v) => ({ v, l }), opts = a => (a ?? []).map(x => (typeof x === 'object' ? x : opt(x)))
 const num = (name, label, def, o = {}) => ({ name, label, type: 'number', default: def, ...o }), sel = (name, label, options, def) => ({ name, label, type: 'select', options: opts(options), default: def ?? opts(options)[0]?.v })
 const parseJson = (s, dflt) => { if (s == null || String(s).trim() === '') return { value: dflt }; try { return { value: JSON.parse(s) } } catch { return { error: `not valid JSON: ${String(s).slice(0, 40)}` } } }
+import { SEATS } from '../modules/polity/say.js'
 export const parseValue = s => { const t = String(s).trim(); if (t === 'true') return true; if (t === 'false') return false; if (t === 'remove' || t === 'null') return null; if (t !== '' && !Number.isNaN(Number(t))) return Number(t); const j = parseJson(t); return j.error ? t : j.value }
 const PROVINCE = (o, more = {}) => ({ name: 'province', label: 'Target province', type: 'text', default: o.selectedProvince ?? '', ...more })
 
 export const FORMS = {
   setTaxLaw: { group: 'Government', title: 'Tax law', scoped: true, help: 'Market and wealth rates for the chosen Scope (most specific scope wins).',
     fields: o => [num('market', 'Market rate', 0.05, { pct: true, min: 0, max: 1, step: 0.01 }), num('wealth', 'Wealth rate', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: (v, o) => ({ params: { scope: o.scope, market: +v.market, wealth: +v.wealth } }) },
-  reformRightsDuties: { group: 'Government', title: 'Rights and Duties', scoped: true, help: 'Set an entry for the chosen Scope. Value: true/false, a number, JSON, or "remove" to delete this scope\'s entry. Council only: the domains its seat can block (comma list, e.g. war, taxLaw); blank means it blocks nothing.',
+  reformRightsDuties: { group: 'Government', title: 'Rights and Duties', scoped: true, help: 'Set an entry for the chosen Scope. Value: true/false, a number, JSON, or "remove" to delete this scope\'s entry. A Veto is strong, weak or false. Council seats only: the domains the seat may speak on (comma list, e.g. market, taxLaw); blank means all.',
     fields: o => [sel('entry', 'Entry', [...(o.rights ?? []).map(r => opt(`rights:${r}`, `Right · ${r}`)), ...(o.duties ?? []).map(d => opt(`duties:${d}`, `Duty · ${d}`))]), { name: 'value', label: 'Value', type: 'text', default: 'true' }, { name: 'domains', label: 'Council domains', type: 'text', default: '' }],
-    build: (v, o) => { const [kind, id] = String(v.entry).split(':'); const domains = id === 'Council' ? String(v.domains ?? '').split(',').map(s => s.trim()).filter(Boolean) : []
+    build: (v, o) => { const [kind, id] = String(v.entry).split(':'); const domains = SEATS.includes(id) ? String(v.domains ?? '').split(',').map(s => s.trim()).filter(Boolean) : []
       return { params: { entries: [{ kind, id, scope: o.scope, value: parseValue(v.value), ...(domains.length ? { domains } : {}) }] } } } },
   placeRequisition: { group: 'Government', title: 'Requisition', scoped: true, fields: o => [sel('good', 'Good', o.goods), num('amount', 'Share', 0.1, { pct: true, min: 0, max: 1, step: 0.05 })], build: (v, o) => ({ params: { good: v.good, amount: +v.amount, scope: o.scope } }) },
   governmentSell: { group: 'Government', title: 'Sell goods (Government stock)', help: 'Sells goods from the Government inventory into the market of a province of your Country. Only what fits the warehouse is sold; the proceeds go to the Ledger at the zone\'s price and the sale presses that price down.',

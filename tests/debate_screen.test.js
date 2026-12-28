@@ -216,7 +216,7 @@ test('effectOf: only what differs from no decision, with who is better and who i
 
 test('a measure opens with the values it was made with, and unchanged values make the same measure', () => {
   const cells = ['A|peasants|r1', 'A|merchants|r1', 'B|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'].map(key => { const [nation, estate, region] = key.split('|'); return { key, nation, estate, region } }), raisers = new Set(['A|merchants|r1', 'B|peasants|r2'])
-  const goods = ['Bread', 'Salt'], facts = { market: { min: 0, max: 0 }, wealth: { min: 0, max: 0 }, now: {}, records: 1 }, rules = { rights: ['Movement', 'Council', 'Veto.war'], duties: ['Levy'], defs: {} }
+  const goods = ['Bread', 'Salt'], facts = { market: { min: 0, max: 0 }, wealth: { min: 0, max: 0 }, now: {}, records: 1 }, rules = { rights: ['Movement', 'CouncilNational', 'Veto.war'], duties: ['Levy'], defs: {} }
   const again = act => { const e = editOf(act, { cells, raisers, forms: FORMS }); if (e.form) return { type: e.form, params: FORMS[e.form].build(e.values, { scope: act.params.scope }).params }
     const P = { goods, facts, rules, scope: targetScope(cells, e.pick, e.raisers ? raisers : null, e.fixed).scope }, [made] = PANELS[e.panel].acts(P, e.values); return made }
   const scopes = [{ kind: 'empire' }, { kind: 'estateRegion', estate: 'peasants', region: 'r2' }, { kind: 'group', cells: ['A|peasants|r1', 'B|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'].filter(k => !k.startsWith('A|peasants|r1')) }, { kind: 'group', cells: [...raisers] }]

@@ -7,6 +7,7 @@ import { select, openDraft, renderAll } from './app.js'
 import { covers } from '../kernel/scope.js'
 import { scopeLabel } from './scope.js'
 import { breakdown } from './views/breakdown.js'
+import { actText } from './views/debate.js'
 import { mobilizeEmpire } from './views/mobilize.js'
 
 // ---- Message Feed and attention badges
@@ -17,6 +18,11 @@ export function collect(app, rep, turn) {
   for (const r of rep.refused) add('refused', 'Polity', `${r.type ?? r.a?.type} refused by ${(r.holders ?? r.g?.holders ?? []).join(', ') || 'Veto'}`, true)
   for (const b of rep.battles ?? []) if (Object.values(b.battle.sides).includes(app.me())) { add('battle', 'Military', `Battle at ${b.battle.province}: ${b.battle.sides[b.winner]} won`, true); app.ui.feed[0].battle = b }
   for (const d of rep.disengagements ?? []) if (d.owner === app.me()) add('battle', 'Military', `${d.outcome} at ${d.province}`)
+  for (const [key, d] of Object.entries(app.client.state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== app.me()) continue
+    const what = actText(d.bill.law), now = turn - 1
+    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The assembly passed your law, it is in force next turn: ${what}`)
+    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, true)
+    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `The assembly debates your law: ${what}`, true) }
   if (rep.entitlementLosses?.length) add('entitlement', 'Polity', `${rep.entitlementLosses.length} entitlement loss(es)`)
   app.ui.feed.length = Math.min(app.ui.feed.length, 200)
   return app.ui.feed.some(m => m.turn === turn && m.urgent) }

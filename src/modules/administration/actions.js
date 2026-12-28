@@ -7,6 +7,7 @@ import { extensions, isListed, addressed, factionOf, countryOf } from './step.js
 import { NOT_ANSWERS, actsOf, adoptPackage, debateAct, vetoOf } from './decision.js'
 import { registerEmergencyActions } from './emergency.js'
 import { registerObservationActions } from './observation.js'
+import { registerAssemblyActions } from './assembly.js'
 const no = m => ({ ok: false, reasons: [m] })
 export const liveQuestion = (ctx, key) => ctx.derive.polity.topics().find(x => x.key === key)
 /** What Question-time Persuasion costs the Ledger: persuade.costK × amount × the population of the faction that raised the Question / persuade.popUnit. */
@@ -18,6 +19,7 @@ const verdicts = (ctx, a, acts) => acts.map((x, i) => a.params.vetoes?.[i] ?? ve
 // proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, vetoes?}: with `accept` the Government decides the debates itself, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
 export function registerAdministrationActions(reg) {
   registerObservationActions(reg)
+  registerAssemblyActions(reg)
   reg.register({ id: 'extendDebates', module: 'administration', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
     validate: (ctx, a) => {
       const key = a.params?.questionKey, q = liveQuestion(ctx, key)
@@ -75,7 +77,7 @@ export function registerAdministrationActions(reg) {
     apply: (ctx, a) => { const acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
       if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
-        if (!acts.length) { delete d.proposal; continue }
+        if (!acts.length) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
         d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },
     affectedCells: () => [] })
   registerEmergencyActions(reg)

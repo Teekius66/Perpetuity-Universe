@@ -220,6 +220,8 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
 ```
   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
 - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
+- **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `vetoLine` (one `<details>` for all Vetoes, values 'strong' | 'weak' | 'remove'), `assemblyEntry` / `assemblyActs` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden` and `assembly {assemblies, turns, share, passes, against}`. The matrix folds the Veto rows behind `#veto-row`.
+- **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
 - **Polity — the law window (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; test `tests/laws.test.js`)**
 ```js
 openLaws(chapter = 'rights', {scope?, focus?})      // openDraft(type) without `take` goes here for every type in LAW_CHAPTER
@@ -364,8 +366,8 @@ Code: per-rule notes
   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
   - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
-  - Data Structures > Debate Screen (2026-12-26) = 6 / 6
-  - Data Structures > Workspace Specs = 15 / -
+  - Data Structures > Debate Screen (2026-12-26) = 7 / 7
+  - Data Structures > Workspace Specs = 16 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Actions (UI-level) = 4 / -

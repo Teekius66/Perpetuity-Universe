@@ -1292,48 +1292,53 @@
   ]
  },
  "rights": {
-  "Council": {
+  "CouncilRegional": {
+   "valueType": "bool",
+   "silentDefault": false,
+   "prestigeWeight": 1
+  },
+  "CouncilNational": {
    "valueType": "bool",
    "silentDefault": false,
    "prestigeWeight": 2
   },
   "Veto.war": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.autonomyTitular": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.market": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.skilledLabour": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.administration": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.retinue": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.treaty": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },
   "Veto.taxLaw": {
-   "valueType": "bool",
+   "valueType": "veto",
    "silentDefault": false,
    "prestigeWeight": 1
   },

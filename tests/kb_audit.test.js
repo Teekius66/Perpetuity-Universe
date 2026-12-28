@@ -6,7 +6,8 @@ import { martialShare } from '../src/modules/diplomacy/covert.js'
 import { ownIdeal } from '../src/modules/polity/propaganda.js'
 import { createRegistry } from '../src/modules/index.js'
 import { gateHolders } from '../src/modules/polity/behaviour.js'
-import { right, councilDomains } from '../src/modules/polity/derive.js'
+import { right } from '../src/modules/polity/derive.js'
+import { DOMAINS, seatDomains } from '../src/modules/polity/say.js'
 import { EngineClient } from '../src/client/engineClient.js'
 
 const world = () => {
@@ -50,12 +51,11 @@ test('a submitted order carries no visibility of its own: the action type defaul
   assert.equal(o.visibility, undefined)
 })
 
-test('a Council seat blocks only the domains its law names', () => {
-  const law = { rights: { Council: [{ scope: { kind: 'estate', estate: 'nobles' }, value: true, domains: ['war'], declaredTurn: 0 }] }, duties: {} }
+test('a council seat speaks on the domains its law names (all when it names none) and blocks nothing; a Veto blocks', () => {
+  const law = { rights: { CouncilNational: [{ scope: { kind: 'estate', estate: 'nobles' }, value: true, domains: ['war'], declaredTurn: 0 }] }, duties: {} }
   const ctx = { state: { polity: { cells: { 'v|nobles|r': {}, 'v|peas|r': {} }, law: { A: law } } }, ruleset: { rights: {} }, derive: { worldmap: { regionOwner: () => 'A' } } }
-  ctx.derive.polity = { right: (k, id) => right(ctx, k, id), councilDomains: k => councilDomains(ctx, k) }
-  assert.deepEqual(gateHolders(ctx, { country: 'A' }, 'war'), ['v|nobles|r'])
-  assert.deepEqual(gateHolders(ctx, { country: 'A' }, 'taxLaw'), [])
-  delete law.rights.Council[0].domains
-  assert.deepEqual(gateHolders(ctx, { country: 'A' }, 'war'), [])
+  ctx.derive.polity = { right: (k, id) => right(ctx, k, id) }
+  assert.deepEqual(gateHolders(ctx, { country: 'A' }, 'war'), []); assert.deepEqual(seatDomains(ctx, 'v|nobles|r', 'empire'), ['war']); assert.equal(seatDomains(ctx, 'v|peas|r', 'empire'), null); assert.equal(seatDomains(ctx, 'v|nobles|r', 'region'), null)
+  delete law.rights.CouncilNational[0].domains; assert.deepEqual(seatDomains(ctx, 'v|nobles|r', 'empire'), DOMAINS)
+  law.rights['Veto.war'] = [{ scope: { kind: 'estate', estate: 'nobles' }, value: 'weak', declaredTurn: 0 }]; assert.deepEqual(gateHolders(ctx, { country: 'A' }, 'war'), ['v|nobles|r'])
 })

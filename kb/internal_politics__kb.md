@@ -325,8 +325,8 @@ through the Actions write path (`actions__kb.md`). Events is beyond alpha, so th
 is the alpha mechanism; attributability reads `visibility` and recency.
 
 ### Rights checklist (universal, per-cell configurable)
-Council/Parliament seat · Veto (war/autonomy-titular/market/skilled-labour/
-administration/retinue/treaty/tax-law, independently grantable) · Local Jurisdiction
+Regional council seat · National council seat (each with its domains) · Veto (war/national autonomy/market/skilled-labour/
+administration/retinue/foreign policy/tax-law, independently grantable; strong, weak or none) · Local Jurisdiction
 (incl. estate-tariff levy) · Petition (Weight-multiplier in queue only,
 not a bypass) · Land ownership (per-cell share of a province's output; Economics, settled 2026-11-02) · Armed retinue (scalar: maximum fraction of the cell's own armed pools that can serve as retinue; settled 2026-11-02) · Marriage/movement autonomy · Legal immunity ·
 Skilled Labor permissions (bitmask) · Market access · Foreign trade
@@ -335,7 +335,24 @@ Tariff-exemption · Corvée (right) · **Estate Mobility** (scalar 0-100%) · **
 
 **Precedence (Autonomy ↔ Unitarism) — 2026-11-09 (proposed shape)**: a flag attached to any other Right/Duty entry, declared at a scope. *Autonomy*: the narrower scope's entry wins over wider ones (the ladder as written — the default). *Unitarism*: the wider scope's entry wins over narrower ones. Local = cell, Nation, Estate; the scope at which the flag is declared is the level of autonomy it grants. Changing the flag changes effective Rights/Duties, so holders who lose from it register entitlement loss as usual.
 
-**2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** The Council seat carries the list of domains it can block (`domains` on the law entry; empty by default). Losing a named domain is an entitlement loss, gaining one a relief; cells whose named domains differ do not count as identical for Convergence.
+Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat could block its named domains, is replaced by it.)
+
+### Council seats, Vetoes and assemblies (designer, 2026-12-28)
+- **Seats are two Rights**: a *regional* seat sits in the assembly of the cell's Region, a *national* seat in the imperial assembly. A seat counts only while that assembly exists.
+- **Domains**: a seat names the domains on which its holders may voice an opinion, ask and demand (the Veto domains; all when none is named). On the others they are not heard: they cannot vote on such an act, nor put such a Question on the agenda with the seat alone. A seat never blocks.
+  - Losing the seat, or a domain of it, is an entitlement loss; gaining one is a relief. All domains together weigh as much as the seat. Cells whose domains differ do not count as identical for Convergence.
+- **Veto**, per domain:
+
+| Level | Effect |
+|---|---|
+| Strong | its holder blocks the decision, whether it is the Government's own or answers another Estate |
+| Weak | its holder blocks it, unless those with a say on the domain (Veto holders and seats that speak on it) who are in favour outweigh those against, by political Weight |
+| None | |
+
+  - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
+- **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
+- **Claim to a regional assembly**: cells with a regional seat in a Region without an assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A national seat without an imperial assembly claims nothing.
+- Older games: the former Council seat becomes a national seat on its domains, with an imperial assembly.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)
 What nine entries do besides Prestige. Silence keeps the ordinary state. All numbers are starting values.
@@ -827,13 +844,15 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Government benefits (settled shape 2026-11-01) = 1
   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1
-  - Data Structures > Rights checklist (universal, per-cell configurable) = 2
+  - Data Structures > Rights checklist (universal, per-cell configurable) = 3
+  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 1
+  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 1
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1
   - Data Structures > Wealth flow (per Actor, per turn) = 1
   - Data Structures > Prestige (derived, recomputed/turn) = 2
   - Data Structures > Duty compliance = 1
-  - Data Structures > Skilled-labour Duty — make vs. buy = 1
+  - Data Structures > Skilled-labour Duty — make vs. buy = 2
   - Data Structures > Requisition Duty (settled 2026-11-01) = 4
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1
   - Data Structures > Subinfeudation = 1

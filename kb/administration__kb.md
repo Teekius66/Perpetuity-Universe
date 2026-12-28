@@ -150,7 +150,7 @@ The rule is read by Internal Politics' escalation momentum (`internal_politics__
 ### Assembly Queue and Question Resolution Time (2026-11-10)
 The slate is the Government's **attention**; the assembly queue is **debating capacity**. A Question exists whenever its grievance trigger holds; it occupies a queue slot only while it is **debated** (Internal Politics, handling `ignored | consulted | debated`).
 ```
-Assembly(scope ∈ Region | Empire)       // one per administrative Region; one per Country
+Assembly(scope ∈ Region | Empire)       // the forum of a debate; seats count in it only if the assembly was founded (next section)
 queue_cap(assembly) = g(Coordination)   // derived, never stored: the maximum number of
                                         // simultaneously open (debated) Questions
 ```
@@ -210,6 +210,26 @@ held(Country)      = min(1, Σ share over its extended Questions)      // produc
 ```
   While it is held the Question stays discussed, so it stays addressed (the freeze above continues). When it is lifted, or when the share can no longer be paid (held reaches 1), or the Question stops being live, or the debate is decided, the debate ends; an unresolved one counts as expired. `s0` is a numbers-pass value. The extension is per Question and Country-level in its cost, for Region and Empire debates alike; an extended debate keeps its queue slot.
 - The Question holds its queue slot until resolved or expired; debating also spends slate attention (Internal Politics). The two limits are independent and both Coordination-derived.
+
+### Assemblies and laws under consideration (designer, 2026-12-28)
+Assemblies limit the player's law-making in two ways: by Veto, and by taking a declared law into consideration. The second is a debate like any other, called by the Government instead of by an issue.
+- **Founding and closing** an assembly, imperial or regional, is itself a law (domain administration). A reorganization of Regions carries the assemblies along.
+- **What is considered**: a law whose domain at least one seat there speaks on. Laws are Rights and Duties, taxes, requisitions, tariffs, border policy, ruling Nations, the policy toward a Nation, limits on moving between Estates, merging Estates, changes of Regions, founding or closing assemblies. War, treaties, Control and orders to armies are not laws: there a Veto is the only limit (**proposed**).
+- **Which assembly** (**proposed**): a law for one Region goes to that Region's assembly if it has one, any other law to the imperial one. Without an imperial assembly, the regional assemblies it touches decide together.
+- **Length**: 1, 3 or 5 turns, by the Regions it touches, as for a Question. It takes no slot from Questions.
+- **Voters**: the seats that speak on the domain, and its Veto holders. The Petition Right gives no vote on a law.
+- **Outcome**
+
+| Outcome | When | Price |
+|---|---|---|
+| Passed | two thirds of the voting Weight in favour, on any turn; in force one turn later | none |
+| Accepted | the Government decides without the majority; only a Veto stops it (**proposed**, read from the rule for debates) | seats against it take an entitlement loss, as when a Veto is forced |
+| Imposed by Control | instead of asking the assembly; in force at once (**proposed**) | the same |
+| Withdrawn | the Government gives it up | none |
+| Lapsed | the time is over without a majority | none |
+
+- The Government can add measures to win votes, and change the numbers of the law; the clock goes on.
+- **AI Governments** need the vote, and do not bring a lapsed law back while the refusal is fresh.
 
 ### Government upkeep (execution side — settled 2026-11-02)
 The Government's material needs (defined in `internal_politics__kb.md`) are
@@ -326,7 +346,8 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 2
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 11
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 12
+  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 1
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6

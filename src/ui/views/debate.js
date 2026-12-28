@@ -4,16 +4,17 @@ import { app, renderAll, openDraft } from '../app.js'
 import { FORMS, SCREENS } from '../forms.js'
 import { openTalks } from './negotiation.js'
 import { openActs } from './foreignActs.js'
-import { lawWord, DOMAIN } from '../../client/lawWords.js'
+import { lawWord, DOMAIN, VETO_LEVEL } from '../../client/lawWords.js'
 import { orderText } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
-import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
+import { debateScreen, debateGroups, settleVetoes, topicName } from '../../client/debateScreen.js'
 import { PackageForecast, forecastLength, sideOf, peopleOf } from '../../client/packageForecast.js'
 import { shortages } from '../../client/measureFacts.js'
 import { editOf } from '../../client/measureEdit.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { PANELS, openPanel, whoCard, blankEditor } from './measures.js'
 import { DEMOB } from '../../modules/polity/demobilize.js'
+import { CLAIM } from '../../modules/polity/say.js'
 import { minimap } from '../minimap.js'
 
 const ui = { key: null, editor: null, forecast: null, open: new Set() }      // `open` = the measure groups the player has unfolded
@@ -30,7 +31,7 @@ export const MEASURES = {
     'Works and labour': ['buildWarehouse', 'constructTradeInfra', 'fundIncentive'],
     Treasury: ['mint', 'borrow'] },
   'Law and estates': {
-    'Rights and Duties': ['rights', 'duties'],
+    'Rights and Duties': ['rights', 'duties', 'assemblies'],
     Estates: ['setMobilityGap', 'structuralReform'],
     Nations: ['setTitularNations', 'setAssimilationPolicy', 'answerAutonomy'],
     Settlement: ['directResettlement', 'expel'] },
@@ -39,12 +40,13 @@ export const MEASURES = {
 }
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
-const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
+const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}, for ${who}` }
 const needText = n => n.replaceAll('_', ' ')
 /** Why the levy should go home, in numbers. */
 const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
 /** Measures of the ordinary forms in words. */
 const SAY = {
+  setAssembly: p => (p.level === 'empire' ? `${p.on ? 'Found' : 'Close'} the imperial assembly` : `${p.on ? 'Found' : 'Close'} ${p.regions.length > 1 ? 'assemblies' : 'an assembly'} in ${p.regions.join(', ')}`),
   demobilize: p => `Send the levy of ${scopeText(p.scope)} home`,
   governmentBuy: p => `Buy ${count(p.qty)} ${p.good} in ${p.province}`, governmentSell: p => `Sell ${count(p.qty)} ${p.good} in ${p.province}`, buildWarehouse: p => `Build storage for ${count(p.amount)} goods in ${p.province}`,
   constructTradeInfra: p => `Build ${p.levels} levels of trade roads in ${p.province}`, fundIncentive: p => `Pay ${count(p.amount)} to draw ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`, mint: p => `Mint ${count(p.metal)} metal at ${pct(p.fineness)} fineness`,
@@ -75,7 +77,7 @@ async function draw() {
   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
   const send = async (acts, state) => { const vetoes = settleVetoes(app.client, me, d.keys[0], acts, d); await drop()
     if (acts.length || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts, vetoes, [state]: true } }) }
-  const set = async acts => { await send(acts, 'draft'); await draw() }      // any change turns an accepted package back into a draft
+  const law = d.law, set = async acts => { await send(acts, law ? 'vote' : 'draft'); await draw() }      // any change turns an accepted package back into a draft; a law stays before its assembly
   const has = act => d.acts.some(a => same(a, act))
   // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
   const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])]
@@ -84,8 +86,8 @@ async function draw() {
   // a measure the player endorsed is green; one an AI Government put there by itself is orange
   const mineCls = player || d.order ? 'deb-mine' : 'deb-auto'
 
-  const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => `${i.need}${i.request ? ' (request)' : ''}`).join(', ')}`,
-    () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
+  const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => `${i.law ? `Law: ${actText(i.law)}` : topicName(i.need)}${i.request && !topicName(i.need).startsWith('claim') ? ' (request)' : ''}`).join(', ')}`,
+    () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.issues.some(i => i.key === ui.key) ? 'tab active' : 'tab' })))
 
   // a measure of the package is changed in the panel or form it was made with; the new one takes its place, and vetoes, vote and prognosis are worked out again
   const people = d.open && d.acts.length ? (await app.q('cells', { country: me })).map(c => ({ key: c.key, ...parseCellKey(c.key) })) : [], raisers = new Set(d.issues.flatMap(i => i.header.raisers)), edits = d.open ? d.acts.map(a => editOf(a, { cells: people, raisers, forms: FORMS, goods: app.rules.goods, trades: app.rules.trades })) : []
@@ -98,9 +100,9 @@ async function draw() {
     d.open && edits[i] ? button('Edit', () => change(i), { title: 'change who, how much or how long' }) : null,
     d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null))
   const carried = d.carried.map(c => h('div', { class: 'deb-measure deb-carried', title: `proposed as a solution for turn ${c.turn - 1}, but has not been implemented yet` }, h('span', null, actText(c.act)), d.open ? button('Add', () => add(c.act)) : null))
-  const pack = card('Your package', chosen.length ? chosen : h('p', { class: 'muted' }, 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried)
+  const pack = card(law ? 'Your law, and what you add to win support' : 'Your package', chosen.length ? chosen : h('p', { class: 'muted' }, law ? 'Empty: the law is withdrawn when you end the turn.' : 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried)
 
-  const wanted = d.suggested.length ? card('Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
+  const wanted = d.suggested.length ? card(law ? 'Wanted by those against it' : 'Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
     has(s.act) ? button('Endorsed ✓', () => set(d.acts.filter(a => !same(a, s.act))), { class: 'good', title: 'Click again to take it out of the package', 'aria-pressed': 'true' }) : button('Endorse', () => add(s.act), { 'aria-pressed': 'false' })))) : null
 
   const types = app.client.registry.types
@@ -115,7 +117,8 @@ async function draw() {
   // what happens without a decision, and whom the measures leave out: fixed above the scrolling part
   const blocked = d.vetoes.some(v => v.length), missed = d.acts.length ? d.issues.filter(i => !i.addressed) : []
   const lines = !d.open ? [] : [...(d.accepted ? [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.acts.length ? ' A draft is not a decision yet.' : ''}`)),
-    ...missed.map(i => `These measures do not reach most of the people who raised ${i.need}. They may stay unsatisfied.`)]
+    ...(law && !d.accepted && d.acts.length ? [`${d.vote?.passes ? 'The assembly is in favour: the law passes when you end the turn, and is in force a turn later.' : `The assembly is not in favour. Without two thirds of the vote, or your Accept, by the end of turn ${d.due - 1} the law lapses.`}`] : []),
+    ...missed.filter(i => !law).map(i => `These measures do not reach most of the people who raised ${i.need}. They may stay unsatisfied.`)]
   const warnings = lines.length ? h('div', { class: 'deb-warn' }, lines.map(x => h('div', null, x))) : null
 
   const outlook = h('div')
@@ -128,11 +131,11 @@ async function draw() {
     if (!acts.length) run.base.onChange = f => { run.base = run.end = f; show() }
     show() }
   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header
-    return h('details', { open: i.key === ui.key }, h('summary', null, i.need === DEMOB ? `Demobilization: a request of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a request, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
-      i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a request costs nothing.') : null,
-      h('p', { class: 'muted' }, `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by petition' : ''}. Debated in the ${x.assembly?.replace(':', ' of ') ?? '—'} assembly.`),
+    return h('details', { open: i.key === ui.key }, h('summary', null, law ? `Law under consideration: ${actText(law)}` : i.need === CLAIM ? `Claim: ${count(i.overall.population)} people hold regional seats but have no assembly` : i.need === DEMOB ? `Demobilization: a request of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a request, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
+      law ? h('p', { class: 'muted' }, 'You put this law forward; the council seats that may speak on it debate and vote.') : i.need === CLAIM ? h('p', { class: 'muted' }, 'They want a regional assembly to sit in. Refusing costs nothing by itself, but as long as they have none they miss self-rule, and that grievance grows.') : i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a request costs nothing.') : null,
+      h('p', { class: 'muted' }, `${law ? '' : `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by petition' : ''}. `}Debated in the ${(x.assemblies ?? [x.assembly ?? '—']).map(a => (a.startsWith('empire') ? 'imperial assembly' : a.replace(':', ' of '))).join(', ')}.`),
       d.open ? h('div', { class: 'row' }, button('Persuade', () => openDraft('persuade', { questionKey: i.key })), x.request ? null : button('Extend', () => openDraft('extendDebates', { questionKey: i.key }))) : null,
-      h('details', null, h('summary', null, `Why: by Region (${i.why.length})`), h('div', { class: 'deb-scroll' }, i.why.map(r => h('details', null, h('summary', null, h('span', null, r.region), bar(r.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${r.population} people`)),
+      law ? null : h('details', null, h('summary', null, `Why: by Region (${i.why.length})`), h('div', { class: 'deb-scroll' }, i.why.map(r => h('details', null, h('summary', null, h('span', null, r.region), bar(r.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${r.population} people`)),
         r.cells.map(c => h('div', { class: 'deb-row' }, h('span', null, `${c.nation} ${c.estate}`), bar(c.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${c.population}`)))))))) }))
 
   const group = (title, list, tone) => (list.length ? h('details', null, h('summary', null, `${title} (${list.length} groups)`), h('div', { class: 'deb-scroll' }, list.map(e => h('div', { class: 'deb-row' }, h('span', null, who(e.cell)), badge(`${tone === 'good' ? '+' : '−'}${e.size}`, tone))))) : null)
@@ -144,13 +147,13 @@ async function draw() {
     label: r => (v.regions[r] ? `${r}: ${count(v.regions[r].forIt)} people in favour, ${count(v.regions[r].against)} against` : `${r}: nobody lives here`) }),
     h('p', { class: 'muted' }, 'Green: the people there approve, the greener the more. Red: they are unhappy with these measures. Hover for numbers.')) : d.open ? h('p', { class: 'muted' }, v?.invalid ? v.invalid : 'Add measures to see who likes them.') : null
   const vote = card('What the estates think of it', v?.share != null ? h('div', { class: 'deb-tally', title: `${pct(v.share)} in favour, two thirds is marked` }, h('div', { class: 'deb-yes', style: { width: pct(v.share) } }), h('div', { class: 'deb-mark', style: { left: pct(v.need) } })) : null,
-    v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour`, h('span', { class: 'muted' }, '. You can accept without a majority; only a Veto stops you.')) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody holds a seat, a Petition Right or a Veto here.') : null, mood,
+    v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour`, h('span', { class: 'muted' }, law ? '. Two thirds pass it. You can accept it without them; only a Veto stops you, but those against will resent it as unfair.' : '. You can accept without a majority; only a Veto stops you.')) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody holds a seat, a Petition Right or a Veto here.') : null, mood,
     list.length ? h('details', null, h('summary', null, `Voters (${list.length})`), h('div', { class: 'deb-scroll' }, list.map(c => h('div', { class: 'deb-row' }, h('span', null, who(c.cell)), h('span', { class: 'muted' }, `weight ${c.weight}`), c.yes == null ? null : badge(c.yes ? 'for' : 'against', c.yes ? 'good' : 'bad'))))) : null)
 
   const why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first.' : v?.invalid ? v.invalid : null
   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : why && d.acts.length ? why : ''),
-    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
-    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', class: 'third', title: 'Keep the measures and decide later; nothing is carried out' }),
+    button(law ? 'Withdraw the law' : 'Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
+    button(law ? 'Leave it to the vote' : 'Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, law ? 'vote' : 'draft'); await close() }, { id: 'debate-save', class: 'third', title: law ? 'The assembly votes when you end the turn; the law passes only with two thirds' : 'Keep the measures and decide later; nothing is carried out' }),
     button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'yes', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
     d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
 

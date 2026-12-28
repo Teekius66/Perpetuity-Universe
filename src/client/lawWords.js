@@ -3,16 +3,17 @@
 export const RIGHT_GROUPS = ['Say in government', 'Trade and money', 'Freedom and courts', 'Arms and land']
 const right = (group, name, doc, inert = false) => ({ group: RIGHT_GROUPS[group], name, doc, inert })
 export const RIGHT = {
-  Council: right(0, 'Council seat', 'A place in the council. The seat can refuse only the laws ticked below it.'),
+  CouncilRegional: right(0, 'Regional council seat', 'A place in the assembly of their region, if there is one; if not, they claim it. They speak and vote only on the matters ticked below.'),
+  CouncilNational: right(0, 'National council seat', 'A place in the imperial assembly, if there is one. They speak and vote only on the matters ticked below.'),
   Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more.'),
   'Veto.war': right(0, 'Veto over war', 'They can refuse a declaration of war or an annexation.'),
-  'Veto.treaty': right(0, 'Veto over treaties', 'They can refuse what you sign with other countries.'),
+  'Veto.treaty': right(0, 'Veto over foreign policy', 'They can refuse what you sign with other countries.'),
   'Veto.taxLaw': right(0, 'Veto over taxes', 'They can refuse taxes and tariffs.'),
   'Veto.market': right(0, 'Veto over markets', 'They can refuse requisitions, border rules and limits on trade.'),
   'Veto.skilledLabour': right(0, 'Veto over skilled labour', 'They can refuse laws on skilled trades.'),
   'Veto.administration': right(0, 'Veto over administration', 'They can refuse changes to seats, levies, local courts, moving between estates and regions.'),
-  'Veto.retinue': right(0, 'Veto over private armies', 'They can refuse laws on private armies.'),
-  'Veto.autonomyTitular': right(0, 'Veto over ruling nations', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
+  'Veto.retinue': right(0, 'Veto over retinues', 'They can refuse laws on retinues, and calling up an army.'),
+  'Veto.autonomyTitular': right(0, 'Veto: National autonomy', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
   MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
   ForeignTradeAccess: right(1, 'Trade abroad', 'Their goods may leave the country and they may buy foreign goods. Without it they trade at home only. In a shortage their goods can leave too.'),
   TariffExemption: right(1, 'Freedom from tariffs', 'They pay no state tariffs on the ticked goods they buy from abroad. You lose that income; those who still pay see it as unfair.'),
@@ -40,7 +41,9 @@ export const DUTY = {
 }
 export const lawWord = (kind, id) => (kind === 'rights' ? RIGHT : DUTY)[id] ?? { name: id, doc: '', group: RIGHT_GROUPS[2] }
 /** What a seat in the council can refuse. */
-export const DOMAIN = { war: 'war', treaty: 'treaties', taxLaw: 'taxes', market: 'markets', skilledLabour: 'skilled labour', administration: 'administration', retinue: 'private armies', autonomyTitular: 'ruling nations' }
+export const DOMAIN = { war: 'war', treaty: 'foreign policy', taxLaw: 'taxes', market: 'markets', skilledLabour: 'skilled labour', administration: 'administration', retinue: 'retinues', autonomyTitular: 'national autonomy' }
+/** The strength of a Veto; `true` in older laws is a strong one. */
+export const VETO_LEVEL = { strong: 'strong', true: 'strong', weak: 'weak' }
 export const POLICY = [
   { v: 'none', l: 'No policy', doc: 'They change at their own pace.' },
   { v: 'accommodate', l: 'Respect their ways', doc: 'They feel safer in their identity. It holds some of your Coordination every turn.' },

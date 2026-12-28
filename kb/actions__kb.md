@@ -15,7 +15,7 @@ if it says something different, reconcile in a dedicated pass.
 Action = { actor, type, owner_module, target, params,
            class: dial | commitment | event,
            costs: claims on pools/stocks,
-           gate: consent domain (Rights/Veto/Council) | none,
+           gate: consent domain (Veto) | none,
            visibility: public | covert }
 ```
 `actor` ∈ Government (player or AI), Country (diplomatic proposals), or a
@@ -41,7 +41,7 @@ AI parity — and every executed action writes the same Decision Log.
   tax law, place/lift a Requisition Duty, ratify a treaty, Persuasion, audits, a Region Reorganization, the acts of a Negotiation Session).
 
 **Rights/Duties configuration and tax law are Events, not dials**: changing
-them is gated (Veto/Council), costs something real (IP Rule 9) and triggers
+them is gated (Veto), costs something real (IP Rule 9) and triggers
 entitlement-loss on affected cells.
 
 ### Allocation Dial (dial subclass — settled 2026-11-03)
@@ -118,21 +118,23 @@ A declaration is validated and consent-gated at step 2 and logged publicly at on
 
 ### Gating (derived, never stored)
 ```
-gate(action) = cells whose Veto, or Council law naming the domain, covers the action's domain
+gate(action) = cells whose Veto, strong or weak, covers the action's domain
 ```
 - No covering Right → the action executes (the "slip past attention" path,
   incl. blocs absorbed in a more severe Question).
 - Covering Right → approval is a stance check: material self-interest ×
   Preference-vector alignment (the shared stance-times-modifier skeleton).
 - **Strength comes from privileges, not a parameter** (settled 2026-11-02): which Rights a cell holds (Veto domain, Council seat, Petition) with its Weight/Control/Pressure state. A Veto-holding cell (e.g. nobles) can block; a consultation-only or rightless cell (e.g. peasants in a strongly feudal state) can be almost freely ignored. The same stance function governs Veto-to-declare and Veto-to-continue war.
-- Refusal blocks the action. The ruler may **force it through Control**: this
+- Refusal blocks the action. The refusal of a **weak** Veto is overridden when those with a say on the domain who are in favour outweigh those against (`internal_politics__kb.md`, Council seats, Vetoes and assemblies).
+- A law that passes the gate may still wait for an assembly (`administration__kb.md`, Assemblies and laws under consideration).
+- The ruler may **force it through Control**: this
   overrides a held Right, so it registers as an **entitlement-loss event** on
   the holder cell(s) (decaying Fairness modifier, IP) — asymmetric costs arise
   only from existing timing/Weight/Control/Pressure state (IP Outcome
   Asymmetry), never a bespoke penalty.
 - **The gate domain may depend on the act's own parameters and state** (2026-12-04, from the designer's decision of 2026-12-03): in a Negotiation Session only the **sign-off** of a Peace Conference is gated, by the `war` Veto domain — the decision that ends the war — while opening a session or a conference and putting, removing or withdrawing terms are not; signing off a treaty session is not gated by the sign-off itself (its terms are put to the `treaty` Veto holders when they are ratified). An AI side's sign-off is the same decision and is checked by the same gate (`war__kb.md`, Peace Conference; `diplomacy__kb.md`, Negotiation Session).
 
-**2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** A Council law entry may name domains (the Veto domains: war, autonomyTitular, market, skilledLabour, administration, retinue, treaty, taxLaw). The seat blocks acts of those domains exactly like a Veto; a Council law naming none is a seat only (agenda, debates, votes).
+**2026-12-28 (designer)**: a council seat gives a voice, never a block; only Vetoes gate. Replaces the rule of 2026-12-21.
 
 ### Shared pools
 Dual-claim pools (production vs. administrative C/C/O vs. Army) resolve by an **Allocation Dial** (floors for administrative and Army claims by priority, production as the natural sink), as Control Allocation does; a shortfall truncates the lowest priority. Market competition stays Economics' job. Propaganda is not a labour claim: non-Government propaganda directs a pool's finished Culture/Print/Teaching output (zero-sum with its ordinary use, Economics); the Government's draws on Coordination output.
@@ -245,7 +247,7 @@ as the saved one would, and keeps the numbers it was started with.
   - Data Structures > Cell actions (cells are actors — settled 2026-11-03) = 1
   - Data Structures > Turn pipeline (simultaneous planning, fixed resolution order) = 3
   - Data Structures > War declaration timing (settled 2026-11-02) = 1
-  - Data Structures > Gating (derived, never stored) = 3
+  - Data Structures > Gating (derived, never stored) = 4
   - Data Structures > Shared pools = 1
   - Data Structures > Decision Log write path = 2
   - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4

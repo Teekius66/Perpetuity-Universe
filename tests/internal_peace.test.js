@@ -7,7 +7,7 @@ import { EngineClient } from '../src/client/engineClient.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const V = { kind: 'government', country: 'vantiria' }
 const tune = (c, k, v) => { c.ruleset.tuning[k] = { value: v, status: 'placeholder' } }
-const COUNCIL = { kind: 'rights', id: 'Council', scope: { kind: 'estate', estate: 'peasants' }, value: true }
+const COUNCIL = { kind: 'rights', id: 'CouncilNational', scope: { kind: 'estate', estate: 'peasants' }, value: true }
 async function uprising() {
   const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json'))
   const r = c.state.world.regionSnapshot.assignment['p:5,5']
@@ -33,7 +33,7 @@ test('both sides sign: the concession becomes law and the bloc stands down', asy
   tune(c, 'stance.approve', -50)
   await c.submit({ actor: V, type: 'acceptTerms', params: { id: n.id } }); await c.endTurn()
   assert.equal(peace(c).state, 'concluded'); assert.equal(Object.values(c.state.war.blocs)[0].status, 'conceded')
-  assert.ok((c.state.polity.law.vantiria.rights.Council ?? []).some(e => e.value === true))
+  assert.ok((c.state.polity.law.vantiria.rights.CouncilNational ?? []).some(e => e.value === true))
 })
 test('a Secession term forms the new Country', async () => {
   const { c, war } = await uprising(), n = await open(c, war)

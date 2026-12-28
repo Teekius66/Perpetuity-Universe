@@ -48,7 +48,8 @@ export function ratify(ctx, p) {
   if (!p.accepted && !ctx.state.countries[p.to].isPlayer) {                                                             // AI Government decides at once; a player's recipient answers with answerProposal
     if (!approves(stance(p.to, p, ctx, treatyStanceFns(ctx, p)), ctx)) return { ok: false, reason: 'government declined' } }
   const holders = ctx.module('polity').gateHolders(ctx, { kind: 'government', country: p.to }, 'treaty'), a = { id: p.id, type: 'ratifyTreaty', actor: { kind: 'government', country: p.to }, params: p }
-  const refusers = holders.filter(c => !approves(stance(c, a, ctx, ctx.module('polity').stanceFns(ctx, 'ratifyTreaty')), ctx)); if (refusers.length) return { ok: false, reason: 'treaty Veto holders refused', holders: refusers }
+  const polity = ctx.module('polity'), yes = c => approves(stance(c, a, ctx, polity.stanceFns(ctx, 'ratifyTreaty')), ctx), verdicts = holders.map(cell => ({ cell, yes: yes(cell) }))
+  const refusers = polity.blockers ? polity.blockers(ctx, p.to, 'treaty', verdicts, yes) : verdicts.filter(v => !v.yes).map(v => v.cell); if (refusers.length) return { ok: false, reason: 'treaty Veto holders refused', holders: refusers }
   return { ok: true } }
 
 /** A Fortification Demand in `dismantle` mode takes down the target's fortresses in the named Regions (or everywhere). Ban-new-construction is read by war `buildFortress` through `fortificationBanned`. */

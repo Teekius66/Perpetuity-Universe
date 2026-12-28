@@ -44,8 +44,13 @@
  },
  "lawTemplates": {
   "default": {
+   "assemblies": {
+    "empire": {
+     "since": 0
+    }
+   },
    "rights": {
-    "Council": [
+    "CouncilNational": [
      {
       "scope": {
        "kind": "estate",
