@@ -75,7 +75,10 @@ export function retargetLaws(L, res) {
     for (const e of entries ?? []) { const r = e.scope?.region, ts = r === undefined || live.has(r) ? [r] : res.targets(r)
       for (const t of ts) { const ne = r === undefined || t === r ? e : { ...e, scope: { ...e.scope, region: t } }, k = keyOf(ne), old = out.get(k); if (!old || better(ne, old)) out.set(k, ne) } }
     return [...out.values()] }
-  for (const kind of ['rights', 'duties']) for (const id of Object.keys(L[kind] ?? {})) L[kind][id] = remap(L[kind][id], scopeKey, (n, o) => (n.declaredTurn ?? 0) >= (o.declaredTurn ?? 0))
+  // requisitions of one scope stand side by side (one share per list of goods): of two Regions that become one, the later law is kept whole
+  const whole = entries => { const by = new Map(); for (const e of entries) { const k = scopeKey(e); by.set(k, [...(by.get(k) ?? []), e]) }
+    return remap([...by.values()].map(l => ({ scope: l[0].scope, declaredTurn: Math.max(...l.map(e => e.declaredTurn ?? 0)), l })), scopeKey, (n, o) => n.declaredTurn >= o.declaredTurn).flatMap(x => x.l.map(e => ({ ...e, scope: x.scope }))) }
+  for (const kind of ['rights', 'duties']) for (const id of Object.keys(L[kind] ?? {})) L[kind][id] = id === 'Requisition' ? whole(L[kind][id]) : remap(L[kind][id], scopeKey, (n, o) => (n.declaredTurn ?? 0) >= (o.declaredTurn ?? 0))
   const R = L.assemblies?.regions; if (R) L.assemblies.regions = Object.fromEntries(Object.entries(R).flatMap(([r, x]) => (live.has(r) ? [r] : res.targets(r)).map(t => [t, x]))) }      // an assembly goes on in every Region that took the place of its own
 
 /** Battle Plan targets naming a Region that disappeared follow its land (all Countries' plans: a capture target may be foreign). */

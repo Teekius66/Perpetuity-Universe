@@ -31,7 +31,7 @@ export const RIGHT = {
 }
 export const DUTY = {
   Levy: { name: 'Military levy', doc: 'The share of their trained men you can call up.' },
-  Requisition: { name: 'Requisition', doc: 'The Government takes this share of the goods you choose by force, in war and in peace. They go into your stock, and you use them as you like: for your armies, for grants or for sale.' },
+  Requisition: { name: 'Requisition', doc: 'The Government takes this share of the goods you choose by force, in war and in peace. They go into your stock, and you use them as you like: for your armies, for grants or for sale. Requisitions of several laws add up.' },
   Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
   SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of the goods you choose goes from their workshops into your stock, unpaid, before anything is sold.' },
   Corvee: { name: 'Corvee', doc: 'This share of the labour pools you choose works unpaid: on roads, depots and ruined fortresses, or for whoever holds the local court there.' },

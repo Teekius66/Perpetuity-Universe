@@ -8,7 +8,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { covers, resolveState, resolveEntry } from '../../kernel/scope.js'
 import { SEATS, SEAT, DOMAINS, lawSize, seatDomains, seatBinding, sayKey } from './say.js'
 import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
-import { rightSize, listFault, goodsWorth } from './lawEffects.js'
+import { rightSize, listFault, requisitionWorth } from './lawEffects.js'
 const clamp01 = x => Math.min(1, Math.max(0, x)), sum = a => a.reduce((s, x) => s + x, 0)
 
 /** Start of polity step 5, before updateGrievance, so grievance/opinion see the new populations and preferences. */
@@ -29,7 +29,8 @@ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.valu
 /** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
 export function applyLawEntries(ctx, country, entries) {
   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
-  for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => JSON.stringify(x.scope) !== k)
+  const set = new Set()                                                         // requisitions of one bundle for one scope stand side by side: one share per list of goods
+  for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), beside = e.id === 'Requisition' && set.has(k), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => beside || JSON.stringify(x.scope) !== k); if (e.id === 'Requisition') set.add(k)
     if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = list } }
 
 /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
@@ -49,18 +50,19 @@ export function lawImpact(ctx, country, entries, key) {
       l += (had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length) / DOMAINS.length + (Number(bound) - Number(binds)) * sayKey(ctx, 'assembly.bindingWorth') } }
   const take = requisitionChange(ctx, country, entries, key), c = cellsOf(ctx)[key], felt = take * (c.salesValue ?? 0) / Math.max(1, (c.salesValue ?? 0) + (c.wealth ?? 0))      // a requisition weighs what it takes, like a tax
   return { cost: clamp01(Math.max(0, 0.3 * l) + Math.max(0, felt)), relief: clamp01(Math.max(0, -0.3 * l) + Math.max(0, -felt)) } }
-/** By how much the entries change the part of its goods (by worth, 0..1) a cell must hand over under the Requisition Duty. An entry marked `whole` stands for all that will hold for the cell. */
+/** By how much the entries change the part of its goods (by worth, 0..1) a cell must hand over under the Requisition Duty. An entry marked `whole` carries the `worth` of all that will hold for the cell. */
 export function requisitionChange(ctx, country, entries, key) {
   const mine = entries.filter(e => e.kind === 'duties' && e.id === 'Requisition'); if (!mine.length) return 0
-  const sc = scopeCtx(ctx, country), list = ctx.state.polity.law[country]?.duties?.Requisition ?? [], at = e => JSON.stringify(e.scope ?? { kind: 'empire' }), set = new Set(mine.map(at)), worth = l => { const e = l.find(x => x.whole) ?? resolveEntry(l, key, sc); return e ? (Number(e.value) || 0) * goodsWorth(ctx, key, e.goods) : 0 }
-  return worth([...list.filter(e => !set.has(at(e))), ...mine.filter(e => e.value !== null).map(e => ({ ...e, scope: e.scope ?? { kind: 'empire' }, declaredTurn: ctx.state.meta.turn, seq: Infinity }))]) - worth(list) }
+  const sc = scopeCtx(ctx, country), list = ctx.state.polity.law[country]?.duties?.Requisition ?? [], at = e => JSON.stringify(e.scope ?? { kind: 'empire' }), set = new Set(mine.map(at)), whole = mine.find(e => e.whole)
+  return (whole ? whole.worth : requisitionWorth(ctx, key, [...list.filter(e => !set.has(at(e))), ...mine.filter(e => e.value !== null)], sc)) - requisitionWorth(ctx, key, list, sc) }
 
 /** What each cell of Country `from` loses by coming under the law of `to`: the loss size of swapping every Right and Duty either law writes. Read BEFORE the change of owner. */
 export function lawChangeCost(ctx, key, from, to) {
   const P = ctx.state.polity.law, sc = scopeCtx(ctx, to), entries = []
   for (const kind of ['rights', 'duties']) for (const id of new Set([...Object.keys(P[from]?.[kind] ?? {}), ...Object.keys(P[to]?.[kind] ?? {})]))
-    { const won = resolveEntry(P[to]?.[kind]?.[id] ?? [], key, sc)
-      entries.push({ kind, id, ...(id === 'Requisition' ? { whole: true } : {}), value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}) }) }
+    { if (id === 'Requisition') { entries.push({ kind, id, whole: true, value: 0, worth: requisitionWorth(ctx, key, P[to]?.[kind]?.[id], sc) }); continue }
+      const won = resolveEntry(P[to]?.[kind]?.[id] ?? [], key, sc)
+      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}) }) }
   return lawImpact(ctx, from, entries, key).cost }
 
 export function registerRemainingActions(reg) {

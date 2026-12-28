@@ -171,7 +171,7 @@ Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
 step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
   production → landSplit → forcedWork → stateWork → requisition → fedFromStock → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
-requisition (pre-cascade; amounts first moved from holders of a court to others by passAmounts, polity/standIn.js): per Country, per good, per cell k with the Duty and the good in its list: have = prod[k][good];  claimed = dutySize(k) × have
+requisition (pre-cascade; amounts first moved from holders of a court to others by passAmounts, polity/standIn.js): per Country, per good, per cell k with share = requisitionShares(entries, k).of(good) > 0: have = prod[k][good];  claimed = share × have
   delivered = stock.take(zone(k), good, min(have, claimed × polity.compliance(k).involuntary × (1 − defiance.duty)))      // leaves the market (2026-12-28; before, the goods stayed in store as well)
   prod[k][good] −= delivered;  gov.inventory[good] += delivered
   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})

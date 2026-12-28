@@ -80,6 +80,8 @@ test('retargetLaws: a removed Region\'s entries are copied to its successors (al
   const M = mk(); retargetLaws(M, applyReorg(world(), 'A', [{ kind: 'merge', regions: ['rA', 'rB'], capital: A[1] }]))
   const merged = M.duties.Taxation.filter(e => e.scope.kind === 'region'); assert.equal(merged.length, 1); assert.equal(merged[0].value.market, 0.3)      // rB's entry is later
   assert.equal(M.duties.Requisition.length, 1); assert.equal(M.duties.Requisition[0].value, 0.5)
+  const N = { rights: {}, duties: { Requisition: [{ scope: { kind: 'region', region: 'rA' }, value: 0.3, goods: ['Grain'], declaredTurn: 1 }, { scope: { kind: 'region', region: 'rA' }, value: 0.1, goods: ['Salt'], declaredTurn: 1 }] } }
+  retargetLaws(N, applyReorg(world(), 'A', [splitA])); assert.equal(N.duties.Requisition.length, 4)      // one share per list of goods, for each successor
 })
 
 test('regionCapitalOf: the stored capital while valid, else the most populous province (ties by id)', () => {

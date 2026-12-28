@@ -2,7 +2,7 @@
 // Only readouts and small sums: Economics, War and Mobility apply them. Every number is a placeholder with a default here; a tuning key of the same name replaces it.
 // Silence keeps the ordinary state, so a Country without any of these laws plays as if this file did not exist.
 import { parseCellKey } from '../../kernel/ids.js'
-import { resolveEntry } from '../../kernel/scope.js'
+import { covers, resolveEntry } from '../../kernel/scope.js'
 import { once } from '../../kernel/still.js'
 import { workTaken } from './standIn.js'
 import { scopeCtx } from '../administration/module.js'
@@ -37,9 +37,19 @@ const skilledGoodsOf = new WeakMap()
 export function skilledGoods(ruleset) { const G = ruleset.goods; let l = skilledGoodsOf.get(G); if (!l) { const T = new Set(skilledPools(ruleset)); skilledGoodsOf.set(G, l = Object.keys(G).filter(g => T.has(poolOfGood(G[g])))) } return l }
 /** What a Duty of the cell names: `goods` of the skilled work for the state and of the requisition, `pools` of the forced labour. A Set, or null when the law names nothing and all of them count. */
 export function dutyList(ctx, key, id) {
+  if (id === 'Requisition') { const country = ctx.derive.worldmap.regionOwner(parseCellKey(key).region), l = requisitionShares(ctx.state.polity.law?.[country]?.duties?.Requisition, key, scopeCtx(ctx, country)); return l?.goods ? new Set(l.goods) : null }
   const field = DUTY_LISTS[id], list = ctx.state.polity.law?.[ctx.derive.worldmap.regionOwner(parseCellKey(key).region)]?.duties?.[id]; if (!list?.some(e => e[field])) return null
   const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
 export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Requisition: 'goods', Corvee: 'pools' }
+/** Requisitions add up (designer, 2026-12-28): the shares of every law that covers the cell are summed for each good, up to all of it. Returns null when none covers it, else
+ *  {of(good): share taken, base: the share of every good, size: the largest share of any good, goods: the goods taken (null = all)}. */
+export function requisitionShares(entries, key, sc) {
+  let hit = false, all = 0; const by = {}
+  for (const e of entries ?? []) { if (!covers(e.scope ?? { kind: 'empire' }, key, sc)) continue
+    hit = true; const v = Math.max(0, Number(e.value) || 0); if (!e.goods) all += v; else if (v > 0) for (const g of e.goods) by[g] = (by[g] ?? 0) + v }
+  return hit ? { of: g => clamp01(all + (by[g] ?? 0)), base: clamp01(all), size: clamp01(all + Math.max(0, ...Object.values(by))), goods: all > 0 ? null : Object.keys(by), named: Object.keys(by) } : null }
+/** The part (0..1, by worth) of its goods a cell must hand over under these requisitions. */
+export function requisitionWorth(ctx, key, entries, sc) { const s = requisitionShares(entries, key, sc); return s ? clamp01(s.base + sum(s.named.map(g => (s.of(g) - s.base) * goodsWorth(ctx, key, [g])))) : 0 }
 /** The worth (0..1 of what the cell sells) of the goods a Requisition names; null = all goods. By last turn's production; before the first turn every good counts the same. */
 export function goodsWorth(ctx, key, goods) {
   if (!goods) return 1

@@ -66,18 +66,20 @@ export function upgradeLaw(law, armyGoods = null) {
   law.rights[SEAT.empire] ??= old; delete law.rights.Council
   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
   return law }
-/** One Requisition instead of two (designer 2026-12-28): the old list `requisitions` ({scope, target: {good}, amount}) becomes the Duty: for each scope one entry with its goods and, where they differed, the average share.
+/** One Requisition instead of two (designer 2026-12-28): the old list `requisitions` ({scope, target: {good}, amount}) becomes the Duty: for each scope one entry per share, with the goods it is asked of, so every good keeps its share.
  *  A Duty without goods next to such a list is from a save in which it only fed armies at war: it keeps to the goods armies use (`armyGoods`). */
 function mergeRequisitions(law, armyGoods) {
   if (!Array.isArray(law?.requisitions)) return
   const list = law.requisitions, D = (law.duties ??= {}), by = new Map(); delete law.requisitions
   for (const e of D.Requisition ?? []) if (armyGoods && !e.goods && e.value > 0) e.goods = [...armyGoods]
   for (const r of list) { const scope = r.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), e = by.get(k) ?? { scope, shares: {}, since: 0 }; e.shares[r.target.good] = Math.min(1, (e.shares[r.target.good] ?? 0) + r.amount); e.since = Math.max(e.since, r.since ?? 0); by.set(k, e) }
-  for (const [k, { scope, shares, since }] of by) { const goods = Object.keys(shares).filter(g => shares[g] > 0); if (!goods.length) continue
-    const old = (D.Requisition ??= []).find(e => JSON.stringify(e.scope) === k), value = goods.reduce((s, g) => s + shares[g], 0) / goods.length
-    if (old) { old.goods = [...new Set([...(old.goods ?? []), ...goods])]; old.value = Math.max(Number(old.value) || 0, value) } else D.Requisition.push({ scope, value, goods, declaredTurn: since }) } }
-/** The order `placeRequisition` of older saves as the law that replaced it; every other act is returned as it is. */
-export const upgradeAct = a => (a?.type !== 'placeRequisition' ? a : { ...a, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope: a.params.scope ?? { kind: 'empire' }, value: a.params.amount > 0 ? Math.min(1, a.params.amount) : null, ...(a.params.amount > 0 ? { goods: [a.params.good] } : {}) }] } })
+  for (const { scope, shares, since } of by.values()) for (const value of new Set(Object.values(shares))) if (value > 0) (D.Requisition ??= []).push({ scope, value, goods: Object.keys(shares).filter(g => shares[g] === value), declaredTurn: since }) }
+/** The order `placeRequisition` of older saves as the law that replaced it; every other act is returned as it is. It set one good, so what `law` (the law of its Country) takes of other goods in the same scope is written again beside it. */
+export function upgradeAct(a, law = null) {
+  if (a?.type !== 'placeRequisition') return a
+  const { good, amount, scope = { kind: 'empire' } } = a.params, at = JSON.stringify(scope), entry = { kind: 'duties', id: 'Requisition', scope }
+  const entries = (law?.duties?.Requisition ?? []).filter(e => JSON.stringify(e.scope) === at && e.goods).map(e => ({ ...entry, value: e.value, goods: e.goods.filter(g => g !== good) })).filter(e => e.goods.length); if (amount > 0) entries.push({ ...entry, value: Math.min(1, amount), goods: [good] })
+  return { ...a, type: 'reformRightsDuties', params: { entries: entries.length ? entries : [{ ...entry, value: null }] } } }
 /** Also puts the Council seat before the Assembly seat, and sets the simple majority where two thirds were asked for (designer 2026-12-28). */
 export function upgradeRules(ruleset) {
   const R = ruleset?.rights, old = R?.Council, bar = ruleset?.tuning?.['decision.majority']

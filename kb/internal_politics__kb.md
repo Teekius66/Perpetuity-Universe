@@ -132,7 +132,7 @@ Seed mechanic for a possible future medieval→modern class-transition system
 — out of Alpha scope, not designed further.
 
 ### Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)
-- **Scope syntax and ladder**: Rights/Duties, Requisition and Control share one scope filter. Control stacks additively. Rights and Duties, Requisition included, are states, so conflicts resolve by the **scope ladder**, narrowest first:
+- **Scope syntax and ladder**: Rights/Duties, Requisition and Control share one scope filter. Control and Requisition stack additively. Rights and the other Duties are states, so conflicts resolve by the **scope ladder**, narrowest first:
 - **Chosen group (designer 2026-12-27)**: a player may target any set of cells picked with filters. When no shared scope names the set, the scope lists the cells (`group`), and ranks below a single cell and above Nation (**proposed**).
 ```
 Cell (Nation,Estate,Region)  <  Nation  <  Regional-Estate (Estate,Region)  <  Region  <  Estate  <  Empire
@@ -450,9 +450,11 @@ extraction identically.
 **One Requisition (designer, 2026-12-28)**: one Duty, one share (0 to 100%), of the goods the player ticks (no list = all goods). It takes goods by force, in war and in peace, into the Government's stock, for any purpose: armies, grants, sale. It is not only for the army.
 - It takes from what the cells made this turn, as far as Control reaches. What workshops used up the same turn is gone and can not be taken. A good is counted once: in the stock or on the market.
 - Armies eat from their Government's stock before they buy, in war and in peace, whatever way the goods came into it (**proposed**).
-- It is a state like every Duty: the narrower law replaces the wider one, shares do not add up.
+- **Requisitions add up** (designer, 2026-12-28), unlike the other Duties: for each good the shares of all laws that cover the cell are summed, up to all of it. 20% of Grain for the Country and 10% for one Region take 30% there. A narrower law can add to a wider one but not spare anybody from it: for that the wider law is changed.
+- A law for a scope replaces the one for exactly the same scope only.
+- Where one size is needed (Prestige, readouts) it is the largest share of any one good. Corvee x the summed share is what holders of a court may pass on (Duties passed on).
 - Its weight for Vetoes is the worth of what it takes, like a tax (**proposed**).
-- Older games and scenarios with separate requisitions per good load as this Duty: per group one share, the average where the goods differed (**proposed**).
+- Older games and scenarios with separate requisitions per good load as this Duty: every good keeps its share, one entry per share.
 ```
 scope ∈ (Nation, Estate, Region) cell | Estate | Nation | Region | Empire
         // coarser scopes = bulk shorthand across all covered cells
@@ -775,13 +777,13 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
 21. Factions are issue-scoped, derived, never persisted, and active (they escalate on their own); lifetime = their Question's.
 22. Questions exist independent of Administration's active slate; the slate is the Government's attention only.
 23. The Government has material needs only; unmet upkeep degrades C/C/O proportionally (cut order set by the player's standing spending priority) and never spawns Questions.
-24. A Requisition Duty may be scoped to a cell, Estate, Nation, Region or Empire; absent it the Government competes under ordinary market rules. Requisition resolves pre-cascade, in war and in peace, into the Government's stock; one share for the goods it names.
+24. A Requisition Duty may be scoped to a cell, Estate, Nation, Region or Empire; absent it the Government competes under ordinary market rules. Requisition resolves pre-cascade, in war and in peace, into the Government's stock; one share for the goods it names, and the shares of several laws add up to at most all of a good.
 25. Cell preference = baseline + decaying modifier over the Portrait axes; propaganda capability is pool-gated (Culture/Print/Teaching for Estates and other actors; Administration's Coordination for the Government); preferences can be reversed.
 26. Portrait drives AI behaviour; for a player Country only the observable action record exists.
 27. Bloc formation costs Coordination spent by the relevant Nation×Estate cells, never by the Government; cheaper for small concentrated groups.
 28. Spending beyond the Ledger balance is possible only via Borrowing; spending priority is a standing dial re-resolved every turn, with a reserve floor protecting the balance from discretionary spending.
 29. Faction escalation is cached momentum per (cell, need) with banded hysteresis — never stored on a faction; repression lapses the Question but does not erase grievance.
-30. Rights/Duties, Requisition and Control share one scope filter; Control stacks additively, Rights/Duties (Requisition included) resolve by the scope ladder (narrowest first; a Precedence flag may reverse it per entry).
+30. Rights/Duties, Requisition and Control share one scope filter; Control and Requisition stack additively, Rights and the other Duties resolve by the scope ladder (narrowest first; a Precedence flag may reverse it per entry).
 31. Convergence, Mobility and Demotion resolve per (Nation, Region) cell pair; Convergence rarity must emerge from the cost of closing the Rights/Duties gap, never from a flag.
 32. No anonymous debts: every debt is an obligation record with a named creditor; lending is a permission (default allowed), not an action.
 33. Cells are actors; a faction is a derived grouping, never an actor (2026-11-03).
@@ -880,9 +882,9 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Prestige (derived, recomputed/turn) = 2
   - Data Structures > Duty compliance = 1
   - Data Structures > Skilled-labour Duty — make vs. buy = 2
-  - Data Structures > Requisition Duty (settled 2026-11-01) = 5
+  - Data Structures > Requisition Duty (settled 2026-11-01) = 6
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1
-  - Data Structures > Duties passed on (designer, 2026-12-28) = 3
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 4
   - Data Structures > Subinfeudation = 1
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2

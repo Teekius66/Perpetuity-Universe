@@ -40,6 +40,7 @@ const VALUES = {
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
   setAssembly: p => ({ id: 'rights', values: p.level === 'empire' ? { 'asm.empire': p.on ? 'on' : 'off' } : Object.fromEntries(p.regions.map(r => [`asm.region:${r}`, p.on ? 'on' : 'off'])) }),
   reformRightsDuties: (p, { goods = [], trades = [], labourPools = [], skilledGoods = [] }) => { const values = {}, kind = p.entries[0]?.kind
+    if (new Set(p.entries.map(e => e.id)).size < p.entries.length) return null      // several shares for one group: the slider has only one
     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
       const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (e.id.startsWith('Veto.') && v) values[`${kind}:${e.id}`] = v === 'weak' ? 'weak' : 'strong'; else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
       if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)

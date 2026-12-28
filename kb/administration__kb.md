@@ -75,7 +75,7 @@ involuntary_compliance(cell) = Σ [granted(entry) for every entry covering cell]
 ```
 - **Per cell by default.** A floor or weight is per covered cell; an aggregate
   filter's total cost is the per-cell amount × covered cells, so wide scope
-  scales Control cost. Control stacks additively; Rights and
+  scales Control cost. Control and Requisition stack additively; Rights and
   Duties resolve to the most specific scope (shared scope syntax, Internal Politics).
 - **Standing dial** — persists until changed and is re-resolved every turn from
   live produced output, so a change in production never needs a re-commit

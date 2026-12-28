@@ -1,6 +1,6 @@
 // economics/step.js — step 3, fixed resolution order. Scratch state lives on ctx.scratch only.
 import { parseCellKey } from '../../kernel/ids.js'
-import { dutyList, dutySize } from '../polity/lawEffects.js'
+import { requisitionShares } from '../polity/lawEffects.js'
 import { passAmounts } from '../polity/standIn.js'
 import { resolveState } from '../../kernel/scope.js'
 import { scopeCtx } from '../administration/module.js'
@@ -150,18 +150,18 @@ function landSplit(ctx) {                                              // holder
     }
   }
 }
-/** The Requisition Duty, before the cascade: its share of the goods it names (all, when it names none) goes from the makers into the Government's stock, in war and in peace. */
+/** The Requisition Duty, before the cascade: the share of each good that all laws covering the cell add up to goes from the makers into the Government's stock, in war and in peace. */
 function requisition(ctx) {
   const S = ctx._stocks, P = ctx.derive.polity
   for (const country of Object.keys(ctx.state.admin.governments)) {
     if (!ctx.state.polity.law[country]?.duties?.Requisition?.length) continue
-    const owing = scopeCtx(ctx, country).cellKeys().filter(k => ctx.scratch.prod[k] && dutySize(ctx, k, 'Requisition') > 0).map(k => ({ k, region: parseCellKey(k).region, size: dutySize(ctx, k, 'Requisition'), goods: dutyList(ctx, k, 'Requisition'), reach: P.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)) }))
+    const owing = scopeCtx(ctx, country).cellKeys().filter(k => ctx.scratch.prod[k]).map(k => ({ k, region: parseCellKey(k).region, shares: requisitionShares(ctx.state.polity.law[country].duties.Requisition, k, scopeCtx(ctx, country)) })).filter(o => o.shares?.size > 0).map(o => ({ ...o, reach: P.compliance(o.k).involuntary * (1 - (ctx.state.polity.cells[o.k].defiance?.duty ?? 0)) }))
     const g = gov(ctx, country), made = (k, good) => ctx.scratch.prod[k][good] ?? 0
-    for (const good of Object.keys(ctx.ruleset.goods)) { const at = owing.filter(o => (!o.goods || o.goods.has(good)) && made(o.k, good) > 0); if (!at.length) continue
-      const base = ctx.ruleset.goods[good].baseValue ?? 1, essential = essentialness(ctx, good), of = new Map(at.map(o => [o.k, o])), owes = k => { const o = of.get(k); return o.size * o.reach * made(k, good) }, passed = new Map()
+    for (const good of Object.keys(ctx.ruleset.goods)) { const at = owing.filter(o => o.shares.of(good) > 0 && made(o.k, good) > 0); if (!at.length) continue
+      const base = ctx.ruleset.goods[good].baseValue ?? 1, essential = essentialness(ctx, good), of = new Map(at.map(o => [o.k, o])), owes = k => { const o = of.get(k); return o.shares.of(good) * o.reach * made(k, good) }, passed = new Map()
       for (const region of new Set(at.map(o => o.region))) for (const [k, q] of passAmounts(ctx, region, at.map(o => o.k), owes, k => made(k, good)) ?? []) passed.set(k, q)      // what lords make others deliver for them (polity/standIn.js)
-      for (const { k, size } of at) {
-        const have = made(k, good), asked = passed.get(k) ?? owes(k), claimed = passed.has(k) ? asked : size * have, delivered = S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(good), asked)      // out of the zone's store: what the Government takes is not on the market
+      for (const { k, shares } of at) {
+        const have = made(k, good), asked = passed.get(k) ?? owes(k), claimed = passed.has(k) ? asked : shares.of(good) * have, delivered = S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(good), asked)      // out of the zone's store: what the Government takes is not on the market
         ctx.scratch.prod[k][good] = have - delivered
         if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * base
         if (delivered > 0) (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered

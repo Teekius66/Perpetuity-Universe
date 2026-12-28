@@ -7,7 +7,7 @@ import { scopeCtx } from '../administration/module.js'
 import { alignmentParts } from './portrait.js'
 import { demobClaims } from './demobilize.js'
 import { assemblyClaims, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
-import { controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
+import { requisitionShares, controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -16,7 +16,8 @@ export function right(ctx, key, id) {                              // silence = 
   return rightIn(ctx, countryOf(ctx, key), key, id) }
 const rightIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.rights?.[id]
   return (entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined) ?? ctx.ruleset.rights?.[id]?.silentDefault }
-const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; return entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined }
+const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; if (id === 'Requisition') return entries?.length ? requisitionShares(entries, key, scopeCtx(ctx, country))?.size : undefined      // requisitions add up: the largest share of any good
+  return entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined }
 export const duty = (ctx, key, id, dflt) => dutyIn(ctx, countryOf(ctx, key), key, id) ?? dflt
 export const marketAccess = (ctx, key) => right(ctx, key, 'MarketAccess') !== false
 export const canLend = (ctx, key) => right(ctx, key, 'Lending') !== false

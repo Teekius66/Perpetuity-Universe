@@ -14,7 +14,7 @@ import { titularOf } from '../modules/nations/core.js'
 import { policyOf, TKp } from '../modules/nations/policy.js'
 import { PackageForecast } from './packageForecast.js'
 import { borderFacts } from './measureFacts.js'
-import { skilledPools, skilledGoods, workPools, poolOfGood, dutyList, freeWorkers, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
+import { skilledPools, skilledGoods, workPools, poolOfGood, dutyList, requisitionShares, freeWorkers, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), size = v => (Array.isArray(v) ? (v.length ? 1 : 0) : v && typeof v === 'object' ? 1 : lawSize(v))
 const cellsOf = ctx => ctx.state.polity.cells, people = (ctx, keys) => sum(keys.map(k => cellsOf(ctx)[k].population))
@@ -24,7 +24,7 @@ export const ownCells = (ctx, country) => Object.keys(cellsOf(ctx)).filter(k => 
 const trained = (ctx, k) => { const c = cellsOf(ctx)[k]; return sum(fieldablePools(ctx).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
 
 /** What the nine laws of `polity/lawEffects.js` mean for the chosen cells: how willing and how firmly held they are, what their Duties took last turn, the tariffs they paid, their skilled workers by trade, and the lists of the laws they live under. */
-function lawFacts(ctx, country, keys, all) {
+function lawFacts(ctx, country, keys, all, scope) {
   const P = ctx.derive.polity, C = cellsOf(ctx), E = ctx.state.economy, took = { state: 0, court: 0, works: 0, unpaid: 0, host: 0 }, pools = skilledPools(ctx.ruleset), goods = Object.keys(ctx.ruleset.goods), mine = new Set(keys), regions = new Set(keys.map(k => parseCellKey(k).region))
   for (const k of keys) for (const [x, v] of Object.entries(E.lastTrade?.duty?.[k] ?? {})) took[x] += v
   const shut = keys.map(k => closedPools(ctx, k)), free = keys.map(k => freedGoods(ctx, k)).filter(Boolean)
@@ -34,25 +34,29 @@ function lawFacts(ctx, country, keys, all) {
   return { willing: mean(ctx, keys, k => P.compliance(k).voluntary), firm: mean(ctx, keys, k => P.compliance(k).involuntary), took, tariffs: E.lastIncome ? sum(keys.map(k => Math.max(0, -(E.lastIncome[k]?.flows?.tariffs ?? 0)))) : null,
     sales: E.lastTrade ? sum(keys.map(k => outOf(k, () => true))) : null,
     stateGoods: (on => skilledGoods(ctx.ruleset).map(id => ({ id, worth: E.lastTrade ? sum(keys.map(k => outOf(k, g => g === id) * reach(k))) : null, on: on(id) })))(listed('SkilledLabourDuty')),
-    takenGoods: (on => goods.map(id => ({ id, made: E.lastTrade ? sum(keys.map(k => (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, left: E.lastTrade ? unused(id) : null, price: ctx.ruleset.goods[id].baseValue ?? 1, held: ctx.state.admin.governments[country]?.inventory?.[id] ?? 0, on: on(id) })))(listed('Requisition')),
+    takenGoods: ((own, rest) => goods.map(id => ({ id, share: rest.size ? mean(ctx, keys, k => rest.get(k)?.of(id) ?? 0) : 0, other: E.lastTrade ? sum(keys.map(k => (rest.get(k)?.of(id) ?? 0) * (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, made: E.lastTrade ? sum(keys.map(k => (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, left: E.lastTrade ? unused(id) : null, price: ctx.ruleset.goods[id].baseValue ?? 1, held: ctx.state.admin.governments[country]?.inventory?.[id] ?? 0, on: own.some(e => !e.goods || e.goods.includes(id)) })))(...requisitionsOf(ctx, country, keys, scope)),
     labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
     lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
     ...(held => ({ courtHolders: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') === true)), underCourts: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') !== true && held.has(parseCellKey(k).region))) }))(new Set(Object.keys(C).filter(k => C[k].population > 0 && P.right(k, 'LocalJurisdiction') === true).map(k => parseCellKey(k).region))),
     neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
 
+/** The requisitions that stand for exactly `scope`, and what all the others add up to for each of the cells (Map cell -> shares): a new law for `scope` replaces the first and adds to the second. */
+function requisitionsOf(ctx, country, keys, scope) {
+  const at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.duties?.Requisition ?? [], isOwn = e => JSON.stringify(e.scope) === at, others = list.filter(e => !isOwn(e)), sc = scopeCtx(ctx, country)
+  return [list.filter(e => isOwn(e) && e.value > 0), new Map(others.length ? keys.map(k => [k, requisitionShares(others, k, sc)]).filter(([, s]) => s) : [])] }
 /** The chosen cells as the Rights and Duties are weighed against them. `entries[id]` = {weight, now: the average size, held: people who have it,
  *  reach: the share of them a law for `scope` would hold for (the others have a narrower law of their own), reachNow: the part of `now` that is theirs, own: whether `scope` has a law on it, values: the different values held, domains (council seats): what those seated may speak on, bound: people whose seat makes decisions obligatory}. */
 export function entryFacts(client, { country, kind, keys, scope = { kind: 'empire' } }) {
   const ctx = client.viewCtx(), P = ctx.derive.polity, all = people(ctx, keys), E = ctx.state.economy, mine = new Set(keys), zones = new Set(keys.map(k => ctx.derive.economics.cellZone(k)))
   const debt = keys.filter(k => netPosition(ctx, k) < 0), read = (k, id) => (kind === 'rights' ? P.right(k, id) : P.duty(k, id, 0))
-  const sc = scopeCtx(ctx, country), at = JSON.stringify(scope), law = id => ctx.state.polity.law[country]?.[kind]?.[id] ?? [], reached = id => { const mark = {}, list = [...law(id).filter(e => JSON.stringify(e.scope) !== at), { scope, value: mark, declaredTurn: ctx.state.meta.turn, seq: Infinity }]; return keys.filter(k => resolveEntry(list, k, sc)?.value === mark) }
+  const sc = scopeCtx(ctx, country), at = JSON.stringify(scope), law = id => ctx.state.polity.law[country]?.[kind]?.[id] ?? [], reached = id => { const mark = {}, list = [...law(id).filter(e => JSON.stringify(e.scope) !== at), { scope, value: mark, declaredTurn: ctx.state.meta.turn, seq: Infinity }]; return id === 'Requisition' ? keys : keys.filter(k => resolveEntry(list, k, sc)?.value === mark) }      // requisitions add up: a new one holds for everybody it covers
   return { people: all, groups: keys.length, prestige: mean(ctx, keys, k => P.prestige(k)), trained: sum(keys.map(k => trained(ctx, k))), retinue: sum(keys.map(k => trained(ctx, k) * retinueScalar(ctx, k))),
     called: sum(keys.map(k => trained(ctx, k) * P.compliance(k).involuntary * (1 - (cellsOf(ctx)[k].defiance?.duty ?? 0)))), indebted: { groups: debt.length, people: people(ctx, debt) },
     lent: sum((E.obligations ?? []).filter(o => mine.has(o.creditor)).map(o => o.principal)), bought: E.lastIncome ? sum(keys.map(k => Math.abs(E.lastIncome[k]?.purchases ?? 0))) : null,
-    tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'), ...lawFacts(ctx, country, keys, all),
+    tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'), ...lawFacts(ctx, country, keys, all, scope),
     entries: Object.fromEntries(Object.entries(ctx.ruleset[kind] ?? {}).map(([id, def]) => [id, { weight: def.prestigeWeight ?? 0, now: mean(ctx, keys, k => size(read(k, id))), held: sum(keys.filter(k => size(read(k, id)) > 0).map(k => cellsOf(ctx)[k].population)),
-      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))], bound: people(ctx, keys.filter(k => seatBinding(ctx, k, id === SEAT.region ? 'region' : 'empire'))) } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
+      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))], bound: people(ctx, keys.filter(k => seatBinding(ctx, k, id === SEAT.region ? 'region' : 'empire'))) } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at), ...(id === 'Requisition' ? { mine: Math.max(0, ...requisitionsOf(ctx, country, [], scope)[0].map(e => e.value)), mixed: new Set(requisitionsOf(ctx, country, [], scope)[0].map(e => e.value)).size > 1 } : {}) }])) } }
 
 /** The laws for the whole Country that are not Rights, Duties or rates: how open the border is, central planning, the ruling Nations and the policy toward each, and moving between Estates. */
 export function realmFacts(client, { country }) {

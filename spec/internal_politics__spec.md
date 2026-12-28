@@ -61,7 +61,7 @@ divergeCell (every step 5): a converged cell splits by flags.parts when the part
 
 ### Scope syntax and Region-level Convergence/Mobility/Demotion (settled 2026-11-02; ladder 2026-11-09)
 Code: `kernel/scope.js` (`resolveState`, `covers`, `mergedEstateLabel`), `scopeCtx` (`administration/module.js`), `applyLawEntries` (`remaining.js`)
-- Laws are read with `resolveState(entries, cellKey, scopeCtx)` (most specific scope wins) and amounts add (Control). `applyLawEntries` replaces the entry with the identical scope (`value === null` removes) — the `reformRightsDuties` action and rebel-peace concessions share it.
+- Laws are read with `resolveState(entries, cellKey, scopeCtx)` (most specific scope wins) and amounts add (Control, Requisition). `applyLawEntries` replaces the entry with the identical scope (`value === null` removes) — the `reformRightsDuties` action and rebel-peace concessions share it.
 - **Not verified in this session** (read `kernel_engine__spec.md`/`scope.js` before relying on it): the full ladder (Cell < Nation < Regional-Estate < Region < Estate < Empire), same-rung "latest declared wins", the Precedence (Autonomy ↔ Unitarism) flag, and the technology flag hiding Estate/Empire scopes.
 - Mobility/Demotion/Convergence resolve per (Nation, Region) as the kb says (their own sections); Region split/merge scales cell state in `worldmap/regions.js` (not re-read).
 
@@ -216,8 +216,8 @@ Code: `economics/laws.js` `stateWork` (2026-12-28): the duty's share of the outp
 
 ### Requisition Duty (settled 2026-11-01)
 Code: Government action `reformRightsDuties`, resolution in Economics `requisition` (`economics__spec.md`), hit in `step.js` (`readPolityQueue`), structural hit through `portrait.js` (`alignment`)
-- One Duty (2026-12-28): `duties.Requisition` entries `{scope, value 0..1, goods?}`, absent `goods` = all. `requisitionChange(ctx, country, entries, key)` = change of share × `goodsWorth` (worth of the named goods in the cell's own output); `lawImpact` adds it × `salesValue / (salesValue + wealth)`. Goods go to `gov.inventory`; `placeRequisition` and `law.requisitions` are gone.
-- Older data: `upgradeLaw(law, armyGoods?)` (`polity/say.js`; `buildState`, `readSnapshot`) merges `requisitions` per scope into one entry (average share, union of goods); in a save, a Duty without goods next to such a list keeps to `armyGoods` (combat upkeep and Gunpowder). `upgradeAct` turns saved orders, bills and proposals into `reformRightsDuties`.
+- One Duty (2026-12-28): `duties.Requisition` entries `{scope, value 0..1, goods?}`, absent `goods` = all. `requisitionChange(ctx, country, entries, key)` = change of `requisitionWorth` (Σ goods `of(good)` × its worth in the cell's own output); `lawImpact` adds it × `salesValue / (salesValue + wealth)`. `requisitionShares(entries, key, sc)` (`lawEffects.js`) sums them: `of(good) = min(1, Σ covering entries that name it or name none)`, `size` = the largest `of`, which is what `duty(key, 'Requisition')` returns; `goods` null = all. `applyLawEntries` replaces the entries of the same scope; several Requisition entries of one bundle and scope stand side by side. `retargetLaws` keeps all entries of a scope together. Goods go to `gov.inventory`; `placeRequisition` and `law.requisitions` are gone.
+- Older data: `upgradeLaw(law, armyGoods?)` (`polity/say.js`; `buildState`, `readSnapshot`) turns `requisitions` into one entry per scope and share; in a save, a Duty without goods next to such a list keeps to `armyGoods` (combat upkeep and Gunpowder). `upgradeAct(act, law)` turns saved orders, bills and proposals into `reformRightsDuties`.
 - **Direct Opinion hit (kb rev 2 alpha shape, implemented 2026-11-15)**: Economics pushes `{cell, country, target, claimed, delivered, value, shortfall}` per covered cell to `ctx.polityQueue.requisitionHits`; `readPolityQueue` consumes and drains it:
 ```js
 for h of requisitionHits:  skip if !cell or !(h.value > 0)                        // a requisition that took nothing (no Control) is no hit
@@ -447,9 +447,9 @@ Code: per-rule notes
   - Data Structures > Prestige (derived, recomputed/turn) = 1 / 1
   - Data Structures > Duty compliance = 1 / 1
   - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
-  - Data Structures > Requisition Duty (settled 2026-11-01) = 5 / 5
+  - Data Structures > Requisition Duty (settled 2026-11-01) = 6 / 6
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
-  - Data Structures > Duties passed on (designer, 2026-12-28) = 3 / 3
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 4 / 4
   - Data Structures > Subinfeudation = 1 / -
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
