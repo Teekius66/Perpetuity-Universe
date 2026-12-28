@@ -391,7 +391,7 @@ limit:  Corvée × the other cells' size of that Duty, of what they have
 - **Work** (Corvée, Road building) comes out of the forced labour these people owe the court anyway: they work no more, and the court earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
 - **Goods** (Skilled-labour duty, by worth; Requisition, the same good) come on top of the others' own share, never above all they have (**proposed**). They feel the requisition of what they really gave.
 - **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the holder's levy while they serve, die as their own people, and go home when either is sent home.
-- The wartime Requisition Duty ("Feeding the army") passes on the blame in the same way.
+- The wartime part of the Requisition Duty passes on the blame in the same way.
 - Without a court, a Corvée or a common Duty nothing is passed on.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
