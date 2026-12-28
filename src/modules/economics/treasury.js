@@ -1,20 +1,24 @@
 // economics/treasury.js — the Government's own side of the economy (economics kb): in-kind upkeep from the inventory, purchases through the spending dial,
 // trade-infrastructure construction and the borrowing ceiling. All numbers are placeholders.
 import { parseCellKey } from '../../kernel/ids.js'
-import { buyQuote, purchase, BUILDERS } from './trade.js'
+import { buyQuote, purchase, tradeKey, BUILDERS } from './trade.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const TREASURY_DEFAULTS = { 'infra.govCostPerLevel': 10, 'infra.builderPerLevel': 1, 'credit.ceilingMultiple': 5, 'credit.ceilingFloor': 500 }
 export const treasuryKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TREASURY_DEFAULTS[k]
 
 // ---- upkeep in kind
 const eaten = ctx => new Set(['subsistence', 'comfort'].flatMap(t => (ctx.ruleset.consumption[t] ?? []).flatMap(it => it.any)))
+/** What a Country's own armies eat this turn, kept in its stock (the share `purchase.leaveArmies`): { good: quantity }. */
+function armyNeed(ctx, country) { const out = {}, share = tradeKey(ctx, 'purchase.leaveArmies'); if (!(share > 0)) return out
+  for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) if (r.owner === country) out[r.good] = (out[r.good] ?? 0) + share * r.qty
+  return out }
 /** Eats inventory food and comforts, at last price, up to the mandatory upkeep floors. Returns the Ledger-equivalent value supplied. */
 export function upkeepInKind(ctx, country, dial) {
   const inv = ctx.state.admin.governments[country].inventory, due = sum((dial?.entries ?? []).filter(e => e.mandatory).map(e => e.floor)); if (!inv || !(due > 0)) return 0
   const capital = capitalOf(ctx, country); if (!capital) return 0
-  const can = eaten(ctx); let got = 0
+  const can = eaten(ctx), keep = armyNeed(ctx, country); let got = 0
   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
-    const q = Math.min(inv[g], (due - got) / price); inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
+    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
   return got }
 export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
 

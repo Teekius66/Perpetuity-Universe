@@ -107,6 +107,7 @@ goods and labour as an ordinary market participant (Ledger Wealth, tariffs,
 throughput, prices) and competes with cells under the usual rules.
 
 **Alpha form (2026-12-13)**: an Event buying a quantity of a good from the zone's warehouses into the Government inventory at the last derived price; the Ledger pays the zone's cells by population. **Spending-dial form (2026-12-14)**: a dial item `buy:<good>` spends its grant every turn on the capital zone's market; what finds no seller returns to the Ledger.
+**Armies first (2026-12-28, proposed)**: a standing purchase leaves on the market the share `purchase.leaveArmies` of what the armies supplied from that trade zone still need, whoever's they are, and a Government keeps the same share of its own armies' need in its stock before it pays its upkeep in kind. The ordinary value is 1. At 0 a purchase may take everything that households left, armies' food included; a scenario may set its own value. A standing order for goods is not held back.
 **Government as seller / grantor (2026-11-09)**: the Government may (i) **sell** goods from its inventory (requisitioned or bought) into a zone market at the derived price — proceeds to the Ledger, price pressure through scarcity — or (ii) **grant** goods in kind to a cell, scope filter or Nation (a benefit: pain-alleviating if it relieves a need, joy-giving otherwise; no Ledger flow). Both are Event Drafts (goods, quantity, province/zone, target).
 
 ### Non-Material Consumption Channel
@@ -399,7 +400,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
-  - Data Structures > Consumption Tiers = 5
+  - Data Structures > Consumption Tiers = 6
   - Data Structures > Non-Material Consumption Channel = 3
   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1

@@ -230,7 +230,7 @@ governments[c].grants = [{id, good, qty, scope, turns /*still to come*/, since, 
 holdGrant(ctx, act)      // after the first turn is paid (step 2): stores the rest, queues ctx.grantOrders
 stepGrants(ctx, GRANT)   // step 3, before planBudget: deliverFromStock for open promises, then each grant with since < turn through payOrPromise, then placeOrder for the queue (qty = need / turns)
 ```
-- **Government as buyer**: the Event `governmentBuy` (`trade.js`); the spending item `buy:<good>` buys every turn (`treasury.js` `dialPurchases`).
+- **Government as buyer**: the Event `governmentBuy` (`trade.js`); the spending item `buy:<good>` buys every turn (`treasury.js` `dialPurchases`). Tuning `purchase.leaveArmies` (0..1, 1 by default; `elental_balance` sets 1 itself, so a general 0 limits the rule to that scenario): `trade.js` `leftForArmies(ctx, zone, good)` = the share of `ctx.scratch.mil[zone][good]` that `purchase` does not touch; `treasury.js` `armyNeed` keeps the Country's own need out of `upkeepInKind`. `orders.js` (`buyForOrder`) does not read it. Test: `tests/army_food.test.js`.
 - Tests: `tests/econ_polity.test.js` (turn purity and determinism; taxation delivered × involuntary compliance and Wealth never negative; Ledger never negative and `upkeepFraction`; requisition into inventory); `tests/economics_upkeep.test.js` (`poolUnmet` per pool from tagged rows, replaced every turn, degrades `produceCCO` for that pool only); `tests/polity_queue.test.js` (requisition and default hand-offs); `tests/economics_gov.test.js` (the four Events and `inKind`, on a fake ctx); `tests/default_debt.test.js` (the fifth Event, on a fake ctx).
 
 ### Trade-Zone Network
@@ -407,7 +407,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
-  - Data Structures > Consumption Tiers = 5 / 5
+  - Data Structures > Consumption Tiers = 6 / 6
   - Data Structures > Non-Material Consumption Channel = 2 / 2
   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2 / 2
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -

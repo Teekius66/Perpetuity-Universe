@@ -3380,6 +3380,10 @@
   "ai.dip.strike.grace": {
    "value": 6,
    "status": "placeholder"
+  },
+  "purchase.leaveArmies": {
+   "value": 1,
+   "status": "placeholder"
   }
  }
 }

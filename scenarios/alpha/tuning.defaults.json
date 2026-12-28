@@ -450,5 +450,6 @@
 "war.peace.drag": {"value": 0.05, "status": "placeholder"},
 "ai.dip.strike.odds": {"value": 0.2, "status": "placeholder"},
 "ai.dip.strike.rest": {"value": 15, "status": "placeholder"},
-"ai.dip.strike.grace": {"value": 6, "status": "placeholder"}
+"ai.dip.strike.grace": {"value": 6, "status": "placeholder"},
+"purchase.leaveArmies": {"value": 1, "status": "placeholder"}
 }

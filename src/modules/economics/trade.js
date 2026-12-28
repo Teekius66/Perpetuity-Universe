@@ -7,7 +7,7 @@ import { bookFlow, bookLine } from '../../kernel/books.js'
 import { keptBack } from './budget.js'
 import { freedGoods, isFreed } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
-export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20 }
+export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20, 'purchase.leaveArmies': 1 }
 export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEFAULTS[k]
 export const BUILDERS = 'Builders'
 const store = (ctx, p) => (ctx.state.economy.warehouses[p] ??= { capacity: null, stock: {} })
@@ -113,10 +113,12 @@ export function buyQuote(ctx, province, good) { const zone = ctx.derive.economic
 export function buyGoods(ctx, country, good, qty, province) {
   const g = ctx.state.admin.governments[country], got = purchase(ctx, country, good, qty, province, g.ledger ?? 0); g.ledger -= got.cost
   return got }
+/** What the armies supplied from a zone still need of a good this turn, which a Government's purchase leaves on the market: the share `purchase.leaveArmies` of it (0 = purchases may take everything). */
+export const leftForArmies = (ctx, zone, good) => tradeKey(ctx, 'purchase.leaveArmies') * (ctx.scratch?.mil?.[zone]?.[good] ?? 0)
 /** Takes up to `qty` from the zone into the inventory within `budget` and pays the sellers; the caller has set the money aside. */
 export function purchase(ctx, country, good, qty, province, budget) {
   const g = ctx.state.admin.governments[country], { zone, price } = buyQuote(ctx, province, good), zs = D.zones(ctx), ps = zs[D.zoneOf(ctx, province)] ?? [province]
-  const stock = sum(ps.map(p => stockOf(ctx, p, good))), bought = Math.max(0, Math.min(qty, stock, price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
+  const stock = sum(ps.map(p => stockOf(ctx, p, good))), bought = Math.max(0, Math.min(qty, stock - leftForArmies(ctx, zone, good), price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
   for (const p of ps) { const has = stockOf(ctx, p, good); setStock(ctx, p, good, has - bought * has / stock) }
   const cost = bought * price; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + bought
   const sellers = D.cellsOfZone(ctx, zone).map(([, c]) => c), tp = sum(sellers.map(c => c.population))

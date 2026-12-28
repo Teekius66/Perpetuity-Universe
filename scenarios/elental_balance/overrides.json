@@ -1,5 +1,6 @@
 {
   "tuning": {
+    "purchase.leaveArmies": {"value": 1, "status": "authored"},
     "war.sea.needShips": {"value": 0, "status": "authored"},
     "war.forest.block": {"value": 101, "status": "authored"},
     "zone.capBase": {"value": 400, "status": "authored"},
