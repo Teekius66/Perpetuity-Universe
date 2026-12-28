@@ -3,8 +3,8 @@
 export const RIGHT_GROUPS = ['Say in government', 'Trade and money', 'Freedom and courts', 'Arms and land']
 const right = (group, name, doc, inert = false) => ({ group: RIGHT_GROUPS[group], name, doc, inert })
 export const RIGHT = {
-  CouncilRegional: right(0, 'Regional council seat', 'A place in the assembly of their region, if there is one; if not, they claim it. They speak and vote only on the matters ticked below.'),
-  CouncilNational: right(0, 'National council seat', 'A place in the imperial assembly, if there is one. They speak and vote only on the matters ticked below.'),
+  CouncilRegional: right(0, 'Assembly seat', 'A place in the Assembly of their region, if there is one; if not, they claim it. They speak and vote only on the matters ticked below.'),
+  CouncilNational: right(0, 'Council seat', 'A place in the Council, which sits for the whole country, if there is one. They speak and vote only on the matters ticked below.'),
   Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more.'),
   'Veto.war': right(0, 'Veto over war', 'They can refuse a declaration of war or an annexation.'),
   'Veto.treaty': right(0, 'Veto over foreign policy', 'They can refuse what you sign with other countries.'),
@@ -40,7 +40,9 @@ export const DUTY = {
   Taxation: { name: 'Taxes', doc: 'Set under Taxes.' },
 }
 export const lawWord = (kind, id) => (kind === 'rights' ? RIGHT : DUTY)[id] ?? { name: id, doc: '', group: RIGHT_GROUPS[2] }
-/** What a seat in the council can refuse. */
+/** The body behind the ids 'empire:<Country>' and 'region:<Region>' (designer, 2026-12-28): the Council sits for the whole Country, an Assembly for one Region. */
+export const bodyName = list => { const l = [list].flat().filter(Boolean); return !l.length ? '—' : l[0].startsWith('empire') ? 'Council' : l.length > 1 ? `Assemblies of ${l.map(x => x.slice(7)).join(', ')}` : `Assembly of ${l[0].slice(7)}` }
+/** What a seat may speak on, and what a Veto covers. */
 export const DOMAIN = { war: 'war', treaty: 'foreign policy', taxLaw: 'taxes', market: 'markets', skilledLabour: 'skilled labour', administration: 'administration', retinue: 'retinues', autonomyTitular: 'national autonomy' }
 /** The strength of a Veto; `true` in older laws is a strong one. */
 export const VETO_LEVEL = { strong: 'strong', true: 'strong', weak: 'weak' }

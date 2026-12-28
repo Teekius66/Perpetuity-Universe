@@ -7,6 +7,7 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
 import { gate } from '../src/engine/engine.js'
 import { checkLaws, sayFacts } from '../src/client/lawBook.js'
 import { debateGroups, debateScreen } from '../src/client/debateScreen.js'
+import { RIGHT, bodyName } from '../src/client/lawWords.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
 import { retargetLaws } from '../src/modules/worldmap/reorg.js'
@@ -97,7 +98,8 @@ test('older data: Council becomes the national seat with an imperial assembly; a
 test('the panels read back what they made: a seat with its domains, a weak Veto, an assembly', () => {
   const cells = own({ state: { polity: { cells: {} } } }), edit = act => editOf(act, { cells, raisers: new Set(), forms: {} }), reform = (id, value, more) => ({ type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id, scope: EMPIRE, value, ...more }] } })
   const seat = edit(reform('CouncilRegional', true, { domains: DOMAINS.filter(x => x !== 'war') })).values; assert.deepEqual(seat, { 'rights:CouncilRegional': 'add', 'dom.CouncilRegional.war': false })
-  assert.equal(edit(reform('Veto.war', 'weak')).values['rights:Veto.war'], 'weak'); assert.deepEqual(edit({ type: 'setAssembly', params: { level: 'region', regions: ['r1'], on: true } }).values, { 'asm.region:r1': 'on' })
+  assert.equal(edit(reform('Veto.war', 'weak')).values['rights:Veto.war'], 'weak'); const found = edit({ type: 'setAssembly', params: { level: 'region', regions: ['r1'], on: true } }); assert.deepEqual(found.values, { 'asm.region:r1': 'on' }); assert.equal(found.panel, 'rights', 'a part of the Rights')
+  assert.equal(RIGHT.CouncilNational.name, 'Council seat'); assert.equal(RIGHT.CouncilRegional.name, 'Assembly seat'); assert.equal(bodyName('empire:a'), 'Council'); assert.equal(bodyName(['region:r1']), 'Assembly of r1'); assert.equal(bodyName(['region:r1', 'region:r2']), 'Assemblies of r1, r2')
 })
 
 test('an AI Country lives with its assemblies: ten turns run and its laws pass, wait or lapse', async () => {

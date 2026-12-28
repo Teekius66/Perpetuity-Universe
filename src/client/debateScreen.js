@@ -23,7 +23,7 @@ const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
 /** Debates answered by one package: the same deadline, but a law under consideration is always decided by itself. */
 const packageOf = (ctx, q) => { const d = ctx.state.polity.debate[q.key]; return d.bill ? q.key : dueOf(ctx, d) }
 /** The topic of a debate in words. */
-export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: regional assembly' : need)
+export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: an Assembly' : need)
 const openOf = (ctx, country) => ctx.derive.polity.topics().filter(q => q.country === country && isOpen(ctx, q))
 
 /** Open debates of a Country grouped by deadline, earliest first: each group is one package. */

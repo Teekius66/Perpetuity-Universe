@@ -1,4 +1,4 @@
-// ui/sayPanel.js — the parts of the Rights panel on who has a say (ui__kb, Laws: Say in government): the domains of a council seat, the assemblies of the Country and its Regions, and the Vetoes behind one line.
+// ui/sayPanel.js — the parts of the Rights panel on who has a say (ui__kb, Laws: Say in government): the domains of a seat, the Council and the Assemblies, and the Vetoes behind one line.
 // Values: `dom.<seat>.<domain>` = false for a domain the seat does not speak on; `asm.empire` / `asm.region:<Region>` = 'on' | 'off', absent = don't change.
 import { h } from './dom.js'
 import { app } from './app.js'
@@ -19,20 +19,20 @@ export function seatTicks(P, V, id) {
   draw(); return box }
 export const seatDomainsOf = (P, V, id) => domainsOf(P).filter(x => speaks(V, id, x))
 
-/** Founding and closing assemblies: one choice for the Country, one tick per Region. */
+/** Founding and closing the Council (one choice) and the Assemblies (one tick per Region): a part of the Rights panel. They hold for the Country, whatever the target groups. */
 export function assemblyEntry(P, V) {
   const S = sayFacts(app.client, { country: app.me() }), box = h('div', { class: 'law-entry', 'data-law': 'assemblies' })
   const draw = () => { const set = (k, v) => { if (v === null) delete V[k]; else V[k] = v; draw(); changed(box) }, E = V['asm.empire']
     const radio = (v, label, off) => h('label', { class: off ? 'deb-same' : '' }, h('input', { type: 'radio', name: 'law.asm.empire', value: v, checked: (E ?? 'keep') === v, disabled: off, onchange: () => set('asm.empire', v === 'keep' ? null : v) }), label)
     const own = Object.keys(V).some(k => k.startsWith('asm.')), there = S.regions.filter(r => r.exists).length
     box.className = own ? 'law-entry bf-own' : 'law-entry'
-    box.replaceChildren(h('div', { class: 'law-line' }, h('div', null, h('b', null, 'Imperial assembly'), h('span', { class: 'muted' }, ` now: ${S.empire ? 'exists' : 'none'}`), h('div', { class: 'muted' }, 'Laws on matters its seats may speak on are debated there first. It votes on them; a law passes with two thirds.')),
+    box.replaceChildren(h('div', { class: 'law-line' }, h('div', null, h('b', null, 'Council'), h('span', { class: 'muted' }, ` now: ${S.empire ? 'exists' : 'none'}`), h('div', { class: 'muted' }, 'For the whole country, whatever the target groups. Laws on matters its seats may speak on are debated there first. It votes on them; a law passes with two thirds.')),
         h('span', { class: 'deb-tri' }, radio('on', 'Found', S.empire), radio('keep', 'Don’t change'), radio('off', 'Close', !S.empire))),
-      h('div', { class: 'deb-hint' }, `${count(S.seats)} people hold national seats${S.empire ? '' : S.seats ? ', which count for nothing without an assembly' : ''}.`),
-      h('div', null, h('b', null, 'Regional assemblies'), h('span', { class: 'muted' }, ` now: ${there ? `in ${there} of ${S.regions.length} regions` : 'none'}`), h('div', { class: 'muted' }, 'A law made for one region is debated in the assembly of that region. Tick the regions that have one.')),
+      h('div', { class: 'deb-hint' }, `${count(S.seats)} people hold Council seats${S.empire ? '' : S.seats ? ', which count for nothing without a Council' : ''}.`),
+      h('div', null, h('b', null, 'Assemblies'), h('span', { class: 'muted' }, ` now: ${there ? `in ${there} of ${S.regions.length} regions` : 'none'}`), h('div', { class: 'muted' }, 'A law made for one region is debated in the Assembly of that region. Tick the regions that have one.')),
       h('div', { class: 'deb-checks' }, S.regions.map(r => { const k = `asm.region:${r.id}`, on = V[k] ? V[k] === 'on' : r.exists
-        return h('label', { class: `deb-check ${V[k] ? 'deb-ok' : ''}`, title: `${count(r.seats)} people hold regional seats there` }, h('input', { type: 'checkbox', checked: on, onchange: e => set(k, e.target.checked === r.exists ? null : e.target.checked ? 'on' : 'off') }), `${r.id}${r.claim ? ' (claimed)' : ''}`) })),
-      S.regions.some(r => r.claim) ? h('div', { class: 'deb-hint' }, h('span', { class: 'deb-lack' }, `${count(S.regions.reduce((s, r) => s + (r.claim ? r.seats : 0), 0))} people hold regional seats but have no assembly: they claim one, and miss self-rule until they get it.`)) : '') }
+        return h('label', { class: `deb-check ${V[k] ? 'deb-ok' : ''}`, title: `${count(r.seats)} people hold Assembly seats there` }, h('input', { type: 'checkbox', checked: on, onchange: e => set(k, e.target.checked === r.exists ? null : e.target.checked ? 'on' : 'off') }), `${r.id}${r.claim ? ' (claimed)' : ''}`) })),
+      S.regions.some(r => r.claim) ? h('div', { class: 'deb-hint' }, h('span', { class: 'deb-lack' }, `${count(S.regions.reduce((s, r) => s + (r.claim ? r.seats : 0), 0))} people hold Assembly seats but have no Assembly: they claim one, and miss self-rule until they get it.`)) : '') }
   draw(); return box }
 export function assemblyActs(V) {
   const at = v => Object.keys(V).filter(k => k.startsWith('asm.region:') && V[k] === v).map(k => k.slice(11)).sort(), act = params => ({ type: 'setAssembly', params })

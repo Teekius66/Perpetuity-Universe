@@ -212,10 +212,10 @@ held(Country)      = min(1, Σ share over its extended Questions)      // produc
 - The Question holds its queue slot until resolved or expired; debating also spends slate attention (Internal Politics). The two limits are independent and both Coordination-derived.
 
 ### Assemblies and laws under consideration (designer, 2026-12-28)
-Assemblies limit the player's law-making in two ways: by Veto, and by taking a declared law into consideration. The second is a debate like any other, called by the Government instead of by an issue.
-- **Founding and closing** an assembly, imperial or regional, is itself a law (domain administration). A reorganization of Regions carries the assemblies along.
+The **Council** (whole Country) and the **Assemblies** (one per Region) limit the player's law-making in two ways: by Veto, and by taking a declared law into consideration. The second is a debate like any other, called by the Government instead of by an issue.
+- **Founding and closing** the Council or an Assembly is itself a law (domain administration). A reorganization of Regions carries the assemblies along.
 - **What is considered**: a law whose domain at least one seat there speaks on. Laws are Rights and Duties, taxes, requisitions, tariffs, border policy, ruling Nations, the policy toward a Nation, limits on moving between Estates, merging Estates, changes of Regions, founding or closing assemblies. War, treaties, Control and orders to armies are not laws: there a Veto is the only limit (**proposed**).
-- **Which assembly** (**proposed**): a law for one Region goes to that Region's assembly if it has one, any other law to the imperial one. Without an imperial assembly, the regional assemblies it touches decide together.
+- **Which assembly** (**proposed**): a law for one Region goes to that Region's Assembly if it has one, any other law to the Council. Without a Council, the Assemblies it touches decide together.
 - **Length**: 1, 3 or 5 turns, by the Regions it touches, as for a Question. It takes no slot from Questions.
 - **Voters**: the seats that speak on the domain, and its Veto holders. The Petition Right gives no vote on a law.
 - **Outcome**

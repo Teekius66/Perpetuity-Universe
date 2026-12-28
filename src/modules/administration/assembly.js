@@ -92,10 +92,10 @@ export function registerAssemblyActions(reg) {
     validate: (ctx, a) => { const p = a.params ?? {}, country = a.actor?.country
       if (a.actor?.kind !== 'government') return no('a Government order is required')
       if (!['empire', 'region'].includes(p.level) || typeof p.on !== 'boolean') return no('level (empire or region) and on are required')
-      if (p.level === 'empire') return hasAssembly(ctx, { kind: 'empire', country }) === p.on ? no(p.on ? 'the assembly exists already' : 'there is no such assembly') : { ok: true }
+      if (p.level === 'empire') return hasAssembly(ctx, { kind: 'empire', country }) === p.on ? no(p.on ? 'the Council exists already' : 'there is no Council') : { ok: true }
       if (!Array.isArray(p.regions) || !p.regions.length) return no('name at least one Region')
       if (p.regions.some(r => ctx.derive.worldmap.regionOwner(r) !== country)) return no('not a Region of yours')
-      return p.regions.every(id => hasAssembly(ctx, { kind: 'region', id }) === p.on) ? no(p.on ? 'the assembly exists already' : 'there is no such assembly') : { ok: true } },
+      return p.regions.every(id => hasAssembly(ctx, { kind: 'region', id }) === p.on) ? no(p.on ? 'the Assembly exists already' : 'there is no such Assembly') : { ok: true } },
     impact: (ctx, a, key) => { const { level, regions = [], on } = a.params, worth = sayKey(ctx, 'assembly.worth'), id = parseCellKey(key).region
       const touched = ctx.derive.polity.right(key, SEAT[level]) === true && (seatDomains(ctx, key, level)?.length ?? 0) > 0 && (level === 'empire' ? !hasAssembly(ctx, { kind: 'empire', country: a.actor.country }) === on : regions.includes(id) && !hasAssembly(ctx, { kind: 'region', id }) === on)
       return { cost: touched && !on ? worth : 0, relief: touched && on ? worth : 0 } },

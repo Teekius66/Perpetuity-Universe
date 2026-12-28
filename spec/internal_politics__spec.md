@@ -134,7 +134,7 @@ Code: `derive.js` (`right`), `ruleset.rights[id] = {silentDefault, prestigeWeigh
 Council seats and Vetoes: next section.
 
 ### Council seats, Vetoes and assemblies (designer, 2026-12-28)
-`polity/say.js`; test `tests/assemblies.test.js`.
+`polity/say.js`; test `tests/assemblies.test.js`. Ids are older than the names: `CouncilNational` = Council seat, `CouncilRegional` = Assembly seat, `assemblies.empire` = the Council. Screens take names from `client/lawWords.js` (`RIGHT`, `bodyName`).
 ```
 law.rights.CouncilRegional | CouncilNational = [{scope, value: bool, domains?: [domain]}]      // absent = all DOMAINS, [] = none
 law.rights['Veto.<domain>'] = [{scope, value: false | 'weak' | 'strong'}]                       // valueType 'veto'; true = strong

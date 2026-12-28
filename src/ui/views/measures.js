@@ -6,7 +6,6 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { estateParts } from '../../kernel/scope.js'
 import { measureFacts, subsidyEffect } from '../../client/measureFacts.js'
 import { lawPanel } from '../lawPanel.js'
-import { assemblyEntry, assemblyActs } from '../sayPanel.js'
 import { DIMS, targetScope } from '../../client/measureEdit.js'
 
 const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
@@ -169,7 +168,6 @@ export const PANELS = {
     acts: P => (P.facts.records ? [{ type: 'forgiveDebts', params: { scope: P.scope } }] : []) },
   rights: { title: 'Rights', ...lawPanel('rights') },
   duties: { title: 'Duties', ...lawPanel('duties') },
-  assemblies: { title: 'Assemblies', help: 'Where the estates with a council seat meet, and debate the laws you propose. For the whole country.', body: (P, V) => assemblyEntry(P, V), acts: (P, V) => assemblyActs(V) },
 }
 
 /** Opens the sheet of one measure over the Debate Screen; `add(acts)` puts its measures into the package. `edit` = {values, index}: the measure of the package that is being changed. */

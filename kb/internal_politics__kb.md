@@ -325,7 +325,7 @@ through the Actions write path (`actions__kb.md`). Events is beyond alpha, so th
 is the alpha mechanism; attributability reads `visibility` and recency.
 
 ### Rights checklist (universal, per-cell configurable)
-Regional council seat · National council seat (each with its domains) · Veto (war/national autonomy/market/skilled-labour/
+Council seat · Assembly seat (each with its domains) · Veto (war/national autonomy/market/skilled-labour/
 administration/retinue/foreign policy/tax-law, independently grantable; strong, weak or none) · Local Jurisdiction
 (incl. estate-tariff levy) · Petition (Weight-multiplier in queue only,
 not a bypass) · Land ownership (per-cell share of a province's output; Economics, settled 2026-11-02) · Armed retinue (scalar: maximum fraction of the cell's own armed pools that can serve as retinue; settled 2026-11-02) · Marriage/movement autonomy · Legal immunity ·
@@ -338,7 +338,8 @@ Tariff-exemption · Corvée (right) · **Estate Mobility** (scalar 0-100%) · **
 Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat could block its named domains, is replaced by it.)
 
 ### Council seats, Vetoes and assemblies (designer, 2026-12-28)
-- **Seats are two Rights**: a *regional* seat sits in the assembly of the cell's Region, a *national* seat in the imperial assembly. A seat counts only while that assembly exists.
+- **Names (designer, 2026-12-28)**: the **Council** sits for the whole Country, an **Assembly** for one Region. In lower case, "assembly" means either. The screens call each by its name.
+- **Seats are two Rights**: a *Council seat* and an *Assembly seat*, the latter in the Assembly of the cell's Region. A seat counts only while its body exists.
 - **Domains**: a seat names the domains on which its holders may voice an opinion, ask and demand (the Veto domains; all when none is named). On the others they are not heard: they cannot vote on such an act, nor put such a Question on the agenda with the seat alone. A seat never blocks.
   - Losing the seat, or a domain of it, is an entitlement loss; gaining one is a relief. All domains together weigh as much as the seat. Cells whose domains differ do not count as identical for Convergence.
 - **Veto**, per domain:
@@ -351,8 +352,8 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
 
   - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
 - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
-- **Claim to a regional assembly**: cells with a regional seat in a Region without an assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A national seat without an imperial assembly claims nothing.
-- Older games: the former Council seat becomes a national seat on its domains, with an imperial assembly.
+- **Claim to an Assembly**: cells with an Assembly seat in a Region without an Assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A Council seat without a Council claims nothing.
+- Older games: the former Council seat stays a Council seat on its domains, and the Council exists.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)
 What nine entries do besides Prestige. Silence keeps the ordinary state. All numbers are starting values.

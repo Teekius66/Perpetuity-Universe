@@ -34,7 +34,7 @@ try:
         pg.select_option('#scope-nation', 'vantir'); pg.wait_for_timeout(300); check('Nation+Estate flagged', 'bad' in (pg.get_attribute('#scope-label', 'class') or ''))
         pg.click('#scope-reset'); pg.wait_for_timeout(300)
         # 4 Laws matrix: click a cell opens a pre-filled Reform draft
-        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'National council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
+        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'Council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
         # 5 Estates row -> docked cell card; Map hex -> docked province card
         pg.click('button.tab:text-is("Estates")'); pg.wait_for_timeout(300); pg.locator('table.grid tbody tr.click').first.click(); pg.wait_for_timeout(500); check('Estates row docks a cell card', 'Cell ' in pg.inner_text('#dock'))
         pg.click('#ws-Map'); pg.wait_for_timeout(400); box = pg.locator('#map').bounding_box(); pg.mouse.click(box['x'] + box['width'] * 0.3, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(500); check('Map click docks a province card', 'Province p:' in pg.inner_text('#dock'), pg.inner_text('#dock')[:80])
