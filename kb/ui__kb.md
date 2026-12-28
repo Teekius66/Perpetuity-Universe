@@ -66,7 +66,7 @@ Workspace ∈ { Map, Apparatus, Polity, Economy, World }          // Apparatus b
 Map       — lens picker; renderings: map | regions | table | detail
 Apparatus — C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
 Polity    — tabs: Questions | Estates | Nations | Laws | Government
-Economy   — Pools | Goods & Prices | Trade | Trade Zones | Flow | Ledger & Credit | Money
+Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
 World     — tabs: Countries | Relations | Treaties | War
 ```
 Every non-Map workspace scrolls vertically; horizontal scroll is exclusive to
@@ -419,12 +419,12 @@ per-turn cost, Government propaganda draw on Coordination, audit/investigation
 events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
 
 **Economy** — Pools: 20 pools as stacked bars across production/admin/army with
-the claim priority stack; Goods & Prices: Balance, Supply & Demand (below); Trade (below); Trade Zones:
-zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
+the claim priority stack; Goods & Prices: Balance, Supply & Demand, Trade (below; Trade is a subtab here and the
+Trade Zones tab is removed, its information being in Trade, designer 2026-12-28); Flow: the flow view;
 Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretionary, reserve floor, sink = keep), Borrow/Default drafts, obligation records, net position;
 Money: `price_level`, fineness per issuer, Mint draft.
 
-**Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
+**Goods & Prices (2026-12-27)**, three subtabs (Trade has its own block below), all for the last turn:
 - *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people spent and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab. It has the same good filter, Regions and minimap as Supply & Demand, and they share what is picked (2026-12-27, replaces the province or Region picked on the map).
 - *Supply & Demand* (reworked by the designer 2026-12-27):
   - The **good filter** (a good or all goods) and what the details are listed by (cell, Nation, Estate, Region) stay fixed at the top of the page.
@@ -436,7 +436,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
 - State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
 - What the game does not record is said on the screen. One figure is worked out instead and labelled so: trade between Countries inside a zone they share (Economics, Trade-Zone Edges).
 
-**Trade (designer 2026-12-27)**, tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
+**Trade (designer 2026-12-27)**, the third subtab of Goods & Prices (2026-12-28), tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
 - *Stock*: a short table per good and nothing more: amount traded within trade zones, between the Country's own zones, export, import, average price. Traded within a zone = what was spent there less what arrived from other zones and Countries.
 - *Internal trade*: good, from zone, to zone, amount, worth, price at both ends, local tariff (%), tariffs paid, and the cells that receive them.
 - *External trade*: each good once per pair of Countries, from the one that sends more: its export, its import and the balance (green in the player's favour, red in the other's), prices, export, import and local tariff (%), tariffs paid both ways, the Countries and cells that receive them, and the zones it went through.

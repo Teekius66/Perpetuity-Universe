@@ -1,8 +1,9 @@
-// ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand. Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
+// ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand | Trade (views/trade.js). Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
 import { h, card, tabs, table, badge, bar, fmt } from '../dom.js'
 import { minimap } from '../minimap.js'
 import { renderAll } from '../app.js'
-const VIEWS = ['Balance', 'Supply & Demand'], n0 = x => Math.round(x).toLocaleString('en')
+import { render as tradeView } from './trade.js'
+const VIEWS = ['Balance', 'Supply & Demand', 'Trade'], n0 = x => Math.round(x).toLocaleString('en')
 /** A quantity that is small but not zero never reads as 0. */
 export const qty = x => (x > 0 && x < 0.5 ? '<1' : n0(x))
 const TONE = { decent: 'ok', short: 'warn', starvation: 'bad', 'severe shortage': 'bad' }
@@ -17,8 +18,10 @@ const signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${qty(Math.abs(x))}`
 const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
 const colour = x => h('b', { class: tone(x) }, signed(x))
 
-/** The tab (both views) whose Regions and minimap sit in the right window. */
-export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices'
+/** Balance and Supply & Demand, whose Regions and minimap sit in the right window. */
+export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && !tradeOpen(u)
+/** Whether the subtab picked is Trade. */
+export const tradeOpen = u => u.goods?.view === VIEWS[2]
 const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
 /** The good picked at the top of Goods & Prices and of Trade (they share it), or null for all goods. */
 export const activeGood = app => { const g = stateOf(app.ui).good; return app.rules.goods.includes(g) ? g : null }
@@ -34,6 +37,7 @@ export function goodFilter(app, ...more) {
 
 export async function render(app) {
   const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
+  if (G.view === VIEWS[2]) return h('div', null, head, await tradeView(app))
   const good = activeGood(app), args = { country: app.me(), good, regions: [...G.regions], by: G.by }, d = await app.q('goodsBreakdown', args)
   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
   if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope), await balance(app, good, show))

@@ -1,9 +1,9 @@
-// ui/views/trade.js — Economy › Trade (ui__kb, Workspace Specs): last turn's routes in tables, and in the right window the map of trade zones with an arrow per flow. Every number is the `tradeRoutes` query's.
+// ui/views/trade.js — Economy › Goods & Prices › Trade (ui__kb, Workspace Specs): last turn's routes in tables, and in the right window the map of trade zones with an arrow per flow. Every number is the `tradeRoutes` query's.
 import { h, card, table, fmt } from '../dom.js'
 import { tradeMap } from '../trademap.js'
-import { goodFilter, activeGood, qty } from './goods.js'
-/** The tab that takes the right window, at half of the screen, for its map. */
-export const tradeShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Trade'
+import { goodFilter, activeGood, qty, tradeOpen } from './goods.js'
+/** The subtab that takes the right window, at half of the screen, for its map. */
+export const tradeShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && tradeOpen(u)
 const pct = x => `${+(x * 100).toFixed(1)}%`, money = x => (x > 0 && x < 0.05 ? '<0.1' : fmt(x, 1)), cellName = k => k.split('|').join(' ')
 const namer = app => c => app.pkg.countries.countries[c]?.name ?? c ?? 'nobody'
 const load = app => app.q('tradeRoutes', { country: app.me(), good: activeGood(app) })
