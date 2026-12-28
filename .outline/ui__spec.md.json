@@ -1,5 +1,5 @@
 {"file":"spec/ui__spec.md","headings":[
-  {"l":1,"t":"UI — Specification","s":1,"e":372},
+  {"l":1,"t":"UI — Specification","s":1,"e":373},
   {"l":2,"t":"Data Structures","s":5,"e":285},
   {"l":3,"t":"Interaction Principles (2026-12-27)","s":17,"e":21},
   {"l":3,"t":"Shell (persistent across workspaces)","s":22,"e":35},
@@ -28,7 +28,7 @@
   {"l":3,"t":"Docked Detail Panel (live from owning module)","s":270,"e":273},
   {"l":3,"t":"Debug Mode","s":274,"e":279},
   {"l":3,"t":"Actions (UI-level)","s":280,"e":285},
-  {"l":2,"t":"Rules","s":286,"e":327},
-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":321,"e":327},
-  {"l":2,"t":"Status","s":328,"e":372}
+  {"l":2,"t":"Rules","s":286,"e":328},
+  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":322,"e":328},
+  {"l":2,"t":"Status","s":329,"e":373}
 ]}
