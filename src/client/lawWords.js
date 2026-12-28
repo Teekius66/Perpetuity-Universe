@@ -16,7 +16,7 @@ export const RIGHT = {
   'Veto.autonomyTitular': right(0, 'Veto: National autonomy', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
   MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
   ForeignTradeAccess: right(1, 'Trade abroad', 'Their goods may leave the country and they may buy foreign goods. Without it they trade at home only. In a shortage their goods can leave too.'),
-  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no state tariffs on the ticked goods they buy from abroad. You lose that income; those who still pay see it as unfair.'),
+  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no state tariffs on the ticked goods they buy from abroad or from other regions of the country. You lose that income; those who still pay see it as unfair.'),
   Lending: right(1, 'Lending money', 'They may lend, to people and to the Government. Without it there is less credit.'),
   Minting: right(1, 'Minting coin', 'They buy precious metal and coin it for a profit. More coins raise prices.'),
   TradeInfraConstruction: right(1, 'Building trade roads', 'The rich among them build roads and depots with their own money.'),

@@ -1,6 +1,7 @@
 // client/readoutsGoods.js — where a good comes from and who uses it (ui__kb, Workspace Specs, Economy): the Goods & Prices tab of the Economy workspace.
 // Everything is read from what step 3 recorded last turn (`economy.lastTrade`, `currentFlow`, `lastConsumption`, `lastMarket`); nothing is estimated.
 import { zones } from '../modules/economics/derive.js'
+import { zoneTrade } from '../modules/economics/trade.js'
 import { parseCellKey } from '../kernel/ids.js'
 const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
 const byQty = (a, b) => b.qty - a.qty
@@ -53,17 +54,16 @@ export function netRoutes(flows, ends, oneGood) {
   return Object.values(by).map(({ x, y, there, back, goods }) => { const turn = back[m] > there[m], [t, b] = turn ? [back, there] : [there, back]
     return { from: (turn ? y : x) || null, to: (turn ? x : y) || null, there: t, back: b, net: { qty: t.qty - b.qty, value: t.value - b.value }, goods: Object.entries(goods).map(([good, q]) => ({ good, qty: turn ? -q : q })).sort((g, h) => Math.abs(h.qty) - Math.abs(g.qty)) } }).sort((r, q) => q.net[m] - r.net[m]) }
 
-/** Goods that changed hands between Countries inside a trade zone they share. The market is pooled, so nobody records who bought whose: a Country that put in more than its people, workshops
- *  and armies took out supplies those that took out more than they put in, in proportion to both; goods taken from older stock belong to nobody. */
-export function sharedTrade(ctx) {
-  const E = ctx.state.economy, T = E.lastTrade, net = {}, owner = r => ctx.derive.worldmap.regionOwner(r) ?? null; if (!T) return []
-  const add = (z, r, g, q) => { const c = owner(r); if (z && c) { const m = ((net[z] ??= {})[g] ??= {}); m[c] = (m[c] ?? 0) + q } }
-  for (const [m, s] of [[T.supply, 1], [T.used, -1], [T.drawn, -1]]) for (const [z, rs] of Object.entries(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(z, r, g, s * q)
-  for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) for (const e of recs) for (const [g, q] of Object.entries(e.got)) add(T.home?.[key], parseCellKey(key).region, g, -q)
-  const out = []
-  for (const [zone, goods] of Object.entries(net)) for (const [good, by] of Object.entries(goods)) { const give = Object.entries(by).filter(([, q]) => q > 0), take = Object.entries(by).filter(([, q]) => q < 0); if (!give.length || !take.length) continue
-    const S = sum(give.map(x => x[1])), D = -sum(take.map(x => x[1])), moved = Math.min(S, D), price = E.lastMarket?.[zone]?.[good]?.price ?? 0
-    for (const [a, s] of give) for (const [b, d] of take) out.push({ zone, good, from: a, to: b, qty: moved * s / S * -d / D, price }) }
+/** Goods that changed hands inside trade zones, worked out from the records of the last turn (economics/trade.js `zoneTrade`): between Regions of one Country (`inside`) and between Countries (`across`). */
+const pooledTrade = ctx => (ctx.state.economy.lastTrade ? zoneTrade(ctx) : { inside: [], across: [] })
+/** Goods that changed hands between Countries inside a trade zone they share. */
+export const sharedTrade = ctx => pooledTrade(ctx).across
+/** Goods that passed from one Region of the Country to another last turn, good by good: {qty, value}; null before the first turn. */
+export function regionTrade(ctx, country) {
+  const E = ctx.state.economy, T = E.lastTrade; if (!T) return null
+  const out = {}, add = (g, qty, value) => { const r = (out[g] ??= { qty: 0, value: 0 }); r.qty += qty; r.value += value }
+  for (const x of pooledTrade(ctx).inside) if (x.country === country) add(x.good, x.qty, x.qty * x.price)
+  for (const [edge, gs] of Object.entries(E.currentFlow ?? {})) { const [a, b] = edge.split('~'); if (T.zones[a]?.owner === country && T.zones[b]?.owner === country) for (const [g, q] of Object.entries(gs)) add(g, q, T.value?.[edge]?.[g] ?? 0) }
   return out }
 
 /** What a unit of each good was worth to its user: the price in the zone of `region`'s market or, for a cell, of its own. */
@@ -127,19 +127,22 @@ export const goodsReadouts = {
   tradeRoutes(client, ctx, { country, good = null }) {
     const E = ctx.state.economy, { T, Z, countries, flows: all } = tradeScope(ctx, country), flows = all.filter(f => (!good || f.good === good) && (f.fromOwner === country || f.toOwner === country) && f.fromOwner && f.toOwner)
     const at = (z, g) => E.lastMarket?.[z]?.[g] ?? {}, levyOf = f => { const l = T?.levies?.[f.to]; return l?.value > 0 ? { rate: l.rate, paid: l.paid * f.value / l.value, to: Object.fromEntries(Object.entries(l.to).map(([k, x]) => [k, x * f.value / l.value])) } : { rate: 0, paid: 0, to: {} } }
-    const internal = flows.filter(f => f.internal).map(f => { const l = levyOf(f); return { good: f.good, from: f.from, to: f.to, qty: f.qty, value: f.value, priceFrom: at(f.from, f.good).price ?? 0, priceTo: at(f.to, f.good).price ?? 0, cut: at(f.to, f.good).cut ?? 0, rate: l.rate, paid: l.paid, gains: Object.entries(l.to).map(([id, paid]) => ({ kind: 'cell', id, paid })).filter(x => x.paid > 0).sort((a, b) => b.paid - a.paid) } })
+    const internal = flows.filter(f => f.internal).map(f => { const l = levyOf(f); const own = T?.duties?.[`${f.from}~${f.to}`]?.[f.good]?.internal ?? { rate: 0, paid: 0 }; return { good: f.good, from: f.from, to: f.to, qty: f.qty, value: f.value, priceFrom: at(f.from, f.good).price ?? 0, priceTo: at(f.to, f.good).price ?? 0, cut: at(f.to, f.good).cut ?? 0, rate: l.rate, toll: own.rate, paid: l.paid + own.paid, gains: [...Object.entries(l.to).map(([id, paid]) => ({ kind: 'cell', id, paid })), { kind: 'government', id: country, paid: own.paid }].filter(x => x.paid > 0).sort((a, b) => b.paid - a.paid) } })
     const ext = {}, row = (from, to, g) => (ext[`${from}~${to}~${g}`] ??= { good: g, from, to, qty: 0, value: 0, pf: 0, pt: 0, export: { rate: 0, paid: 0 }, import: { rate: 0, paid: 0 }, local: { rate: 0, paid: 0, to: {} }, routes: [], shared: [] })
     for (const f of flows) { if (f.internal) continue
       const r = row(f.fromOwner, f.toOwner, f.good), d = T?.duties?.[`${f.from}~${f.to}`]?.[f.good], l = levyOf(f); r.qty += f.qty; r.value += f.value; r.pf += f.qty * (at(f.from, f.good).price ?? 0); r.pt += f.qty * (at(f.to, f.good).price ?? 0); r.routes.push({ from: f.from, to: f.to, qty: f.qty })
       for (const k of ['export', 'import']) { r[k].rate += (d?.[k]?.rate ?? 0) * f.value; r[k].paid += d?.[k]?.paid ?? 0 }
       r.local.rate += l.rate * f.value; r.local.paid += l.paid; for (const [k, x] of Object.entries(l.to)) r.local.to[k] = (r.local.to[k] ?? 0) + x }
-    const pooled = sharedTrade(ctx).filter(x => (!good || x.good === good) && (x.from === country || x.to === country))
-    for (const x of pooled) { const r = row(x.from, x.to, x.good); r.qty += x.qty; r.value += x.qty * x.price; r.pf += x.qty * x.price; r.pt += x.qty * x.price; r.shared.push({ zone: x.zone, qty: x.qty }) }
+    const inZones = pooledTrade(ctx), pooled = inZones.across.filter(x => (!good || x.good === good) && (x.from === country || x.to === country))
+    for (const x of pooled) { const r = row(x.from, x.to, x.good); r.qty += x.qty; r.value += x.qty * x.price; r.pf += x.qty * x.price; r.pt += x.qty * x.price; r.shared.push({ zone: x.zone, qty: x.qty })
+      const d = T?.shared?.[x.zone]?.[`${x.from}~${x.to}`]?.[x.good]; for (const k of ['export', 'import']) { r[k].rate += (d?.[k].rate ?? 0) * x.qty * x.price; r[k].paid += d?.[k].paid ?? 0 } }
+    const mine = inZones.inside.filter(x => x.country === country && (!good || x.good === good)), into = {}, at3 = x => `${x.zone}~${x.to}~${x.good}`; for (const x of mine) into[at3(x)] = (into[at3(x)] ?? 0) + x.qty
+    const regional = mine.map(x => { const d = T?.inner?.[x.zone]?.[x.to]?.[x.good]; return { good: x.good, from: x.from, to: x.to, zone: x.zone, qty: x.qty, value: x.qty * x.price, toll: d?.rate ?? 0, paid: (d?.paid ?? 0) * x.qty / into[at3(x)] } }).sort((a, b) => b.value - a.value)      // Region to Region inside one zone
     const oneWay = Object.values(ext).map(({ pf, pt, ...r }) => { const w = r.value || 1, rate = x => ({ ...x, rate: x.rate / w }); return { ...r, priceFrom: pf / r.qty, priceTo: pt / r.qty, export: rate(r.export), import: rate(r.import), local: rate(r.local), paid: r.export.paid + r.import.paid + r.local.paid } })
     const sent = Object.fromEntries(oneWay.map(r => [`${r.from}~${r.to}~${r.good}`, r])), external = oneWay.flatMap(r => { const back = sent[`${r.to}~${r.from}~${r.good}`] ?? null; if (back && (back.qty > r.qty || (back.qty === r.qty && r.to < r.from))) return []      // told by the other side's row
       return [{ ...r, back, exported: r.qty, imported: back?.qty ?? 0, balance: r.qty - (back?.qty ?? 0), paid: r.paid + (back?.paid ?? 0) }] })
     const net = netRoutes(flows, f => [f.from, f.to], !!good).map(r => ({ ...r, kind: 'zone' })), inside = Object.values(Object.groupBy(pooled, x => x.zone)).flatMap(xs => netRoutes(xs.map(x => ({ ...x, value: x.qty * x.price })), x => [x.from, x.to], !!good).map(r => ({ ...r, kind: 'country', zone: xs[0].zone })))
-    return { recorded: !!T, internal: internal.sort((a, b) => b.value - a.value), external: external.sort((a, b) => b.value - a.value), stock: tradeStock(ctx, country, good, { internal, oneWay, pooled, flows: all, Z, countries }), arrows: [...net, ...inside].filter(a => a.net[good ? 'qty' : 'value'] > 0),
+    return { recorded: !!T, internal: internal.sort((a, b) => b.value - a.value), regional, external: external.sort((a, b) => b.value - a.value), stock: tradeStock(ctx, country, good, { internal, oneWay, pooled, flows: all, Z, countries }), arrows: [...net, ...inside].filter(a => a.net[good ? 'qty' : 'value'] > 0),
       zones: Object.fromEntries(Object.entries(Z).map(([z, v]) => [z, { owner: v.owner, countries: countries[z] ?? [], provinces: v.provinces }])) } },
 
   /** One good, demand side: every need it can serve, by cell, Nation, Estate or Region (`by`), and what workshops used, and what armies asked for and received. */

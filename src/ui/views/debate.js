@@ -57,7 +57,7 @@ const SAY = {
   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
 export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
-    : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
+    : a.type === 'setTariff' ? `${a.params.border === 'internal' ? 'Internal' : 'External'} tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
     : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
     : a.type === 'placeRequisition' ? `Requisition ${pct(a.params.amount)} of ${a.params.good} from ${scopeText(a.params.scope)}`

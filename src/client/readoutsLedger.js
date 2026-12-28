@@ -9,11 +9,11 @@ export const cellsOfScope = (ctx, { country, nation, estate, region }) => Object
   && (!nation || c.nation === nation) && (!estate || c.estate.split('+').includes(estate)) && (!region || c.region === region))
 const rows = by => Object.entries(by ?? {}).map(([id, value]) => ({ id, value })).sort((a, b) => b.value - a.value)
 const payers = by => Object.entries(by).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.paid - a.paid)
-const taxOf = b => { const t = b.tax, tariffs = b.flows.tariffs ?? 0; if (!t && !tariffs) return null
-  return { paid: (t?.market ?? 0) + (t?.wealth ?? 0), due: t?.due ?? 0, market: t?.market ?? 0, wealth: t?.wealth ?? 0, tariffs, uncollected: t?.uncollected ?? { control: 0, refused: 0, cash: 0 }, estates: payers(t?.estate ?? {}), regions: payers(t?.region ?? {}), nations: payers(t?.nation ?? {}) } }
+const taxOf = b => { const t = b.tax, tariffs = b.flows.tariffs ?? 0, internalTariffs = b.flows.internalTariffs ?? 0; if (!t && !tariffs && !internalTariffs) return null
+  return { paid: (t?.market ?? 0) + (t?.wealth ?? 0), due: t?.due ?? 0, market: t?.market ?? 0, wealth: t?.wealth ?? 0, tariffs, internalTariffs, uncollected: t?.uncollected ?? { control: 0, refused: 0, cash: 0 }, estates: payers(t?.estate ?? {}), regions: payers(t?.region ?? {}), nations: payers(t?.nation ?? {}) } }
 
 export const ledgerReadouts = {
-  /** `last` = the last turn: {start, end, in/out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, uncollected, estates|regions|nations: [{id, paid, due, income}]}}, ids as in kernel/books.js.
+  /** `last` = the last turn: {start, end, in/out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, internalTariffs, uncollected, estates|regions|nations: [{id, paid, due, income}]}}, ids as in kernel/books.js.
    *  When no turn is on record yet (a new game, an old save) it is the coming turn by dry run, with `estimate: true`.
    *  `lines` in the order they are paid: {id, target, floor (null = all that is due), share (0-100 of the rest), need, grant, owed, last: {due, paid}}; `kept` = the share that stays in the Ledger. */
   ledgerBook(client, ctx, { country }) {

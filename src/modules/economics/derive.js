@@ -87,6 +87,10 @@ const openness = (ctx, a, b) => {
   const c = (ctx._grav ??= {}), k = a < b ? `#open|${a}|${b}` : `#open|${b}|${a}`
   if (c[k] === undefined) { const o = ctx.derive.diplomacy?.borderOpenness?.(a, b) ?? 1; c[k] = o >= ctx.T('zone.openFloor') ? o : 0 }
   return c[k] }
+/** What a Country charges on `good` passing from one of its Regions to another (the internal tariff), 0..1; `good` null = the mean over the ruleset goods. */
+export function internalRate(ctx, country, good = null) {
+  const e = ctx.state.economy, all = e?.internalTariffs?.[country] ?? 0, own = e?.internalGoodTariffs?.[country]; if (good !== null) return own?.[good] ?? all
+  const goods = own ? Object.keys(ctx.ruleset.goods) : []; return goods.length ? sum(goods.map(g => own[g] ?? all)) / goods.length : all }
 /** Every province's hub, and hub -> its provinces, worked out in one go. Kept with the gravity cache and good while that cache lives and no province has changed owner (the only other input that moves a hub). */
 function zoneIndex(ctx) {
   const P = ctx.state.world.provinces, kept = ((ctx._grav ??= {})['#zones'] ??= new Map()), hit = kept.get(P)
@@ -95,6 +99,7 @@ function zoneIndex(ctx) {
   const shape = shapeOf(ctx), { ids, nbrs } = shape, pull = gravities(ctx, shape), n = ids.length, hub = new Int32Array(n).fill(-1)
   const names = [], num = new Map(), own = new Int32Array(n)                                    // owners as numbers, and how open each pair of them is (asked once)
   for (let i = 0; i < n; i++) { const o = P[ids[i]].owner ?? null; let k = num.get(o); if (k === undefined) { num.set(o, k = names.length); names.push(o) } own[i] = k }
+  const floor = ctx.T('zone.openFloor'), gate = names.map(c => { const o = 1 - (c === null ? 0 : internalRate(ctx, c)); return o >= floor ? o : 0 }), regions = gate.some(o => o < 1) ? ids.map(p => ctx.state.world.regionSnapshot?.assignment?.[p]) : null      // an internal tariff weakens the pull across the Region borders of its Country
   const m = names.length, open = new Float64Array(m * m).fill(NaN), openTo = (a, b) => { const i = a * m + b; let v = open[i]; if (v !== v) v = open[i] = openness(ctx, names[a], names[b]); return v }
   for (let i = 0; i < n; i++) {                                         // hill-climb over ALL neighbours by pull = gravity x openness (ties by id); gravity strictly rises each step, so it terminates
     const path = []; let cur = i
@@ -102,7 +107,7 @@ function zoneIndex(ctx) {
       if (hub[cur] >= 0) { cur = hub[cur]; break }
       path.push(cur)
       let best = -1, top = 0; const a = own[cur]
-      for (const q of nbrs[cur]) { const v = pull[q] * openTo(a, own[q]); if (v > 0 && (v > top || (v === top && ids[q] < ids[best]))) { best = q; top = v } }
+      for (const q of nbrs[cur]) { const v = pull[q] * openTo(a, own[q]) * (regions && own[q] === a && regions[q] !== regions[cur] ? gate[a] : 1); if (v > 0 && (v > top || (v === top && ids[q] < ids[best]))) { best = q; top = v } }
       if (best < 0 || top <= pull[cur]) break
       cur = best }
     for (const q of path) hub[q] = cur }                               // every province on the way up shares the hub

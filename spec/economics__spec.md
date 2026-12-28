@@ -270,7 +270,9 @@ state.economy.lastTrade = {                                       // written by 
   cells:  Record<CellKey, Record<good, qty>>,                     // `supply` by cell
   usedBy: Record<CellKey, Record<good, qty>>,                     // `used` by cell
   home:   Record<CellKey, hub>,                                   // the zone each cell trades in
-  duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}}>>,   // collectTariffs (trade.js); only flows between two Countries' zones
+  duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}, internal?: {rate, paid}}>>,   // collectTariffs (trade.js): flows between zones; internal = inside one Country
+  inner:  Record<hub, Record<RegionId, Record<good, {rate, value, paid}>>>,              // internal tariff on goods a Region received from others of its Country in the zone
+  shared: Record<hub, Record<`${from}~${to}` /*Countries*/, Record<good, {export, import: {rate, paid}}>>>,   // external tariffs inside a shared zone
   levies: Record<hub, {rate, value /*inbound*/, paid, to: Record<CellKey, wealth>}> }              // collectEstateTariffs (ritual.js): who received the Estate-tariff
 state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
 ```
@@ -282,6 +284,11 @@ Code: none (target)
 realised(shipment) = baseValue − stateTariff(origin) − Σ estateTariff(transit provinces) − stateTariff(destination)          // value only; never throughput_cap
 estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity Right) ; stateTariff = Diplomacy action Impose Tariff / Tariff Exemption (diplomacy__spec.md)
 ```
+- **Internal tariffs (code 2026-12-28)**: `setTariff {rate, good?, border?: 'external' | 'internal'}` (absent = external) → `economy.internalTariffs[country]`, `economy.internalGoodTariffs[country][good]`. `derive.js` `internalRate(ctx, country, good | null = mean)`.
+  - `zoneIndex`: pull × (1 − mean internal rate) across a Region border inside one owner, 0 below `zone.openFloor`; untouched while every rate is 0.
+  - `pricePass`: cap × (1 − rate × `crossing(a, b)`), `crossing` = 1 − Σ_region peopleShare_a × peopleShare_b; pushes `scratch.innerFlows {from, to, country, good, value, rate}`.
+  - `zoneTrade(ctx) → {inside: [{zone, good, country, from, to /*Regions*/, qty, price}], across: [{zone, good, from, to /*Countries*/, qty, price}]}`: net per Region of `lastTrade` = supply − taken − used − drawn − consumed, less the zone's `currentFlow` in proportion; per Country min(surplus, shortfall) pro rata, the rest across Countries. `taken: Record<hub, Record<RegionId, Record<good, qty>>>` (absent when none) = requisitioned goods; goods of skilled work for the state are not in it. The step and the UI read the same records.
+  - `collectTariffs`: `borderFlows` and `across` pay export and import rates (`rateOn`), `innerFlows` and `inside` the internal rate from the receiving Region's people; `freedGoods` applies to import and internal. In-zone trade is worked out only while some State tariff or `tariffActs` entry exists. `scratch.innerTax[country]` → the books' flow `internalTariffs` (`tariffs` = external).
 - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
 - **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.

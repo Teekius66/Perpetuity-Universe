@@ -2,10 +2,10 @@
 import { parseCellKey } from '../kernel/ids.js'
 import { leverKey } from '../modules/economics/levers.js'
 import { fieldablePools } from '../modules/war/pools.js'
-import { scarcity } from '../modules/economics/derive.js'
+import { scarcity, internalRate } from '../modules/economics/derive.js'
 import { orderNeed } from '../modules/economics/orders.js'
 import { openGrants } from '../modules/economics/grants.js'
-import { tradeZones } from './readoutsGoods.js'
+import { tradeZones, regionTrade } from './readoutsGoods.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
 const range = list => (list.length ? { min: Math.min(...list), max: Math.max(...list) } : null)
@@ -111,7 +111,7 @@ export function measureFacts(client, { country, id, keys }) {
   const ctx = client.viewCtx(), g = ctx.state.admin.governments[country], e = ctx.state.economy, goods = Object.keys(ctx.ruleset.goods), perGood = f => Object.fromEntries(goods.map(x => [x, f(x)])), ledger = Math.max(0, g.ledger ?? 0)
   const all = () => Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
   if (id === 'taxes') { const rates = keys.map(k => ctx.derive.polity.duty(k, 'Taxation', { market: 0, wealth: 0 })); return { market: range(rates.map(r => r.market ?? 0)), wealth: range(rates.map(r => r.wealth ?? 0)), base: taxBase(ctx, keys) } }
-  if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country) }
+  if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), inner: perGood(x => internalRate(ctx, country, x)), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country), regions: regionTrade(ctx, country) }
   if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => (zone && e.lastMarket?.[zone]?.[x]) || null), stock: perGood(x => g.inventory?.[x] ?? 0),
     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }

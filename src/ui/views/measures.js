@@ -88,6 +88,8 @@ const taxNote = (b, x, v, changed) => { const from = x === 'market' ? b.sales : 
 const tariffNote = (F, g, v) => { const N = F.goods[g], b = F.border?.[g], worth = b ? b.in.value + b.out.value : 0
   return [`Price ${span(N.price)}. ${!F.border ? 'Trade is known after the first turn.' : b ? `Last turn ${num(b.in.qty)} came in (worth ${num(b.in.value)}) and ${num(b.out.qty)} went out (worth ${num(b.out.value)}); ${num(v)} % brings at most ${num(worth * v / 100)} a turn.` : 'None crossed the border last turn: a tariff brings nothing now.'}`,
     b?.in.value > 0 && v > 0 ? `Your own people pay ${num(b.in.value * v / 100)} of it, on what they import.` : null, N.need?.missing > 0 ? lackLine(N) : null] }
+const innerNote = (F, g, v) => { const b = F.regions?.[g]
+  return [!F.regions ? 'Trade is known after the first turn.' : b?.qty > 0 ? `Last turn ${num(b.qty)} passed between your regions (worth ${num(b.value)}); ${num(v)} % brings at most ${num(b.value * v / 100)} a turn, paid by the people of the region that receives them.` : 'None passed between your regions last turn: a tariff brings nothing now.'] }
 const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost = M ? M.normal - (M.price + M.cut) : 0, X = subsidyEffect(F, g, v ?? 0)
   if (N.made === null) return [`Price ${span(N.price)}. What is made is known after the first turn.`]
   if (!M) return ['Nobody in your Country made any last turn: a subsidy has nobody to go to.', lackLine(N)]
@@ -136,9 +138,9 @@ export const PANELS = {
       const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
       if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
       return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
-  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country.',
-    body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) })))),
-    acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
+  tariffs: { title: 'Tariffs', help: 'Rates for the whole country. External: on goods crossing the border with another country. Internal: on goods passing from one of your regions to another. High internal tariffs also break your trade zones up along the borders of your regions, so fewer goods reach the regions that lack them.',
+    body: (P, V) => grid(['Good', 'External tariff', 'Internal tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) }), slider(V, `inner:${g}`, { now: P.facts.inner[g] * 100, note: v => innerNote(P.facts, g, v) })))),
+    acts: (P, V) => [['tariff', {}], ['inner', { border: 'internal' }]].flatMap(([key, more]) => P.goods.filter(g => given(V, `${key}:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`${key}:${good}`]) / 100, ...more } }))) },
   subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. 0 ends a subsidy.',
     body: (P, V) => grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), P.facts.makers[g]?.normal ?? 0, P.facts.now[g])
       return goodRow(P, g, slider(V, `subsidy:${g}`, { now: P.facts.now[g], max: +top.toPrecision(2), step: 'any', unit: '', box: true, digits: price, note: v => subsidyNote(P.facts, g, v) })) })),

@@ -25,11 +25,14 @@ export function addresses(ctx, q, country, acts) {
     const a = { actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public' }, t = ctx.registry.types.has(x.type) ? ctx.registry.get(x.type) : null, p = a.params
     if (t?.impact) reach(k => t.impact(ctx, a, k).relief > 0)
     if (!goods.size) continue
-    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < (ctx.state.economy?.goodTariffs?.[country]?.[p.good] ?? ctx.state.economy?.tariffs?.[country] ?? 0))) { if (goods.has(p.good)) reach(() => true) }
+    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < tariffNow(ctx, country, p.good, p.border))) { if (goods.has(p.good)) reach(() => true) }
     else if (x.type === 'governmentGrant' && goods.has(p.good)) reach(inScope(p.scope))
     else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(p.scope ? inScope(p.scope) : k => (p.cell ? k === p.cell : parseCellKey(k).region === p.region)) }
   const weight = list => sum(list.map(k => ctx.derive.polity.weight(k)))
   return reached.size > 0 && weight([...reached]) >= weight(q.cells) / 2 }
+
+/** The rate in force on a good at the external border (the default) or between the Country's own Regions. */
+const tariffNow = (ctx, country, good, border) => { const e = ctx.state.economy, [own, all] = border === 'internal' ? [e?.internalGoodTariffs, e?.internalTariffs] : [e?.goodTariffs, e?.tariffs]; return own?.[country]?.[good] ?? all?.[country] ?? 0 }
 
 /** The measures of a proposal: a package (`acts`) or one act. */
 export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])

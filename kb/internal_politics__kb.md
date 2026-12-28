@@ -361,7 +361,7 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Entry | Effect | Price |
 |---|---|---|
 | Foreign trade access | without it their goods stay in the Country, they get no share of the gain from exports, and they share only home-made goods of a kind that is also imported | with it goods can leave during a shortage |
-| Tariff exemption | names the goods (all, or a chosen list) on which they pay no State import tariff | the Government loses that income: it is not moved to the others. Those who pay feel it through Fairness (standing) |
+| Tariff exemption | names the goods (all, or a chosen list) on which they pay no State tariff as buyers, neither on imports nor between Regions (internal tariff, 2026-12-28) | the Government loses that income: it is not moved to the others. Those who pay feel it through Fairness (standing) |
 | Marriage autonomy | without it one unit of Control goes further on them (they need a quarter less), they are unhappier (Identity/Autonomy), and half as many change Estate | |
 | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
 | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |

@@ -13,7 +13,7 @@ export const LAWS = new Set(['reformRightsDuties', 'setTaxLaw', 'placeRequisitio
 export const LAW_TIER = 'law'
 /** What a law is about: two laws with the same subject replace each other. */
 export function lawSubject(a) { const p = a.params ?? {}
-  return JSON.stringify([a.type, p.entries ? p.entries.map(e => [e.kind, e.id, e.scope]) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
+  return JSON.stringify([a.type, p.entries ? p.entries.map(e => [e.kind, e.id, e.scope]) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : a.type === 'setTariff' ? [p.border ?? 'external', p.good ?? null] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
 
 const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
 const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)

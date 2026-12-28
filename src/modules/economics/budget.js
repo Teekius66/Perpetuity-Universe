@@ -89,9 +89,9 @@ export function ledgerUpdate(ctx, L0) {
     const upkeep = r.rows.filter(x => x.mandatory && lines[x.i].due === null), need = sum(upkeep.map(x => x.floor))
     g.upkeepFraction = need > 0 ? clamp01(1 - sum(upkeep.map(x => x.grant)) / need) : 0
     g.poolUnmet = poolUnmetFrom(r.rows)                                 // per-pool upkeep shortfall (kb rev 2); replaces last turn's value, read by produceCCO next turn
-    const revenue = ctx.scratch.tax[country] ?? 0, tax = ctx.scratch.taxOnly?.[country] ?? revenue, loan = g.borrowedThisTurn ?? 0; g.lastRevenue = revenue
+    const revenue = ctx.scratch.tax[country] ?? 0, tax = ctx.scratch.taxOnly?.[country] ?? revenue, inner = ctx.scratch.innerTax?.[country] ?? 0, loan = g.borrowedThisTurn ?? 0; g.lastRevenue = revenue
     g.ledger = Math.max(0, start + kind - before + lv.proceeds - cost + revenue + loan); g.borrowedThisTurn = 0
-    flow('debt', -service); flow('subsidies', -lv.subsidies); flow('priceBands', -lv.bands); flow('bandSales', lv.proceeds); flow('upkeep', kind); flow('tax', tax); flow('tariffs', revenue - tax); flow('loans', loan)
+    flow('debt', -service); flow('subsidies', -lv.subsidies); flow('priceBands', -lv.bands); flow('bandSales', lv.proceeds); flow('upkeep', kind); flow('tax', tax); flow('tariffs', revenue - tax - inner); if (inner) flow('internalTariffs', inner); flow('loans', loan)
     if (ctx.report?.ledger) ctx.report.ledger[country] = { start, inKind: kind, spent: spent + before, end: g.ledger, upkeepUnmet: g.upkeepFraction, entries } } }      // read by engine/preview.js
 
 /** After the Ledger step: the people get what was set aside for the promises. */

@@ -6,7 +6,7 @@ import * as D from './derive.js'
 import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
 import { ritualDemand, harvestBonus, resolveRituals, collectEstateTariffs } from './ritual.js'
 import { borrowRoom } from './treasury.js'
-import { spoilage, warehouseUpkeep, rateOn, collectTariffs } from './trade.js'
+import { spoilage, warehouseUpkeep, rateOn, collectTariffs, crossing, noteTaken } from './trade.js'
 import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
 import { closePromises } from './promises.js'
 import { closeOrders } from './orders.js'
@@ -56,7 +56,7 @@ function production(ctx) {
   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
   const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
-  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
+  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {}, inner: {}, shared: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
   ritualDemand(ctx)
   const gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
@@ -175,21 +175,22 @@ function pricePass(ctx) {
   const before = new Float64Array(nZ * nG), at = i => base[i % nG] * scarcity(have[i], Dm[i]) * lvl      // the price before the flows, kept up to date as goods move
   for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) before[z * nG + g] = at(z * nG + g)
   const owners = zones.map(z => P[zs[z][0]]?.owner ?? null), share = ctx.T('flow.share')
-  ctx.scratch.borderFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
+  noteTaken(ctx); ctx.scratch.borderFlows = []; ctx.scratch.innerFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
   for (const [a, b] of D.zoneEdges(ctx)) { const za = S.zi.get(a), zb = S.zi.get(b), through = D.throughputCap(ctx, a, b), rough = friction(ctx, a, b), foreign = owners[za] !== owners[zb], access = foreign ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(owners[za], owners[zb]) ?? 0) : 1
     for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
       const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
       if (!(before[h] > before[l] * (1 + rough * access))) continue
       let surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
       const g = names[gi]; if (foreign) surplus *= exportable(ctx, owners[zl], g)
-      const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh]
-      const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : 1)
+      const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh], toll = foreign || !origin ? 0 : D.internalRate(ctx, origin, g)
+      const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : toll > 0 ? 1 - toll * crossing(ctx, lo, hi) : 1)
       const q = Math.min(cap, surplus * share, S.total(zl, gi))
       if (q > 0) { S.take(zl, gi, q); S.add(zh, gi, q); have[l] -= q; have[h] += q; before[l] = at(l); before[h] = at(h)
         const worth = q * before[l], route = `${lo}~${hi}`
         ctx.scratch.flows.push({ to: hi, value: worth })
         ;((ctx.state.economy.currentFlow[route] ??= {})[g] = q)                 // the edge record: what moved this turn
         if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[route] ??= {})[g] = worth      // and what it was worth where it came from
+        if (toll > 0) ctx.scratch.innerFlows.push({ from: lo, to: hi, country: origin, good: g, value: worth, rate: toll })
         if (foreign) noteForeign(ctx, lo, hi, g, q)
         if (foreign) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: worth }) } } }
   const wanted = {}, subsidised = ctx.scratch.subsidised ?? {}
