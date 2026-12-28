@@ -7,7 +7,8 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
 import { entryFacts, ownCells } from '../src/client/lawBook.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { parseCellKey } from '../src/kernel/ids.js'
-import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered, dutyList, forcedPart, skilledGoods, workPools } from '../src/modules/polity/lawEffects.js'
+import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered, dutyList, skilledGoods, workPools } from '../src/modules/polity/lawEffects.js'
+import { workTaken } from '../src/modules/polity/standIn.js'
 import { splitImports, exportable, homePrices, sellPrice, noteForeign } from '../src/modules/economics/laws.js'
 import { collectTariffs } from '../src/modules/economics/trade.js'
 import { acquireUpkeep } from '../src/modules/war/logistics.js'
@@ -47,7 +48,7 @@ test('forced labour and skilled work take only the pools and goods the law names
   const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1, EMPIRE, { pools: ['Mining'] }], ['duties', 'SkilledLabourDuty', 1, EMPIRE, { goods: ['Tools'].filter(g => skilledGoods(rules).includes(g)).concat(skilledGoods(rules).filter(g => rules.goods[g].extractPool === 'Woodcraft')).slice(0, 1) }]]), ctx = law.viewCtx(), [good] = law.state.polity.law[me].duties.SkilledLabourDuty[0].goods
   const inv = c => c.state.admin.governments[me].inventory ?? {}, D = law.state.economy.lastTrade.duty, mined = sum(keys.map(k => sum(Object.entries(law.state.economy.lastTrade.cells[k] ?? {}).filter(([g]) => rules.goods[g].extractPool === 'Mining').map(([g, q]) => q * rules.goods[g].baseValue)))), unpaid = sum(keys.map(k => D[k]?.unpaid ?? 0))
   assert.ok(unpaid > 0 && unpaid <= mined + 1e-6); for (const g of skilledGoods(rules)) if (g !== good) assert.ok((inv(law)[g] ?? 0) <= (inv(plain)[g] ?? 0) + 1e-6, g)
-  for (const k of keys) { const p = forcedPart(ctx, k); assert.ok(p >= 0 && p < 1); assert.deepEqual([...dutyList(ctx, k, 'Corvee')], ['Mining']) }
+  for (const k of keys) { const p = workTaken(ctx, k).Corvee; assert.ok(p >= 0 && p < 1); assert.deepEqual([...dutyList(ctx, k, 'Corvee')], ['Mining']) }
   const all = rightSize(rules, 'Corvee', 1), one = rightSize(rules, 'Corvee', 1, ['Mining']); assert.ok(one > 0 && one < all)
   assert.equal(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Mining', 'Agriculture'] }), null); assert.ok(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Cavalry'] })); assert.ok(listFault(rules, { kind: 'duties', id: 'SkilledLabourDuty', value: 1, goods: ['Grain'] }))
 })

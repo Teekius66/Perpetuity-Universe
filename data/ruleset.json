@@ -1439,6 +1439,10 @@
    "valueType": "amount",
    "prestigeWeight": 0.5
   },
+  "RoadWork": {
+   "valueType": "amount",
+   "prestigeWeight": 0.5
+  },
   "Hospitality": {
    "valueType": "amount",
    "prestigeWeight": 0.5

@@ -35,6 +35,7 @@ function lawFacts(ctx, keys, all) {
     stateGoods: (on => skilledGoods(ctx.ruleset).map(id => ({ id, worth: E.lastTrade ? sum(keys.map(k => outOf(k, g => g === id) * reach(k))) : null, on: on(id) })))(listed('SkilledLabourDuty')),
     labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
     lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
+    ...(held => ({ courtHolders: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') === true)), underCourts: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') !== true && held.has(parseCellKey(k).region))) }))(new Set(Object.keys(C).filter(k => C[k].population > 0 && P.right(k, 'LocalJurisdiction') === true).map(k => parseCellKey(k).region))),
     neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
 

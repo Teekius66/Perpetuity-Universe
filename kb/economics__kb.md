@@ -252,6 +252,7 @@ proportion; Government purchases and sales. Paying demand still does not move go
 Four laws act inside the economy step; their meaning is owned by `internal_politics__kb.md` (Effects of Rights and Duties).
 - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
 - *Forced labour and skilled work for the state* come off before anything is sold. What forced hands make stays on the market, but its makers are not paid for it: under a local court the holders are, otherwise the worth goes into roads and depots, which wear out by themselves and cost the Ledger nothing. Forced labour thus never makes a good scarce; it makes people poor, and they buy their own food (designer, 2026-12-28).
+- *Road building* works like forced labour without a court: the goods are sold, the makers earn nothing, and only roads grow. Holders of a local court pass skilled work, forced labour, road building and requisitions on to others in their Region (`internal_politics__kb.md`, Duties passed on).
 - *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only.
 - *Foreign trade*: goods of barred cells do not cross a border between trade zones. The barred part is taken Country-wide, so goods do not slip out through a zone that only passes them on. Barred cells sell at the price the good would have without the exports. **Limit**: a trade zone is one market, so trade inside a zone that reaches across a border is not stopped.
 
@@ -401,11 +402,11 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Money (settled 2026-11-02) = 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5
   - Data Structures > Prices (settled shape 2026-11-02) = 1
-  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 3
+  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 4
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
   - Data Structures > Trade-Zone Network = 5
   - Data Structures > Trade-Zone Edges = 5
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 2
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 3
   - Data Structures > Estate-Tariffs = 4
   - Data Structures > Warehousing (per province) = 3
   - Rules = 9

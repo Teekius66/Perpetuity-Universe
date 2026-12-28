@@ -28,14 +28,22 @@ const MEANS = {
   SkilledLabourDuty: (F, v, has) => `${F.stateGoods.every(g => g.worth === null) ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(sum(F.stateGoods.filter(has).map(g => g.worth)) * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
   Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
     return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
+  RoadWork: (F, v) => { const men = sum(F.labourPools.map(p => p.workers)), known = F.labourPools.every(p => p.worth !== null), lost = known ? sum(F.labourPools.map(p => p.worth)) * v : null
+    return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Forced labour comes first: both together never take more than all their work.` },
   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. An oath of this size adds ${pct(F.lawKeys['law.oath.voluntary'] * v)}, and makes each new grievance ${pct(F.lawKeys['law.oath.grievance'] * v)} larger.`,
   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
 }
+/** Duties that holders of a local court pass on to others in their Region (polity/standIn.js), and what that means for the chosen people at forced labour `corvee` and size `v`. */
+const PASSED = { Levy: 'their trained men', SkilledLabourDuty: 'these goods', Requisition: 'what is asked of them', Corvee: 'their work in these pools', RoadWork: 'their work' }
+function passedOn(id, F, v, corvee) {
+  if (!PASSED[id] || !(v > 0)) return []
+  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (forced labour ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the forced labour they do anyway.' : 'It comes on top of their own share.'}` : null,
+    F.courtHolders > 0 ? 'Those with a local court pass this on to people of their region who owe both this and forced labour. You get as much as before, but from others.' : null] }
 /** Lines under one entry. `v` = the chosen size, null = no change. */
-function hints(kind, id, F, v, has = () => true) {
+function hints(kind, id, F, v, has = () => true, corvee = 0) {
   const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now, has)
-  return [say, SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
+  return [say, ...(kind === 'duties' ? passedOn(id, F, v ?? e.now, corvee) : []), SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
 /** The Rights and Duties that name a list: what is listed, the words, and the entry the ticks make (for a sized Duty `field` = where its list goes). Values `<mark>.<name>` = false for what is not ticked. */
@@ -74,7 +82,7 @@ export function lawPanel(kind) {
       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
       tell() }
     const tell = () => { const on = given(V, key), v = sizeNow()
-      told.replaceChildren(...hints(kind, id, F, v, has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+      told.replaceChildren(...hints(kind, id, F, v, has, kind !== 'duties' ? 0 : given(V, 'duties:Corvee') && V['duties:Corvee'] !== 'inherit' ? Number(V['duties:Corvee']) / 100 : F.entries.Corvee?.now ?? 0).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
     row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
   return { scoped: true, help: 'Only what you change becomes law.',
     body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))

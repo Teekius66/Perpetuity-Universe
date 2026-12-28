@@ -4,6 +4,7 @@ import { upkeepMult } from './kinds.js'
 import { detachmentOf } from './positions.js'
 import { estateMod, tk, tierOf, GUNPOWDER_POOLS } from './modifiers.js'
 import { addOpinionMod } from '../polity/cellstate.js'
+import { passAmounts } from '../polity/standIn.js'
 import { dutyDelivered, lawKey } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const AMMO = 'Gunpowder'
@@ -19,7 +20,7 @@ function opinionHit(ctx, key, burden, id, source) { const c = ctx.state.polity.c
 /** Takes `q` of a good for an army at war: first under the source Region's Requisition Duties (direct from stock, before the market), the rest by market draw. Returns the amount got. */
 function acquire(ctx, army, good, q, atWar) {
   const region = regionOf(ctx, army.src), duty = ctx.derive.polity?.duty; let got = 0
-  if (atWar && region && duty) { const owed = regionCells(ctx, region).map(k => [k, Number(duty(k, 'Requisition', 0)) || 0]).filter(([, d]) => d > 0), total = sum(owed.map(([, d]) => d))
+  if (atWar && region && duty) { const each = regionCells(ctx, region).map(k => [k, Number(duty(k, 'Requisition', 0)) || 0]).filter(([, d]) => d > 0), of = Object.fromEntries(each), passed = passAmounts(ctx, region, each.map(([k]) => k), k => of[k], () => 1), owed = each.map(([k, d]) => [k, passed?.get(k) ?? d]).filter(([, d]) => d > 0), total = sum(owed.map(([, d]) => d))
     got = Math.min(q, total, regionStock(ctx, region, good))
     if (got > 0) { takeRegionStock(ctx, region, good, got); for (const [k, d] of owed) opinionHit(ctx, k, (got / q) * (d / total), `warreq.${good}`, 'requisition') } }
   return got + (q - got > 0 ? ctx.services.economics.draw(army.src, good, q - got) : 0) }

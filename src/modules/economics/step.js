@@ -1,5 +1,6 @@
 // economics/step.js — step 3, fixed resolution order. Scratch state lives on ctx.scratch only.
 import { parseCellKey } from '../../kernel/ids.js'
+import { passAmounts } from '../polity/standIn.js'
 import { resolveState, covers } from '../../kernel/scope.js'
 import { scopeCtx } from '../administration/module.js'
 import * as D from './derive.js'
@@ -146,16 +147,16 @@ function landSplit(ctx) {                                              // holder
 function requisition(ctx) {                                            // PRE-cascade
   for (const country of Object.keys(ctx.state.admin.governments)) {
     const law = ctx.state.polity.law[country]?.requisitions ?? [], sc = scopeCtx(ctx, country)
-    for (const e of law) for (const k of sc.cellKeys()) {
-      if (!covers(e.scope, k, sc)) continue
-      const have = ctx.scratch.prod[k]?.[e.target.good] ?? 0, claimed = e.unit === 'fraction' ? e.amount * have : e.amount
-      const inv = ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), S = ctx._stocks
-      const delivered = have > 0 ? S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(e.target.good), Math.min(have, claimed * inv)) : 0      // out of the zone's store: what the Government takes is not on the market
+    for (const e of law) { const keys = sc.cellKeys().filter(k => covers(e.scope, k, sc)), made = k => ctx.scratch.prod[k]?.[e.target.good] ?? 0, due = k => (e.unit === 'fraction' ? e.amount * made(k) : e.amount), reach = k => ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), passed = new Map()
+     for (const region of new Set(keys.map(k => parseCellKey(k).region))) for (const [k, q] of passAmounts(ctx, region, keys, k => Math.min(made(k), due(k) * reach(k)), made) ?? []) passed.set(k, q)      // what lords make others deliver for them (polity/standIn.js)
+     for (const k of keys) {
+      const have = made(k), asked = passed.get(k) ?? Math.min(have, due(k) * reach(k)), claimed = passed.has(k) ? asked : due(k), S = ctx._stocks
+      const delivered = have > 0 ? S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(e.target.good), asked) : 0      // out of the zone's store: what the Government takes is not on the market
       if (ctx.scratch.prod[k]) ctx.scratch.prod[k][e.target.good] = have - delivered
       if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1)
       const g = gov(ctx, country); g.inventory ??= {}; g.inventory[e.target.good] = (g.inventory[e.target.good] ?? 0) + delivered
       ctx.polityQueue.requisitionHits.push({ cell: k, country, target: e.target.good, claimed, delivered, value: delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1), essential: essentialness(ctx, e.target.good), shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
-    } } }
+    } } } }
 
 /** How much being deprived of a good is felt: its consumption tier. */
 const ESSENTIAL = { subsistence: 1.5, comfort: 1, luxury: 0.6 }

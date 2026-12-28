@@ -160,12 +160,23 @@ updateGrievance: + accum × clamp01(shortfall) × (1 + law.oath.grievance × Loy
 lawFactors(key, need)      // appended to needFactors
   identity_autonomy: immunity −law.immunity.autonomy, marriage +law.marriage.autonomy
   security:          courtSafety −law.immunity.safety (holders) | lawless +law.immunity.fear × immune share of the Region's people (the others)
-  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee') × forcedPart      // forcedPart = free labour in the named pools / all free labour
+  fairness:          corvee +law.corvee.grievance × workTaken.Corvee, roadwork +law.corvee.grievance × workTaken.RoadWork      // workTaken = the part of all free labour the Duty really takes (standIn.js)
 stepMobility: total × law.marriage.mobility without MarriageAutonomy
 ```
 - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
 - Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
-- Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, Hospitality, LoyaltyOath `administration`.
+- Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, RoadWork, Hospitality, LoyaltyOath `administration`.
+
+### Duties passed on (designer, 2026-12-28)
+Code: `src/modules/polity/standIn.js`; used by `economics/laws.js`, `economics/step.js` (`requisition`), `war/mobilization.js`, `war/logistics.js`. Tests: `tests/stand_in.test.js`.
+```js
+bonds(region) = {lords: holders of LocalJurisdiction, serfs: Map<non-holder, size of Corvee>} | null
+passOn(owed, room): moved = min(Σ owed, Σ room) -> {kept = 1 − moved/Σ owed, used = moved/Σ room, moved}
+passAmounts(region, keys, owes, has): room(serf) = min(Corvee × owes, has − owes) -> Map<cell, new amount> | null      // requisition (goods), skilled work (worth), wartime blame
+regionLoads(region): Map<cell, {corvee, works, lent, pools, road}>      // works / lent = part of the serf's forced labour used for the lord's Corvee / RoadWork; limit min(Corvee size × delivered Duty, corvee left)
+taken(load, pool) -> {corvee, works, lent, road}      // sum ≤ 1; road takes what forced labour leaves
+```
+- `once` keeps both per Region within a `still` pass. `workTaken` needs the loads only for a holder.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 Code: `mobility.js`; Government action `setMobilityGap`
@@ -424,7 +435,7 @@ Code: per-rule notes
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
   - Data Structures > Rights checklist (universal, per-cell configurable) = 4 / 4
   - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 2 / 2
-  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 2 / 2
+  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 3 / 3
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1 / 1
   - Data Structures > Wealth flow (per Actor, per turn) = 1 / 1
@@ -433,6 +444,7 @@ Code: per-rule notes
   - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
   - Data Structures > Requisition Duty (settled 2026-11-01) = 4 / 4
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 1 / 1
   - Data Structures > Subinfeudation = 1 / -
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2

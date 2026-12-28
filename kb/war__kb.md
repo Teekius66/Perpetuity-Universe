@@ -120,6 +120,7 @@ Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army la
 ```
 - **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
 - **Never more than the levy (2026-12-27, designer)**: a cell's men already under arms count toward its obligation, so all orders together call up at most 100% of the levy. The obligation is measured on the cell's trained men, those at work and those serving. If it falls below the number serving, nobody is sent home by that alone; no more are called.
+- **In a lord's place (2026-12-28, designer)**: holders of a local court send others of their Region instead of their own men, one for one, up to the others' Corvée × Levy Duty of their trained men (`internal_politics__kb.md`, Duties passed on). They serve in their own pools, and count toward the levy of the one they stand for.
 
 The **Region** scope is the default act, **Empire** mobilizes every cell by its own obligation (cells are not equal: obligations differ by Rights/Duties), and a single **cell** may be mobilized on its own. Mobilized levy and standing units may be combined in one army; multi-origin stacking Coordination cost applies as before.
 - Standing and levy units use the same Combat Envelope, Supply and Casualty rules; only the claim on labour, the upkeep and the persistence differ. Class of Mobilize/Demobilize and the `standing_share` change follows `actions__kb.md` (commitment / dial).
@@ -741,7 +742,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
   - Data Structures > Technology Tier = 2
   - Data Structures > Army Roster = 2
   - Data Structures > Fielded Unit (Standing Commitment) = 1
-  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 2
+  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 3
   - Data Structures > Retinue Right and military contribution (2026-11-10) = 1
   - Data Structures > Contingents and Army Composition (2026-11-10) = 1
   - Data Structures > Reinforcement (proposed — 2026-11-11) = 1

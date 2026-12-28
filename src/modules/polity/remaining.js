@@ -21,7 +21,7 @@ export const remainingHandlers = { 'polity.converge': runConvergence }       // 
 // Veto domain of each Rights/Duties entry (gating is per-entry; no covering Right -> executes)
 const DOMAIN = { Taxation: 'taxLaw', Requisition: 'market', MarketAccess: 'market', ForeignTradeAccess: 'market', SkilledLabourPermissions: 'skilledLabour', SkilledLabourDuty: 'skilledLabour',
   Retinue: 'retinue', EstateMobility: 'administration', Demotion: 'administration', Levy: 'administration', LocalJurisdiction: 'administration', CouncilRegional: 'administration', CouncilNational: 'administration',
-  TariffExemption: 'taxLaw', MarriageAutonomy: 'administration', LegalImmunity: 'administration', Corvee: 'administration', Hospitality: 'administration', LoyaltyOath: 'administration' }
+  TariffExemption: 'taxLaw', MarriageAutonomy: 'administration', LegalImmunity: 'administration', Corvee: 'administration', RoadWork: 'administration', Hospitality: 'administration', LoyaltyOath: 'administration' }
 const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // a Veto guards itself: its holders judge its own removal
 const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
 

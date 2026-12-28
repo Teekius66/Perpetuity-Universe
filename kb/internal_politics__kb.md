@@ -367,11 +367,27 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
 | Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
 | Corvée (0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
+| Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not somebody holds a local court there. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
 | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
 | Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
 
 - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
 - Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
+
+### Duties passed on (designer, 2026-12-28)
+Holders of Local Jurisdiction ("nobles with Corvée") make others fulfil their own Duties for them.
+```
+who:    a holder, and the cells of the same Region that hold no such court and owe Corvée
+which:  Skilled-labour duty, Corvée, Levy, Requisition, Road building; only if the other cells carry the same Duty
+limit:  Corvée × the other cells' size of that Duty, of what they have
+        (Corvée 50%, roads 60% for peasants, 100% for nobles: up to 30% of the peasants' labour builds the nobles' roads)
+```
+- The holder always uses it as far as it goes and does the rest himself. The Government gets the same amount; only who gives it changes. Several holders and several other cells share in proportion.
+- **Work** (Corvée, Road building) comes out of the forced labour these people owe the court anyway: they work no more, and the court earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
+- **Goods** (Skilled-labour duty, by worth; Requisition, the same good) come on top of the others' own share, never above all they have (**proposed**). They feel the requisition of what they really gave.
+- **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the holder's levy while they serve, die as their own people, and go home when either is sent home.
+- The wartime Requisition Duty ("Feeding the army") passes on the blame in the same way.
+- Without a court, a Corvée or a common Duty nothing is passed on.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 ```
@@ -386,7 +402,7 @@ Permanence: PERMANENT once executed; revoking the Right blocks further
 
 ### Duties checklist (universal, per-cell configurable)
 Taxation rate (market + Wealth-stock, independently) · Levy obligation ·
-Skilled-labour duty · Requisition (in-kind goods or labour pool; see below) · Corvée (duty) · Hospitality/billeting · Loyalty oath
+Skilled-labour duty · Requisition (in-kind goods or labour pool; see below) · Corvée (duty) · Road building · Hospitality/billeting · Loyalty oath
 · **Demotion Duty** (scalar, net-position-triggered (Wealth + claims − obligations) downward demotion,
 shares Prestige-gap derivation with Estate Mobility but is an independent
 checklist entry; coercive, real Control gain for Government, heavy/
@@ -847,7 +863,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1
   - Data Structures > Rights checklist (universal, per-cell configurable) = 4
   - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 2
-  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 2
+  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 3
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1
   - Data Structures > Wealth flow (per Actor, per turn) = 1
@@ -856,6 +872,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Skilled-labour Duty — make vs. buy = 2
   - Data Structures > Requisition Duty (settled 2026-11-01) = 4
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 1
   - Data Structures > Subinfeudation = 1
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2

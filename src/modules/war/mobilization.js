@@ -12,6 +12,7 @@ import { unitKind } from './kinds.js'
 import { armorParamOk } from './armor.js'
 import { getTemplate, autoSort } from './templates.js'
 import { fieldablePools, needsWeapons } from './pools.js'
+import { bonds } from '../polity/standIn.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const MOBILIZE_DEFAULTS = { 'war.levy.default': 0, 'war.contingent.minShare': 0.1 }
 const TK = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? MOBILIZE_DEFAULTS[k]
@@ -36,10 +37,12 @@ export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx
 export const MIN_SHARE_EXEMPT = ['Artillery', 'Siege Corps', 'Meteomancy/Theurgy']      // the last is the Mage pool
 /** Men under arms per origin cell, wounded included. */
 export function underArms(ctx) { const out = {}; for (const u of Object.values(ctx.state.war?.units ?? {})) out[u.originCell] = (out[u.originCell] ?? 0) + u.n + sum((u.wounded ?? []).map(w => w.n)); return out }
-export function generation(ctx, key, serving = underArms(ctx)) {
+/** Men who serve in a lord's place (`unit.for` = the lord's cell): {by: men per cell that sent them, of: men per lord they stand for}. */
+export function standIns(ctx) { const by = {}, of = {}; for (const u of Object.values(ctx.state.war?.units ?? {})) if (u.for) { const n = u.n + sum((u.wounded ?? []).map(w => w.n)); by[u.originCell] = (by[u.originCell] ?? 0) + n; of[u.for] = (of[u.for] ?? 0) + n } return { by, of } }
+export function generation(ctx, key, serving = underArms(ctx), subs = standIns(ctx)) {
   const c = cells(ctx)[key], pools = armyPools(ctx), duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0), inv = ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0))
   const lab = Object.fromEntries(pools.map(p => [p, Math.max(0, c.labour[p] ?? 0)])), free = Object.fromEntries(pools.map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0))]))
-  const output = sum(Object.values(lab)), gone = serving[key] ?? 0, total = Math.floor((sum(Object.values(free)) + gone) * duty * inv - gone), out = {}; if (!(output > 0) || !(total > 0)) return out
+  const output = sum(Object.values(lab)), gone = serving[key] ?? 0, met = gone - (subs.by[key] ?? 0) + (subs.of[key] ?? 0), total = Math.floor((sum(Object.values(free)) + gone) * duty * inv - met), out = {}; if (!(output > 0) || !(total > 0)) return out
   const minShare = TK(ctx, 'war.contingent.minShare')
   for (const p of pools) { if (!(lab[p] > 0)) continue
     const contribution = total * lab[p] / output; if (!(contribution >= minShare * total || MIN_SHARE_EXEMPT.includes(p))) continue
@@ -47,23 +50,41 @@ export function generation(ctx, key, serving = underArms(ctx)) {
   return out }
 /** Men a cell owes this turn per Army pool (the generation rule above). */
 export const levyOwed = generation
+/** `n` men (a whole number) over parts of a whole, to the largest remainders. */
+function split(n, parts) { const all = sum(parts), out = parts.map(x => (all > 0 ? Math.floor(n * x / all) : 0)); let left = n - sum(out)
+  for (const i of parts.map((x, i) => i).filter(i => parts[i] > out[i]).sort((a, b) => (n * parts[b] / all - out[b]) - (n * parts[a] / all - out[a]))) { if (left <= 0) break; out[i]++; left-- } return out }
+/** What the cells `keys` owe, [{key, pools, for?}]: holders of a local court send men of others in their Region in their place (`for` = the lord), as many as those have room for (polity/standIn.js): forced labour x Levy Duty of their
+ *  trained men, on top of their own levy. One man for one man, so the Region sends as many as before; the men come from the others' own Army pools, and are asked for even when the order names only the lord. */
+export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx)) {
+  const out = keys.map(key => ({ key, pools: generation(ctx, key, serving, subs) })), at = new Map(out.map(o => [o.key, o])), menOf = o => sum(Object.values(o?.pools ?? {})), extra = []
+  for (const region of new Set(keys.map(k => cells(ctx)[k].region))) { const B = bonds(ctx, region); if (!B) continue
+    const lords = B.lords.filter(k => menOf(at.get(k)) > 0), due = sum(lords.map(k => menOf(at.get(k)))); if (!due) continue
+    const serfs = [...B.serfs].map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
+      const duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0) * ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0)), base = sum(pools.map(p => Math.max(0, c.labour[p] - (c.labourCommitted?.[p] ?? 0)))) + (serving[key] ?? 0)
+      return { key, pools, free, room: Math.max(0, Math.min(sum(free), Math.floor(base * corvee * duty) - (subs.by[key] ?? 0))) } }).filter(s => s.room > 0), moved = Math.min(due, sum(serfs.map(s => s.room))); if (!(moved > 0)) continue
+    const from = split(moved, serfs.map(s => s.room)), given = split(moved, lords.map(k => menOf(at.get(k)))), queue = serfs.flatMap((s, i) => { const men = split(from[i], s.free); return s.pools.map((pool, j) => ({ key: s.key, pool, n: men[j] })) }).filter(x => x.n > 0)
+    lords.forEach((lord, i) => { let need = given[i]; const o = at.get(lord), names = Object.keys(o.pools), left = split(menOf(o) - need, names.map(p => o.pools[p]))
+      o.pools = Object.fromEntries(names.map((p, j) => [p, left[j]]).filter(([, n]) => n > 0))
+      while (need > 0 && queue.length) { const q = queue[0], n = Math.min(need, q.n); let e = extra.find(x => x.key === q.key && x.for === lord); if (!e) extra.push(e = { key: q.key, pools: {}, for: lord })
+        e.pools[q.pool] = (e.pools[q.pool] ?? 0) + n; need -= n; q.n -= n; if (!q.n) queue.shift() } }) }
+  return [...out, ...extra] }
 /** Calls up `share` of what the cells owe, [{key, pools: {pool: men}}]: round(share x all men), spread evenly; the odd men go to the largest remainders, so many small cells do not each round down to nobody. */
 export function calledUp(owed, share = 1) {
   if (share >= 1) return owed
-  const all = owed.flatMap(o => Object.entries(o.pools).map(([pool, n]) => ({ key: o.key, pool, exact: n * share, n: Math.floor(n * share) })))
+  const all = owed.flatMap(o => Object.entries(o.pools).map(([pool, n]) => ({ of: o, pool, exact: n * share, n: Math.floor(n * share) })))
   let left = Math.round(sum(all.map(x => x.exact))) - sum(all.map(x => x.n))
   for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
-  return owed.map(o => ({ key: o.key, pools: Object.fromEntries(all.filter(x => x.key === o.key && x.n > 0).map(x => [x.pool, x.n])) })) }
+  return owed.map(o => ({ ...o, pools: Object.fromEntries(all.filter(x => x.of === o && x.n > 0).map(x => [x.pool, x.n])) })) }
 /** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
 export function mobilizationPlan(ctx, country, scope, share = 1) {
   const byRegion = {}; for (const k of covered(ctx, country, scope)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
-  const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), plan = []
+  const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx), plan = []
   for (const region of Object.keys(byRegion).sort()) {
-    const owed = calledUp(byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k, serving) })), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
+    const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
     if (!(wantAll > 0)) continue
     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
-    const parts = []; for (const o of owed) for (const [pool, n] of Object.entries(o.pools)) { const m = Math.floor(armed(pool) ? n * f : n); if (m > 0) parts.push({ cell: o.key, pool, n: m }) }
+    const parts = []; for (const o of owed) for (const [pool, n] of Object.entries(o.pools)) { const m = Math.floor(armed(pool) ? n * f : n); if (m > 0) parts.push({ cell: o.key, pool, n: m, ...(o.for ? { for: o.for } : {}) }) }
     if (parts.length) plan.push({ region, parts, men: sum(parts.map(p => p.n)), armedMen: sum(parts.filter(p => armed(p.pool)).map(p => p.n)) }) }
   return plan }
 
@@ -105,7 +126,7 @@ export function registerMobilizationActions(reg) {
       for (const p of g.parts) { const c = cells(ctx)[p.cell], standing = Math.round(p.n * standingShare(ctx, p.cell))
         for (const [kind, n] of [['standing', standing], ['levy', p.n - standing]]) { if (!(n > 0)) continue
           const uid = ctx.nextId('u'); c.labourCommitted[p.pool] = (c.labourCommitted[p.pool] ?? 0) + n
-          ctx.state.war.units[uid] = { id: uid, army: id, originCell: c.key, pool: p.pool, n, mustered: n, armorInvested: a.params.armor ?? 0, kind, cohesion: 0.7, supply: 1, wounded: [] }; units.push(uid) } }
+          ctx.state.war.units[uid] = { id: uid, army: id, originCell: c.key, pool: p.pool, n, mustered: n, armorInvested: a.params.armor ?? 0, kind, cohesion: 0.7, supply: 1, wounded: [], ...(p.for ? { for: p.for } : {}) }; units.push(uid) } }
       ctx.state.war.armies[id] = { id, owner: a.actor.country, units, position: start, prev: start, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
       autoSort(ctx, ctx.state.war.armies[id], getTemplate(ctx, a.actor.country, a.params.templateId ?? 'Default')) } } })
   reg.register({ id: 'demobilize', module: 'war', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
@@ -122,4 +143,4 @@ const goingHome = (ctx, a) => { const hit = homeOf.get(a); if (hit?.units === ct
   const cells = new Set(demobilizable(ctx, a.actor.country, a.params.scope).map(u => u.originCell)); homeOf.set(a, { units: ctx.state.war.units, cells }); return cells }
 export function demobilizable(ctx, country, scope) {
   const keys = new Set(covered(ctx, country, scope)), W = ctx.state.war
-  return Object.values(W.units).filter(u => unitKind(u) === 'levy' && keys.has(u.originCell) && W.armies[u.army]?.owner === country).sort((a, b) => (a.id < b.id ? -1 : 1)) }
+  return Object.values(W.units).filter(u => unitKind(u) === 'levy' && (keys.has(u.originCell) || keys.has(u.for)) && W.armies[u.army]?.owner === country).sort((a, b) => (a.id < b.id ? -1 : 1)) }

@@ -4,6 +4,7 @@
 import { parseCellKey } from '../../kernel/ids.js'
 import { resolveEntry } from '../../kernel/scope.js'
 import { once } from '../../kernel/still.js'
+import { workTaken } from './standIn.js'
 import { scopeCtx } from '../administration/module.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const LAW_DEFAULTS = {
@@ -15,9 +16,9 @@ export const LAW_DEFAULTS = {
 export const lawKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? LAW_DEFAULTS[k]
 const R = (ctx, key, id) => ctx.derive?.polity?.right?.(key, id)
 /** The size (0..1) of a Duty of the cell. */
-const sizeOf = (ctx, key, id) => clamp01(Number(ctx.derive?.polity?.duty?.(key, id, 0)) || 0)
+export const dutySize = (ctx, key, id) => clamp01(Number(ctx.derive?.polity?.duty?.(key, id, 0)) || 0)
 /** What the Government really gets of a Duty: its size x its reach (Control) x what they do not withhold. */
-export const dutyDelivered = (ctx, key, id) => { const v = sizeOf(ctx, key, id); return v > 0 ? v * ctx.derive.polity.compliance(key).involuntary * (1 - (ctx.state.polity.cells[key].defiance?.duty ?? 0)) : 0 }
+export const dutyDelivered = (ctx, key, id) => { const v = dutySize(ctx, key, id); return v > 0 ? v * ctx.derive.polity.compliance(key).involuntary * (1 - (ctx.state.polity.cells[key].defiance?.duty ?? 0)) : 0 }
 
 // ---- Trades: the pools a law can open or close. Farming is always open and soldiers are the levy's matter.
 const FARMING = 'Agriculture', MAGIC = 'Meteomancy/Theurgy', trades = new WeakMap()
@@ -39,9 +40,8 @@ export function dutyList(ctx, key, id) {
   const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
 export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Corvee: 'pools' }
 /** Free workers of a cell in the pools `pools` (null = every pool forced labour can be asked from). */
-export const freeWorkers = (ctx, key, pools = null) => { const c = ctx.state.polity.cells[key]; return sum(workPools(ctx.ruleset).filter(p => !pools || pools.has(p)).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
-/** The part of a cell's free labour that forced labour is asked from. */
-export function forcedPart(ctx, key) { const pools = dutyList(ctx, key, 'Corvee'); if (!pools) return 1; const all = freeWorkers(ctx, key); return all > 0 ? freeWorkers(ctx, key, pools) / all : 0 }
+export const freeWorkers = (ctx, key, pools = null) => sum(workPools(ctx.ruleset).filter(p => !pools || pools.has(p)).map(p => workersOf(ctx, key, p)))
+export const workersOf = (ctx, key, pool) => { const c = ctx.state.polity.cells[key]; return Math.max(0, (c.labour?.[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) }
 
 /** A labour target without the closed trades: their part goes to the open ones in proportion. */
 export function openTarget(target, shut) {
@@ -74,8 +74,8 @@ export function listFault(ruleset, e) {
 export const controlReach = (ctx, key) => (R(ctx, key, 'MarriageAutonomy') === false ? 1 / (1 - lawKey(ctx, 'law.marriage.control')) : 1)
 /** The part of involuntary compliance that is left where the courts can not touch them. Taken from the result, not from the Control spent, so more Control can not make up for it. */
 export const courtReach = (ctx, key) => (R(ctx, key, 'LegalImmunity') === true ? 1 - lawKey(ctx, 'law.immunity.control') : 1)
-export const oathCompliance = (ctx, key) => lawKey(ctx, 'law.oath.voluntary') * sizeOf(ctx, key, 'LoyaltyOath')
-export const oathGrievance = (ctx, key) => 1 + lawKey(ctx, 'law.oath.grievance') * sizeOf(ctx, key, 'LoyaltyOath')
+export const oathCompliance = (ctx, key) => lawKey(ctx, 'law.oath.voluntary') * dutySize(ctx, key, 'LoyaltyOath')
+export const oathGrievance = (ctx, key) => 1 + lawKey(ctx, 'law.oath.grievance') * dutySize(ctx, key, 'LoyaltyOath')
 export const mobilityEase = (ctx, key) => (R(ctx, key, 'MarriageAutonomy') === false ? lawKey(ctx, 'law.marriage.mobility') : 1)
 /** The share of a Region's people whom the courts can not touch; every Region is counted in one pass. */
 const immuneShare = (ctx, region) => once(ctx, 'law.immune', () => { const by = {}
@@ -86,5 +86,5 @@ export function lawFactors(ctx, key, id) {
   const out = [], put = (name, value) => { if (value) out.push({ id: name, value }) }
   if (id === 'identity_autonomy') { if (R(ctx, key, 'LegalImmunity') === true) put('immunity', -lawKey(ctx, 'law.immunity.autonomy')); if (R(ctx, key, 'MarriageAutonomy') === false) put('marriage', lawKey(ctx, 'law.marriage.autonomy')) }
   if (id === 'security') { if (R(ctx, key, 'LegalImmunity') === true) put('courtSafety', -lawKey(ctx, 'law.immunity.safety')); else put('lawless', lawKey(ctx, 'law.immunity.fear') * immuneShare(ctx, parseCellKey(key).region)) }
-  if (id === 'fairness') put('corvee', lawKey(ctx, 'law.corvee.grievance') * dutyDelivered(ctx, key, 'Corvee') * forcedPart(ctx, key))
+  if (id === 'fairness') { const t = workTaken(ctx, key); put('corvee', lawKey(ctx, 'law.corvee.grievance') * t.Corvee); put('roadwork', lawKey(ctx, 'law.corvee.grievance') * t.RoadWork) }
   return out }

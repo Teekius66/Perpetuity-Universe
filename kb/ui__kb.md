@@ -395,6 +395,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
   - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Forced labour its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+  - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
   - *Say in government* (designer, 2026-12-28): the Council seat and the Assembly seat, each with ticks for its domains; founding and closing the Council and, by Region, the Assemblies (Regions with a claim are marked); all Vetoes stand behind **one line, "Veto"**, which opens to one entry per domain with Strong / Weak / None. The matrix folds its Veto rows in the same way.
   - All of this is part of **Rights** (designer, 2026-12-28), not a chapter of its own; the same in debates. Founding holds for the Country, whatever the target groups.
   - *A law that the Council or an Assembly takes up* says which one, for how long, and how the vote would fall now. A tick imposes it by Control. The consequences are then those of the turn in which it is in force.
@@ -607,7 +608,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Negotiation Screen (2026-12-25) = 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
   - Data Structures > Debate Screen (2026-12-26) = 8
-  - Data Structures > Workspace Specs = 17
+  - Data Structures > Workspace Specs = 18
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4

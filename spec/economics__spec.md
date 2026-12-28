@@ -171,7 +171,7 @@ Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
 step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
   production → landSplit → forcedWork → stateWork → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
-requisition (pre-cascade): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
+requisition (pre-cascade; amounts first moved from holders of a court to others by passAmounts, polity/standIn.js): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
   delivered = stock.take(zone(k), good, min(have, claimed × polity.compliance(k).involuntary × (1 − defiance.duty)))      // leaves the market (2026-12-28; before, the goods stayed in store as well)
   prod[k][good] −= delivered;  gov.inventory[good] += delivered
   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
@@ -290,10 +290,10 @@ estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity
   - `zoneTrade(ctx) → {inside: [{zone, good, country, from, to /*Regions*/, qty, price}], across: [{zone, good, from, to /*Countries*/, qty, price}]}`: net per Region of `lastTrade` = supply − taken − used − drawn − consumed, less the zone's `currentFlow` in proportion; per Country min(surplus, shortfall) pro rata, the rest across Countries. `taken: Record<hub, Record<RegionId, Record<good, qty>>>` (absent when none) = requisitioned goods; goods of skilled work for the state are not in it. The step and the UI read the same records.
   - `collectTariffs`: `borderFlows` and `across` pay export and import rates (`rateOn`), `innerFlows` and `inside` the internal rate from the receiving Region's people; `freedGoods` applies to import and internal. In-zone trade is worked out only while some State tariff or `tariffActs` entry exists. `scratch.innerTax[country]` → the books' flow `internalTariffs` (`tariffs` = external).
 - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
-- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
+- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, load, lords, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.
-  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod`, so the cell is not paid for them; the zone's stock keeps them. With `court` the holders get the amount in their `prod`, by population. `stateWork`: only the named goods, `stock.take` from the cell's zone.
-  - `publicWorks` (workers = `freeWorkers` in the named pools × works): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
+  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod` with `share` = the sum of `taken(load, pool)` (`polity/standIn.js`), so the cell is not paid for them; the zone's stock keeps them. With `lords` the holders get the `corvee` part in their `prod`, by population; `works`, `lent` and `road` are paid to nobody. `stateWork`: only the named goods, at the share left after `passedState`, `stock.take` from the cell's zone.
+  - `publicWorks` (workers = `works`, and `corvee` where there is no court; `road` and `lent` count for roads only): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
   - `collectTariffs`: a cell with the good in `freedGoods` pays no import part; the part is not collected from the others.
   - `lastTrade.duty: Record<cell, {state?, court?, works? (workers), unpaid? (worth they were not paid for), host?}>` = what each Duty took last turn (UI only).
 - Applied to the flow in `pricePass` when implemented (the gap test `pre(hi) > pre(lo) × (1 + friction)` becomes `(1 + friction + tariffs)`); revenue to the holder cell / the Ledger (State tariffs are a Ledger inflow). `derive.economics.tariffAsymmetry` (readout for Diplomacy) depends on it. State tariffs will also lower `borderOpenness` (Trade-Zone Network).
@@ -412,10 +412,10 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Money (settled 2026-11-02) = 1 / 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5 / 5
   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
-  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 3 / 3
+  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 4 / 4
   - Data Structures > Trade-Zone Network = 5 / 5
   - Data Structures > Trade-Zone Edges = 5 / 5
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 2 / 2
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 3 / 3
   - Data Structures > Estate-Tariffs = 4 / 4
   - Data Structures > Warehousing (per province) = 3 / 3
   - Rules = 9 / 9

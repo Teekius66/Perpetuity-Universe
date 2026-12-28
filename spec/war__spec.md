@@ -52,6 +52,7 @@ mobilizedTotal(cell) = duty(cell,'Levy') × compliance(cell).involuntary        
 standingPart(cell)   = mobilizedTotal(cell) × standingShare(cell)  -> kind 'standing', rest -> kind 'levy'   (same pool shares)
 ```
 - `share` (2026-12-27): `calledUp(owed, share)` takes round(share × the men owed) in a Region from the cells' Contingents, evenly, odd men by largest remainder; `mobilizationPlan(ctx, country, scope, share)` applies the Cold Weapons limit after it. `generation(ctx, key, serving)` = floor((free + serving) × Duty × compliance − serving), where `serving` = men under arms per origin cell (`underArms`: every unit, wounded included). The UI sends one order per Region. Tests: `tests/war_levy_share.test.js`.
+- **In a lord's place (2026-12-28)**: `levyCall(ctx, keys, serving, subs)` = the cells' `generation`, then men of others of the Region in the place of holders of a court -> `[{key, pools, for?}]`; the unit keeps `for` = the lord's cell. `standIns(ctx)` = `{by, of}`: a cell's obligation met = men serving − men it sent for others + men who serve for it. `demobilizable` takes a unit by its origin or by `for`. Test: `tests/stand_in.test.js`.
 - Covered cells: `cellsCovered(scope)`; Region is the default scope, Empire = every cell of the Country, cell = single cell. Each covered cell contributes by its own obligation × compliance; cells resist through their permitted/granted/defiance actions (no loyalty stock).
 - Upkeep: a `standing` unit's upkeep goods are drawn as for any unit, with `war.standing.upkeepMult` > 1 applied to its `upkeep`; the cost is debited from the **origin cell's** Wealth and goods (not the Government Ledger) **(spec decision; needs an Economics hook: `upkeepBySource` must carry `payer`)**. The Government may subsidise through its spending dial (`standingSubsidy` item, polity); the uncompensated part is `ctx.derive.war.standingBurden(cellKey)`, read by polity into `burden_share` and the entitlement-loss acceptance function.
 - Same Combat Envelope, Supply, Casualty rules for both kinds; levy labour returns to production on demobilize (no peacetime claim); standing keeps `labourCommitted` in peace.
@@ -472,7 +473,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Technology Tier = 2 / 2
   - Data Structures > Army Roster = 2 / 2
   - Data Structures > Fielded Unit (Standing Commitment) = 1 / -
-  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 2 / 2
+  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 3 / 3
   - Data Structures > Retinue Right and military contribution (2026-11-10) = 1 / 1
   - Data Structures > Contingents and Army Composition (2026-11-10) = 1 / 1
   - Data Structures > Reinforcement (proposed — 2026-11-11) = 1 / 1
