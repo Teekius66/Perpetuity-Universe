@@ -17,8 +17,9 @@ export class Precompute {
     if (this.broken) return Promise.reject(new Error('background worker unavailable'))
     this.drop()
     const id = ++this.seq, job = this.job = { id, key, settled: false }
+    job.warnings = new Promise(resolve => { job.warn = resolve })
     job.promise = new Promise((resolve, reject) => {
-      const fail = error => { job.settled = true; if (this.job === job) this.job = null; reject(error) }
+      const fail = error => { job.settled = true; job.warn(null); if (this.job === job) this.job = null; reject(error) }
       job.cancel = () => fail(new Error('superseded'))
       const send = whole => { const name = whole ? null : this.nameOf(state), base = name ?? `${this.tag}.${id}`
         if (!name) this.held = [{ name: base, state }]
@@ -28,6 +29,7 @@ export class Precompute {
           const w = this.worker ??= this.spawn()
           w.onmessage = ({ data }) => { if (data.id !== id) return
             if (data.ai) { if (this.held.some(h => h.state === state)) this.ai = data.ai; return }      // also from a disowned job, while the turn is still the same
+            if ('warnings' in data) return job.warn(data.warnings)
             if (data.forgotten) return send(true)                          // the worker no longer has the state that was named
             this.busy = null
             if (!job.settled) { if (data.error) fail(new Error(data.error))
@@ -38,10 +40,12 @@ export class Precompute {
         } catch (error) { this.broken = true; fail(error) } }
       if (this.busy === null) start(); else this.waiting = start })
     return job.promise }
+  /** The End Turn warnings for exactly these orders, made by the worker together with the turn; null when it cannot give them. */
+  async warnings(request) { this.run(request).catch(() => {}); return this.job ? this.job.warnings : null }
   /** The name under which the worker holds this very state object, if it does. */
   nameOf(state) { return this.worker ? this.held.find(h => h.state === state)?.name ?? null : null }
   /** Nobody waits for the current job any more. */
-  drop() { const j = this.job; this.job = null; this.waiting = null; if (j && !j.settled) j.cancel() }
+  drop() { const j = this.job; this.job = null; this.waiting = null; if (j && !j.settled) j.cancel(); j?.warn(null) }
   kill() { this.worker?.terminate(); this.worker = null; this.busy = null; this.held = []; this.drop() }
   /** The state has changed. `next` = the state the game goes on from, when it is a result of the worker's, unedited; anything else must be sent anew. */
   invalidate(next = null) { clearTimeout(this.timer); this.drop(); this.ai = null; this.held = this.held.filter(h => h.state === next) }

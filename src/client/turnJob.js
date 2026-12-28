@@ -1,5 +1,6 @@
 // client/turnJob.js — one turn as a pure job, shared by the main thread and the background worker (client/turnWorker.js). No DOM.
 import { resolveTurn, makeCtx } from '../engine/engine.js'
+import { preflight } from '../engine/preview.js'
 import { createModules, createRegistry } from '../modules/index.js'
 import { aiOrders, autopilotOrders } from '../modules/ai/index.js'
 import { steady } from '../modules/economics/derive.js'
@@ -36,8 +37,11 @@ const held = new Map()      // worker side: name -> {state, ruleset}: the state 
 function runNamed(id, job, deps, post) {
   const start = job.state ? { state: job.state, ruleset: job.ruleset } : held.get(job.base); if (!start) return post({ id, forgotten: true })
   const result = runTurn({ ...job, ...start }, deps, ai => post({ id, ai })), name = `${job.base.split('>')[0]}>${id}`
-  held.clear(); held.set(job.base, start); held.set(name, { state: result.state, ruleset: start.ruleset }); post({ id, name, result }) }
-/** The worker's message handler: `{id, job}` in. One turn: `{id, ai}` (early, when newly planned) and then `{id, name, result}`, or `{id, forgotten}` when it does not have the state named by `job.base`.
+  held.clear(); held.set(job.base, start); held.set(name, { state: result.state, ruleset: start.ruleset }); post({ id, name, result })
+  if (!job.autopilot) post({ id, warnings: warningsOf(start, job.orders, deps) }) }
+/** The advisory warnings for End Turn (engine/preview.js), made after the turn so that they are ready when the player presses it; null = could not be made. */
+const warningsOf = ({ state, ruleset }, orders, deps) => { try { return preflight(state, ruleset, orders, state.player, deps) } catch { return null } }
+/** The worker's message handler: `{id, job}` in. One turn: `{id, ai}` (early, when newly planned) and then `{id, name, result}` and `{id, warnings}`, or `{id, forgotten}` when it does not have the state named by `job.base`.
  *  A job with `turns`: one `{id, turn}` per turn. `{id, error}` on failure. */
 export function handleJob({ id, job }, post, deps) {
   try { if (job.turns) runTurns(job, deps, turn => post({ id, turn })); else runNamed(id, job, deps, post) }

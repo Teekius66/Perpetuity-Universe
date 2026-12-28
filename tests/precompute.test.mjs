@@ -58,3 +58,10 @@ test('a run stops where onTurn says so, or on stop()', async () => {
   assert.deepEqual(b.state, a.state); assert.deepEqual(c.state, a.state)
   b.stale(); c.stale()
 })
+
+test('the End Turn warnings come with the prepared turn and equal those of the page', async () => {
+  const a = await fresh(), b = await fresh(), log = newLog(), bad = c => ({ ...order(c), params: { market: 9 } }); b.enablePrecompute(fakeWorker(log), { delay: 0 })
+  assert.deepEqual(await b.preflight(), await a.preflight()); await a.submit(bad(a)); await b.submit(bad(b)); const w = await b.preflight(); assert.deepEqual(w, await a.preflight()); assert.ok(w.some(x => x.kind === 'invalidOrder'))
+  const jobs = log.jobs.length; await b.endTurn(); assert.equal(log.jobs[jobs]?.job.orders.length ?? 0, 0, 'End Turn takes the turn that was prepared with them'); b.stale()
+  const c = await fresh(); c.enablePrecompute(() => { throw new Error('no workers here') }, { delay: 0 }); assert.deepEqual(await c.preflight(), await (await fresh()).preflight())
+})

@@ -107,7 +107,9 @@ export class EngineClient {
   stop() { this.halt?.() }
   /** Dry run of the queued (or given) orders for one Country, the player's by default. Nothing is changed. */
   async preview(orders = this.orders, viewer = this.state.player) { return preview(this.state, this.ruleset, orders, viewer, { modules: this.modules, registry: this.registry }) }
-  async preflight(viewer = this.state.player) { return preflight(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
+  /** From the worker, with the prepared turn, when there is one; else worked out here. */
+  async preflight(viewer = this.state.player) { const made = this.background && !this.resolving && viewer === this.state.player ? await this.background.warnings(this.turnRequest()) : null
+    return made ?? preflight(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
   /** The books of the coming turn, estimated; kept until the state or the orders change. */
   booksAhead(viewer) { const key = JSON.stringify([this.version, viewer, this.orders])
     if (this._books?.key !== key) this._books = { key, books: previewBooks(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }

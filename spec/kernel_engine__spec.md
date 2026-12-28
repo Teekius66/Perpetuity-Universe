@@ -164,6 +164,7 @@ Code: `kernel/derive.js`, `kernel/clone.js`, `engine.js`, `modules/index.js` (`K
 - **Shared records.** A module's `shared` lists state paths (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes. `cloneForTurn` takes them over uncopied. Never edit one in place before the step that replaces it.
 - **Planning reads the state itself**, not a copy; its orders leave as copies. A readout or a `validate` must not write to the state.
 - **Owners.** `provincesOfCountry` / `landOfCountry` (`worldmap/regions.js`) list a Country's provinces; the lists are compared with the owners on every call, so a province that changes hands in the middle of a step is seen at once.
+- **End Turn warnings are made ahead.** After the prepared turn the worker posts `{id, warnings}` (`preflight` of `engine/preview.js`, a dry run); `Precompute.warnings(request)` hands them over for exactly these orders, null = the page works them out itself (no worker, a failure, another viewer).
 - `grantFor` adds an allocation result up once; do not edit a result after `resolveAllocation`.
 
 ## Status
