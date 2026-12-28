@@ -37,12 +37,17 @@ export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.alig
 export function entitlementLoss(ctx, holders, a) {                     // forced through Control: same acceptance function as any loss; no bespoke penalty
   const t = ctx.registry.get(a.type)
   for (const k of holders) imposeLoss(ctx, k, t.impact?.(ctx, a, k)?.cost ?? 0, a) }
+/** Of the ignored holders, those with a weak Veto where no Council or Assembly speaks on the matter: no vote could have overridden them, and being passed over costs much less (designer 2026-12-28). */
+export function mildVetoes(ctx, ignored, a) {
+  const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (!domain || ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, domain)) return []      // a debate on an Issue may have voters without a Council or Assembly
+  return ignored.filter(k => k.includes('|') && vetoLevel(ctx, k, domain) === 'weak') }
 /** The Government forces its act through a Veto (designer 2026-12-28): huge unfairness for those whose Veto is ignored, less for every other holder of a strong Veto on any matter, a little less still for a weak one; cells without a Veto don't mind.
  *  Several acts of one turn on the same matter count once. Returns the other holders. */
 export function overruleVeto(ctx, ignored, a) {
+  const mild = new Set(mildVetoes(ctx, ignored, a)), least = sayKey(ctx, 'veto.force.mild'), easy = mild.size === new Set(ignored).size      // only weak Vetoes ignored: the other holders mind less too
   const country = a.actor.country ?? countryOf(ctx, a.actor.key), turn = ctx.state.meta.turn, id = `veto.${turn}.${ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? ''}`, mine = new Set(ignored), others = []
   for (const [k, c] of cellsOfCountry(ctx, country)) { const level = mine.has(k) ? 'ignored' : anyVeto(ctx, k); if (!level) continue
-    const value = sayKey(ctx, `veto.force.${level}`), had = (c.fairnessMods ??= []).find(m => m.id === id); if (level !== 'ignored') others.push(k)
+    const value = sayKey(ctx, `veto.force.${level}`) * ((level === 'ignored' ? mild.has(k) : easy) ? least : 1), had = (c.fairnessMods ??= []).find(m => m.id === id); if (level !== 'ignored') others.push(k)
     if (had) had.value = Math.max(had.value, value); else c.fairnessMods.push({ id, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'veto' }) }
   return others }
 /** The Government sets aside a decision that was obligatory toward this cell: unlawful, so it feels wronged and obeys less for a while (`compliance`). */

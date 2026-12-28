@@ -349,10 +349,11 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
 | Level | Effect |
 |---|---|
 | Strong | its holder blocks the decision, whether it is the Government's own or answers another Estate |
-| Weak | its holder blocks it, unless two thirds of the Council or Assembly are in favour, by political Weight (designer, 2026-12-28; replaces the plain comparison of Weight). Where no body speaks on the domain it blocks like a strong one (**proposed**) |
+| Weak | its holder blocks it, unless two thirds of the Council or Assembly are in favour, by political Weight (designer, 2026-12-28; replaces the plain comparison of Weight). Where no Council or Assembly speaks on the domain no vote can override it, but it can be forced through at a much lower price (designer, 2026-12-28) |
 | None | |
 
-  - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country. The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
+  - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country; a Country that is beaten in a war (every province occupied, no ally left in it) must sign any terms at a Peace Conference, whatever its Veto holders say (`war__kb.md`, Rule 46b). The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
+  - **Without a Council or Assembly** that speaks on the domain, a strong and a weak Veto can both be forced through; ignoring a weak one causes much less grievance (designer, 2026-12-28): 30% of the usual for its holders, and, when only weak ones are ignored, for the other holders of a Veto too (**proposed**).
   - A weak Veto that two thirds override has been heard: nobody resents it.
   - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
 - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).

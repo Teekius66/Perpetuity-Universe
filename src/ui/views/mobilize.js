@@ -4,6 +4,7 @@ import { app, openDraft, renderAll } from '../app.js'
 import { minimap } from '../minimap.js'
 import { scopeLabel } from '../scope.js'
 import { count } from '../bundleForm.js'
+import { forceHint } from '../sayPanel.js'
 const coin = x => `${fmt(x, 1)} coin`, pct = share => Math.round(share * 100), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), regionScope = region => ({ kind: 'region', region })
 const queuedFor = (orders, scope, type) => orders.filter(o => o.type === type && o.actor.country === app.me() && same(o.params.scope, scope))
 const shareOf = o => o.params.share ?? 1
@@ -46,7 +47,7 @@ export async function openMobilize(mode, scopes) {
   const before = up ? scopes.map(s => queuedFor(orders, s, mode)[0]) : [], d = { all: 1, armor: before.find(Boolean)?.params.armor ?? 0 }
   const rows = scopes.map((scope, i) => ({ scope, own: before[i] ? shareOf(before[i]) : null })), share = r => r.own ?? d.all
   // who refuses does not depend on the share, so it is asked once
-  const holders = new Set(); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) pv.holders.forEach(k => holders.add(String(k).split('|').join(' \u00b7 '))) }
+  const holders = new Set(), mild = new Set(), who = k => String(k).split('|').join(' \u00b7 '); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) { pv.holders.forEach(k => holders.add(who(k))); pv.mild.forEach(k => mild.add(who(k))) } }
   const close = () => host.replaceChildren(), total = h('div', { id: 'mob-total' }), foot = h('div', { class: 'neg-foot' })
   /** Slider and box in per cent; every movement counts at once. */
   const slider = (value, set, label, id) => { const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label, id }), box = h('input', { type: 'number', class: 'bf-num', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label })
@@ -73,7 +74,7 @@ export async function openMobilize(mode, scopes) {
       close(); app.ui.mobPick?.clear(); app.ui.trayOpen = true; await renderAll() }
     const names = [...holders], off = none || stops.length > 0
     foot.replaceChildren(stops.length ? h('div', { class: 'bf-why' }, `Confirm is off: ${stops.join('; ')}.`) : '', veto ? h('div', { class: 'bf-why' }, `Refused by ${few(names)}.`) : '',
-      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', class: 'no', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'third', disabled: off, title: 'They obey, but those whose veto you ignore will resent it hugely, and the other holders of a veto less', onclick: send(true) }, 'Force through veto') : null,
+      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', class: 'no', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'third', disabled: off, title: forceHint(holders.size, mild.size), onclick: send(true) }, 'Force through veto') : null,
         h('button', { id: 'mob-go', class: 'yes', disabled: off || veto, title: 'Queue the order for this turn', onclick: send(false) }, up ? `Mobilize ${count(t.men)} men` : `Send ${count(t.field)} men home`))) }
   const head = up ? ['Region', 'In the field', 'Share of the levy', 'Men', 'Cold Weapons', 'Upkeep per turn', '', ''] : ['Region', 'Men in the field', 'Upkeep saved per turn']
   for (const r of rows) { const c = r.cells; r.line.append(h('td', null, scopeLabel(r.scope)), c.field, ...(up ? [h('td', null, r.slide.el), c.men, c.weapons, c.upkeep, c.note, h('td', null, r.back)] : [c.upkeep])) }

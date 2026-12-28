@@ -153,3 +153,15 @@ test('obligatory decisions are part of the seat: stored, judged, read back, and 
   await c.submit(act('CouncilNational', { binding: true })); await c.endTurn(); assert.equal(law(c).rights.CouncilNational.find(e => e.scope.estate === 'nobility').binding, true); assert.ok(t.impact(c.viewCtx(), act('CouncilNational'), k).cost > 0)
   assert.equal(editOf(act('CouncilNational', { binding: true }), { cells: [], raisers: new Set(), forms: {} }).values['bind.CouncilNational'], true)
 })
+
+test('where no Council or Assembly speaks, both Vetoes can be forced through, and ignoring a weak one costs much less', async () => {
+  const run = async (level, body) => { const c = await noVeto(), [r1, r2] = [...new Set(own(c).map(x => x.region))], at = region => ({ kind: 'estateRegion', estate: 'nobility', region }), pick = r => cellsAt(c, 'nobility').filter(k => k.endsWith(`|${r}`))[0]
+    if (!body) { delete law(c).assemblies; delete law(c).rights.CouncilNational }
+    law(c).rights['Veto.taxLaw'] = entry(at(r1), level); law(c).rights['Veto.war'] = entry(at(r2), 'strong'); fresh(c); const mine = pick(r1), other = pick(r2)
+    const plain = await c.query('preview', { order: { actor: gov, ...tax(0.95, NOBLES) } }); assert.equal(plain.blocked, true, 'it blocks as long as it is not forced')
+    await c.submit({ actor: gov, ...tax(0.95, NOBLES), forceThroughControl: true }); await c.endTurn(); assert.equal(c.viewCtx().derive.polity.duty(mine, 'Taxation', {}).market, 0.95)
+    return { mine: mods(c, mine, 'veto.'), other: mods(c, other, 'veto.'), mild: plain.mild.length } }
+  const strong = await run('strong', false), weak = await run('weak', false), heard = await run('weak', true)
+  assert.equal(strong.mild, 0); assert.ok(weak.mild > 0); assert.ok(weak.mine > 0 && weak.mine < 0.4 * strong.mine, `${weak.mine} ${strong.mine}`); assert.ok(weak.other > 0 && weak.other < weak.mine)
+  assert.equal(heard.mild, 0); assert.equal(heard.mine, strong.mine, 'with a Council the vote could have overridden it: the full price')
+})

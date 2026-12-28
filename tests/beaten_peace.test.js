@@ -50,3 +50,11 @@ test('the rule holds for the player too: no Veto, no way out, and the signed ter
     const n = session(ctx); n.accepted = { a: false, b: false }; resolveNegotiations(ctx); assert.equal(n.state, 'concluded'); assert.ok(mine.slice(0, 3).every(p => ctx.state.world.provinces[p].owner === foe)); assert.equal(ctx.state.diplomacy.failedPeace?.W1, undefined)
   } finally { hooks.vetoed = veto }
 })
+
+test('the Vetoes of a beaten Country are not asked at a Peace Conference, whatever their level; with one province free they stop it', async () => {
+  const run = async (free, level) => { const { c, S, me, foe, land } = await boot(free), law = S.polity.law[foe]
+    law.rights['Veto.war'] = [{ scope: { kind: 'empire' }, value: level, declaredTurn: 0 }]; law.rights.CouncilNational = [{ scope: { kind: 'empire' }, value: true, binding: true, declaredTurn: 0 }]; law.assemblies = { empire: { since: 0 } }; c.version++; c._view = null
+    const ctx = c.ctx(); assert.equal(send(ctx, me, { war: 'W1', put: cedeAll(land, me), sign: true }).v.ok, true); const n = session(ctx), vetoed = hooks.vetoed(ctx, n, foe, [])
+    resolveNegotiations(ctx); return { state: n.state, vetoed } }
+  for (const level of ['weak', 'strong']) { assert.deepEqual(await run(0, level), { state: 'concluded', vetoed: false }, level); const held = await run(1, level); assert.equal(held.vetoed, true, level); assert.notEqual(held.state, 'concluded', level) }
+})

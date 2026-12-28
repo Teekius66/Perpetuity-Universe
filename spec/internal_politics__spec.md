@@ -143,13 +143,14 @@ sits(ctx, key, scope) -> [domain] | null       // the seat's domains, if that as
 blockers(ctx, domain, verdicts, judge, voters) -> [cell]      // the refusing Veto holders that really stop the act: strong ones always; weak ones unless
                                                // Weight(in favour) >= veto.weakMajority x Weight(voters); voters = administration.votersFor(ctx, act, domain), null = no body
 overruleVeto(ctx, ignored, act) -> [others]    // behaviour.js: fairnessMods `veto.<turn>.<domain>`, value veto.force.ignored | strong | weak, one per turn and domain
+mildVetoes(ctx, ignored, act) -> [cell]        // behaviour.js: the ignored weak ones where votersFor finds no Council or Assembly: value x veto.force.mild; if all ignored are such, the others' too. `preview.mild`
 breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and disobeyMods `unlawful.<turn>`; compliance x (1 - sum of disobeyMods)
 ```
 - Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
 - `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
 - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
 - Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
-- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4. The last six decay with `opinion.modDecay` where they are modifiers.
+- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4, `veto.force.mild` 0.3 (a factor). The unfairness and disobedience modifiers decay with `opinion.modDecay`.
 - `upgradeLaw`, `upgradeRules`: older saves and packages (`Council`; the order of the seats; `decision.majority` above 0.6 becomes 0.5). Autonomy is granted by a strong `Veto.autonomyTitular`.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)

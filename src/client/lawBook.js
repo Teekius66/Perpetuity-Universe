@@ -74,7 +74,7 @@ export const subjectOf = lawSubject
 export async function checkLaws(client, { country, acts, forced = new Set() }) {
   const out = []
   for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], stopped = p.blocked && !(p.weakOnly && p.assembly), imposed = (p.blocked || p.assembly) && !foreign.length && forced.has(subjectOf(a))
-    out.push({ ok: p.valid && (!stopped || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: stopped || (p.blocked && imposed) ? p.holders : [], others: p.others ?? [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
+    out.push({ ok: p.valid && (!stopped || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: stopped || (p.blocked && imposed) ? p.holders : [], others: p.others ?? [], mild: p.mild ?? [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
   return out }
 
 /** Orders of the bunch, as they are sent. */
