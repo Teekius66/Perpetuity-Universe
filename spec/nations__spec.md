@@ -181,5 +181,5 @@ Code: per-rule notes
   - Data Structures > Nation pool affinity (settled 2026-11-02) = 2 / 2
   - Data Structures > Assimilation Drift = 5 / 5
   - Data Structures > Statehood Pathway = 3 / 3
-  - Data Structures > Placeholder world (alpha scenario seed — 2026-11-09) = 2 / -
+  - Data Structures > Placeholder world (alpha scenario seed — 2026-11-09) = 3 / -
   - Rules = 1 / -

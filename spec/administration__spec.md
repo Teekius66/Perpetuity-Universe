@@ -288,7 +288,7 @@ Code: per-rule notes
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2 / 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8 / 8
   - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 12 / 12
-  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 1 / 1
+  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 2 / 2
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1 / 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1 / 1
   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6 / 6

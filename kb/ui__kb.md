@@ -606,8 +606,8 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Scope Breakdown (2026-12-27) = 3
   - Data Structures > Negotiation Screen (2026-12-25) = 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
-  - Data Structures > Debate Screen (2026-12-26) = 7
-  - Data Structures > Workspace Specs = 16
+  - Data Structures > Debate Screen (2026-12-26) = 8
+  - Data Structures > Workspace Specs = 17
   - Data Structures > Docked Detail Panel (live from owning module) = 1
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4

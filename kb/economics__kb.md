@@ -401,11 +401,11 @@ Government inventory: requisitioned goods go to an abstract Government inventory
   - Data Structures > Money (settled 2026-11-02) = 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5
   - Data Structures > Prices (settled shape 2026-11-02) = 1
-  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
+  - Data Structures > Resolution order within Economics (settled 2026-11-03) = 3
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
-  - Data Structures > Trade-Zone Network = 4
-  - Data Structures > Trade-Zone Edges = 4
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 1
-  - Data Structures > Estate-Tariffs = 3
+  - Data Structures > Trade-Zone Network = 5
+  - Data Structures > Trade-Zone Edges = 5
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 2
+  - Data Structures > Estate-Tariffs = 4
   - Data Structures > Warehousing (per province) = 3
   - Rules = 9
