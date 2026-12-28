@@ -1,4 +1,5 @@
 // ui/views/world.js — World workspace: Countries | Relations (ties, opinions with their reasons, how others see your rule) | Treaties | War.
+import { onMap } from '../../modules/countries/lifecycle.js'
 import { h, svg, card, tabs, table, bar, badge, tierTone, rose } from '../dom.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { openTalks, warWith, peaceTitle } from './negotiation.js'
@@ -49,7 +50,7 @@ function warCard(w, me, N) {
     h('h4', null, 'Population conquered'), h('table', { class: 'grid mini' }, h('tbody', null, [...w.sides.us, ...w.sides.them].map(lost))),
     h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)))) }
 async function warTab(app, me, N) {
-  const { mine, others } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && app.client.state.countries[c].dissolved === undefined && !warWith(c))
+  const { mine, others } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
   return h('div', null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
     free ? h('div', { class: 'row' }, h('button', { class: 'no', onclick: () => openDraft('declareWar') }, 'Declare war\u2026')) : null,
     others.length ? card('Wars without you', others.map(w => h('div', null, `${w.a} against ${w.b}${w.active ? '' : ' (declared)'}`))) : null,

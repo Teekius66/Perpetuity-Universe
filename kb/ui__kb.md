@@ -41,6 +41,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
 // ∞ is the position after 100: turns run until Stop. Any multi-turn run stops on an urgent message, diplomacy news and a war declared on the player included.
 // Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
+// The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
 ```
 - **ScopePicker** is global: every workspace reads the current Scope.
 - **OrdersTray** collects this turn's queued dial changes, commitments and

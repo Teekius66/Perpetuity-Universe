@@ -375,6 +375,7 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
 | Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
 
+- **Fear and ambition (2026-12-28, proposed)**: a scenario may let the Levy and Hospitality make people feel less safe, and closed trades hurt their Excellence, each in proportion to its size. Off unless a scenario switches it on.
 - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
 - Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
 

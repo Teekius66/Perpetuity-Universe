@@ -47,14 +47,15 @@ export function invariants(docs, refs = refsOf(docs)) {
     if (sum(Object.values(pr)) > (P[pid].population ?? 0) * 1.01 + 1) bad('presenceSum', `/nations/presence/${pid}`, 'Nation presence exceeds province population') }
   // ---- countries
   const owned = {}; for (const p of Object.values(P)) if (p.owner) owned[p.owner] = (owned[p.owner] ?? 0) + 1
-  for (const c of refs.countries) if (!owned[c]) bad('countryEmpty', `/countries/countries/${c}`, `country ${c} owns no province`, 'warn')
+  for (const c of refs.countries) if (!owned[c] && !docs.countries.countries[c].landless) bad('countryEmpty', `/countries/countries/${c}`, `country ${c} owns no province`, 'warn')
+  for (const c of refs.countries) if (owned[c] && docs.countries.countries[c].landless) bad('landlessOwner', `/countries/countries/${c}/landless`, `country ${c} is marked landless but owns ${owned[c]} provinces`)
   if (Object.values(docs.countries.countries).filter(c => c.isPlayer).length !== 1) bad('playerCount', '/countries', 'exactly one player Country expected', 'warn')
   for (const [c, def] of Object.entries(docs.polity.countryLaws ?? {})) if (!refs.countries.has(c)) bad('ref', `/polity/countryLaws/${c}`, `unknown country ${c}`)
   for (const c of refs.countries) if (!docs.polity.countryLaws?.[c]) bad('lawMissing', `/polity/countryLaws/${c}`, `country ${c} has no law template`)
   // ---- polity cells vs regions and sums
   const regs = regionsOf(docs), regionIds = new Set(Object.keys(regs.regions)), byNationRegion = {}
   for (const [key, c] of Object.entries(docs.polity.cells)) { const [n, e, r] = key.split('|')
-    if (!refs.nations.has(n)) bad('ref', `/polity/cells/${key}`, `unknown nation ${n}`); if (!refs.estates.has(e)) bad('ref', `/polity/cells/${key}`, `unknown estate ${e}`); if (!regionIds.has(r)) bad('cellRegion', `/polity/cells/${key}`, `region ${r} does not exist in the derived Regions`)
+    if (!refs.nations.has(n)) bad('ref', `/polity/cells/${key}`, `unknown nation ${n}`); if (!refs.estates.has(e)) bad('ref', `/polity/cells/${key}`, `unknown estate ${e}`); for (const need of Object.keys(c.grievance ?? {})) if (!refs.needs.has(need)) bad('ref', `/polity/cells/${key}/grievance`, `unknown need ${need}`); if (!regionIds.has(r)) bad('cellRegion', `/polity/cells/${key}`, `region ${r} does not exist in the derived Regions`)
     byNationRegion[`${n}|${r}`] = (byNationRegion[`${n}|${r}`] ?? 0) + c.population }
   for (const [r, reg] of Object.entries(regs.regions)) for (const n of refs.nations) { const expect = sum(reg.provinces.map(p => docs.nations.presence?.[p]?.[n] ?? 0)), got = byNationRegion[`${n}|${r}`] ?? 0
     if (expect > 0 || got > 0) { const rel = Math.abs(expect - got) / Math.max(1, expect); if (rel > 0.05) bad('cellSum', `/polity/cells`, `Region ${r}, Nation ${n}: cells sum ${got} vs presence ${expect}`); else if (rel > 0.01) bad('cellSum', `/polity/cells`, `Region ${r}, Nation ${n}: cells sum ${got} vs presence ${expect}`, 'warn') } }

@@ -176,6 +176,21 @@ The report is shown in the Editor and written into `manifest.json` (`worldgenSee
 Code: `src/worldgen/imagemap.js`, `src/worldgen/elental.js`, `tools/digitizeMap.py`, `tools/makeElental.mjs`
 A traced map replaces stages 1-4. `tools/digitizeMap.py` (Pillow) reads `scenarios/<id>/source.jpg` and writes `map.trace.json`: `{grid, terrain[], forest[], realm[]}`, one character per hex, hand-editable (running the script again overwrites hand edits). Sampling uses the hex geometry of stage 4; narrow sea arms are traced as lines. Land is chosen by per-continent quota and terrain by placement rules (`world_map__spec.md` "Elental scenario map"); running the script again reproduces the committed trace. `terrainFromTrace` returns the shape of `generateTerrain` (no carved lakes, every closed body a lake) plus `realm` (province -> Country). `assembleAlpha({terrain, realm})` then runs the later stages: capitals are sought inside the realm and a province's owner is its realm. `elental.js` scales radii, presence, capital spacing, passes and lanes to 53×45 and draws no river edges. Regenerate with `node tools/makeElental.mjs` (part of `npm run build:data`).
 
+### Scenario plans (2026-12-28)
+Code: `src/worldgen/plan.js` `assembleFromPlan(base, plan)` → `{docs, report}` (pure), `tools/makeElentalBalance.mjs` (`npm run build:balance`). Test: `tests/scenario_plan.test.js`
+A plan divides the land of ONE Country (`replaces`) of another scenario (`base`) among the Countries of a hand-editable table; the rest of the base is kept. `scenarios/elental_balance/plan.json`:
+```
+realm[]            one letter per hex (`countries[c].code`, '.' = nobody); density, densityNoise, province, capital: people and levels
+lanes, openMountains   links added so that every land province can be reached
+forms, matrices    form of government → extra Council seats and Vetoes; matrix → {estates, labels, grant, deny, retinue, duties, tax, bindingCouncil?}; `grant`: list = the Right, {estate: 'weak'|'strong'} = a Veto
+tensionKinds       {need, people | 'nation', lords, start, laws: [[rights|duties|requisitions, id, people|lords, value]], policy?}; countries[c].tensions: [{kind, nation?, start?, sizes?: {id: value}}]
+minority           {focus, local}: share of a minority that lives in its focus Region (the one nearest its own Country), and the most it may be of that Region
+land, work, stock  per Country: multipliers on raw yields (`resourceOverrides`), on pools, stock per head
+forts              c → [[neighbour, borders]]: one unbroken line of open borders nearest to the capital, never a pass; fortReserve × war.fort.cost per border is added to the Ledger
+claims, dependencies, landless
+```
+`overrides.json` beside it is written by hand (tuning and needs of this scenario only). Cells may start with `grievance: {need: 0..1}`. Changing Estates or Regions shifts the output of goods: check `land` again.
+
 ### 3. Hand edits survive re-generation (provenance)
 
 `provenance: Record<provinceId, 'generated'|'manual'>` lives in `world.json` (the 3c generator already writes `provenance: 'generated'` on every province it creates). Any Map-editor brush marks the touched provinces `manual`; `runPipeline(..., {lockManual:true})` produces patches that **skip manual provinces and their edges** (a manual river edge is kept even if hydrology would not draw it). Editor actions: *Unlock province*, *Unlock all*, *Regenerate from stage N*, *Compare with previous result* (diff view). Downstream stages treat locked values as fixed inputs (e.g. a hand-painted Mountain pulls passes toward it).

@@ -60,9 +60,14 @@ function production(ctx) {
   const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {}, inner: {}, shared: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
   ritualDemand(ctx)
-  const gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
+  const goodsDef = ctx.ruleset.goods, gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
+  // Inputs with alternatives (Garments from Cloth or Tanned Leather): what lies in the stores is used first, the rest is asked of the alternative that can be made most of. One leftover hide must not tie a zone full of wool to leather.
+  const makeable = (z, g) => { const r = goodsDef[g].recipe; return r ? Math.min(...r.inputs.map(inp => S.total(z, gi(most(z, inp.any))) / inp.qty)) : S.total(z, gi(g)) }
+  const source = (z, any) => { let best = any[0], n = makeable(z, best); for (let i = 1; i < any.length; i++) { const q = makeable(z, any[i]); if (q > n) { best = any[i]; n = q } } return best }
+  const byStock = (z, any) => (any.length > 1 ? any.map(a => [a, S.total(z, gi(a))]).sort((a, b) => b[1] - a[1]) : [[any[0], S.total(z, gi(any[0]))]])
+  const askInput = (z, any, q, Dm) => { let left = q; if (any.length > 1) for (const [a, has] of byStock(z, any)) { const t = Math.min(left, has); if (t > 0) { Dm[a] = (Dm[a] ?? 0) + t; left -= t } }
+    if (left > 0) { const a = source(z, any); Dm[a] = (Dm[a] ?? 0) + left } }
   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
-  const goodsDef = ctx.ruleset.goods
   const pops = zonePopulations(ctx), need = {}, demand = {}, wanted = new Float64Array(nZ * nG)                // need[z][g] = net units still to be produced this turn; `wanted` = demand by index
   S.zones.forEach((z, zi) => { const Dm = {}
     const pop = pops[z] ?? 0
@@ -71,7 +76,7 @@ function production(ctx) {
     need[z] = {}; demand[z] = Dm
     for (const tier of TIERS_DOWN) for (const [g, d, i] of byTier[tier] ?? []) {
       const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n <= 1e-9) continue; need[z][g] = n
-      const runs = n / d.recipe.outQty; for (const inp of d.recipe.inputs) { const a = most(zi, inp.any); Dm[a] = (Dm[a] ?? 0) + runs * inp.qty } }
+      const runs = n / d.recipe.outQty; for (const inp of d.recipe.inputs) askInput(zi, inp.any, runs * inp.qty, Dm) }
     for (const [g, , i] of byTier.semi ?? []) { const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n > 1e-9) need[z][g] = n }
     for (const g in Dm) { const i = gi(g); if (i !== undefined) wanted[zi * nG + i] = Dm[g] } })
   ctx.scratch.need = need; ctx.scratch.demand = demand
@@ -105,7 +110,7 @@ function production(ctx) {
       const key = `${z}|${pool}`; if (!labLeft.has(key)) { let s = 0; for (const p of ps) s += labour.row(p, pool).all; labLeft.set(key, s) }
       const recs = ofPool.filter(([g]) => (wants[g] ?? 0) > 1e-9)
       if (!recs.length || labLeft.get(key) <= 1e-9) continue
-      const held = inp => S.total(zi, gi(most(zi, inp.any)))
+      const held = inp => { let s = 0; for (const a of inp.any) s += S.total(zi, gi(a)); return s }
       const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => held(inp) > 1e-9))
       const planner = ctx.state.world.provinces[ps[0]]?.owner                                             // the zone follows its hub owner's planning posture
       const value = (g, i) => goodsDef[g].baseValue * scarcity(S.total(zi, i), wants[g] ?? 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
@@ -121,7 +126,7 @@ function production(ctx) {
       feasible.forEach(([g, d, i], n) => {
         const runs = alloc[n]
         if (runs <= 1e-9) return
-        const spent = d.recipe.inputs.map(inp => { const a = most(zi, inp.any); return [a, S.take(zi, gi(a), runs * inp.qty)] })
+        const spent = d.recipe.inputs.flatMap(inp => { let left = runs * inp.qty; const out = []; for (const [a, has] of byStock(zi, inp.any)) { const q = Math.min(left, has); if (q > 0) { S.take(zi, gi(a), q); out.push([a, q]); left -= q } } return out })
         labLeft.set(key, labLeft.get(key) - runs * d.recipe.labourPerRun)
         const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); S.add(zi, i, out)
         if (!w) { w = ks.map(k => labour.cell(k, pool)); t = sum(w) || 1 }

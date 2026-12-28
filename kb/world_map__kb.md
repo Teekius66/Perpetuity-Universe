@@ -36,6 +36,17 @@ Hex counts are **proposed** targets (continent sizes keep the shares of the 2026
 - Cold pockets: several very small biomes, each a few Taiga hexes and exactly one Arctic hex (target 4 pockets of 4 + 1). Elental has no Taiga or Arctic outside them **(proposed)**.
 - Desert: small patches of 2-3 contiguous hexes (target 4 patches), no large desert.
 
+### Balance of power scenario (designer, 2026-12-28)
+`elental_balance` is a play-testing scenario on the same map. It departs from the setting on purpose and changes nothing in the `elental` scenario.
+- Elental is divided among **19 Countries**: Venz in the north, two more empires (Morvane in the south-west, Calvessa in the south-east) of 8 Regions each, and 16 small states of 1 to 3 Regions between and around them: 6 monarchies, 5 theocracies, 5 republics. Five small states have the Venz Nation as titular; ten Countries have one or two minorities, up to 20% of the people each. The other 123 provinces are empty and open to settlement. The side continents stay as they are.
+- A settled province holds half of what it can hold (about 10 000 people on Grassland).
+- **Five estate matrices**, freely after Venz (feudal), Family (manorial), Alatyr (temple), Retlaytiland (merchant) and Yuku (warband), spread evenly over the 19 Countries. The form of government adds who else sits in the Council.
+- Every Country has **two tensions of different kinds**, each in a Region of its own (a Country of one Region has both there): a minority, serfs against lords, tithes, taxes, conscription, a claim to an Assembly, closed trades. Left alone they become Questions and, for the worst, revolts.
+- Each Country lacks something and has a surplus of something else, so trade closes the gaps.
+- Ten Countries start with fortresses towards a rival, with the men and the money for all of them.
+- Every land province can be reached: all Mountain borders have a pass, forests do not stop armies, and crossing water needs no ships. **Only in this scenario.**
+- A Country named "observer" exists without land (`countries__kb.md`, Country Lifecycle).
+
 ### Province (hex)
 ```
 province = {

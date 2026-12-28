@@ -84,6 +84,10 @@ not short of Fuel while Coal sits unsold.
 booked, for production and for prices, on the alternatives in stock (cheapest
 first) and, for what stock cannot cover, on the cheapest alternative that can
 be produced; a raw good like Coal is never the one production is asked to make.
+A workshop's input with alternatives (Cloth or Tanned Leather for Garments) works
+the same way: stores first, all of them, and the rest is asked of the alternative
+the zone can make most of (2026-12-28; before, one leftover hide kept a zone full
+of wool from weaving).
 
 **Consumption record (2026-12-27)**: each turn the game keeps, per cell and
 per consumption item, the amount needed, the amount of each good consumed, the

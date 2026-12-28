@@ -163,6 +163,7 @@ lawFactors(key, need)      // appended to needFactors
   identity_autonomy: immunity −law.immunity.autonomy, marriage +law.marriage.autonomy
   security:          courtSafety −law.immunity.safety (holders) | lawless +law.immunity.fear × immune share of the Region's people (the others)
   fairness:          corvee +law.corvee.grievance × workTaken.Corvee, roadwork +law.corvee.grievance × workTaken.RoadWork      // workTaken = the part of all free labour the Duty really takes (standIn.js)
+  security also:     levy +law.levy.fear × Levy, quartering +law.hosting.fear × Hospitality      excellence: closedTrades +law.trades.ambition × share of skilled pools closed      // all three keys default 0; scenario elental_balance sets them
 stepMobility: total × law.marriage.mobility without MarriageAutonomy
 ```
 - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.

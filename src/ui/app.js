@@ -48,7 +48,8 @@ export async function boot(root = document) {
 function buildTop() {
   const cs = Object.entries(app.pkg.countries.countries)
   $('country').replaceChildren(...cs.map(([id, c]) => h('option', { value: id, selected: id === app.ui.country }, c.name)))
-  $('country').onchange = async () => { app.ui.country = $('country').value; app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
+  // the chosen Country is the one the player governs: the AI takes back the former one, and all of them while the player only watches
+  $('country').onchange = async () => { app.ui.country = $('country').value; await (isObserver(app.pkg.countries.countries[app.me()]?.name) ? app.client.observe() : app.client.switchPlayer(app.me())); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
   $('end').onclick = () => X.preflightSheet(app, () => run(1))
   const label = () => `Run ${app.ui.runN === Infinity ? '∞' : app.ui.runN}`, r5 = $('run5'); r5.textContent = label(); r5.onclick = () => run(app.ui.runN)
   r5.before(h('input', { type: 'range', id: 'runN', min: 1, max: 101, value: Math.min(app.ui.runN, 101), oninput: e => { app.ui.runN = +e.target.value > 100 ? Infinity : +e.target.value; r5.textContent = label() }, onchange: runAhead }))

@@ -319,6 +319,7 @@ raw output is credited to the Region's cells by labour × presence; a hoarding c
 ```js
 need[z][g] = net units still to be produced: final consumption (cells' tier items by best alternative, military `upkeepBySource`) propagated backward through recipes, net of stock
 for tier, zone, pool: budget = Σ labourAt(p, pool) over the zone (one ledger `labLeft[z|pool]` shared across tiers: no double counting)
+  // an input {any: [...]}: demand is booked on the stocks of all alternatives, the rest on `source` = the one with most makeable units (`askInput`); availability = the sum of the alternatives; runs take from the largest stock first (`byStock`). Test: tests/economics_alternatives.test.js
   feasible = recipes of that tier and pool with need > 0 and every input available;  margin = max(1e-6, baseValue × scarcity(stock, need) × outQty − Σ cheapest input baseValue × qty)
   weights = margin ^ T('prod.theta');  caps = min(need/outQty, input stock/qty);  water-filling (≤ 8 passes) allocates runs;  inputs consumed, outputs added, credited to the zone's cells by pool labour
 ```

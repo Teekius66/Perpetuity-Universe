@@ -12,7 +12,8 @@ export const LAW_DEFAULTS = {
   'law.immunity.control': 0.3, 'law.immunity.safety': 0.1, 'law.immunity.autonomy': 0.1, 'law.immunity.fear': 0.1,
   'law.oath.voluntary': 0.15, 'law.oath.grievance': 0.05,
   'law.corvee.grievance': 0.3, 'law.corvee.road': 4, 'law.corvee.depot': 0.02, 'law.corvee.fort': 200,            // road: levels a turn if the whole Region worked on roads; depot: capacity per worker; fort: work of workers x turns to restore one border
-  'law.hosting.share': 0.3 }
+  'law.hosting.share': 0.3,
+  'law.levy.fear': 0, 'law.hosting.fear': 0, 'law.trades.ambition': 0 }                                            // 0 = no effect; a scenario may switch these on: how much a full Levy, full housing of troops, all skilled trades closed add to a shortfall
 export const lawKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? LAW_DEFAULTS[k]
 const R = (ctx, key, id) => ctx.derive?.polity?.right?.(key, id)
 /** The size (0..1) of a Duty of the cell. */
@@ -81,10 +82,15 @@ export const mobilityEase = (ctx, key) => (R(ctx, key, 'MarriageAutonomy') === f
 const immuneShare = (ctx, region) => once(ctx, 'law.immune', () => { const by = {}
   for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const r = (by[parseCellKey(k).region] ??= [0, 0]); r[0] += c.population; if (R(ctx, k, 'LegalImmunity') === true) r[1] += c.population }
   return Object.fromEntries(Object.entries(by).map(([id, [all, out]]) => [id, all > 0 ? out / all : 0])) })[region] ?? 0
+/** The share (0..1) of the skilled trades that are closed to the cell. */
+const closedTrades = (ctx, key) => { const open = R(ctx, key, 'SkilledLabourPermissions'), all = skilledPools(ctx.ruleset)
+  return open === false ? 1 : Array.isArray(open) ? 1 - all.filter(p => open.includes(p)).length / Math.max(1, all.length) : 0 }
 /** What these laws add to a cell's shortfall in one need: factors like those of `needFactors` (positive = worse), only where they are not 0. */
 export function lawFactors(ctx, key, id) {
   const out = [], put = (name, value) => { if (value) out.push({ id: name, value }) }
   if (id === 'identity_autonomy') { if (R(ctx, key, 'LegalImmunity') === true) put('immunity', -lawKey(ctx, 'law.immunity.autonomy')); if (R(ctx, key, 'MarriageAutonomy') === false) put('marriage', lawKey(ctx, 'law.marriage.autonomy')) }
-  if (id === 'security') { if (R(ctx, key, 'LegalImmunity') === true) put('courtSafety', -lawKey(ctx, 'law.immunity.safety')); else put('lawless', lawKey(ctx, 'law.immunity.fear') * immuneShare(ctx, parseCellKey(key).region)) }
+  if (id === 'security') { if (R(ctx, key, 'LegalImmunity') === true) put('courtSafety', -lawKey(ctx, 'law.immunity.safety')); else put('lawless', lawKey(ctx, 'law.immunity.fear') * immuneShare(ctx, parseCellKey(key).region))
+    put('levy', lawKey(ctx, 'law.levy.fear') * dutySize(ctx, key, 'Levy')); put('quartering', lawKey(ctx, 'law.hosting.fear') * dutySize(ctx, key, 'Hospitality')) }
+  if (id === 'excellence' && lawKey(ctx, 'law.trades.ambition')) put('closedTrades', lawKey(ctx, 'law.trades.ambition') * closedTrades(ctx, key))
   if (id === 'fairness') { const t = workTaken(ctx, key); put('corvee', lawKey(ctx, 'law.corvee.grievance') * t.Corvee); put('roadwork', lawKey(ctx, 'law.corvee.grievance') * t.RoadWork) }
   return out }

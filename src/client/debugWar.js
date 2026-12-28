@@ -1,4 +1,5 @@
 // client/debugWar.js — DEBUG ONLY: the player declares war at once, past validation, Veto gates, costs and penalties. Never used by the AI or by turn resolution.
+import { onMap } from '../modules/countries/lifecycle.js'
 import { NON_AGGRESSION, partiesOf } from '../modules/diplomacy/common.js'
 
 const forbidsWar = t => t.status === 'active' && (t.kind === 'Confederation' || (t.kind === 'Alliance' && NON_AGGRESSION.includes(t.tier)))
@@ -9,7 +10,7 @@ export function debugDeclareWar(ctx, targets) {
   if (!ctx.state.countries[me]) return out
   const declare = ctx.registry.get('declareWar')
   for (const target of targets) {
-    if (target === me || !ctx.state.countries[target] || ctx.state.countries[target].dissolved !== undefined) continue
+    if (target === me || !onMap(ctx.state.countries[target])) continue
     if (ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(target))) continue
     for (const t of ctx.state.diplomacy.treaties) if (forbidsWar(t) && partiesOf(t).includes(me) && partiesOf(t).includes(target)) { t.status = 'ended'; out.ended.push(t.id) }
     ctx.bump()

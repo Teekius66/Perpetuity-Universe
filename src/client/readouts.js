@@ -10,6 +10,7 @@ import { enemiesOf } from '../modules/war/plans.js'
 import { fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
 import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
 import { covers } from '../kernel/scope.js'
+import { onMap } from '../modules/countries/lifecycle.js'
 import { opinion } from '../modules/countries/standing.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { scopeCtx } from '../modules/administration/module.js'
@@ -106,7 +107,7 @@ export const readouts = {
       ledger: r2(ctx.state.admin.governments[country].ledger), lastOutput: Math.round(sum(ps.map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), note: 'price = base x scarcity x price_level (cached at the last resolution)' } },
   /** Ego-centred relations: one row per other Country with the pair sheet inputs. */
   world(client, ctx, { country }) {
-    const ids = Object.keys(ctx.state.countries).filter(c => c !== country && ctx.state.countries[c].dissolved === undefined)
+    const ids = Object.keys(ctx.state.countries).filter(c => c !== country && onMap(ctx.state.countries[c]))
     return { me: country, others: ids.map(o => ({ id: o, name: ctx.state.countries[o].name, color: ctx.state.countries[o].color, tier: treatyTier(ctx, country, o), reputationOfThem: r2(reputation(ctx, country, o)), reputationOfMe: r2(reputation(ctx, o, country)), power: r2(power(ctx, o)) })), myPower: r2(power(ctx, country)),
       treaties: ctx.state.diplomacy.treaties.filter(t => t.status === 'active').map(t => structuredClone(t)), edges: ctx.state.diplomacy.treaties.filter(t => t.status === 'active').map(t => ({ id: t.id, kind: t.kind, tier: t.tier, parties: t.kind === 'Dependency' ? [t.overlord, t.subject] : t.kind === 'Sanction' ? [...t.imposers, t.target] : t.parties })) } },
   pair(client, ctx, { a, b }) {
@@ -116,7 +117,7 @@ export const readouts = {
       greatPowerBackedA: greatPowerBacked(ctx, [a]), note: 'Dependency satisfaction readout: not modelled yet' } },
   /** Your Country as others see it: Reputational stacks held toward you, CBs against you (state/structural/event). */
   mirror(client, ctx, { country }) {
-    const others = Object.keys(ctx.state.countries).filter(c => c !== country)
+    const others = Object.keys(ctx.state.countries).filter(c => c !== country && !ctx.state.countries[c].landless)
     return { country, reputation: others.map(o => ({ observer: o, value: r2(reputation(ctx, o, country)) })), cbsAgainstMe: others.map(o => ({ holder: o, cbs: activeCBs(ctx, o, country).map(c => ({ tier: c.tier, reason: c.reason, class: c.class, recognised: c.recognised })) })).filter(x => x.cbs.length),
       portrait: { observed: 'not modelled (the amalgam is the closest readout)', amalgam: Object.fromEntries(Object.entries(amalgam(ctx, country)).map(([k, v]) => [k, r2(v)])) } } },
   treaties(client, ctx, { country }) {
@@ -209,7 +210,7 @@ export const readouts = {
     return { armies, types, regions, standing: { men: men(standing), cost: use(standing) }, total: { men: men(all), strength: str(all), consumption: use(all) } } },
   /** Every living Country. Its four Leverages are absolute: the mean over all other Countries (ui__kb, Rule 45), never "yours over them". */
   countries(client, ctx) {
-    const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => ctx.state.countries[c].dissolved === undefined)
+    const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
     const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
     return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
       return { id, name: ctx.state.countries[id].name, population: Math.round(sum(cellsOf(ctx, id).map(c => c.population))), strength: strengthOf(ctx, id),
@@ -217,7 +218,7 @@ export const readouts = {
   /** One row per living Country: the Region ledger's figures for a whole Empire, plus its counts, Wealth and military strength (ui__kb, Rule 47). */
   empires(client, ctx) {
     const W = ctx.state.war
-    return Object.keys(ctx.state.countries).filter(c => ctx.state.countries[c].dissolved === undefined).map(id => { const cs = cellsOf(ctx, id).filter(c => c.population > 0), pop = sum(cs.map(c => c.population)), avg = f => r2(sum(cs.map(c => f(c) * c.population)) / (pop || 1)), ps = provincesOf(ctx, id)
+    return Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c])).map(id => { const cs = cellsOf(ctx, id).filter(c => c.population > 0), pop = sum(cs.map(c => c.population)), avg = f => r2(sum(cs.map(c => f(c) * c.population)) / (pop || 1)), ps = provincesOf(ctx, id)
       return { id, name: ctx.state.countries[id].name, population: Math.round(pop), grievance: avg(c => Math.max(0, ...Object.values(c.grievance ?? {}))), compliance: avg(c => ctx.derive.polity.compliance(c.key).total), opinion: avg(c => ctx.derive.polity.opinionGov(c.key)),
         wealth: Math.round(sum(cs.map(c => c.wealth))), cells: cs.length, regions: new Set(ps.map(p => ctx.state.world.regionSnapshot.assignment[p]).filter(Boolean)).size, nations: new Set(cs.map(c => c.nation)).size, provinces: ps.length,
         strength: strengthOf(ctx, id) } }) },

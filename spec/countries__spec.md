@@ -78,6 +78,7 @@ Code: `state.diplomacy.treaties` with `kind: 'Confederation'` `{parties, axes}`;
 - Scenario seeding: `relations.confederations[]` in the scenario (`makeDiplomacyState`). Tested in `tests/diplomacy.test.js` (test names not re-verified).
 
 ### Country Lifecycle
+`landless: true` on a Country record (scenario data; validator: no `countryEmpty` warning, error `landlessOwner` if it owns land): `stepLifecycle` never dissolves it, `ai/index.js` drops its orders. `countries/lifecycle.js` `onMap(record)` = not dissolved, not landless: every list of other Countries filters with it.
 Code: partial — secession in `war/internal.js`; recognition in `diplomacy/actions.js` (`recognizeBloc`, `state.diplomacy.recognition`); treaty-based Dependency/Confederation moves in `diplomacy/treaties.js`; **Merger in `diplomacy/merger.js` (written 2026-11-29, tests not run)**
 ```js
 Formation:   secession (code)  — a winning rebel bloc → state.countries['free-<bloc.id>'] = {name: `Free ${nation}`, titularNations: [largest Nation of the bloc], formedFrom: parent, formedTurn};  governments[id] fresh;  law[id] = copy of the parent's;  held provinces change owner;  Regions re-derive at step 8

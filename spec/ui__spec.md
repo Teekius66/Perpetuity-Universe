@@ -291,7 +291,7 @@ Code: `ui/app.js` and the views above
 
 ## Rules
 2026-12-25 (kb rules 56-59): `ui/app.js` slider position 101 = `Infinity`; `ui/extras.js` `diploNews` (seen keys per player Country; urgent, so it stops a run); `client/readouts.js` `strengthOf`. Rule 56: the Negotiation Screen. Rule 53: `ACTION_MENU.Foreign` = the two screens (2026-12-27). Diplomacy lens: `client/readouts.js` `diplomacyLens`, `ui/views/map.js` (fill, stripes, legend).
-2026-12-27, round 6: `ui/app.js` `isObserver(name)` (trimmed, case-insensitive) on the name of the played Country in the package; with n = Infinity `runMany` then ignores urgent messages and `diploNews`. `svg()` in `ui/dom.js` takes functions as listeners (`onclick`), which the Ties graph needs. `#land-whole` on the Peace Conference takes every free province of the side itself (not of its dependencies).
+2026-12-27, round 6: `ui/app.js` `isObserver(name)` (trimmed, case-insensitive) on the name of the played Country in the package; with n = Infinity `runMany` then ignores urgent messages and `diploNews`. `svg()` in `ui/dom.js` takes functions as listeners (`onclick`), which the Ties graph needs. `#country` calls `client.switchPlayer(id)`, or `client.observe()` for `isObserver` (2026-12-28). `#land-whole` on the Peace Conference takes every free province of the side itself (not of its dependencies).
 Code: per-rule notes
 1. Scope is global: the filter is read by Polity tables, Laws, Estates, drafts and `scopeTree`; the Map lens ignores it (no highlight).
 2. Slice order is reorderable (six permutations); aggregation: extensive sums, intensive by max grievance for heat (not Weight-weighted); hottest child marked.

@@ -4,6 +4,7 @@ import { makeCtx, gate } from '../engine/engine.js'
 import { satisfaction, blocOf, enact, asProposal, peaceTerms, internalTerms, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
 import { alliedDemands, unmetAllies } from '../modules/diplomacy/alliedPeace.js'
 import { leverage, allianceBonus, reputation } from '../modules/diplomacy/readouts.js'
+import { onMap } from '../modules/countries/lifecycle.js'
 import { treatiesOf, partiesOf } from '../modules/diplomacy/common.js'
 import { zoneEdges, throughputCap } from '../modules/economics/derive.js'
 import { effectivePref } from '../modules/polity/cellstate.js'
@@ -80,7 +81,7 @@ export function talkPartners(ctx, me) {
   for (const p of D.proposals ?? []) if (p.status === 'pending' && [p.from, p.to].includes(me)) talking.add(p.from === me ? p.to : p.from)
   const fighting = c => ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(c))
   const wars = ctx.state.war.wars.filter(w => w.active && !w.ended && [w.a, w.b].includes(me) && (!w.internal || (w.a === me && ctx.state.war.blocs?.[w.b]?.status === 'active')))
-  return { countries: Object.keys(ctx.state.countries).filter(c => c !== me && alive.has(c) && ctx.state.countries[c].dissolved === undefined).map(c => ({ id: c, name: N(c), near: near.has(c), talking: talking.has(c), atWar: fighting(c) })).sort((x, y) => y.near - x.near || x.name.localeCompare(y.name)),
+  return { countries: Object.keys(ctx.state.countries).filter(c => c !== me && alive.has(c) && onMap(ctx.state.countries[c])).map(c => ({ id: c, name: N(c), near: near.has(c), talking: talking.has(c), atWar: fighting(c) })).sort((x, y) => y.near - x.near || x.name.localeCompare(y.name)),
     wars: wars.map(w => ({ id: w.id, name: w.internal ? 'the rebels' : N(w.a === me ? w.b : w.a) })) } }
 
 /** The whole screen: `where` = {with} | {war}; `draft` as in `blankTalks`. null when the talks are impossible (no such Country or war). */

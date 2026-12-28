@@ -15,7 +15,7 @@ export function buildState(pkg, ruleset) {
   const edges = {}; for (const e of w.edges) edges[edgeKey(e.a, e.b)] = { ...e }
   const cells = {}
   for (const [key, c] of Object.entries(pkg.polity.cells)) { const [nation, estate, region] = key.split('|')
-    cells[key] = { key, nation, estate, region, population: c.population, wealth: c.wealth, labour: { ...c.labour }, labourCommitted: {}, grievance: {},
+    cells[key] = { key, nation, estate, region, population: c.population, wealth: c.wealth, labour: { ...c.labour }, labourCommitted: {}, grievance: { ...(c.grievance ?? {}) },
       satisfaction: { subsistence: 1, comfort: 1, luxury: 1 }, target: {}, delivered: {}, opinionGovMods: [], prestigeMods: [], fairnessMods: [], cash: 0, pref: { ...(pkg.polity.estates?.[estate]?.prefBaseline ?? {}) }, defiance: {}, hoard: {}, hoardFrac: 0,
       laborProfile: defaultLaborProfile(pkg.polity.estates?.[estate]?.labourShare ?? {}, pkg.nations.nations?.[nation]?.poolAffinity), prefMods: {}, flags: {} } }
   const ownerOfRegion = r => provinces[regs.regions[r]?.provinces[0]]?.owner

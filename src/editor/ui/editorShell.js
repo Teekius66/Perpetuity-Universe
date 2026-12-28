@@ -12,7 +12,7 @@ import { TERRAIN, SURFACE, geometry, hexPath, pickHex, drawEdges } from '../../u
 import { ptr } from '../patch.js'
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
-const SCENARIOS = ['alpha', 'demo', 'elental']          // folders under scenarios/ (a static host cannot list them)
+const SCENARIOS = ['alpha', 'demo', 'elental', 'elental_balance']          // folders under scenarios/ (a static host cannot list them)
 const TABS = ['Overview', 'Map', 'Tables', 'Nations & Countries', 'Generators', 'Validation', 'Playtest']
 let store = null, tab = 'Overview', tool = 'select', toolArg = {}, selected = null, edgeA = null, table = 'goods', filter = '', stroke = 0, painting = false, lastHex = null, playReport = null, ruleset0 = null
 

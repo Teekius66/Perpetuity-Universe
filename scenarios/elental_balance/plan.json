@@ -1,0 +1,401 @@
+{
+ "about": "The table behind the elental_balance scenario. Edit it, then run `npm run build:balance`: tools/makeElentalBalance.mjs rebuilds every other file of this folder except overrides.json. The map, the four side continents and their Countries come from `base` and stay as they are; `replaces` is the Country whose land is divided here.",
+ "base": "elental",
+ "replaces": "venz",
+ "manifest": {
+  "id": "elental_balance",
+  "name": "Elental: Balance of power",
+  "description": "Play-testing: Venz, two rival empires and 16 small states on the main continent; the side continents are those of Elental",
+  "seed": 20261228
+ },
+ "player": "venz",
+ "density": 0.5,
+ "densityNoise": 0.03,
+ "openMountains": true,
+ "lanes": [["p:8,37","p:10,35"]],
+ "province": {"sanitation":0.5,"urbanization":0.1,"infrastructureLevel":30,"tradeInfrastructureLevel":40},
+ "capital": {"urbanization":0.25,"infrastructureLevel":50,"tradeInfrastructureLevel":60},
+ "minority": {"focus":0.8,"local":0.75},
+ "ledgerPerHead": 0.03,
+ "stockPerHead": {"Bread":0.03,"Garments":0.005,"Lumber":0.01,"Cold Weapons":0.03},
+ "about_forms": "A Country has a form of government and one of five estate matrices. The matrix gives the Estates, their Rights and Duties; the form adds who sits in the Council besides. Matrices follow, loosely, those of Venz (feudal), Family (manorial), Alatyr (temple), Retlaytiland (merchant) and Yuku (warband) in the base scenario.",
+ "forms": {
+  "monarchy": {},
+  "theocracy": {"CouncilNational":["clergy"]},
+  "republic": {"CouncilNational":["burghers"],"Veto.market":{"burghers":"weak"}}
+ },
+ "matrices": {
+  "feudal": {
+   "estates": {"peasants":0.86,"nobility":0.05,"clergy":0.04,"burghers":0.05},
+   "labels": {"nobility":"Nobility","peasants":"Peasantry (serfs)"},
+   "grant": {"CouncilNational":["nobility"],"Veto.taxLaw":{"nobility":"strong"},"Veto.retinue":{"nobility":"strong"},"Veto.market":{"nobility":"weak"},"LocalJurisdiction":["nobility"]},
+   "deny": {"MovementAutonomy":["peasants"]},
+   "retinue": {"nobility":0.5},
+   "duties": {"Corvee":{"peasants":0.25},"Levy":{"nobility":1,"peasants":0.4,"burghers":0.2},"RoadWork":{"peasants":0.1},"LoyaltyOath":{"nobility":0.5}},
+   "tax": {"market":0.05,"wealth":0}
+  },
+  "manorial": {
+   "estates": {"peasants":0.88,"nobility":0.06,"clergy":0.03,"burghers":0.03},
+   "labels": {"nobility":"Nobility","peasants":"Peasantry (serfs)"},
+   "grant": {"CouncilNational":["nobility"],"Veto.taxLaw":{"nobility":"strong"},"Veto.war":{"nobility":"weak"},"Veto.administration":{"nobility":"weak"},"LocalJurisdiction":["nobility"],"LegalImmunity":["nobility"]},
+   "deny": {"MovementAutonomy":["peasants"],"MarriageAutonomy":["peasants"],"Petition":["peasants"]},
+   "retinue": {"nobility":0.8},
+   "duties": {"Corvee":{"peasants":0.4,"nobility":0.3},"Levy":{"nobility":0.8,"peasants":0.5}},
+   "tax": {"market":0.05,"wealth":0}
+  },
+  "temple": {
+   "estates": {"peasants":0.84,"nobility":0.03,"clergy":0.08,"burghers":0.05},
+   "labels": {"clergy":"Clergy","peasants":"Peasantry"},
+   "grant": {"CouncilNational":["clergy"],"Veto.taxLaw":{"clergy":"strong"},"Veto.war":{"clergy":"weak"},"LocalJurisdiction":["clergy"],"LegalImmunity":["clergy"]},
+   "deny": {"MarriageAutonomy":["peasants"]},
+   "retinue": {"nobility":0.3},
+   "duties": {"Corvee":{"peasants":0.15},"Levy":{"nobility":0.8,"peasants":0.5},"LoyaltyOath":{"peasants":0.5,"nobility":0.5}},
+   "tax": {"market":0.06,"wealth":0}
+  },
+  "merchant": {
+   "estates": {"peasants":0.82,"nobility":0.02,"clergy":0.03,"burghers":0.13},
+   "labels": {"burghers":"Burghers","peasants":"Peasantry (free)"},
+   "bindingCouncil": true,
+   "grant": {"CouncilNational":["burghers"],"Veto.taxLaw":{"burghers":"weak"},"Veto.market":{"burghers":"weak"}},
+   "deny": {},
+   "retinue": {},
+   "duties": {"Levy":{"burghers":0.6,"nobility":0.6,"peasants":0.25}},
+   "tax": {"market":0.04,"wealth":0.002}
+  },
+  "warband": {
+   "estates": {"slaves":0.5,"peasants":0.26,"overlords":0.04,"clergy":0.04,"burghers":0.16},
+   "labels": {"overlords":"Overlords","slaves":"Slaves","burghers":"Free people","peasants":"Peasantry"},
+   "grant": {"Veto.war":{"overlords":"strong"},"Veto.market":{"overlords":"weak"},"LocalJurisdiction":["overlords"],"LegalImmunity":["overlords"]},
+   "deny": {"MovementAutonomy":["slaves","peasants"],"MarriageAutonomy":["slaves"],"Petition":["slaves"],"Lending":["slaves"]},
+   "retinue": {"overlords":0.8},
+   "duties": {"Corvee":{"slaves":0.6,"peasants":0.2},"Levy":{"overlords":1,"burghers":0.8,"peasants":0.3}},
+   "tax": {"market":0.08,"wealth":0}
+  }
+ },
+ "tensionKinds": {
+  "national": {"need":"identity_autonomy","people":"nation","policy":"language_policy","start":0.6,"laws":[["rights","MarriageAutonomy","people",false],["rights","Retinue","people",0.4]]},
+  "serfs": {
+   "need": "fairness",
+   "people": ["peasants","slaves"],
+   "lords": ["nobility","overlords"],
+   "start": 0.55,
+   "laws": [
+    ["duties","Corvee","people",0.7],["duties","RoadWork","people",0.1],
+    ["rights","MarriageAutonomy","people",false],
+    ["rights","LegalImmunity","lords",true],
+    ["rights","LocalJurisdiction","lords",true],
+    ["rights","Retinue","people",0.3]
+   ]
+  },
+  "tithe": {
+   "need": "fairness",
+   "people": ["peasants","slaves"],
+   "lords": ["clergy"],
+   "start": 0.55,
+   "laws": [["duties","Corvee","people",0.5],["rights","LocalJurisdiction","lords",true],["requisitions","Grain","people",0.25],["rights","Retinue","people",0.3]]
+  },
+  "taxes": {"need":"fairness","people":["burghers","peasants","slaves"],"start":0.5,"laws":[["duties","Taxation","people",{"market":0.25,"wealth":0.02}],["rights","Retinue","people",0.3]]},
+  "conscription": {
+   "need": "security",
+   "people": ["peasants","slaves"],
+   "start": 0.5,
+   "laws": [["duties","Levy","people",1],["duties","Hospitality","people",0.7],["duties","Corvee","people",0.4],["rights","Retinue","people",0.3]]
+  },
+  "voice": {
+   "need": "identity_autonomy",
+   "people": ["burghers","peasants","slaves"],
+   "start": 0.6,
+   "laws": [["rights","CouncilRegional","people",true],["duties","Taxation","people",{"market":0.12,"wealth":0.01}],["rights","Retinue","people",0.5]]
+  },
+  "guilds": {
+   "need": "excellence",
+   "people": ["peasants","slaves"],
+   "lords": ["burghers"],
+   "start": 0.5,
+   "laws": [["rights","SkilledLabourPermissions","people",["Mining","Woodcraft","Fishing"]],["duties","Taxation","people",{"market":0.15,"wealth":0}],["rights","Retinue","people",0.3]]
+  }
+ },
+ "nations": {
+  "morvani": {
+   "name": "Morvani",
+   "color": "#6c3483",
+   "temperament": 0.6,
+   "affinity": {"Teaching":1.2,"Medicine":1.2,"Crafting/Industry":0.85},
+   "pref": {"ruthlessness_restraint":0.1,"conservatism_reformism":0.7,"extraction_investment":0.3,"homogenizing_pluralist":0.6,"fervor_secular":0.9}
+  },
+  "calvessi": {
+   "name": "Calvessi",
+   "color": "#1f618d",
+   "temperament": 0.5,
+   "affinity": {"Trade/Commerce":1.3,"Crafting/Industry":1.2,"Agriculture":0.85},
+   "pref": {"ruthlessness_restraint":-0.2,"conservatism_reformism":-0.4,"extraction_investment":-0.2,"homogenizing_pluralist":-0.3,"fervor_secular":-0.4}
+  },
+  "droski": {
+   "name": "Droski",
+   "color": "#7e5109",
+   "temperament": 0.8,
+   "affinity": {"Mining":1.3,"Cavalry":1.3},
+   "pref": {"ruthlessness_restraint":0.7,"conservatism_reformism":0.3,"extraction_investment":0.6,"homogenizing_pluralist":0.2,"fervor_secular":0.1}
+  },
+  "ostruni": {
+   "name": "Ostruni",
+   "color": "#b7950b",
+   "temperament": 0.7,
+   "affinity": {"Agriculture":1.15},
+   "pref": {"ruthlessness_restraint":-0.4,"conservatism_reformism":0.1,"extraction_investment":-0.3,"homogenizing_pluralist":-0.4,"fervor_secular":0.2}
+  },
+  "halvi": {
+   "name": "Halvi",
+   "color": "#117864",
+   "temperament": 0.4,
+   "affinity": {"Medicine":1.3},
+   "pref": {"ruthlessness_restraint":-0.3,"conservatism_reformism":0.5,"extraction_investment":0,"homogenizing_pluralist":-0.2,"fervor_secular":0.8}
+  },
+  "kharduini": {
+   "name": "Kharduini",
+   "color": "#424949",
+   "temperament": 0.6,
+   "affinity": {"Mining":1.5},
+   "pref": {"ruthlessness_restraint":0.4,"conservatism_reformism":0.6,"extraction_investment":0.4,"homogenizing_pluralist":0.1,"fervor_secular":0.2}
+  },
+  "sielli": {
+   "name": "Sielli",
+   "color": "#e67e22",
+   "temperament": 0.5,
+   "affinity": {"Trade/Commerce":1.4,"Fishing":1.2},
+   "pref": {"ruthlessness_restraint":-0.3,"conservatism_reformism":-0.5,"extraction_investment":0,"homogenizing_pluralist":-0.5,"fervor_secular":-0.5}
+  },
+  "marenni": {
+   "name": "Marenni",
+   "color": "#58d68d",
+   "temperament": 0.4,
+   "affinity": {"Agriculture":1.1,"Woodcraft":1.2},
+   "pref": {"ruthlessness_restraint":-0.5,"conservatism_reformism":0.2,"extraction_investment":-0.4,"homogenizing_pluralist":-0.2,"fervor_secular":0.1}
+  },
+  "tolmiri": {
+   "name": "Tolmiri",
+   "color": "#a569bd",
+   "temperament": 0.6,
+   "affinity": {"Meteomancy/Theurgy":1.3,"Medicine":1.2},
+   "pref": {"ruthlessness_restraint":0.1,"conservatism_reformism":0.6,"extraction_investment":0.2,"homogenizing_pluralist":0.4,"fervor_secular":0.9}
+  },
+  "pellori": {
+   "name": "Pellori",
+   "color": "#ec7063",
+   "temperament": 0.6,
+   "affinity": {"Crafting/Industry":1.3},
+   "pref": {"ruthlessness_restraint":-0.1,"conservatism_reformism":-0.3,"extraction_investment":0.1,"homogenizing_pluralist":-0.2,"fervor_secular":-0.3}
+  },
+  "ashkari": {
+   "name": "Ashkari",
+   "color": "#ba4a00",
+   "temperament": 0.9,
+   "affinity": {"Cavalry":1.5,"Shock Infantry":1.2},
+   "pref": {"ruthlessness_restraint":0.9,"conservatism_reformism":0.4,"extraction_investment":0.5,"homogenizing_pluralist":0.1,"fervor_secular":0.3}
+  },
+  "brenni": {
+   "name": "Brenni",
+   "color": "#5499c7",
+   "temperament": 0.7,
+   "affinity": {"Mining":1.2,"Woodcraft":1.1},
+   "pref": {"ruthlessness_restraint":0,"conservatism_reformism":0.7,"extraction_investment":-0.1,"homogenizing_pluralist":0.2,"fervor_secular":0.8}
+  },
+  "ysmeri": {
+   "name": "Ysmeri",
+   "color": "#45b39d",
+   "temperament": 0.5,
+   "affinity": {"Fishing":1.4,"Culture":1.2},
+   "pref": {"ruthlessness_restraint":-0.4,"conservatism_reformism":0.3,"extraction_investment":-0.2,"homogenizing_pluralist":-0.1,"fervor_secular":0.7}
+  }
+ },
+ "countries": {
+  "venz": {
+   "code": "V",
+   "name": "Venz",
+   "color": "#c0392b",
+   "government": "monarchy","matrix":"feudal",
+   "nation": "venzs",
+   "at": [23,15],
+   "minorities": {"ostruni":0.12,"droski":0.1},
+   "tensions": [{"kind":"national","nation":"ostruni"},{"kind":"serfs","sizes":{"Corvee":1,"RoadWork":0.5}}]
+  },
+  "morvane": {
+   "code": "W",
+   "name": "Morvane",
+   "color": "#8e44ad",
+   "government": "theocracy","matrix":"temple",
+   "nation": "morvani",
+   "at": [14,28],
+   "minorities": {"ostruni":0.15,"sielli":0.12},
+   "tensions": [{"kind":"national","nation":"ostruni"},{"kind":"conscription"}]
+  },
+  "calvessa": {
+   "code": "E",
+   "name": "Calvessa",
+   "color": "#2874a6",
+   "government": "republic","matrix":"merchant",
+   "nation": "calvessi",
+   "at": [33,27],
+   "minorities": {"ashkari":0.15,"brenni":0.12},
+   "tensions": [{"kind":"national","nation":"ashkari"},{"kind":"guilds"}]
+  },
+  "harrowmark": {"code":"a","name":"Harrowmark","color":"#e6b0aa","government":"monarchy","matrix":"feudal","nation":"venzs","tensions":[{"kind":"serfs"},{"kind":"voice"}]},
+  "estermark": {
+   "code": "b",
+   "name": "Estermark",
+   "color": "#d98880",
+   "government": "monarchy","matrix":"manorial",
+   "nation": "venzs",
+   "minorities": {"droski":0.15},
+   "tensions": [{"kind":"national","nation":"droski"},{"kind":"conscription"}]
+  },
+  "vellmoor": {"code":"m","name":"Vellmoor","color":"#cd6155","government":"monarchy","matrix":"manorial","nation":"venzs","tensions":[{"kind":"serfs"},{"kind":"voice"}]},
+  "lindvar": {"code":"e","name":"Lindvar","color":"#f5b7b1","government":"republic","matrix":"merchant","nation":"venzs","minorities":{"ostruni":0.15},"tensions":[{"kind":"national","nation":"ostruni"},{"kind":"taxes"}]},
+  "kestrin": {"code":"f","name":"Kestrin","color":"#e59866","government":"theocracy","matrix":"temple","nation":"venzs","tensions":[{"kind":"tithe"},{"kind":"conscription"}]},
+  "drosk": {"code":"c","name":"Drosk","color":"#935116","government":"monarchy","matrix":"warband","nation":"droski","tensions":[{"kind":"serfs"},{"kind":"conscription"}]},
+  "ostrun": {
+   "code": "d",
+   "name": "Ostrun",
+   "color": "#d4ac0d",
+   "government": "republic","matrix":"feudal",
+   "nation": "ostruni",
+   "minorities": {"venzs":0.15,"morvani":0.12},
+   "tensions": [{"kind":"national","nation":"venzs"},{"kind":"taxes"}]
+  },
+  "halvik": {"code":"g","name":"Halvik","color":"#148f77","government":"theocracy","matrix":"temple","nation":"halvi","minorities":{"droski":0.15},"tensions":[{"kind":"national","nation":"droski"},{"kind":"tithe"}]},
+  "kharduin": {"code":"h","name":"Kharduin","color":"#616a6b","government":"monarchy","matrix":"feudal","nation":"kharduini","minorities":{"droski":0.18},"tensions":[{"kind":"national","nation":"droski"},{"kind":"serfs"}]},
+  "sielle": {"code":"i","name":"Sielle","color":"#f39c12","government":"republic","matrix":"merchant","nation":"sielli","tensions":[{"kind":"taxes"},{"kind":"voice"}]},
+  "marenne": {"code":"j","name":"Marenne","color":"#82e0aa","government":"republic","matrix":"merchant","nation":"marenni","tensions":[{"kind":"taxes"},{"kind":"conscription"}]},
+  "tolmira": {"code":"k","name":"Tolmira","color":"#bb8fce","government":"theocracy","matrix":"warband","nation":"tolmiri","tensions":[{"kind":"tithe"},{"kind":"conscription"}]},
+  "pelloria": {
+   "code": "l",
+   "name": "Pelloria",
+   "color": "#f1948a",
+   "government": "republic","matrix":"warband",
+   "nation": "pellori",
+   "minorities": {"tolmiri":0.15},
+   "tensions": [{"kind":"national","nation":"tolmiri"},{"kind":"guilds"}]
+  },
+  "ashkar": {
+   "code": "n",
+   "name": "Ashkar",
+   "color": "#dc7633",
+   "government": "monarchy","matrix":"manorial",
+   "nation": "ashkari",
+   "minorities": {"calvessi":0.18},
+   "tensions": [{"kind":"national","nation":"calvessi"},{"kind":"conscription"}]
+  },
+  "brenoch": {
+   "code": "o",
+   "name": "Brenoch",
+   "color": "#7fb3d5",
+   "government": "theocracy","matrix":"temple",
+   "nation": "brenni",
+   "minorities": {"calvessi":0.15},
+   "tensions": [{"kind":"national","nation":"calvessi"},{"kind":"tithe"}]
+  },
+  "ysmere": {"code":"p","name":"Ysmere","color":"#73c6b6","government":"theocracy","matrix":"manorial","nation":"ysmeri","tensions":[{"kind":"tithe"},{"kind":"voice"}]}
+ },
+ "land": {
+    "venz": {"Grain": 0.491, "Timber": 0.986, "Coal": 0.986, "Wool": 0.338, "Fiber": 0.338, "Hides": 0.338, "Herbs": 0.488, "Iron Ore": 0.3, "Precious Metal Ore": 0.6},
+    "morvane": {"Grain": 0.242, "Timber": 1.31, "Coal": 1.31, "Wool": 0.333, "Fiber": 0.333, "Hides": 0.333, "Herbs": 0.826, "Iron Ore": 0.4},
+    "calvessa": {"Grain": 0.244, "Timber": 1.19, "Coal": 1.19, "Wool": 0.763, "Fiber": 0.763, "Hides": 0.763, "Herbs": 0.302, "Precious Metal Ore": 1.8, "Fine Horses": 0.4},
+    "harrowmark": {"Grain": 0.212, "Timber": 1.9, "Coal": 1.9, "Wool": 0.734, "Fiber": 0.734, "Hides": 0.734, "Herbs": 4.33},
+    "estermark": {"Grain": 0.154, "Timber": 2.05, "Coal": 2.05, "Wool": 0.53, "Fiber": 0.53, "Hides": 0.53, "Herbs": 6.61},
+    "vellmoor": {"Grain": 0.183, "Timber": 1.31, "Coal": 1.31, "Wool": 0.193, "Fiber": 0.193, "Hides": 0.193, "Herbs": 0.209},
+    "lindvar": {"Grain": 0.537, "Timber": 1.93, "Coal": 1.93, "Wool": 0.734, "Fiber": 0.734, "Hides": 0.734, "Herbs": 6.43, "Iron Ore": 0.4},
+    "kestrin": {"Grain": 0.552, "Timber": 0.773, "Coal": 0.773, "Wool": 0.658, "Fiber": 0.658, "Hides": 0.658, "Herbs": 0.43},
+    "drosk": {"Grain": 0.176, "Timber": 1.24, "Coal": 1.24, "Wool": 0.862, "Fiber": 0.862, "Hides": 0.862, "Herbs": 13.1, "Iron Ore": 2.5, "Fine Horses": 1.5},
+    "ostrun": {"Grain": 0.532, "Timber": 1.04, "Coal": 1.04, "Wool": 0.763, "Fiber": 0.763, "Hides": 0.763, "Herbs": 9.49, "Iron Ore": 0.4},
+    "halvik": {"Grain": 0.168, "Timber": 0.861, "Coal": 0.861, "Wool": 0.756, "Fiber": 0.756, "Hides": 0.756, "Herbs": 18.2},
+    "kharduin": {"Grain": 5.7, "Timber": 1.05, "Coal": 1.05, "Wool": 0.811, "Fiber": 0.811, "Hides": 0.811, "Herbs": 10.1, "Iron Ore": 3},
+    "sielle": {"Grain": 0.249, "Timber": 2.8, "Coal": 2.8, "Wool": 0.68, "Fiber": 0.68, "Hides": 0.68, "Herbs": 10.8},
+    "marenne": {"Grain": 0.404, "Timber": 1.59, "Coal": 1.59, "Wool": 0.566, "Fiber": 0.566, "Hides": 0.566, "Herbs": 1.14, "Iron Ore": 0.4},
+    "tolmira": {"Grain": 0.332, "Timber": 1.01, "Coal": 1.01, "Wool": 0.34, "Fiber": 0.34, "Hides": 0.34, "Herbs": 0.25},
+    "pelloria": {"Grain": 0.242, "Timber": 1.22, "Coal": 1.22, "Wool": 0.419, "Fiber": 0.419, "Hides": 0.419, "Herbs": 0.331},
+    "ashkar": {"Grain": 0.275, "Timber": 2.54, "Coal": 2.54, "Wool": 0.652, "Fiber": 0.652, "Hides": 0.652, "Herbs": 0.523, "Iron Ore": 20, "Fine Horses": 20},
+    "brenoch": {"Grain": 5.24, "Timber": 0.741, "Coal": 0.741, "Wool": 0.268, "Fiber": 0.268, "Hides": 0.268, "Herbs": 0.407},
+    "ysmere": {"Grain": 0.229, "Timber": 2.34, "Coal": 2.34, "Wool": 0.743, "Fiber": 0.743, "Hides": 0.743, "Herbs": 15.1}
+  },
+ "work": {},
+ "stock": {},
+ "forts": {
+  "venz": [["lindvar", 3], ["kestrin", 2]],
+  "morvane": [["ostrun", 4]],
+  "calvessa": [["halvik", 3], ["ashkar", 2]],
+  "lindvar": [["venz", 2]],
+  "kestrin": [["venz", 2]],
+  "ostrun": [["morvane", 2]],
+  "halvik": [["calvessa", 2]],
+  "drosk": [["halvik", 2]],
+  "kharduin": [["drosk", 2]],
+  "ashkar": [["calvessa", 2]]
+ },
+ "fortReserve": 1,
+ "landless": {"observer":{"name":"observer","color":"#bdc3c7"}},
+ "claims": [
+  ["venz","harrowmark"],
+  ["venz","estermark"],
+  ["venz","lindvar"],
+  ["venz","kestrin"],
+  ["venz","vellmoor"],
+  ["morvane","ostrun"],
+  ["morvane","sielle"],
+  ["morvane","tolmira"],
+  ["calvessa","ashkar"],
+  ["calvessa","brenoch"],
+  ["calvessa","pelloria"],
+  ["drosk","halvik"],
+  ["ostrun","lindvar"],
+  ["ashkar","marenne"],
+  ["halvik","drosk"]
+ ],
+ "dependencies": [["morvane","sielle"],["calvessa","brenoch"]],
+ "realm": [
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................VVV.V.......bb..................",
+  ".....................VVVVVV......bbbb................",
+  "....................VVVVVVVV....bbbbb................",
+  ".............aa......VVVVVV...m..bbb.................",
+  "............aaaa....VVVVVVVV...mm...ccchh............",
+  "............aaaa...VVVVVVVVV...mmmmcccch.............",
+  ".............aaa....VVVVVVVVf.....gcccchh............",
+  "..............a.....VVVVVVVff....ggccchh.............",
+  "..............dddddeeeee.....f.o..ggg................",
+  ".............ddddddeeeee....ff.oo.g.g................",
+  "..............dddddeeeee....fffooggggg...............",
+  ".............ddddd.eeee....fffooEEEEg................",
+  "..............WWWW..e.e...n.ffEEEEEEE.pp.............",
+  "............WWWWWW.iii..jjnnnEEEEEEEEppp.............",
+  "............WWWWWWWiii...jjnnEEEEEEEEEpp.............",
+  "............WWW.WWWi..jj.j.nEEEEEEEEE................",
+  "............WWW.WWW...jjjj...EEEEEEEE................",
+  "...........WWWWWWWW.kkjjjl...EEEEEEE.................",
+  "...........WWWWWWWW.kkkkklll..EE.....................",
+  "............WWWWWW..kkkkllll..EE.....................",
+  ".............WWWWW..kkk.llll.........................",
+  "..........................ll.........................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  ".....................................................",
+  "....................................................."
+ ]
+}

@@ -5,6 +5,7 @@ import { ownerTradeFactor } from '../modules/diplomacy/border.js'
 import { armyMen, treatyTier, leverage } from '../modules/diplomacy/readouts.js'
 import { supportedTier, turnIncome, SPHERES } from '../modules/diplomacy/confederation.js'
 import { SPHERE } from './termWords.js'
+import { onMap } from '../modules/countries/lifecycle.js'
 import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
 import { pairTrade } from './termCatalog.js'
 
@@ -40,7 +41,7 @@ function confederationNotes(ctx, spec, me, them, N, add) {
     if (d.kind === 'money') { money[d.by] = (money[d.by] ?? 0) - d.amount; money[to] = (money[to] ?? 0) + d.amount; if (turnIncome(ctx, d.by) < d.amount) notes.push(`${who(d.by)} took in less than that last turn.`) }
     if (d.kind === 'good') { const held = Math.floor(G(d.by).inventory?.[d.good] ?? 0); add(`${who(d.by)}: ${d.good} in the government stock`, held, Math.max(0, held - d.amount)); notes.push(held < d.amount ? `The stock does not cover even one delivery of ${d.good}.` : `The ${d.good} in stock lasts ${Math.floor(held / d.amount)} ${Math.floor(held / d.amount) === 1 ? 'turn' : 'turns'} without new purchases.`) }
     if (d.kind === 'army' || d.kind === 'protection') add(`Men beside ${to === me ? 'you' : N(to)} ${d.kind === 'army' ? 'in any war' : 'when attacked'}`, Math.round(armyMen(ctx, to)), Math.round(armyMen(ctx, to) + armyMen(ctx, d.by)))
-    if (d.kind === 'support') { const rest = Object.keys(ctx.state.countries).filter(c => c !== me && c !== them && ctx.state.countries[c].dissolved === undefined), of = c => leverage(ctx, c, rest).diplomatic; add(`${who(to)}: diplomatic leverage over the rest of the world`, Math.round(of(to) * 100) / 100, Math.round((of(to) + of(d.by) * d.amount / 100) * 100) / 100) }
+    if (d.kind === 'support') { const rest = Object.keys(ctx.state.countries).filter(c => c !== me && c !== them && onMap(ctx.state.countries[c])), of = c => leverage(ctx, c, rest).diplomatic; add(`${who(to)}: diplomatic leverage over the rest of the world`, Math.round(of(to) * 100) / 100, Math.round((of(to) + of(d.by) * d.amount / 100) * 100) / 100) }
     if (d.kind === 'information') notes.push(`${N(d.by)} helps to find foreign agents in the land of ${N(to)}.`)
     if (d.kind === 'technology') notes.push(supportedTier(ctx, d.by) === supportedTier(ctx, to) ? 'Both armies have the same technology now, so sharing it changes nothing yet.' : `The armies of ${N(to)} fight with the weapons of ${N(d.by)}.`) }
   for (const c of [me, them]) if (money[c]) add(`${who(c)}: treasury income a turn`, Math.round(turnIncome(ctx, c)), Math.round(turnIncome(ctx, c) + money[c]))

@@ -1,0 +1,24 @@
+{
+  "tuning": {
+    "war.sea.needShips": {"value": 0, "status": "authored"},
+    "war.forest.block": {"value": 101, "status": "authored"},
+    "zone.capBase": {"value": 400, "status": "authored"},
+    "compliance.controlPerCapita": {"value": 0.04, "status": "authored"},
+    "opinion.satNeutral": {"value": 1.0, "status": "authored"},
+    "opinion.k": {"value": 2, "status": "authored"},
+    "law.corvee.grievance": {"value": 1.5, "status": "authored"},
+    "titular.cost": {"value": 3, "status": "authored"},
+    "assim.accommodate.ease": {"value": 0.05, "status": "authored"},
+    "assembly.claim": {"value": 0.12, "status": "authored"},
+    "law.levy.fear": {"value": 0.25, "status": "authored"},
+    "law.hosting.fear": {"value": 0.2, "status": "authored"},
+    "law.trades.ambition": {"value": 0.5, "status": "authored"},
+    "mom.rise": {"value": 1.0, "status": "authored"},
+    "civil.revolt": {"value": 1.6, "status": "authored"}
+  },
+  "needs": {
+    "fairness": {"accum": 0.2, "decay": 0.1},
+    "security": {"accum": 0.2, "decay": 0.1},
+    "excellence": {"accum": 0.2, "decay": 0.1}
+  }
+}

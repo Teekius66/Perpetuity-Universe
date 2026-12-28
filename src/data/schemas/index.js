@@ -14,16 +14,17 @@ export const worldSchema = obj({
     habitability: en(['Wasteland', 'Claimed/Frontier', 'Settled'], { required: true }), waterSource: en(['river_adjacent', 'coastal', 'none']),
     maxArea: num({ min: 0 }), maxArableArea: num({ min: 0 }), maxPopulationDensity: num({ min: 0 }), population: num({ min: 0 }), urbanization: num({ min: 0, max: 1 }), sanitation: num({ min: 0, max: 1 }),
     infrastructureLevel: num({ min: 0, max: 100 }), tradeInfrastructureLevel: num({ min: 0, max: 100 }), owner: F('any'), provenance: en(['generated', 'manual']), resourceOverrides: rec(num({ min: 0 })) })),
-  edges: list(obj({ a: ref('provinces', { required: true }), b: ref('provinces', { required: true }), type: en(['river', 'mountain_pass', 'sea_lane'], { required: true }), fortress: bool(), bridge: bool(), viaHexes: F('any') })),
+  edges: list(obj({ a: ref('provinces', { required: true }), b: ref('provinces', { required: true }), type: en(['river', 'mountain_pass', 'sea_lane']), fortress: bool(), bridge: bool(), owner: ref('countries'), home: ref('provinces'), fort: str(), viaHexes: F('any') })),
   warehouses: rec(obj({ capacity: F('any'), stock: rec(num({ min: 0 })) })) })
 export const nationsSchema = obj({ nations: rec(obj({ name: str({ required: true }), color: F('color'), reactionTemperament: num({ min: 0, max: 1 }), poolAffinity: rec(num({ min: 0 })), prefTraits: rec(num({ min: -1, max: 1 })), materialModifier: obj({ effectiveness: num({ min: 0 }), speedPenalty: num({ min: 0 }) }) })),
   presence: rec(rec(num({ min: 0 }))) })
-export const countriesSchema = obj({ countries: rec(obj({ name: str({ required: true }), color: F('color'), titularNations: list(ref('nations')), isPlayer: bool(), aiProfile: F('any'), technologyTier: en(['cold_steel', 'gunpowder']) })) })
+export const countriesSchema = obj({ countries: rec(obj({ name: str({ required: true }), color: F('color'), titularNations: list(ref('nations')), isPlayer: bool(), aiProfile: F('any'), technologyTier: en(['cold_steel', 'gunpowder']),
+  assimilationPolicy: rec(en(['suppress', 'accommodate', 'fund_culture', 'language_policy'])), landless: bool({ doc: 'a nation to watch the world with: it has no province, never dissolves and is nobody\'s counterpart' }) })) })
 export const politySchema = obj({
   estates: rec(obj({ label: str({ required: true }), populationShare: num({ min: 0, max: 1, required: true }), prefBaseline: rec(num({ min: -1, max: 1 })), wealthPerCap: num({ min: 0 }), labourShare: rec(num({ min: 0, max: 1 })) })),
   lawTemplates: rec(obj({ rights: rec(F('any')), duties: rec(F('any')), requisitions: list(F('any')) })),
   countryLaws: rec(obj({ template: ref('lawTemplates', { required: true }), overrides: F('any') })),
-  cells: rec(obj({ population: num({ min: 0, required: true }), wealth: num({ min: 0 }), labour: rec(num({ min: 0 })) })),
+  cells: rec(obj({ population: num({ min: 0, required: true }), wealth: num({ min: 0 }), labour: rec(num({ min: 0 })), grievance: rec(num({ min: 0, max: 1 }), { doc: 'need -> grievance on the first turn' }) })),
   governments: rec(obj({ ledger: num({ min: 0 }), commitBureaucrats: num({ min: 0, max: 1 }) })) })
 export const relationsSchema = obj({ claims: list(F('any')), treaties: list(F('any')), confederations: list(F('any')) })
 export const scenarioSchema = obj({ startTurn: int({ min: 0 }), playerCountry: ref('countries', { required: true }), options: F('any') })
