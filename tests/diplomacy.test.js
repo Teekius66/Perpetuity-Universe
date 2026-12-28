@@ -50,11 +50,11 @@ test('proposals: an AI recipient decides at once; a player recipient answers; De
   assert.ok(D(c).treaties.some(t => t.tier === 'Defensive' && t.status === 'active')); assert.equal(D(c).proposals.length, 0)
 })
 test('ratification consults the treaty Veto holders like any gated act: a cell holding Veto.treaty can refuse what the Government accepts', async () => {
-  const c = await boot(); tune(c, 'treaty.axisBurden', 0); tune(c, 'treaty.cellAxisCost', 5)
+  const c = await boot(); tune(c, 'treaty.axisBurden', 0); tune(c, 'treaty.cellAxisCost', 5); tune(c, 'price.base', 0); tune(c, 'price.suspicion', 0); tune(c, 'price.load', 0)
   const ax = ['MilitaryCap', 'TradeAccess'].map(axis => ({ axis, terms: {} }))
   await c.submit({ actor: V, type: 'proposeTreaty', params: { to: 'kerinia', kind: 'Confederation', axes: ax } }); await c.endTurn()
   assert.ok(D(c).treaties.some(t => t.kind === 'Confederation'), 'no Veto holder: the Government decides')
-  const c2 = await boot(); tune(c2, 'treaty.axisBurden', 0); tune(c2, 'treaty.cellAxisCost', 5); const cell = cellIn(c2, 'kerinia', 'p:18,10') ?? Object.values(c2.state.polity.cells).find(x => x.nation === 'kerin')
+  const c2 = await boot(); tune(c2, 'treaty.axisBurden', 0); tune(c2, 'treaty.cellAxisCost', 5); tune(c2, 'price.base', 0); tune(c2, 'price.suspicion', 0); tune(c2, 'price.load', 0); const cell = cellIn(c2, 'kerinia', 'p:18,10') ?? Object.values(c2.state.polity.cells).find(x => x.nation === 'kerin')
   c2.state.polity.law.kerinia.rights['Veto.treaty'] = [{ scope: { kind: 'cell', nation: cell.nation, estate: cell.estate, region: cell.region }, value: true, declaredTurn: 0 }]
   await c2.submit({ actor: V, type: 'proposeTreaty', params: { to: 'kerinia', kind: 'Confederation', axes: ax } }); await c2.endTurn()
   assert.ok(!D(c2).treaties.some(t => t.kind === 'Confederation')); assert.match(D(c2).rejected.at(-1).reason, /Veto holders refused/)

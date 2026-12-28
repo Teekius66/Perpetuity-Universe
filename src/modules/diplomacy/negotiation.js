@@ -13,6 +13,7 @@ import { gate } from '../../engine/engine.js'
 import { D, KINDS, ALLIANCE_TIERS, isCountry, treatiesOf } from './common.js'
 import { reputation, addReputation, leverage } from './readouts.js'
 import { treatyValue, ratify, installTreaty } from './treaties.js'
+import { priced } from './rivalry.js'
 import { confederationFault } from './confederation.js'
 import { alliesIn, obligatoryAsks, settleAllies, notePeaceFailed, clearPeaceFailed } from './alliedPeace.js'
 import { mergerCheck, executeMerger, lesserOf } from './merger.js'
@@ -99,8 +100,8 @@ export function satisfaction(ctx, n, country) {
   if (isInternal(n)) return ctx.derive.war.internalSatisfaction(n.war, country, internalTerms(tableOf(n)))
   if (isPeace(n)) return ctx.derive.war.peaceEvaluation(country, other, peaceTerms(n, obligatory(n), ctx))
   const ps = tableOf(n).map(t => asProposal(n, t)); if (!ps.length) return 0
-  const modifier = party => 1 + ctx.T('treaty.rep') * reputation(ctx, party, other)
-  return ps.reduce((s, p) => s + stance(country, p, ctx, { selfInterest: party => treatyValue(ctx, party, p), modifier }), 0) / ps.length }
+  const modifier = party => Math.max(0.1, 1 + ctx.T('treaty.rep') * reputation(ctx, party, other))
+  return ps.reduce((s, p) => s + stance(country, p, ctx, { selfInterest: party => treatyValue(ctx, party, p) + priced(ctx, party, other, p), modifier }), 0) / ps.length }
 
 /** `c` with those bound to fight beside it (Defensive or Standing Offensive allies, Confederation members), without `other`. */
 export const blocOf = (ctx, c, other) => [c, ...new Set((ctx.state.diplomacy?.treaties ?? []).filter(t => t.status === 'active' && (t.kind === 'Confederation' || (t.kind === 'Alliance' && ['Defensive', 'StandingOffensive'].includes(t.tier))) && t.parties?.includes(c))

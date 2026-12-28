@@ -92,6 +92,38 @@ withdrawing from a negotiation as the stronger party (−, decaying; see Negotia
 ```
 Never a freely-spent independent currency.
 
+### Suspicion (2026-12-28)
+Designer: diplomacy is tuned to competition and conflict; wary and rival attitudes are common, in every scenario. All numbers are **proposed** placeholders; a scenario may override each.
+Suspicion(A → B) is A's standing distrust of B, whatever B has done. It is derived each time, never stored, and lasts as long as its reasons do. Shares are points of the opinion shown in the UI (−100% to 100%):
+
+| Reason | Points |
+|---|---|
+| no alliance or Confederation binds them | 5 |
+| they share a land border | 12 |
+| B is stronger than A (by how much; 30% of it without a border) | up to 30 |
+| both are stronger than the average Country: they compete for the first place | up to 23 |
+| B holds a lasting cause for war against A (a claim, for example) | 12 |
+| A holds one against B | 7 |
+| they share a titular Nation: each could rule the other's people | 10 |
+| their ideals (observed Portraits) differ | by the mean distance |
+| A is at war with, or sanctions, an ally of B | 13 |
+
+- The total is at most 80. **A common danger eases it**: the same stronger neighbour to fear, or a common enemy.
+- **Opinion** = belief about conduct (Reputational Leverage) − Suspicion. The UI shows it, the state of affairs (rivalry, wary) and the AI's Posture read it. Leverage and foreign Vetoes keep reading conduct alone.
+- Kinship of peoples still works for the sympathy of the people; between the two Governments it is a reason for distrust.
+
+### The price of cooperation (2026-12-28)
+Designer: alliances and other cooperation do not come for free. All numbers are **proposed** placeholders.
+Before any side signs an Alliance, Confederation or Cooperation, it weighs against the benefit of the treaty:
+- **the promise itself**, more for a partner without a common border, danger or enemy;
+- **its distrust** of the partner (Suspicion);
+- **the promises it already keeps**: every further ally is dearer than the last. Benevolent Neutrality counts for less when a promise to fight is weighed. For Cooperation, the partners it already has count, lightly;
+- **the partner's quarrels**, for promises to fight: every enemy the partner has and it does not.
+
+A common danger or enemy speaks for the treaty, and so does goodwill: gifts can win over a reluctant Country. Benevolent Neutrality asks 60% of the price of a promise to fight. The guaranteed side of a Guarantee pays nothing.
+
+**Upkeep.** Each turn an Alliance costs each side a share of its Government's income (envoys, garrisons, supplies): Benevolent Neutrality 1%, Coalition 2%, Defensive 3%, Guarantee 3% (guarantor only), Standing Offensive 5%. The money leaves the treasury; the ally does not receive it. A Government that cannot pay is thought worse of by its ally.
+
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)
 "Concert" is a metaphor: no body, no vote, no entity. International order is the web of lateral treaties plus the weight of the strongest Countries.
 A Sanction or Coalition is **great-power-backed** when its imposers include a sufficient share of the strongest Countries, ranked by the Military and Economic
@@ -407,6 +439,7 @@ deniability cost.
 
 33. **(2026-12-27, designer)** A declaration of war closes all treaty talks and proposals between the Countries it sets against each other.
 34. **(2026-12-27, designer)** Allies of a side hand it obligatory and optional demands; a peace without the obligatory ones is a separate peace (`war__kb.md`).
+35. **(2026-12-28, designer)** Cooperation has a price and an upkeep, and standing reasons for distrust weigh on every opinion (Suspicion; The price of cooperation).
 
 **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
 
@@ -463,6 +496,7 @@ deniability cost.
 - **2026-12-04 — proposed (Negotiation Session rev 6, Rule 31)**: AI Countries open and fill a Peace Conference with the player's own acts (designer's instruction; rules in `ai_war__kb.md`); no rule of this file changed, the pointers were corrected; the cession re-check also guards the one-shot Propose Peace (`war__kb.md`).
 - **2026-12-07 — settled (designer; Casus Belli rev 2, Rule 32)**: a Government default on a foreign creditor's debt gives the creditor's Country a **Rights-tier CB, Restitution**; **all three proposals confirmed the same day**: the CB is event-based (a decaying modifier, Rights-tier persistence), the automatic default creates it too, and "Restitution" names the consequence. No separate Reputational Leverage penalty. Code and tests written 2026-12-07 (`polity/step.js` `readPolityQueue` calls this file's `grantCB`; not run). **Open**: the CB's magnitude (`cb.mag.default`, numbers pass); whether a debt a Merger passes to a senior opens a CB for a creditor of the lesser (not designed).
 - **2026-12-25 — settled (designer)**: the player never walks out automatically; two-sided sessions with participants; draft until the next turn; AI one-shot proposals to the player arrive as sessions. Walk-out in code; the rest is a target.
+- **2026-12-28 — settled (designer)**: competition in diplomacy, for all scenarios: Suspicion, the price of cooperation, upkeep of alliances. **Proposed**: the reasons and all numbers.
 - **2026-12-27 — settled (designer), later the same day**: allies fight for primary and secondary goals from the Portrait and the estates' will (idea, not built; the land-based demands are a stand-in); a confederate waits a turn for the player's Veto unless it is sure of consent; when an AI member vetoes and the limits for rivalry and wary are confirmed. **Proposed**: how an ally becomes sure of consent.
 - **2026-12-27 — settled (designer)**: ceding a dependency's land, the dependency's reaction and the weighing of tariff ceilings are confirmed. Confederation reworked: joint spheres with a mutual Veto, voluntary duties. War ends all talks. Allies' demands in a Peace Conference. A signed peace that failed is reported. Proposed: which demands an ally makes, when an AI member vetoes, what an unmet duty costs.
 - **2026-12-27 — designer (Negotiation Session rev 11, Axis Bundle rev 3, Action Catalogue rev 4)**: terms are chosen as one bundle and sent once; "Put term" and "Accept" exist only on the negotiation and Peace Conference screens; trade terms go down to the single good; an overlord may cede a dependency's land where the Dependency allows it. **Proposed**: foreign policy as the condition for that, the dependency's lower belief in its overlord, how uneven tariff ceilings are valued.

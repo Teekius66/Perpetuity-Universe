@@ -3208,6 +3208,178 @@
   "war.depth.regroup": {
    "value": 0.2,
    "status": "placeholder"
+  },
+  "rival.at": {
+   "value": -1,
+   "status": "placeholder"
+  },
+  "rival.waryAt": {
+   "value": -0.3,
+   "status": "placeholder"
+  },
+  "rival.cap": {
+   "value": 2.4,
+   "status": "placeholder"
+  },
+  "rival.base": {
+   "value": 0.15,
+   "status": "placeholder"
+  },
+  "rival.border": {
+   "value": 0.35,
+   "status": "placeholder"
+  },
+  "rival.far": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "rival.fear": {
+   "value": 0.9,
+   "status": "placeholder"
+  },
+  "rival.peer": {
+   "value": 0.7,
+   "status": "placeholder"
+  },
+  "rival.claimed": {
+   "value": 0.35,
+   "status": "placeholder"
+  },
+  "rival.covet": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "rival.kin": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "rival.values": {
+   "value": 2.5,
+   "status": "placeholder"
+  },
+  "rival.foesFriend": {
+   "value": 0.4,
+   "status": "placeholder"
+  },
+  "rival.common": {
+   "value": 0.8,
+   "status": "placeholder"
+  },
+  "rival.commonFoe": {
+   "value": 0.8,
+   "status": "placeholder"
+  },
+  "price.base": {
+   "value": 0.45,
+   "status": "placeholder"
+  },
+  "price.suspicion": {
+   "value": 0.35,
+   "status": "placeholder"
+  },
+  "price.load": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "price.quarrel": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "price.common": {
+   "value": 0.7,
+   "status": "placeholder"
+  },
+  "price.neutrality": {
+   "value": 0.6,
+   "status": "placeholder"
+  },
+  "price.light": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "price.far": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "price.trade": {
+   "value": 0.1,
+   "status": "placeholder"
+  },
+  "price.tradeLoad": {
+   "value": 0.05,
+   "status": "placeholder"
+  },
+  "price.keep.BenevolentNeutrality": {
+   "value": 0.01,
+   "status": "placeholder"
+  },
+  "price.keep.Defensive": {
+   "value": 0.03,
+   "status": "placeholder"
+  },
+  "price.keep.StandingOffensive": {
+   "value": 0.05,
+   "status": "placeholder"
+  },
+  "price.keep.Coalition": {
+   "value": 0.02,
+   "status": "placeholder"
+  },
+  "price.keep.Guarantee": {
+   "value": 0.03,
+   "status": "placeholder"
+  },
+  "price.unpaid": {
+   "value": 0.1,
+   "status": "placeholder"
+  },
+  "ai.rival.tariff": {
+   "value": 30,
+   "status": "placeholder"
+  },
+  "ai.rival.turns": {
+   "value": 10,
+   "status": "placeholder"
+  },
+  "ai.rival.embargoAt": {
+   "value": -1.7,
+   "status": "placeholder"
+  },
+  "ai.rival.liftAt": {
+   "value": -0.6,
+   "status": "placeholder"
+  },
+  "ai.review.every": {
+   "value": 5,
+   "status": "placeholder"
+  },
+  "ai.review.margin": {
+   "value": 0.15,
+   "status": "placeholder"
+  },
+  "ai.review.least": {
+   "value": 10,
+   "status": "placeholder"
+  },
+  "war.peace.dragAfter": {
+   "value": 10,
+   "status": "placeholder"
+  },
+  "war.peace.drag": {
+   "value": 0.05,
+   "status": "placeholder"
+  },
+  "ai.dip.strike.odds": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "ai.dip.strike.rest": {
+   "value": 15,
+   "status": "placeholder"
+  },
+  "ai.dip.strike.grace": {
+   "value": 6,
+   "status": "placeholder"
   }
  }
 }

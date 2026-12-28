@@ -93,6 +93,11 @@ Turn procedure (per non-player Country; the player is read as an ordinary B): `s
 11. **Fog.** Exact reads (`reads.js` is the single swap point for estimates).
 
 12. Treaty talks: `aiTalkOrders` (`src/modules/ai/aiTalks.js`), orders `openNegotiation`, `putTerm`, `withdrawNegotiation`; tuning `ai.talk.cooldown` (code default 4).
+15. Rivals: `aiRivalryOrders` (`ai/aiRivalry.js`, called from `aiRelationsOrders`), orders `imposeTariff`, `imposeSanction`, `denounceTreaty`; tuning `ai.rival.{tariff, turns, embargoAt, liftAt}`. `derivePosture` returns Dominate or Wary toward a rival; `rivalGate` in `config.js` orders its campaigns (Strike, Squeeze, Provoke).
+16. `rd.wants` (`wouldSign`) filters treaty and trade candidates; `aiTalkOrders` sorts partners by `regard`; `aiRelationsOrders` courts where `worthTo(me, c) > 0 ≥ worthTo(c, me)`.
+17. Review: `ai.review.{every, margin, least}` in the same file.
+18. `strikeOdds` (`posture.js`): `rd.odds` = power of both `warChain` sides, tuning `ai.dip.strike.{odds, rest, grace}`; a `declareWar` candidate with negative odds is dropped.
+19. `patron` in `ai/simpleDiplomacy.js`, with `aiDiplomacy.enabled` only. Tests for 15 to 19: `tests/rivalry.test.js`.
 
 ## Status
 - **Implemented**: Principles, Posture, Campaign, Leverage weights, Action Score, and Rules except the not-implemented items named in Rules 4, 6, 8, 9. Contested Asset is a placeholder. Tests: `tests/ai_diplomacy.test.js` written, **not yet run** (no execution environment); code rev below therefore means "written", not "verified".

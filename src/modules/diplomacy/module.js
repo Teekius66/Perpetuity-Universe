@@ -8,6 +8,7 @@ import { borderOpenness } from './border.js'
 import { tariffRate, tradeAccess, tariffExemption, expireTradeActs } from './tradeActs.js'
 import { mergerReadout } from './merger.js'
 import { resolveDuties, expireJoint, noteJoint, noteAtOnce } from './confederation.js'
+import { suspicion, regard, landBorders, quarrelList, payAlliances } from './rivalry.js'
 import { settleAllies, obligatoryAsks } from './alliedPeace.js'
 import { noteRefusedPeace, resolveNegotiations, negotiationReadout, negotiationsOf } from './negotiation.js'
 export { makeDiplomacyState }
@@ -20,12 +21,12 @@ export function capBreaches(ctx) {
     if (!(men > cap)) continue
     const near = new Set(provinces.filter(([, p]) => p.owner === country).flatMap(([id]) => ctx.derive.worldmap.neighbors(id).map(n => ctx.state.world.provinces[n]?.owner)).filter(o => o && o !== country && ctx.state.countries[o]))
     for (const o of [...near].sort()) if (!ctx.state.diplomacy.cbs.some(c => c.holder === o && c.target === country && c.reason === 'cap-breach')) grantCB(ctx, o, country, 'Grievance', 'cap-breach', ctx.T('cb.mag.sanction')) } }
-export function step7(ctx) { expireTradeActs(ctx); resolveDuties(ctx); expireJoint(ctx); resolveNegotiations(ctx); resolveProposals(ctx); resolveCovert(ctx); decayStacks(ctx); decayGoodwill(ctx); tariffAsymmetry(ctx); capBreaches(ctx) }      // detection uses this turn's Observation + counter-intelligence claims; a concluded session installs its treaties before the proposals resolve
+export function step7(ctx) { expireTradeActs(ctx); resolveDuties(ctx); payAlliances(ctx); expireJoint(ctx); resolveNegotiations(ctx); resolveProposals(ctx); resolveCovert(ctx); decayStacks(ctx); decayGoodwill(ctx); tariffAsymmetry(ctx); capBreaches(ctx) }      // detection uses this turn's Observation + counter-intelligence claims; a concluded session installs its treaties before the proposals resolve
 export const diplomacyModule = { id: 'diplomacy', steps: { 7: step7 }, handlers: { 'diplomacy.warDeclared': warDeclared }, foreignVetoes,
   onRefused: (ctx, a, g) => { noteRefusedPeace(ctx, a, g); const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (domain) noteJoint(ctx, a, g, domain) },
   onAct: (ctx, a, t) => { const domain = t.gateDomain?.(ctx, a); if (domain) noteAtOnce(ctx, a, domain) },
   direct: ['tradeFactor'],                                        // nearly every call has new arguments: cheaper to compute than to cache
-  derive: { fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
+  derive: { suspicion, regard, landBorders, quarrels: quarrelList, fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
     externallyRecognisedCB: (ctx, cb) => externallyRecognised(ctx, cb), treaties: ctx => ctx.state.diplomacy.treaties.filter(t => t.status === 'active'), proposals: ctx => ctx.state.diplomacy.proposals,
     foreignStanding: (ctx, bloc, country) => (recognizersOf(ctx, bloc).includes(country) ? ctx.T('recog.standing') : 0) },
   services: { dissolveCountry, installTreaty, onBlocEnded, onFormation, addReputation, grantCB, settleAllies, obligatoryAsks } }

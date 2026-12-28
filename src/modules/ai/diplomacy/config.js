@@ -4,6 +4,7 @@ export const DEFAULT_CONFIG = {
   enabled: false,                                         // opt-in until the designer turns the agent on
   initialOpinion: {},                                     // { 'A>B': opinion, order of 1 } fallback, used only without the Countries module
   postureGate: { Ally: ['Court', 'Support', 'Secure'], Partner: ['Court', 'Support', 'Secure'], Wary: ['Secure', 'Squeeze', 'Court'], Dominate: ['Strike', 'Squeeze', 'Provoke', 'Secure'] },   // list order breaks value ties
+  rivalGate: ['Strike', 'Squeeze', 'Provoke'],            // toward a rival, whatever the posture (kb Rule 15)
   campaignFocus: {
     Court: ['treatyBN', 'treatyDef', 'propaganda:overt', 'improveRelations'], Support: ['treatyDef', 'treatyOff', 'guarantee', 'coalition', 'improveRelations'], Secure: ['treatyBN', 'treatyDef', 'influence', 'tradeAgreement', 'tariffExemption'],
     Squeeze: ['treatyBN:neighbours', 'treatyDef:neighbours', 'tradeAgreement:neighbours', 'tariffExemption:neighbours', 'propaganda:covert', 'influence'], Provoke: ['frame', 'selfFlag', 'influence'], Strike: ['declareWar', 'coalition:request'] },

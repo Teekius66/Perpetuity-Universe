@@ -1,7 +1,8 @@
 // client/foreignActs.js — the read side of the Foreign Action screen (ui__kb): what a Country may do toward another one without its consent, as offers (see termCatalog.js), the orders the chosen bundle sends, and what it changes. Derived only.
 import { gate, validate } from '../engine/engine.js'
 import { treatiesOf, partiesOf, isCountry } from '../modules/diplomacy/common.js'
-import { leverage, reputation, activeCBs, tradeDependency } from '../modules/diplomacy/readouts.js'
+import { regard } from '../modules/diplomacy/rivalry.js'
+import { leverage, activeCBs, tradeDependency } from '../modules/diplomacy/readouts.js'
 import { recognizersOf } from '../modules/diplomacy/treaties.js'
 import { tariffRate } from '../modules/diplomacy/tradeActs.js'
 import { goodwill, relKey } from '../modules/diplomacy/relations.js'
@@ -62,7 +63,7 @@ export function actOrders(ctx, me, target, list, draft) {
 function figures(ctx, me, target) {
   const lev = leverage(ctx, me, [target]), t = pairTrade(ctx, me, target), causes = activeCBs(ctx, target, me)
   const open = 100 * (ctx.derive.diplomacy.borderOpenness?.(me, target) ?? 1), g = Object.keys(ctx.ruleset.goods ?? {})
-  return { treasury: Math.round(ctx.state.admin.governments[me]?.ledger ?? 0), tariff: Math.round(1000 * tariffRate(ctx, me, target)) / 10, openness: Math.round(open), belief: beliefPct(reputation(ctx, target, me)), goodwill: Math.round(100 * goodwill(ctx, target, me) / relKey(ctx, 'relations.cap')), economic: Math.round(lev.economic * 10) / 10, causes: causes.map(c => CAUSE[c.reason] ?? c.reason), trade: Math.round(t.total), goods: g.length } }
+  return { treasury: Math.round(ctx.state.admin.governments[me]?.ledger ?? 0), tariff: Math.round(1000 * tariffRate(ctx, me, target)) / 10, openness: Math.round(open), belief: beliefPct(regard(ctx, target, me)), goodwill: Math.round(100 * goodwill(ctx, target, me) / relKey(ctx, 'relations.cap')), economic: Math.round(lev.economic * 10) / 10, causes: causes.map(c => CAUSE[c.reason] ?? c.reason), trade: Math.round(t.total), goods: g.length } }
 
 /** The whole screen. `lines`: per chosen act what blocks it; `now` / `after`: the figures of the pair, the bundle applied to a copy. */
 export function actsDesk(client, { country: me, target, draft = blankActs() }) {

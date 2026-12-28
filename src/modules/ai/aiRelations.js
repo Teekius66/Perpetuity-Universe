@@ -1,13 +1,17 @@
 // ai/aiRelations.js — AI Governments' goodwill, embargo, denunciation and covert clean-up (kb ai_econ_politics Rules 9–12).
 // Opt-in `ruleset.aiDiplomacy.enabled`. Ordinary registered actions; numbers are placeholders.
+import { aiRivalryOrders, worthTo } from './aiRivalry.js'
+import { regard, rivalKey } from '../diplomacy/rivalry.js'
+import { isCountry } from '../diplomacy/common.js'
 export const AI_RELATIONS_DEFAULTS = { 'ai.relations.every': 4, 'ai.relations.step': 0.1, 'ai.econ.reserve': 500, 'relations.costPerPoint': 500, 'relations.cap': 0.3 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_RELATIONS_DEFAULTS[k]
 const byId = (a, b) => (a < b ? -1 : 1)
 
-export function aiRelationsOrders(ctx) {
+export const aiRelationsOrders = ctx => [...goodwillOrders(ctx), ...aiRivalryOrders(ctx)]
+function goodwillOrders(ctx) {
   if (ctx.ruleset?.aiDiplomacy?.enabled !== true) return []
   const out = [], turn = ctx.state.meta.turn, D = ctx.state.diplomacy, countries = ctx.state.countries
-  const alive = c => countries[c] && !countries[c].mergedInto && countries[c].dissolved === undefined
+  const alive = c => isCountry(ctx, c) && !countries[c].mergedInto
   const foesOf = c => new Set((ctx.state.war.wars ?? []).filter(w => w.active && !w.ended && [w.a, w.b].includes(c)).map(w => (w.a === c ? w.b : w.a)))
   const active = (D.treaties ?? []).filter(t => t.status === 'active')
   for (const country of Object.keys(countries).sort()) {
@@ -26,12 +30,12 @@ export function aiRelationsOrders(ctx) {
     // operations against an ally are withdrawn
     for (const c of ctx.state.commitments.filter(c => c.type === 'covert' && c.actor.country === country && allies.has(c.params.target))) add(order('liftCovert', { id: c.id }, `lift.${c.id}`))
 
-    // every few turns, court the Country that thinks least of us among those we are neither fighting nor already allied with
+    // every few turns, court a Country we want as an ally but which still finds the price too high; never a rival. Those nearest to a yes come first
     const amount = key(ctx, 'relations.costPerPoint') * key(ctx, 'ai.relations.step')
     if (turn % key(ctx, 'ai.relations.every') !== 0 || (g.ledger ?? 0) - key(ctx, 'ai.econ.reserve') < amount) continue
     const opinionOfUs = c => D.goodwill?.[`${c}>${country}`] ?? 0
-    const target = Object.keys(countries).filter(c => c !== country && alive(c) && !foes.has(c) && !allies.has(c) && opinionOfUs(c) < key(ctx, 'relations.cap') / 2)
-      .sort((a, b) => opinionOfUs(a) - opinionOfUs(b) || byId(a, b))[0]
+    const target = Object.keys(countries).filter(c => c !== country && alive(c) && !foes.has(c) && !allies.has(c) && opinionOfUs(c) < key(ctx, 'relations.cap') && regard(ctx, country, c) > rivalKey(ctx, 'rival.waryAt') && worthTo(ctx, country, c) > 0 && worthTo(ctx, c, country) <= 0)
+      .map(c => [c, worthTo(ctx, c, country)]).sort((a, b) => b[1] - a[1] || byId(a[0], b[0]))[0]?.[0]
     if (target) add(order('improveRelations', { target, amount }))
   }
   return out }

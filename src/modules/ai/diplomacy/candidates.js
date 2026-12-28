@@ -3,18 +3,18 @@
 import { reads } from './reads.js'
 import { T } from './tuning.js'
 import { TIER_ROLE } from './config.js'
-import { sum, netEdge, underPressure } from './posture.js'
+import { sum, netEdge, underPressure, strikeOdds } from './posture.js'
 const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive'], GOALS = ['tribute', 'cede', 'dependency', 'annex']
 const actor = a => ({ kind: 'government', country: a })
 
 export function generate(ctx, a, c, posture, S, W, rd = reads) {
   const turn = rd.turn(ctx), b = c.target, out = []
   const nextTier = (x, y) => { if (rd.atWar(ctx, x, y)) return null; const cur = rd.treatyTier(ctx, x, y), i = LADDER.indexOf(cur); return cur === 'Confederation' ? null : i < 0 ? LADDER[0] : (LADDER[i + 1] ?? null) }
-  const treaty = (to, tier, tag, magnitude = 1) => { if (!tier) return; const role = TIER_ROLE[tier]
+  const treaty = (to, tier, tag, magnitude = 1) => { if (!tier || rd.wants?.(ctx, a, { to, kind: 'Alliance', tier, ...(tier === 'Guarantee' ? { guarantor: a } : {}) }) === false) return; const role = TIER_ROLE[tier]
     out.push({ key: `${role}|${to}|${tag}`, role, tag: tag ? `${role}:${tag}` : role, pool: 'proposals', labour: 1, magnitude, exclusive: `treaty|${to}`,
       order: { id: `ai.${a}.${role}.${to}.${turn}`, actor: actor(a), type: 'proposeTreaty', params: { to, kind: 'Alliance', tier, ...(tier === 'Guarantee' ? { guarantor: a } : {}) } } }) }
   // Trade Agreement / Tariff Exemption (Diplomacy tradeActs.js; ai_diplomacy kb rev 2): offered at `ai.dip.trade.level` for `ai.dip.trade.duration` turns unless that much is already in force
-  const trade = (to, role, tag, magnitude = 1) => { const level = T(ctx, 'ai.dip.trade.level'), held = role === 'tradeAgreement' ? rd.tradeAccess(ctx, a, to) : rd.exemption(ctx, a, to); if (held * 100 >= level || rd.atWar(ctx, a, to)) return
+  const trade = (to, role, tag, magnitude = 1) => { const level = T(ctx, 'ai.dip.trade.level'), held = role === 'tradeAgreement' ? rd.tradeAccess(ctx, a, to) : rd.exemption(ctx, a, to); if (held * 100 >= level || rd.atWar(ctx, a, to) || rd.wants?.(ctx, a, { to, kind: 'Cooperation' }) === false) return
     const field = role === 'tradeAgreement' ? 'access' : 'exemption'
     out.push({ key: `${role}|${to}|${tag}`, role, tag: tag ? `${role}:${tag}` : role, pool: 'proposals', labour: 1, magnitude, exclusive: `trade|${role}|${to}`,
       order: { id: `ai.${a}.${role}.${to}.${turn}`, actor: actor(a), type: role === 'tradeAgreement' ? 'proposeTradeAgreement' : 'proposeTariffExemption', params: { to, [field]: level, duration: T(ctx, 'ai.dip.trade.duration') } } }) }
@@ -60,8 +60,8 @@ export function generate(ctx, a, c, posture, S, W, rd = reads) {
       { const own = regionsByPop(a).slice(-1)[0]; if (own) frame(a, own[0], 'selfFlag', T(ctx, 'ai.dip.selfFlag.harm') * own[1]) }     // dropped by validation until Diplomacy allows a self-targeted false flag
       coalitionRequests(); break
     case 'Strike': { const rank = rd.bestCBRank(ctx, a, b)
-      if (rank > 0 && !rd.warForbidden(ctx, a, b) && !rd.atWar(ctx, a, b))
-        out.push({ key: `declareWar|${b}`, role: 'declareWar', tag: 'declareWar', pool: 'war', labour: 1, magnitude: Math.max(0, netEdge(ctx, a, b, S, W, rd)), exclusive: `war|${b}`,
+      if (rank > 0 && !rd.warForbidden(ctx, a, b) && !rd.atWar(ctx, a, b) && !(rd.odds?.(ctx, a, b) < 0))                     // never a war its side is weaker in
+        out.push({ key: `declareWar|${b}`, role: 'declareWar', tag: 'declareWar', pool: 'war', labour: 1, magnitude: Math.max(0, netEdge(ctx, a, b, S, W, rd), strikeOdds(ctx, a, b, rd)), exclusive: `war|${b}`,
           order: { id: `ai.${a}.declareWar.${b}.${turn}`, actor: actor(a), type: 'declareWar', params: { target: b, goals: [{ type: GOALS[rank - 1] }] } } })
       coalitionRequests(); break }
   }

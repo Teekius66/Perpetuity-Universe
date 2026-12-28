@@ -8,7 +8,7 @@ const TUNE = { 'stance.approve': 0.5, 'treaty.coop': 1, 'treaty.rep': 0.1, 'trea
 let ids = 0
 const mk = () => {
   const gate = { gateHolders: () => [] }
-  return { T: k => TUNE[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => gate, derive: { polity: gate }, ruleset: { axes: { MilitaryCap: {}, ForeignPolicy: {}, Succession: { postAlpha: true } }, tuning: {} },
+  return { T: k => TUNE[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => gate, derive: { polity: gate, diplomacy: { suspicion: () => 0, power: () => 1, landBorders: () => ({}), quarrels: () => [], activeCBs: () => [] } }, ruleset: { axes: { MilitaryCap: {}, ForeignPolicy: {}, Succession: { postAlpha: true } }, tuning: { 'price.base': { value: 0 }, 'price.far': { value: 0 }, 'price.trade': { value: 0 } } },
     state: { meta: { turn: 3 }, countries: { A: { isPlayer: true }, B: {}, C: {} }, war: { wars: [], armies: {}, units: {}, blocs: {} }, polity: { cells: {} },
       diplomacy: { treaties: [], proposals: [], leverage: {}, cbs: [], claims: [], negotiations: {} } } }
 }

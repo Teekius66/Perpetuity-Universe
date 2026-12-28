@@ -1,6 +1,7 @@
 // diplomacy/treaties.js — proposals, ratification (Administration skeleton under the hood), installation, axis hooks, war chain, recognition.
 import { ownerTradeFactor } from './border.js'
-import { goodwill, coalitionRejection } from './relations.js'
+import { coalitionRejection } from './relations.js'
+import { priced } from './rivalry.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { D, KINDS, ALLIANCE_TIERS, NON_AGGRESSION, treatiesOf, partiesOf, isCountry, countryIds, sum } from './common.js'
 import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverreach, bestCBRank, externallyRecognised, activeCBs, treatyTier, greatPowerBacked } from './readouts.js'
@@ -38,7 +39,9 @@ export function treatyValue(ctx, party, p) {
     case 'Demand': return p.to === party ? -T('treaty.axisBurden') * Math.max(1, n) : T('treaty.axisGain') * Math.max(1, n)         // a Demand: the target grants the axes, the demander gains them
     case 'Merger': return mergerTreatyValue(ctx, party, p)                                                           // the senior gains with the strategic benefits; the lesser loses its state, pressed by Leverage (merger.js)
     default: return 0 } }
-const treatyStanceFns = (ctx, p) => ({ selfInterest: party => treatyValue(ctx, party, p) + goodwill(ctx, party, p.from === party ? p.to : p.from), modifier: party => 1 + ctx.T('treaty.rep') * reputation(ctx, party, p.from === party ? p.to : p.from) })
+const treatyStanceFns = (ctx, p) => ({ selfInterest: party => treatyValue(ctx, party, p) + priced(ctx, party, p.from === party ? p.to : p.from, p), modifier: party => Math.max(0.1, 1 + ctx.T('treaty.rep') * reputation(ctx, party, p.from === party ? p.to : p.from)) })
+/** Would the Government of `party` sign `p` as it stands? */
+export const wouldSign = (ctx, party, p) => approves(stance(party, p, ctx, treatyStanceFns(ctx, p)), ctx)
 export function ratify(ctx, p) {
   if (p.kind === 'Merger') { const m = mergerCheck(ctx, p.senior, lesserOf(p)); if (!m.ok) return { ok: false, reason: `merger conditions no longer hold: ${m.reasons[0]}` } }      // checked again at ratification
   const parties = [p.from, p.to].filter(x => isCountry(ctx, x))
@@ -82,14 +85,15 @@ export function installTreaty(ctx, spec) {
   D(ctx).treaties.push(t); if (t.kind === 'Alliance' && t.tier === 'Guarantee') joinGuaranteedWars(ctx, t)
   ctx.bump(); return t }
 
-export function resolveProposals(ctx) {
+export function resolveProposals(ctx) { ctx._sign = new Map(); try { signProposals(ctx) } finally { ctx._sign = null } }
+function signProposals(ctx) {
   const keep = []
   for (const p of D(ctx).proposals) {
     if (p.status !== 'pending') continue
     if (isCountry(ctx, p.to) && ctx.state.countries[p.to].isPlayer && !p.accepted) { if (ctx.state.meta.turn - p.turn < ctx.T('treaty.proposalTTL')) keep.push(p); continue }   // waits for the player's answer
     const r = ratify(ctx, p)
     if (r.ok) { const spec = { kind: p.kind, tier: p.tier, axes: p.axes, cooperation: p.cooperation, stripsCB: p.stripsCB, from: p.from, to: p.to, guarantor: p.guarantor, overlord: p.overlord, grantor: p.grantor, subject: p.subject, against: p.against, duration: p.duration, ...(p.kind === 'Confederation' ? { spheres: p.spheres, duties: p.duties } : {}) }
-      if (p.kind === 'Merger') executeMerger(ctx, { senior: p.senior, lesser: lesserOf(p) })                           // not an enduring treaty: executes once and leaves a record (merger.js)
+      if (p.kind === 'Merger') { executeMerger(ctx, { senior: p.senior, lesser: lesserOf(p) }); ctx._sign = new Map() }                           // not an enduring treaty: executes once and leaves a record (merger.js)
       else { if (p.kind === 'Alliance' && p.tier === 'Guarantee') spec.parties = [p.guarantor, p.guarantor === p.from ? p.to : p.from]
         if (p.amend) { const old = D(ctx).treaties.find(t => t.id === p.amend); if (old) old.status = 'replaced' }
         installTreaty(ctx, spec) } }

@@ -54,6 +54,19 @@ decayStacks: tick every stack (kernel modifiers), delete empty ones, tick and pr
 - Feeds in code: overreach (−), sanction (`rep.sanction`), covert detection (`rep.covert`), false-flag exposure (`rep.falseFlag`), treaty break (`rep.break`, scaled by closeness `rep.breakClose`), recognising rebels (`rep.recognize`), secession recognition (`recog.standing`), **and, written 2026-12-01 and not run, the negotiation withdrawal mark (`neg.withdrawMark`, reason `withdrawal`, Negotiation Session below)**. **Not in code**: promise fulfilled, Veto/treaty compliance. A Merger does not move the lesser's stacks (`leverage` keys naming it stay). A Government default does not touch the stack (kb Rule 32).
 - Never spendable; separate from the Portrait's Ruthlessness axis (`axisLoads` on actions feed the Portrait in polity).
 
+### Suspicion (2026-12-28)
+Code: `diplomacy/rivalry.js`; tests `tests/rivalry.test.js`
+- `suspicionParts(ctx, a, b) -> [{reason, value}]` (negative = distrust; `common-cause` positive), `suspicion`, `regard = reputation − suspicion`; derives `suspicion`, `regard`, `landBorders`, `quarrels`. Scale of the belief: 3 = 100%. Tuning `rival.*`, defaults in `RIVAL_DEFAULTS`: `at` −1, `waryAt` −0.3, `cap` 2.4, `base`, `border`, `far`, `fear`, `peer`, `claimed`, `covet`, `kin`, `values`, `foesFriend`, `common`, `commonFoe`.
+- Size and `peer`: share of world `power` × number of Countries, both above 1. Lasting CB = any class but `event`.
+- Readers: `readoutsDiplomacy.js` (`relationState`, `opinionBreakdown`), `readouts.js` (`world`, `pair`, `mirror`), `foreignActs.js`, `ai/diplomacy/reads.js`. `leverage` and `foreignVetoes` read `reputation`.
+
+### The price of cooperation (2026-12-28)
+Code: `diplomacy/rivalry.js`
+- `commitmentParts(ctx, party, other, p) -> {base, suspicion, load, quarrels, common}`, `commitment` = their sum, `priced` = that + goodwill; added to `treatyValue` in `treatyStanceFns` (ratification) and `satisfaction` (sessions). `wouldSign(ctx, party, p)`. The stance modifier has a floor of 0.1. Tuning `price.*`: `base`, `far`, `suspicion`, `load`, `light`, `quarrel`, `common`, `neutrality`, `trade`, `tradeLoad`.
+- `payAlliances` (step 7, after `resolveDuties`): `keepOf` = `price.keep.<tier>` × `turnIncome`; ledger flow `alliances`; a shortfall adds reputation `−price.unpaid` × the unpaid share, reason `unpaid-alliance`.
+- `resolveProposals` sets `ctx._sign`, a cache of what a signature cannot change (power, borders, ideals, CBs), and clears it afterwards.
+- `isCountry` is false for a Country with `landless`.
+
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)
 Code: `readouts.js` (`power`, `greatPowerBacked`, `armyMen`)
 ```js

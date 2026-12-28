@@ -12,7 +12,7 @@ Status: first design pass, 2026-11-11 (designer input). Alpha demonstration AI: 
 ### Posture(A → B) (derived)
 ```
 Posture ∈ { Ally, Partner, Wary, Dominate }       // A's stance toward Country B
-inputs: opinion(A,B), Reputational Leverage stacks, Leverage readouts (A vs. B or bloc),
+inputs: opinion(A,B), Reputational Leverage stacks less Suspicion (2026-12-28), Leverage readouts (A vs. B or bloc),
         CBs held either way, tariff_asymmetry, shared-threat score, balance-of-power term
 cache:  posture_cached(A,B) with a hysteresis band; if lost it is re-derived without the band
 ```
@@ -67,6 +67,11 @@ The Decision Log is read as evidence (what has already been tried, what worked, 
 12. **Treaty talks (confirmed 2026-12-15)**: an AI Country opens a Negotiation Session and, a turn later, offers one term: Defensive Pact, Benevolent Neutrality or trade Cooperation, the first it would sign itself (and, between AI Countries, the other would sign). Not with a Country it is at war with or shares a CB with. One talk of its own at a time; 4 turns' rest with a partner after a closed one.
 13. **(2026-12-25, designer)** Where an AI Country would send a one-shot treaty proposal to the **player**, it opens a Negotiation Session and puts that term (or puts it in the pair's open session), so every offer reaches the player on one screen. Between AI Countries the one-shot proposal stays.
 14. **(2026-12-26, chosen by Claude, awaiting OK)** An AI Country's treaty talk with the player that the player has neither signed nor added to lapses after 6 turns, without a withdrawal mark.
+15. **Rivals (2026-12-28, designer: competition; the form proposed).** A Country whose opinion of another is −33% or lower is its rival. A rival is never treated as Ally or Partner. The AI puts a tariff of 30 on a rival's goods for 10 turns at a time and an embargo on a bitter one (−57% or lower), and lifts the embargo when its opinion is above −20%.
+16. **Few allies, well chosen (2026-12-28, proposed).** The AI offers only treaties it would sign itself at their price (`diplomacy__kb.md`, The price of cooperation), first to the Country it thinks best of. Gifts go to a Country it wants as an ally and that is close to a yes, never to a rival.
+17. **Review of alliances (2026-12-28, proposed).** Every 5 turns an AI Government looks at its alliances older than 10 turns and gives up the one that costs it most beyond its worth, one at a time and never during a shared war. Breaking it has the usual consequences.
+18. **War against a rival (2026-12-28, proposed).** Beside Rule 5, the AI attacks a rival across a land border when it holds a usable CB, the armies of all who would fight on its side clearly outweigh the others, 15 turns have passed since its last war, and not in the first 6 turns of a game. It starts no war in which its side is the weaker one.
+19. **Rebels abroad (2026-12-28, proposed).** The AI recognises rebels of its own Nation as before. It guarantees them, which is war with their Country at once, only when that Country is its rival, its side is not the weaker one, it is in no other war, and no other Country protects them.
 
 ## Cross-references
 - **Diplomacy** — Action Catalogue, Leverage readouts, CB tiers and persistence, false flags (a self-targeted false flag is post-alpha), Negotiation Session, `diplomacy__kb.md`.
@@ -76,6 +81,7 @@ The Decision Log is read as evidence (what has already been tried, what worked, 
 - **Internal Politics / Administration** — Portrait as the AI's behaviour source; the AI Government's values are the Weight-weighted amalgam of the most powerful cells (`internal_politics__kb.md`, `administration__kb.md`).
 
 ## Status
+- **2026-12-28 — settled (designer)**: AI diplomacy is tuned to competition and conflict in every scenario. **Proposed**: Rules 15 to 19 and their numbers.
 - **2026-11-11 — settled (designer input)**: AI-Diplomacy is a deterministic utility AI with posture-driven playbooks; the four-value Posture enum with a hysteresis cache; initial opinion seeds posture and sustained behaviour can flip it; the player is an ordinary Country; actions run in parallel (no strict ladder); a stored **Campaign** record carries current intent, with free switching between types and a small switch margin for hysteresis; the balance-of-power term; the AI strengthens itself and secures contested assets first, provokes or fabricates a CB (goading, or framing a third Country; a false flag against its own Region is post-alpha), then finishes with war, and builds an alliance network to squeeze rivals; internal politics on autopilot with no artificial stability floor; minimal AI-War hooks; no doc layer.
 - **2026-11-13 — settled (designer input)**: the self-targeted false flag (Rule 4c) is a **post-alpha** feature; the Diplomacy code keeps rejecting `target === actor`.
 - **Proposed (awaiting OK)**: the Campaign type list; the focus-bonus mechanism; the bypass for existential threats and sudden opportunities.

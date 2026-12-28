@@ -13,7 +13,7 @@ export const inCoalitionAgainst = (ctx, actor, target) => treatiesOf(ctx).some(t
 export const partiesOf = t => (t.kind === 'Sanction' ? [...t.imposers, t.target] : t.kind === 'Dependency' ? [t.overlord, t.subject] : t.parties)
 /** The other party of a two-sided treaty. */
 export const treatyPartner = (t, c) => t.parties.find(x => x !== c)
-export const isCountry = (ctx, id) => !!ctx.state.countries[id] && ctx.state.countries[id].dissolved === undefined      // a dissolved Country is nobody's counterpart
+export const isCountry = (ctx, id) => !!ctx.state.countries[id] && ctx.state.countries[id].dissolved === undefined && !ctx.state.countries[id].landless      // a dissolved Country is nobody's counterpart, nor is one that never holds land (an observer)
 export const sum = a => a.reduce((s, x) => s + x, 0)
 export const clamp01 = x => Math.min(1, Math.max(0, x))
 export function makeDiplomacyState(relations = {}) {

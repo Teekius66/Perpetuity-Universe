@@ -2,7 +2,7 @@
 import { reads } from './reads.js'
 import { T } from './tuning.js'
 import { config } from './config.js'
-import { CATS, sum, clamp01, affinity, netEdge, bopPenalty, existential, hasUsableCB, underPressure } from './posture.js'
+import { CATS, sum, clamp01, affinity, netEdge, bopPenalty, existential, hasUsableCB, underPressure, strikeOdds } from './posture.js'
 
 function networkGain(ctx, a, b, posture, S, rd) {
   const deps = S.countries.filter(c => c !== a && c !== b).map(c => [c, rd.tradeDep(ctx, b, c)]), tot = sum(deps.map(d => d[1])); if (!tot) return 0
@@ -29,7 +29,8 @@ export function typeValue(ctx, a, b, type, posture, S, W, rd = reads) {
     case 'Secure': return clamp01(rd.tradeDep(ctx, a, b) / S.maxTrade * (1 + T(ctx, 'ai.dip.secure.race') * rivalReach(ctx, a, b, S, rd)))
     case 'Squeeze': return clamp01(ne + networkGain(ctx, a, b, posture, S, rd))
     case 'Provoke': return hasUsableCB(ctx, a, b, rd) ? 0 : clamp01(ne)
-    case 'Strike': return hasUsableCB(ctx, a, b, rd) && ne > T(ctx, 'ai.dip.strike.edge') ? clamp01(ne) : 0
+    case 'Strike': if (strikeOdds(ctx, a, b, rd)) return 1
+      return hasUsableCB(ctx, a, b, rd) && ne > T(ctx, 'ai.dip.strike.edge') ? clamp01(ne) : 0
     default: return 0 } }
 
 export const snapOf = (ctx, a, b, S, rd = reads) => ({ cbs: rd.cbs(ctx, a, b).length, allies: rd.treaties(ctx, b).filter(t => t.kind === 'Alliance' || t.kind === 'Confederation').length, power: S.power[b] })
@@ -37,11 +38,12 @@ const newOpportunity = (ctx, cur, a, b, S, rd) => { const s = cur.snap, now = sn
   return !!s && (now.cbs > s.cbs || now.allies < s.allies || now.power - s.power > T(ctx, 'ai.dip.bop.growth')) }
 
 export function updateCampaigns(ctx, a, posture, S, cache, W, rd = reads) {
-  const cfg = config(ctx), turn = rd.turn(ctx), prev = cache?.campaigns?.[a] ?? [], out = []
+  const base = config(ctx), turn = rd.turn(ctx), prev = cache?.campaigns?.[a] ?? [], out = []
+  const cfg = { postureGate: Object.fromEntries(Object.keys(posture).map(b => [b, rd.rival?.(ctx, a, b) ? base.rivalGate : base.postureGate[posture[b]]])) }      // a rival is never courted
   const val = (b, t) => typeValue(ctx, a, b, t, posture, S, W, rd)
-  const ranked = Object.keys(posture).map(b => [b, Math.max(...cfg.postureGate[posture[b]].map(t => val(b, t)))]).filter(([, v]) => v > T(ctx, 'ai.dip.minValue')).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
+  const ranked = Object.keys(posture).map(b => [b, Math.max(...cfg.postureGate[b].map(t => val(b, t)))]).filter(([, v]) => v > T(ctx, 'ai.dip.minValue')).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))
   for (const [b] of ranked.slice(0, T(ctx, 'ai.dip.maxCampaigns'))) {
-    const allowed = cfg.postureGate[posture[b]], cur = prev.find(c => c.target === b), vals = allowed.map(t => [t, val(b, t)])
+    const allowed = cfg.postureGate[b], cur = prev.find(c => c.target === b), vals = allowed.map(t => [t, val(b, t)])
     const best = vals.reduce((m, v) => (v[1] > m[1] ? v : m))                                           // first maximum wins: gate order breaks ties
     const bypass = !!cur && (existential(ctx, a, b, rd) || newOpportunity(ctx, cur, a, b, S, rd)), margin = bypass ? 0 : T(ctx, 'ai.dip.switchMargin')
     const keep = cur && allowed.includes(cur.type) && val(b, cur.type) + margin >= best[1]

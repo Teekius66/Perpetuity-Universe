@@ -33,7 +33,7 @@ export function edge(ctx, a, b, S, W, rd = reads) {
 export const netEdge = (ctx, a, b, S, W, rd = reads) => edge(ctx, a, b, S, W, rd) - bopPenalty(ctx, a, b, S)
 
 export function affinity(ctx, a, b, S, rd = reads) {
-  return T(ctx, 'ai.dip.posture.w.opinion') * Math.tanh(rd.opinion(ctx, a, b)) + T(ctx, 'ai.dip.posture.w.rep') * Math.tanh(rd.reputation(ctx, a, b))
+  return T(ctx, 'ai.dip.posture.w.opinion') * Math.tanh(rd.opinion(ctx, a, b)) + T(ctx, 'ai.dip.posture.w.rep') * Math.tanh((rd.regard ?? rd.reputation)(ctx, a, b))
     + T(ctx, 'ai.dip.posture.w.shared') * sharedThreat(ctx, a, b, S) - T(ctx, 'ai.dip.posture.w.tariff') * Math.tanh(rd.tariffAsym(ctx, a, b))
     - T(ctx, 'ai.dip.posture.w.cb') * (rd.cbs(ctx, b, a).length ? 1 : 0)
     - T(ctx, 'ai.dip.posture.w.broken') * (rd.broken?.(ctx, a, b) ?? []).reduce((s, age) => s + Math.max(0, 1 - age / T(ctx, 'ai.dip.broken.memory')), 0) }      // each treaty b broke with a counts fully when fresh and fades over `broken.memory` turns (kb Rule 8: drift toward Wary)
@@ -42,9 +42,14 @@ export function affinity(ctx, a, b, S, rd = reads) {
 export function derivePosture(ctx, a, b, S, cache, W, rd = reads) {
   const s = affinity(ctx, a, b, S, rd), e = netEdge(ctx, a, b, S, W, rd), prev = cache?.posture?.[`${a}|${b}`]?.value, band = T(ctx, 'ai.dip.posture.band')
   const sh = v => (prev === v ? -band : 0)
+  if (rd.rival?.(ctx, a, b)) return e >= T(ctx, 'ai.dip.posture.tDominate') + sh('Dominate') ? 'Dominate' : 'Wary'                                  // no friendship with a rival, however much alike the peoples are
   if (s >= T(ctx, 'ai.dip.posture.tAlly') + sh('Ally')) return 'Ally'
   if (s >= T(ctx, 'ai.dip.posture.tPartner') + sh('Partner')) return 'Partner'
   return e >= T(ctx, 'ai.dip.posture.tDominate') + sh('Dominate') ? 'Dominate' : 'Wary' }
 
 export const hasUsableCB = (ctx, a, b, rd = reads) => rd.cbs(ctx, a, b).some(cb => cb.recognised !== false) && !rd.warForbidden(ctx, a, b) && !rd.atWar(ctx, a, b)
+/** A war `a` may start now (kb Rule 18): with a rival across a land border, with a usable CB, with the odds on its side when the alliances of both are counted, and rested from its last war. 0 = no, else how good the odds are. */
+export function strikeOdds(ctx, a, b, rd = reads) {
+  if (!rd.odds || rd.turn(ctx) < T(ctx, 'ai.dip.strike.grace') || !rd.rival(ctx, a, b) || !rd.borders(ctx, a, b) || !hasUsableCB(ctx, a, b, rd) || rd.peaceFor(ctx, a) < T(ctx, 'ai.dip.strike.rest')) return 0
+  const o = rd.odds(ctx, a, b); return o >= T(ctx, 'ai.dip.strike.odds') ? o : 0 }
 export const underPressure = (ctx, b, S, rd = reads) => S.countries.some(o => o !== b && (rd.atWar(ctx, o, b) || rd.cbs(ctx, o, b).length > 0))

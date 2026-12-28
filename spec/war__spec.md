@@ -301,6 +301,8 @@ Code: `step.js` (`sieges`, `W.occupations`), `module.js` (`occupiedShare`, `enac
 
 **A beaten Country (2026-12-27; kb Rule 46b)**: `beaten(ctx, side, enemy)` in `war/module.js` (derive `war.beaten`): an active external war between the two, every `provincesOfCountry(side)` occupied by a Country at war with it, `alliesIn(ctx, w, side)` empty. `peaceEvaluation` then returns at least `stance.approve`, so the one-shot path, the meters and `demands` of AI — War follow; `proposePeace` of a beaten Country has no gate. Tests: `tests/beaten_peace.test.js`.
 
+**A war that drags on (2026-12-28; kb Rule 46c)**: `drag` in `war/module.js` adds `war.peace.drag` (0.05) × turns beyond `war.peace.dragAfter` (10) to `peaceEvaluation` of both sides. Tests: `tests/rivalry.test.js`.
+
 ### Occupation garrison (soft, substitutable — settled 2026-11-02)
 Code: `garrisonDemand`, `troopsPresent`, `occupationReadout`, `occupationControlCost` in `src/modules/war/readouts.js` (2026-12-12, `tests/war_readouts.test.js`); `martialCost` still implements the civil-war variant and `derive.war.martialCost` now adds `occupationControlCost` for the occupier Country. **Alpha form, (spec decisions) awaiting OK**: computed per occupied province (not per cell); `warHarm` of the cells there (presence-weighted) stands in for `grievance.occupation`; troops present = the occupier's armies standing in it; the unmet share is paid in Control through the new key `war.occ.control` (0 = off, so existing games do not change) instead of `war.martialLaw.control`; `uprisingThreshold` is reported per cell, but no uprising rule consumes it for foreign occupation yet
 ```js

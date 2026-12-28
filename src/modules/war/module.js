@@ -26,6 +26,10 @@ export function countryExhaustion(ctx, country) { const cs = cellsOfCountry(ctx,
 export function warScore(ctx, side) {                                                                // running signed total of per-cell harm; context only
   let s = 0; for (const e of W(ctx).score) { const k = e.harm?.killed ?? e.harm?.turns ?? 0, target = ctx.derive.worldmap.regionOwner(ctx.state.polity.cells[e.cells[0]]?.region); if (!target) continue
     if (e.side === side && target !== side) s += k; else if (e.side !== side && target === side) s -= k } return s }
+export const DRAG_DEFAULTS = { 'war.peace.dragAfter': 10, 'war.peace.drag': 0.05 }
+/** A war that drags on makes both sides readier for peace (kb, Peace Conference): `war.peace.drag` for each turn after the first `war.peace.dragAfter`. */
+const drag = (ctx, side, enemy) => { const K = k => ctx.ruleset?.tuning?.[k]?.value ?? DRAG_DEFAULTS[k], w = (W(ctx).wars ?? []).find(x => x.active && !x.ended && !x.internal && [x.a, x.b].includes(side) && [x.a, x.b].includes(enemy))
+  return w ? K('war.peace.drag') * Math.max(0, ctx.state.meta.turn - (w.startedTurn ?? ctx.state.meta.turn) - K('war.peace.dragAfter')) : 0 }
 /** The Country is beaten in its war with `enemy` (designer 2026-12-27): Countries it is at war with occupy every province it holds, and nobody fights beside it. It must then accept any peace, whatever its Veto holders say. */
 export function beaten(ctx, side, enemy) {
   const w = W(ctx).wars.find(x => x.active && !x.ended && !x.internal && [x.a, x.b].includes(side) && [x.a, x.b].includes(enemy)); if (!w || side === enemy) return false
@@ -35,7 +39,7 @@ export function beaten(ctx, side, enemy) {
 export function peaceEvaluation(ctx, side, enemy, terms) {                                           // willingness to ACCEPT peace: weak/exhausted -> yes, strong + terms costly -> no; WarScore is only the modifier
   const own = sum(Object.values(W(ctx).armies).filter(a => a.owner === side).map(a => armyStrength(ctx, a))), foe = sum(Object.values(W(ctx).armies).filter(a => a.owner === enemy).map(a => armyStrength(ctx, a)))
   const myProvs = provincesOfCountry(ctx, side).length || 1, cede = (terms.cede ?? []).filter(c => (c.by ?? c.from) === side).length / myProvs, gain = (terms.cede ?? []).filter(c => c.to === side).length / myProvs
-  const willing = stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
+  const willing = stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) + drag(ctx, side, enemy) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
     modifier: () => 1 + ctx.T('war.peace.scoreWeight') * Math.tanh(warScore(ctx, side) / 50) })
   return beaten(ctx, side, enemy) ? Math.max(willing, ctx.T('stance.approve')) : willing }
 /** A ratified peace: its treaty terms are installed, its cessions change the province owner (Regions re-derive at step 8), the Occupation between the two sides is removed and the war ends: whatever is held of a Country its holder is still at war with stays held (2026-12-27).

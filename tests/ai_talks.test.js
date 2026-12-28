@@ -7,7 +7,7 @@ import { inCoalitionAgainst } from '../src/modules/diplomacy/common.js'
 
 const TUNE = { 'stance.approve': 0.5, 'treaty.coop': 1, 'treaty.pact': 2, 'treaty.pactBurden': 1, 'treaty.bn': 1 }
 let ids = 0
-const mk = () => ({ T: k => TUNE[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => ({ gateHolders: () => [] }), derive: { polity: { gateHolders: () => [] } }, ruleset: { axes: { MilitaryCap: {} }, tuning: {} },
+const mk = () => ({ T: k => TUNE[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => ({ gateHolders: () => [] }), derive: { polity: { gateHolders: () => [] }, diplomacy: { suspicion: () => 0, power: () => 1, landBorders: () => ({}), quarrels: () => [], activeCBs: () => [] } }, ruleset: { axes: { MilitaryCap: {} }, tuning: { 'price.base': { value: 0 }, 'price.far': { value: 0 }, 'price.trade': { value: 0 } } },
   state: { meta: { turn: 1 }, countries: { A: {}, B: {}, C: { isPlayer: true } }, war: { wars: [], armies: {}, units: {}, blocs: {} }, polity: { cells: {} }, world: { provinces: {} },
     diplomacy: { treaties: [], proposals: [], leverage: {}, cbs: [], claims: [], negotiations: {} } } })
 const types = {}; registerNegotiationActions({ register: t => { types[t.id] = t } })
