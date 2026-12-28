@@ -351,6 +351,8 @@ Code: per-rule notes
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Casus Belli (CB) = 3 / 2
   - Data Structures > Reputational Leverage = 1 / 1
+  - Data Structures > Suspicion (2026-12-28) = 1 / 1
+  - Data Structures > The price of cooperation (2026-12-28) = 1 / 1
   - Data Structures > Great-power backing (derived — replaces "Concert", 2026-11-03) = 1 / 1
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1
   - Data Structures > Leverage (general) = 1 / -
@@ -362,4 +364,4 @@ Code: per-rule notes
   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1 / 1
   - Data Structures > Action Catalogue (2026-11-10) = 5 / -
   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1 / 1
-  - Rules = 13 / 13
+  - Rules = 14 / 14

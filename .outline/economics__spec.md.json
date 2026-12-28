@@ -1,6 +1,6 @@
 {"file":"spec/economics__spec.md","headings":[
-  {"l":1,"t":"Economics — Specification","s":1,"e":422},
-  {"l":2,"t":"Data Structures","s":5,"e":353},
+  {"l":1,"t":"Economics — Specification","s":1,"e":423},
+  {"l":2,"t":"Data Structures","s":5,"e":354},
   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
@@ -15,8 +15,8 @@
   {"l":3,"t":"Trade-Zone Network","s":235,"e":253},
   {"l":3,"t":"Trade-Zone Edges","s":254,"e":280},
   {"l":3,"t":"Estate-Tariffs","s":281,"e":300},
-  {"l":3,"t":"Warehousing (per province)","s":301,"e":346},
-  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":347,"e":353},
-  {"l":2,"t":"Rules","s":354,"e":385},
-  {"l":2,"t":"Status","s":386,"e":422}
+  {"l":3,"t":"Warehousing (per province)","s":301,"e":347},
+  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":348,"e":354},
+  {"l":2,"t":"Rules","s":355,"e":386},
+  {"l":2,"t":"Status","s":387,"e":423}
 ]}

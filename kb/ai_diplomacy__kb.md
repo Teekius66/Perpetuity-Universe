@@ -89,9 +89,9 @@ The Decision Log is read as evidence (what has already been tried, what worked, 
 - **Not yet done**: code for the not-yet-implemented catalogue actions (see `ai_diplomacy__spec.md`), tests run, `ui__kb.md` hooks, `.outline/`.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
   - Data Structures > Principles = 1
-  - Data Structures > Posture(A → B) (derived) = 2
+  - Data Structures > Posture(A → B) (derived) = 3
   - Data Structures > Campaign (stored, cached intent) = 1
   - Data Structures > Leverage weights (decision-time) = 1
   - Data Structures > Contested Asset (derived readout) = 2
   - Data Structures > Action Score = 1
-  - Rules = 6
+  - Rules = 7

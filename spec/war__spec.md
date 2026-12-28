@@ -506,4 +506,4 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1 / 1
   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1 / 1
   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9 / 9
-  - Rules = 10 / -
+  - Rules = 11 / -

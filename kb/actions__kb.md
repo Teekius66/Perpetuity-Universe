@@ -247,7 +247,7 @@ as the saved one would, and keeps the numbers it was started with.
   - Data Structures > Cell actions (cells are actors — settled 2026-11-03) = 1
   - Data Structures > Turn pipeline (simultaneous planning, fixed resolution order) = 3
   - Data Structures > War declaration timing (settled 2026-11-02) = 1
-  - Data Structures > Gating (derived, never stored) = 4
+  - Data Structures > Gating (derived, never stored) = 5
   - Data Structures > Shared pools = 1
   - Data Structures > Decision Log write path = 2
   - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4

@@ -1,5 +1,5 @@
 {"file":"kb/war__kb.md","headings":[
-  {"l":1,"t":"War — Knowledge Base","s":1,"e":778},
+  {"l":1,"t":"War — Knowledge Base","s":1,"e":779},
   {"l":2,"t":"Data Structures","s":55,"e":650},
   {"l":3,"t":"Technology Tier","s":57,"e":68},
   {"l":3,"t":"Army Roster","s":69,"e":84},
@@ -36,7 +36,7 @@
   {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":570,"e":589},
   {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":590,"e":605},
   {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":606,"e":650},
-  {"l":2,"t":"Rules","s":651,"e":703},
-  {"l":2,"t":"Cross-references","s":704,"e":715},
-  {"l":2,"t":"Status","s":716,"e":778}
+  {"l":2,"t":"Rules","s":651,"e":704},
+  {"l":2,"t":"Cross-references","s":705,"e":716},
+  {"l":2,"t":"Status","s":717,"e":779}
 ]}

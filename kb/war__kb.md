@@ -775,4 +775,4 @@ Stack(side) = list of Proposals defined by that side; no size limit
   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1
   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1
   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9
-  - Rules = 10
+  - Rules = 11

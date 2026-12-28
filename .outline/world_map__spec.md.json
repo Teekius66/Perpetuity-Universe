@@ -1,5 +1,5 @@
 {"file":"spec/world_map__spec.md","headings":[
-  {"l":1,"t":"World Map — Specification","s":1,"e":253},
+  {"l":1,"t":"World Map — Specification","s":1,"e":254},
   {"l":2,"t":"Data Structures","s":5,"e":191},
   {"l":3,"t":"Grid","s":23,"e":32},
   {"l":3,"t":"Elental scenario map","s":33,"e":36},
@@ -14,5 +14,5 @@
   {"l":3,"t":"Megaregion (derived, scale-conditional)","s":185,"e":187},
   {"l":3,"t":"Water provinces and water source (substrate summary)","s":188,"e":191},
   {"l":2,"t":"Rules","s":192,"e":217},
-  {"l":2,"t":"Status","s":218,"e":253}
+  {"l":2,"t":"Status","s":218,"e":254}
 ]}
