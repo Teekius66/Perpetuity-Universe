@@ -3,6 +3,7 @@
 // country-wide cannot be trained back unless teachers are imported (LaborMigrationBan gates). Directed Teaching (education propaganda) is not available for retraining.
 import { countryOfKey } from '../polity/cellstate.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
+import { closedPools, openTarget } from '../polity/lawEffects.js'
 import { adaptKey, tiltedTarget, withProfitCache } from './adapt.js'
 /** Profile weights are shares of the cell's headcount (as seeded by the Estate's labourShare); normalisation is open in the kb. */
 export const targetLabour = c => Object.fromEntries(Object.entries(c.laborProfile ?? {}).map(([p, w]) => [p, w * c.population]))
@@ -30,7 +31,7 @@ export function teachCell(ctx, key, extinct = extinctPools(ctx, countryOfKey(ctx
   const c = ctx.state.polity.cells[key], free = p => Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)), aff = ctx.state.nations.affinity?.[c.nation] ?? {}
   c.flow = { ...(c.flow ?? {}), teaching: 0, reskill: 0 }
   const teachers = Math.max(0, free('Teaching') - (ctx.derive.polity.directedShare?.(key, 'Teaching') ?? 0))
-  const target = tiltedTarget(ctx, key, targetLabour(c))
+  const shut = closedPools(ctx, key), aim = tiltedTarget(ctx, key, targetLabour(c)), target = shut ? openTarget(aim, shut) : aim      // people leave a trade that is closed to them
   for (const p of Object.keys(target)) target[p] *= ctx.derive.war?.retinueBoost?.(key, p) ?? 1             // Retinue Right: the military pools are generated more (war/retinue.js; off at war.retinue.k 0)
   const moved = convert(c, free, target, teachers * ctx.T('teach.rate'), aff, extinct); c.flow.teaching = moved
   c.flow.reskill = convert(c, free, target, adaptKey(ctx, 'adapt.selfRetrain') * c.population, aff, extinct)

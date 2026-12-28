@@ -52,6 +52,6 @@ export async function render(app, { ests }) {
     g.requisitions.length ? card('Requisitions', h('ul', null, g.requisitions.map(r => h('li', null, `${r.target?.good ?? r.good} ${r.amount}`)))) : null)
 }
 /** The value of a law in one cell of the matrix. */
-const lawValue = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? '—' : v === true || v === 'all' ? '✓' : v === false ? '✗' : typeof v === 'number' ? share(v) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${share(x)}`).join(', ') : String(v))
+const lawValue = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? '—' : Array.isArray(v) ? `${v.length} open` : v === true || v === 'all' ? '✓' : v === false ? '✗' : typeof v === 'number' ? share(v) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${share(x)}`).join(', ') : String(v))
 const share = x => `${+((x ?? 0) * 100).toFixed(1)}%`
 const parse = k => { const [nation, estate, region] = k.split('|'); return { nation, estate, region } }

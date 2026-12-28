@@ -5,6 +5,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { tick, push, makeStack } from '../../kernel/modifiers.js'
 import { stepRemainingPolity } from './remaining.js'
 import { needFactors } from './derive.js'
+import { oathGrievance } from './lawEffects.js'
 import { addOpinionMod } from './cellstate.js'
 import { tickPortrait, reinforcePortraitFromActs, judgePortrait } from './portrait.js'
 import { isListed, addressed, factionOf, questionKeyOf, debateLength } from '../administration/step.js'
@@ -12,9 +13,10 @@ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.m
 
 export function updateGrievance(ctx, key) {
   const c = ctx.state.polity.cells[key]; c.grievance ??= {}
+  const swell = oathGrievance(ctx, key)                              // an oath of loyalty: every disappointment weighs more
   for (const [id, n] of Object.entries(ctx.ruleset.needs)) {
     const shortfall = needFactors(ctx, key, id).reduce((s, f) => s + f.value, 0)
-    c.grievance[id] = clamp01((c.grievance[id] ?? 0) * (1 - n.decay) + n.accum * clamp01(shortfall))      // leaky accumulator
+    c.grievance[id] = clamp01((c.grievance[id] ?? 0) * (1 - n.decay) + n.accum * clamp01(shortfall) * swell)      // leaky accumulator
   } }
 export function readDecisionLog(ctx) {                              // attribution = harm x attributability(awareness x causal visibility)
   for (const h of ctx.harmQueue) { const c = ctx.state.polity.cells[h.cell]; if (!c) continue

@@ -5,7 +5,8 @@ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.m
 const W = ctx => ctx.derive.worldmap
 
 export const poolLabour = (ctx, key, pool) => {                    // production side of the dual-claim split
-  const c = ctx.state.polity.cells[key]; return Math.max(0, Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) * (1 - 0.5 * (c.defiance?.duty ?? 0)) + (ctx.scratch?.refocus?.[key]?.[pool] ?? 0)) }      // a strike idles half the withheld share; market re-focus (adapt.js) adds or removes effective effort this turn
+  const c = ctx.state.polity.cells[key], law = ctx.scratch?.law?.get(key); if (law?.shut?.has(pool)) return 0      // a trade closed to them (laws.js)
+  return Math.max(0, Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) * (1 - 0.5 * (c.defiance?.duty ?? 0)) * (1 - (law?.works ?? 0)) + (ctx.scratch?.refocus?.[key]?.[pool] ?? 0)) }      // a strike idles half the withheld share; market re-focus (adapt.js) adds or removes effective effort this turn
 /** Holds the lookup tables of `ctx._eco` (hubs, cell zones, cells by Region, zone edges, Nation shares) while `fn` runs. ONLY for passes that change no cells,
  *  provinces, owners or presence: the economy step, and read-only planning. */
 export function steady(ctx, fn) {

@@ -1,6 +1,7 @@
 // polity/mobility.js — Estate Mobility: bottom-up, gradual, permanent (internal_politics__kb "Estate Mobility", Rules 12, 31).
 // Moves population between Estate cells inside the same (Nation, Region); between Regions it is migration (World Map).
 import { transferCohort, opinionModDecay } from './transfer.js'
+import { mobilityEase } from './lawEffects.js'
 import { addOpinionMod, cellsOf, cellsOfNationRegion, clamp } from './cellstate.js'
 const pairKey = (from, to) => `${from}>${to}`
 export const mobilityGap = (ctx, country, from, to) => ctx.state.polity.mobilityGap?.[country]?.[pairKey(from, to)]      // undefined = no gap set = not eligible
@@ -16,7 +17,7 @@ export function stepMobility(ctx) {
     const scalar = mobilityScalar(ctx, key); if (scalar <= 0) continue
     const country = ctx.derive.worldmap.regionOwner(origin.region)
     const dests = cellsOfNationRegion(ctx, origin.nation, origin.region).filter(d => d !== origin && eligible(ctx, origin, d, country)); if (!dests.length) continue
-    const total = Math.min(1, scalar * T('mob.eligibleShare')), pop0 = origin.population      // fraction of eligible population converted per turn, split over eligible destinations
+    const total = Math.min(1, scalar * T('mob.eligibleShare') * mobilityEase(ctx, key)), pop0 = origin.population      // fraction of eligible population converted per turn, split over eligible destinations
     for (const dest of dests) {
       const share = total / dests.length, moved = transferCohort(ctx, origin, dest, origin.population > 0 ? share * pop0 / origin.population : 0); if (moved <= 0) continue
       out.push({ from: key, to: dest.key, moved }); seen.add(key)

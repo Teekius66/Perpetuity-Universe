@@ -99,3 +99,6 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
 /* Diplomacy > Relations and War */
 .scroll-x{overflow-x:auto;max-width:100%}.relation-more>td{background:var(--bg);padding:8px 14px}.why-opinion{margin-bottom:8px}
 .duel{width:180px;height:9px;border-radius:5px;background:#c0392b;overflow:hidden}.duel i{display:block;height:100%;background:#2e8b57}.duel.none{background:var(--line)}.war-sides{margin:6px 0}
+
+/* Laws: the ticks of a list */
+.law-ticks .deb-checks{max-height:none}

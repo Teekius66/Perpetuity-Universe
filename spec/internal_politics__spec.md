@@ -133,6 +133,23 @@ Code: `derive.js` (`right`), `ruleset.rights[id] = {silentDefault, prestigeWeigh
 
 **2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** Law entry `{id:"Council", value:true, scope, domains?:[domain]}`; `reformRightsDuties` validates the domains; `lawImpact`, `lawChangeCost`, `checklistDistance` read them; the reform form has a "Council domains" field.
 
+### Effects of Rights and Duties (designer, 2026-12-28)
+Code: `polity/lawEffects.js` (readouts, `LAW_DEFAULTS`: tuning keys `law.*`), `economics/laws.js` (step 3), `war/logistics.js` (`hosted`). Tests: `tests/nine_laws.test.js`
+```js
+dutyDelivered(key, id) = duty × compliance.involuntary × (1 − defiance.duty)
+compliance: involuntary = (1 − exp(−grant × controlReach / …)) × courtReach        // controlReach = 1 / (1 − law.marriage.control) without MarriageAutonomy; courtReach = 1 − law.immunity.control with LegalImmunity
+            voluntary   = min(1, sigmoid(…) + law.oath.voluntary × LoyaltyOath)
+updateGrievance: + accum × clamp01(shortfall) × (1 + law.oath.grievance × LoyaltyOath)
+lawFactors(key, need)      // appended to needFactors
+  identity_autonomy: immunity −law.immunity.autonomy, marriage +law.marriage.autonomy
+  security:          courtSafety −law.immunity.safety (holders) | lawless +law.immunity.fear × immune share of the Region's people (the others)
+  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee')
+stepMobility: total × law.marriage.mobility without MarriageAutonomy
+```
+- `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
+- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set). `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+- Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, Hospitality, LoyaltyOath `administration`.
+
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 Code: `mobility.js`; Government action `setMobilityGap`
 ```js
@@ -144,7 +161,7 @@ stepMobility: for each cell with scalar = clamp(right('EstateMobility'), 0..1) >
 
 ### Duties checklist (universal, per-cell configurable)
 Code: `derive.js` (`duty`), `ruleset.duties[id] = {prestigeWeight}`
-- Consumers verified: `Taxation` `{market, wealth}` (Economics), `Demotion` (scalar), Requisition (as `law.requisitions`, not a duty entry). **Unverified/no consumer found**: Levy, Corvée, Hospitality/billeting, Loyalty oath, Skilled-labour duty (War/Administration may read some).
+- Consumers verified: `Taxation` `{market, wealth}` (Economics), `Demotion` (scalar), Requisition (as `law.requisitions`, not a duty entry). Levy (War, mobilization); Corvée, Hospitality, Loyalty oath and Skilled-labour duty: Effects of Rights and Duties.
 
 ### Wealth flow (per Actor, per turn)
 Code: Economics step 3 (`economics__spec.md`); polity only reads `wealth`, `salesValue`, `cash`. Net position `wealth + claims − obligations` is derived in `demotion.js` (`netPosition`); no polity-side Wealth math.
@@ -163,7 +180,7 @@ delivered = claimed × compliance(key).involuntary          // involuntary from 
 ```
 
 ### Skilled-labour Duty — make vs. buy
-Code: none (target): conscript via Duty (free, uses Control, `labourCommitted`) vs. purchase on the market (money; tariffs partially clawed back). Not in polity or Economics.
+Code: `economics/laws.js` `stateWork` (2026-12-28): the duty's share of the output of the skilled pools goes to `gov.inventory` before the market. Purchase: Government orders (`economics__spec.md`).
 
 ### Requisition Duty (settled 2026-11-01)
 Code: Government action `placeRequisition`, resolution in Economics `requisition` (`economics__spec.md`), hit in `step.js` (`readPolityQueue`), structural hit through `portrait.js` (`alignment`)

@@ -39,7 +39,7 @@ export const MEASURES = {
 }
 
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
-const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
+const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
 const needText = n => n.replaceAll('_', ' ')
 /** Why the levy should go home, in numbers. */
 const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
@@ -88,7 +88,7 @@ async function draw() {
     () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.due === d.due ? 'tab active' : 'tab' })))
 
   // a measure of the package is changed in the panel or form it was made with; the new one takes its place, and vetoes, vote and prognosis are worked out again
-  const people = d.open && d.acts.length ? (await app.q('cells', { country: me })).map(c => ({ key: c.key, ...parseCellKey(c.key) })) : [], raisers = new Set(d.issues.flatMap(i => i.header.raisers)), edits = d.open ? d.acts.map(a => editOf(a, { cells: people, raisers, forms: FORMS })) : []
+  const people = d.open && d.acts.length ? (await app.q('cells', { country: me })).map(c => ({ key: c.key, ...parseCellKey(c.key) })) : [], raisers = new Set(d.issues.flatMap(i => i.header.raisers)), edits = d.open ? d.acts.map(a => editOf(a, { cells: people, raisers, forms: FORMS, goods: app.rules.goods, trades: app.rules.trades })) : []
   const change = async i => { const x = edits[i], E = { ...blankEditor(), pick: x.pick, raisers: x.raisers, fixed: x.fixed }, put = acts => set(d.acts.flatMap((a, j) => (j === i ? acts : acts.some(b => same(subject(a), subject(b))) ? [] : [a])))
     if (x.panel) return openPanel(x.panel, d, E, put, { values: x.values, index: i })
     const who = FORMS[x.form].scoped ? await whoCard(d, E) : null

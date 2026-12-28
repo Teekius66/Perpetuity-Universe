@@ -191,7 +191,8 @@ Code: `step.js` (`supply`), `module.js` (`upkeepBySource`), `ctx.services.econom
 // per army each turn: nearest friendly source by BFS over own/occupier-controlled provinces (distance d, 99 = none)
 base = d ≥ 99 ? 0 : clamp01(1 − T('war.supply.decay') × d × (1 − T('war.supply.infraRelief') × infra/100))
 need[good] = Σ upkeep[good] × u.n;  got = min over goods of draw(src, good, qty) / qty        // real zero-sum draw from the supply zone's market (service economics.draw)
-u.supply = clamp01(base × got);  u.cohesion −= 0.02 when u.supply < 0.5
+hosts = hosted(army, need)      // 2026-12-28: law.hosting.share × Hospitality delivered × population share of the Region's hosts, capped by its stock and their Wealth; they pay base value
+u.supply = clamp01(hosts + (1 − hosts) × base × got);  u.cohesion −= 0.02 when u.supply < 0.5
 army.src = nearest source province       // read back by Economics next turn as military demand (upkeepBySource)
 ```
 - Since 2026-12-13 (`supplyNetwork` in `step.js`, `tests/war_supply_report.test.js`): path and source = provinces the owner occupies, or own/allied provinces that the owner of the province controls and nobody outside the alliance occupies; a province besieged by an enemy is not a source; edges obey the Mountain rule (`edgePassable`). `allied` = `treatyTier` in Confederation, Defensive, Coalition, StandingOffensive **(spec decision) confirmed 2026-12-13**. Not built: Warehousing-sufficiency check, access-granted territory (Diplomacy has no such grant).

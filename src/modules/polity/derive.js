@@ -6,6 +6,7 @@ import { value as stackValue } from '../../kernel/modifiers.js'
 import { scopeCtx } from '../administration/module.js'
 import { alignmentParts } from './portrait.js'
 import { demobClaims } from './demobilize.js'
+import { controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
 const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -65,7 +66,7 @@ export function opinionParts(ctx, key) {
 export function needFactors(ctx, key, id) {
   const c = cell(ctx, key), n = ctx.ruleset.needs[id]
   if (n.kind === 'material') return [{ id: 'satisfaction', value: 1 - (c.satisfaction?.[n.tier] ?? 1) }]
-  if (n.kind === 'fairness') return [{ id: 'fairnessGap', value: clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) }, { id: 'fairnessMods', value: sum((c.fairnessMods ?? []).map(m => m.value)), parts: c.fairnessMods ?? [] }]
+  if (n.kind === 'fairness') return [{ id: 'fairnessGap', value: clamp01(ctx.derive.polity.fairnessGap(key) * ctx.T('fair.scale')) }, { id: 'fairnessMods', value: sum((c.fairnessMods ?? []).map(m => m.value)), parts: c.fairnessMods ?? [] }, ...lawFactors(ctx, key, id)]
   const required = c.target?.[id] ?? 0, delivered = c.delivered?.[id] ?? 0, on = required > ctx.T('eps.need')
   const out = [{ id: 'delivery', value: on ? 1 - delivered / required : 0, required: on ? required : 0, delivered }]
   if (id === 'identity_autonomy') { const N = ctx.derive.nations, country = ctx.derive.worldmap?.regionOwner(c.region)
@@ -75,10 +76,11 @@ export function needFactors(ctx, key, id) {
       { id: 'accommodation', value: -(N?.accommodationEase?.(key) ?? 0) })            // accommodation eases it
     if (country) out.push({ id: 'dependency', value: ctx.derive.countries?.dependencyStrain?.(country) ?? 0 }) }      // a dependency its subject is unhappy with (countries/standing.js)
   if (id === 'security') out.push({ id: 'war', value: clamp01(c.warHarm ?? 0) + (ctx.derive.war?.occupiedShare?.(key) ?? 0), harm: clamp01(c.warHarm ?? 0) })          // war-attributable grievance (also read back as the Exhaustion readout)
+  out.push(...lawFactors(ctx, key, id))
   return out }
 export function compliance(ctx, key) {
-  const c = cell(ctx, key), vol = sigmoid(ctx.T('opinion.k') * ctx.derive.polity.opinionGov(key))
-  const grant = ctx.derive.administration.controlGrant(key), inv = 1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))
+  const c = cell(ctx, key), vol = Math.min(1, sigmoid(ctx.T('opinion.k') * ctx.derive.polity.opinionGov(key)) + oathCompliance(ctx, key))
+  const grant = ctx.derive.administration.controlGrant(key) * controlReach(ctx, key), inv = (1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))) * courtReach(ctx, key)
   return { voluntary: vol, involuntary: inv, total: Math.min(1, vol + inv) } }
 export function questions(ctx) {                                   // recomputed every read; independent of the Government slate
   const out = []

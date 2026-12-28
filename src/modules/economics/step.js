@@ -17,6 +17,7 @@ import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
 import { openStocks, closeStocks, stockOf, setStock } from './stocks.js'
+import { openLaws, stateWork, courtWork, publicWorks, exportable, homePrices, noteForeign, sellPrice, splitImports } from './laws.js'
 import { openIncome, stage, recordSales, closeIncome } from './income.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
@@ -178,8 +179,9 @@ function pricePass(ctx) {
     for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
       const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
       if (!(before[h] > before[l] * (1 + rough * access))) continue
-      const surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
-      const g = names[gi], lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh]
+      let surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
+      const g = names[gi]; if (foreign) surplus *= exportable(ctx, owners[zl], g)
+      const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh]
       const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : 1)
       const q = Math.min(cap, surplus * share, S.total(zl, gi))
       if (q > 0) { S.take(zl, gi, q); S.add(zh, gi, q); have[l] -= q; have[h] += q; before[l] = at(l); before[h] = at(h)
@@ -187,6 +189,7 @@ function pricePass(ctx) {
         ctx.scratch.flows.push({ to: hi, value: worth })
         ;((ctx.state.economy.currentFlow[route] ??= {})[g] = q)                 // the edge record: what moved this turn
         if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[route] ??= {})[g] = worth      // and what it was worth where it came from
+        if (foreign) noteForeign(ctx, lo, hi, g, q)
         if (foreign) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: worth }) } } }
   const wanted = {}, subsidised = ctx.scratch.subsidised ?? {}
   if (Object.keys(subsidised).length) for (let z = 0; z < nZ; z++) { const w = (wanted[owners[z]] ??= {}); for (let g = 0; g < n; g++) w[names[g]] = (w[names[g]] ?? 0) + Dm[z * nG + g] }
@@ -194,6 +197,7 @@ function pricePass(ctx) {
   for (let z = 0; z < nZ; z++) { const c = owners[z], row = market[zones[z]] = {}
     for (let gi = 0; gi < n; gi++) { const g = names[gi], i = z * nG + gi, full = ctx.ruleset.goods[g].numeraire ? base[gi] * 1 * lvl : before[i], lot = subsidised[c]?.[g], cut = lot ? priceCut(ctx, lot, wanted[c][g], full) : 0      // a subsidy lowers what people pay (levers.js)
       price[i] = full - cut; row[g] = { stock: have[i], demand: Dm[i], price: price[i] }; if (cut > 0) row[g].cut = cut } }
+  homePrices(ctx, S, (z, gi, more) => { const i = z * nG + gi, P0 = price[i]; return ctx.ruleset.goods[names[gi]].numeraire ? P0 : P0 * scarcity(have[i] + more, Dm[i]) / scarcity(have[i], Dm[i]) })
   ctx.scratch.price = (g, z) => price[S.zi.get(z) * nG + S.gi.get(g)]      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
 }
 /** Goods granted in kind (Government grant, 2026-11-29) are eaten first: take from `cell.provision` over the item's alternatives, in order, up to `need`; returns the quantity taken. */
@@ -221,12 +225,12 @@ function buy(ctx, S, z, item, wants, price, mil) {
     const pr = price(g, z), each = Math.max(1e-9, pr), asks = wants.map(w => Math.max(0, Math.min(w.need - w.ik - (w.bought ?? 0), P[w.k].cash / each)))
     wants.forEach((w, i) => { const left = w.need - w.ik - (w.bought ?? 0); if (left > 1e-9) w.why = asks[i] < left - 1e-9 ? 'money' : 'stock' })      // why the rest stays unmet, if it does: cash ran out, or the stock
     const total = sum(asks); if (!(total > 0)) continue
-    const fill = Math.min(1, stock / (total + (mil?.[g] ?? 0)))
-    wants.forEach((w, i) => { const q = asks[i] * fill, c = P[w.k], cost = q * pr; S.take(zi, gi, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
+    const fill = Math.min(1, stock / (total + (mil?.[g] ?? 0))), apart = splitImports(ctx, z, g, wants, asks, stock, mil?.[g] ?? 0)      // some may not buy foreign goods (laws.js)
+    wants.forEach((w, i) => { const q = asks[i] * (apart ? apart(i) : fill), c = P[w.k], cost = q * pr; S.take(zi, gi, q); c.cash -= cost; c.purchases += cost; w.bought = (w.bought ?? 0) + q; if (q > 0) (w.got ??= {})[g] = (w.got[g] ?? 0) + q }) } }
 function cascade(ctx) {
   const price = ctx.scratch.price, S = ctx._stocks, P = cells(ctx), keys = Object.keys(P).sort(), byZone = new Map(S.zones.map(z => [z, []])), share = ctx.T('cash.wealthFraction')
   const buyers = keys.map(k => { const c = P[k], z = D.cellZone(ctx, k), b = { k, c, z, open: ctx.derive.polity.marketAccess(k), eaten: [], met: null }; if (b.open) byZone.get(z).push(b)
-    let sales = 0, plain = 0; const prod = ctx.scratch.prod[k]; if (prod) for (const g in prod) { sales += prod[g] * price(g, z); plain += prod[g] * ctx.ruleset.goods[g].baseValue }
+    let sales = 0, plain = 0; const prod = ctx.scratch.prod[k]; if (prod) for (const g in prod) { sales += prod[g] * sellPrice(ctx, k, g, z); plain += prod[g] * ctx.ruleset.goods[g].baseValue }
     c.salesValue = sales; c.salesValueBase = plain
     c.cash0 = c.salesValue + c.wealth * share; c.cash = c.cash0; c.purchases = 0
     return b })
@@ -316,9 +320,9 @@ export function step3(ctx) {
   ctx.scratch = {}; ctx._grav = null
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
-  openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
-  production(ctx); landSplit(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
-  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
+  openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+  production(ctx); landSplit(ctx); courtWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); publicWorks(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))

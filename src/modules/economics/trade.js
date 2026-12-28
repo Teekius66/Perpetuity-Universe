@@ -5,6 +5,7 @@ import * as D from './derive.js'
 import { stockOf, setStock, openStocks, closeStocks } from './stocks.js'
 import { bookFlow, bookLine } from '../../kernel/books.js'
 import { keptBack } from './budget.js'
+import { freedGoods, isFreed } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20 }
 export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEFAULTS[k]
@@ -50,14 +51,17 @@ export const tariffOf = (ctx, country) => ctx.state.economy?.tariffs?.[country] 
 export const rateOn = (ctx, country, other, good, role) => ctx.derive.diplomacy?.tariffRate?.(country, other, good, role) ?? tariffOf(ctx, country)
 /** Charged after the cascade, from private Wealth into the two Ledgers: the sellers of the origin zone pay the exporter's rate, the people of the destination zone the importer's. */
 export function collectTariffs(ctx) {
-  const book = ctx.state.economy?.lastTrade?.tariffs, duties = ctx.state.economy?.lastTrade?.duties
+  const book = ctx.state.economy?.lastTrade?.tariffs, duties = ctx.state.economy?.lastTrade?.duties, known = new Map()
+  const freed = k => { let v = known.get(k); if (v === undefined) known.set(k, v = freedGoods(ctx, k)); return v }      // who pays no tariff on which goods (Freedom from tariffs)
   for (const f of ctx.scratch.borderFlows ?? []) for (const [country, zone, weight, other, role] of [[f.origin, f.from, c => c.salesValue ?? 0, f.destination, 'export'], [f.destination, f.to, c => c.population ?? 0, f.origin, 'import']]) {
     const rate = rateOn(ctx, country, other, f.good, role), due = rate * f.value
     if (duties) ((duties[`${f.from}~${f.to}`] ??= {})[f.good] ??= {})[role] = { rate, paid: 0 }      // the UI's record of each route
     if (!(due > 0) || !country) continue
     const payers = Object.entries(ctx.state.polity.cells).filter(([k]) => D.cellZone(ctx, k) === zone && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
     const tw = sum(payers.map(([, c]) => weight(c))); if (!(tw > 0)) continue
-    let got = 0; for (const [k, c] of payers) { const x = Math.min(c.wealth, due * weight(c) / tw); c.wealth -= x; got += x
+    let got = 0; for (const [k, c] of payers) {
+      if (role === 'import' && isFreed(freed(k), f.good)) continue      // their part is not collected from the others
+      const x = Math.min(c.wealth, due * weight(c) / tw); c.wealth -= x; got += x
       if (x > 0 && book) { const r = ((book[zone] ??= {})[parseCellKey(k).region] ??= {}); r[f.good] = (r[f.good] ?? 0) + x } }      // who paid, for the UI
     if (duties) duties[`${f.from}~${f.to}`][f.good][role].paid = got
     ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + got } }

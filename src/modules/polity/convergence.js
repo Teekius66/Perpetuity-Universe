@@ -5,6 +5,7 @@
 import { mergeCells as mergeRegionCells } from '../worldmap/regions.js'
 import { mergedEstateLabel, estateParts } from '../../kernel/scope.js'
 import { cellKey, parseCellKey } from '../../kernel/ids.js'
+import { freedGoods } from './lawEffects.js'
 import { cellsOf, cellsOfNationRegion, RECORDS, EXTENSIVE } from './cellstate.js'
 
 const diffValue = (a, b) => {                                                       // per-entry distance in [0,1]
@@ -19,6 +20,8 @@ export function checklistDistance(ctx, keyA, keyB) {
   for (const id of Object.keys(ctx.ruleset.duties ?? {})) d += diffValue(ctx.derive.polity.duty(keyA, id), ctx.derive.polity.duty(keyB, id))
   const seats = k => [...(ctx.derive.polity.councilDomains?.(k) ?? [])].sort().join()
   if (seats(keyA) !== seats(keyB)) d += 1
+  const freed = k => { const g = freedGoods(ctx, k); return g instanceof Set ? [...g].sort().join() : g }
+  if (ctx.ruleset.rights?.TariffExemption && freed(keyA) !== freed(keyB)) d += 1
   return d }
 /** Derived candidate pairs (never stored): same Nation + Region, distinct cells, distance <= eps. */
 export function convergenceCandidates(ctx) {

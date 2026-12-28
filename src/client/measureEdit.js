@@ -38,17 +38,18 @@ const VALUES = {
   governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
-  reformRightsDuties: p => { const values = {}, kind = p.entries[0]?.kind
+  reformRightsDuties: (p, { goods = [], trades = [] }) => { const values = {}, kind = p.entries[0]?.kind
     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
-      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else return null
+      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
+      if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
       for (const x of e.domains ?? []) values[`dom.${x}`] = true }
     return kind ? { id: kind, values } : null },
 }
 const SCOPED = new Set(['taxes', 'requisition', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])
 /** How to change a measure of the package: {panel, values, pick, raisers, fixed} for one with a panel, {form, values, pick, ...} for one with an ordinary form, null when it has nothing to set or belongs to another screen.
  *  A form is offered only if it builds the very same measure again from the values. */
-export function editOf(act, { cells, raisers, forms }) {
-  const p = act.params ?? {}, made = VALUES[act.type]?.(p)
+export function editOf(act, { cells, raisers, forms, goods, trades }) {
+  const p = act.params ?? {}, made = VALUES[act.type]?.(p, { goods, trades })
   if (made) { const scopes = act.type === 'reformRightsDuties' ? p.entries.map(e => e.scope) : [p.scope]
     if (!SCOPED.has(made.id)) return { panel: made.id, values: made.values, ...pickOf({ kind: 'empire' }, cells, raisers) }
     return scopes[0] && scopes.every(s => same(s, scopes[0])) ? { panel: made.id, values: made.values, ...pickOf(scopes[0], cells, raisers) } : null }

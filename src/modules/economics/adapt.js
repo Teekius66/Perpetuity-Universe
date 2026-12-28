@@ -79,8 +79,9 @@ export function refocus(ctx) {
   const o = { rate: adaptKey(ctx, 'refocus.rate'), cap: adaptKey(ctx, 'refocus.cap'), reach: adaptKey(ctx, 'refocus.reach'), eff: adaptKey(ctx, 'refocus.efficiency') }
   if (!(o.rate > 0)) return
   withProfitCache(ctx, () => { for (const [key, c] of Object.entries(ctx.state.polity.cells)) {
-    const raw = poolPressure(ctx, key); if (!raw) return
-    const free = Object.fromEntries(Object.keys(raw).map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0))])), pi = planned(ctx, key, raw, free)
+    const all = poolPressure(ctx, key); if (!all) return
+    const law = ctx.scratch.law?.get(key), raw = law?.shut ? Object.fromEntries(Object.entries(all).filter(([p]) => !law.shut.has(p))) : all, left = 1 - (law?.works ?? 0)      // no effort goes into a trade closed to them (laws.js)
+    const free = Object.fromEntries(Object.keys(raw).map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) * left])), pi = planned(ctx, key, raw, free)
     const d = refocusDelta(free, pi, o); if (Object.keys(d).length) ctx.scratch.refocus[key] = d } }) }
 
 /** Pure core of the market tilt: each producing pool of the profile target is scaled by 1 + bound x clamp(profit / mean - 1, -1, 1), then rescaled so the producing pools keep their total. */

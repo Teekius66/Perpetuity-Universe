@@ -47,7 +47,7 @@ export function goodsFacts(ctx, keys) {
   for (const r of rows) { const poor = r.short.filter(s => s.why === 'money'), of = Object.fromEntries(poor.map(s => [s.cell, ctx.ruleset.consumption[r.tier].find(i => i.any === r.goods).perCapita * ctx.state.polity.cells[s.cell].population]))
     for (const good of r.goods) { if (need[good]) continue                     // tiers come in order: the most pressing need of a good is the one shown
       const want = sum(Object.values(of)), at = s => zonePrice(ctx, zoneOf[s.cell], good), full = sum(poor.map(s => of[s.cell] * at(s))), spent = sum(poor.map(s => Math.max(0, of[s.cell] - s.missing) * at(s)))
-      need[good] = { tier: r.tier, known: r.known, goods: r.goods, need: r.need, missing: r.missing, groups: r.short.length, money: sum(poor.map(s => s.missing)), soldOut: sum(r.short.filter(s => s.why === 'stock').map(s => s.missing)), barred: sum(r.short.filter(s => s.why === 'barred').map(s => s.missing)),
+      need[good] = { tier: r.tier, known: r.known, goods: r.goods, need: r.need, missing: r.missing, groups: r.short.length, money: sum(poor.map(s => s.missing)), soldOut: sum(r.short.filter(s => ['stock', 'foreign'].includes(s.why)).map(s => s.missing)), barred: sum(r.short.filter(s => s.why === 'barred').map(s => s.missing)),
         fair: want > 0 ? spent / want : null, gap: want > 0 ? (full - spent) / want : null } } }
   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => [good, { price: range(zones.map(z => zonePrice(ctx, z, good))), made: E.lastTrade ? sum(keys.map(k => E.lastTrade.cells?.[k]?.[good] ?? 0)) : null, need: need[good] ?? null }])) }
 

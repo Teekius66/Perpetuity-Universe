@@ -2,7 +2,7 @@
 import { h, bar, fmt } from '../dom.js'
 import { select } from '../app.js'
 const NAMES = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury', identity_autonomy: 'Identity and autonomy', solidarity: 'Solidarity', purpose_meaning: 'Purpose', faith_cosmology: 'Faith', security: 'Security', excellence: 'Excellence', superiority: 'Superiority', pleasure: 'Pleasure', fairness: 'Fairness' }
-const WHY = { stock: 'sold out', money: 'could not afford', barred: 'no market access' }
+const WHY = { stock: 'sold out', money: 'could not afford', barred: 'no market access', foreign: 'foreign goods they may not buy' }
 export const needName = id => NAMES[id] ?? id
 const name = needName, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
 const signed = x => `${x > 0 ? '+' : '\u2212'}${Math.abs(x).toFixed(Math.abs(x) < 0.01 ? 3 : 2)}`
@@ -46,7 +46,7 @@ function income(i, whole) {
   return [h('table', { class: 'grid mini' }, sect('Earned last turn'), top.map(s => line(`${s.good} sold`, share(s.value))), rest.length ? line(`${rest.length} other goods sold`, share(rest.reduce((a, s) => a + s.value, 0))) : null, i.received.map(r => line(r.label, share(r.value))), h('tr', null, h('td', null, h('b', null, 'Income')), h('td', { class: 'num' }, h('b', null, num(i.total)))),
       sect('Taxes'), h('tr', null, h('td', null, h('b', null, 'Taxes paid')), h('td', { class: 'num' }, h('b', null, `${num(t.paid)} (${t.ofIncome == null ? '\u2014' : pct(t.ofIncome)} of income)`))),
       line('Required by law', num(t.due), t.due - t.paid > 0.5 ? 'bd-bad' : ''), t.market > 0 ? line('  of it on sales', num(t.market)) : null, t.wealth > 0 ? line('  of it on wealth', num(t.wealth)) : null, !whole && t.ofRevenue != null ? line('Share of the Country\u2019s tax revenue', pct(t.ofRevenue)) : null,
-      sect('Other spending'), i.spent.map(s => line(s.label, share(s.value))), i.requisition > 0 ? line('Requisitioned goods (base value)', num(i.requisition)) : null, i.borrowed > 0 ? line('Newly borrowed', num(i.borrowed)) : null, i.lent > 0 ? line('Newly lent', num(i.lent)) : null),
+      sect('Other spending'), i.spent.map(s => line(s.label, share(s.value))), i.requisition > 0 ? line('Goods taken by the Government (base value)', num(i.requisition)) : null, i.borrowed > 0 ? line('Newly borrowed', num(i.borrowed)) : null, i.lent > 0 ? line('Newly lent', num(i.lent)) : null),
     muted('Percentages are of income. Grants by order and resettlement are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
 
 /** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}. */

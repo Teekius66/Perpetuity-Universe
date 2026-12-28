@@ -6,7 +6,7 @@ const VIEWS = ['Balance', 'Supply & Demand'], n0 = x => Math.round(x).toLocaleSt
 /** A quantity that is small but not zero never reads as 0. */
 export const qty = x => (x > 0 && x < 0.5 ? '<1' : n0(x))
 const TONE = { decent: 'ok', short: 'warn', starvation: 'bad', 'severe shortage': 'bad' }
-const WHY = { stock: 'sold out', money: 'cannot afford it', barred: 'barred from the market' }
+const WHY = { stock: 'sold out', money: 'cannot afford it', barred: 'barred from the market', foreign: 'foreign goods they may not buy' }
 const TIER = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury' }
 const BY = { cell: 'Cell', nation: 'Nation', estate: 'Estate', region: 'Region' }
 

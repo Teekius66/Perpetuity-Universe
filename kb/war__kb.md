@@ -344,6 +344,7 @@ division of the army, not a tactical battle line:
 - **Rearguard**: a present one halves pursuit; an army with none, beaten by at least twice its men, is encircled and takes extra casualties.
 
 ### Supply
+**Hosts (designer, 2026-12-28)**: an army standing in a Region of its own Country gets part of its needs from the people who owe Hospitality there (`internal_politics__kb.md`, Effects of Rights and Duties). That part needs no supply path.
 ```
 supply(unit) = f(path_distance_to_nearest_valid_source, terrain/edge
                   penalties, path_severed: bool)

@@ -337,6 +337,24 @@ Tariff-exemption · Corvée (right) · **Estate Mobility** (scalar 0-100%) · **
 
 **2026-12-21 (designer: a Council seat blocks only the domains specified in the Council law).** The Council seat carries the list of domains it can block (`domains` on the law entry; empty by default). Losing a named domain is an entitlement loss, gaining one a relief; cells whose named domains differ do not count as identical for Convergence.
 
+### Effects of Rights and Duties (designer, 2026-12-28)
+What nine entries do besides Prestige. Silence keeps the ordinary state. All numbers are starting values.
+
+| Entry | Effect | Price |
+|---|---|---|
+| Foreign trade access | without it their goods stay in the Country, they get no share of the gain from exports, and they share only home-made goods of a kind that is also imported | with it goods can leave during a shortage |
+| Tariff exemption | names the goods (all, or a chosen list) on which they pay no State import tariff | the Government loses that income: it is not moved to the others. Those who pay feel it through Fairness (standing) |
+| Marriage autonomy | without it one unit of Control goes further on them (they need a quarter less), they are unhappier (Identity/Autonomy), and half as many change Estate | |
+| Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
+| Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
+| Skilled-labour duty (0-100%) | that share of what their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
+| Corvée (0-100%) | that share of their labour builds roads and depots and restores ruined fortresses of the Region; where other cells hold Local Jurisdiction, the product goes to them instead | their own output falls by the same share, and Fairness grievance rises |
+| Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
+| Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
+
+- Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
+- Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions. A longer or shorter list is a gain or a loss of the Right in proportion.
+
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 ```
 Eligibility: Prestige(destination) − Prestige(origin) ≤ max_coverable_gap
@@ -382,6 +400,8 @@ Secret Police trio." Gates Rights-restriction enforcement and all Duty
 extraction identically.
 
 ### Skilled-labour Duty — make vs. buy
+**Built 2026-12-28**: the state's share is taken as goods, before the market (Effects of Rights and Duties).
+
 | Channel | Cost | Control | Effect |
 |---|---|---|---|
 | Conscript via Duty | cheap/free | consumes | none direct |

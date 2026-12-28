@@ -3,6 +3,7 @@
 //   total = gross income: market sales plus what the other stages paid to the cell; new loans are not income.
 //   tax.market / tax.wealth = the two parts of what the law asks (`due`); paid = what was collected; weak = out of the Government's reach (Control), refused = withheld by refusal; what is left was not there in cash. requisition = base value of the goods taken before they could be sold.
 import * as D from './derive.js'
+import { sellPrice } from './laws.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const NOT_INCOME = ['loans']
 const cells = ctx => ctx.state.polity.cells
@@ -16,7 +17,7 @@ export function stage(ctx, name, fn) {
 /** After the cascade: what each cell put on the market, at the price it was sold for. */
 export function recordSales(ctx) {
   for (const [k, goods] of Object.entries(ctx.scratch.prod)) { const r = ctx.scratch.income[k]; if (!r) continue
-    const z = D.cellZone(ctx, k); for (const [g, q] of Object.entries(goods)) { const v = q * ctx.scratch.price(g, z); if (v > 0) r.sales[g] = v } } }
+    const z = D.cellZone(ctx, k); for (const [g, q] of Object.entries(goods)) { const v = q * sellPrice(ctx, k, g, z); if (v > 0) r.sales[g] = v } } }
 export function closeIncome(ctx) {
   for (const r of Object.values(ctx.scratch.income)) r.total = sum(Object.values(r.sales)) + sum(Object.entries(r.flows).filter(([n, v]) => v > 0 && !NOT_INCOME.includes(n)).map(([, v]) => v))
   ctx.state.economy.lastIncome = ctx.scratch.income }

@@ -120,6 +120,8 @@ The axis values are the Nation/Country Preference baselines (Internal Politics: 
 - **Venz** — Nobility + Peasantry (serfs, mild).
 - **Retlaytiland** — Burghers + Peasantry (free).
 
+**Lords' courts (2026-12-28, our choice, not confirmed by the designer)**: the lords of Family (Nobility), Alatyr (Clergy) and Yuku (Overlords and Nobility) start with Local Jurisdiction, so that the Corvée of their people works for them and its product stays on the market (`internal_politics__kb.md`, Effects of Rights and Duties). Without it that labour leaves farming and food runs short. They also collect Estate-tariffs. Venz has no such courts: its Corvée builds roads and depots.
+
 ## Rules
 1. Cores always computed at read-time, never stored as fixed homeland.
 2. A Nation can hold multiple cores, independently strength/decay-computed.

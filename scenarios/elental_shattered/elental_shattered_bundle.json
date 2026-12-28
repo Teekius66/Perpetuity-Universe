@@ -67863,6 +67863,16 @@
         "declaredTurn": 0
        }
       ],
+      "LocalJurisdiction": [
+       {
+        "scope": {
+         "kind": "estate",
+         "estate": "nobility"
+        },
+        "value": true,
+        "declaredTurn": 0
+       }
+      ],
       "LegalImmunity": [
        {
         "scope": {
@@ -67952,6 +67962,16 @@
         "declaredTurn": 0
        }
       ],
+      "LocalJurisdiction": [
+       {
+        "scope": {
+         "kind": "estate",
+         "estate": "clergy"
+        },
+        "value": true,
+        "declaredTurn": 0
+       }
+      ],
       "LegalImmunity": [
        {
         "scope": {
@@ -68012,6 +68032,16 @@
        }
       ],
       "Veto.market": [
+       {
+        "scope": {
+         "kind": "estate",
+         "estate": "nobility"
+        },
+        "value": true,
+        "declaredTurn": 0
+       }
+      ],
+      "LocalJurisdiction": [
        {
         "scope": {
          "kind": "estate",

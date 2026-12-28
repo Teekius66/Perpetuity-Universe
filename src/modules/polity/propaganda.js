@@ -3,13 +3,15 @@
 // Education (directed Teaching) is SLOW: moves the preference BASELINE. Persuasion is separate (moves Opinion, never preference).
 import { scopeCtx } from '../administration/module.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
+import { closedPools } from './lawEffects.js'
 import { covers } from '../../kernel/scope.js'
 import { effectivePref, prefMods, clamp, cellsOf, countryOfKey } from './cellstate.js'
 export const PROPAGANDA_POOLS = ['Culture', 'Teaching']                                  // Printed Goods are a GOOD (stock-directed), not a labour pool: that channel is deferred
 const ofType = (ctx, ...types) => ctx.state.commitments.filter(c => types.includes(c.type))
 export const directedShare = (ctx, holderKey, pool) => ofType(ctx, 'propaganda').filter(c => c.actor.kind === 'cell' && c.actor.key === holderKey && c.params.pool === pool).reduce((a, c) => a + c.params.amount, 0)
 export const propagandaDraw = (ctx, country) => ofType(ctx, 'propaganda').filter(c => c.actor.kind === 'government' && c.actor.country === country).reduce((a, c) => a + c.params.amount, 0)
-export const freePoolLabour = (ctx, key, pool) => { const c = cellsOf(ctx)[key]; return Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0) - directedShare(ctx, key, pool)) }
+export const freePoolLabour = (ctx, key, pool) => { const c = cellsOf(ctx)[key]; if (closedPools(ctx, key)?.has(pool)) return 0
+  return Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0) - directedShare(ctx, key, pool)) }
 
 /** Government amalgam (derived, never stored): Weight-weighted mean of the cells' effective preferences. Value source of an AI Government; for a player Government only a readout. */
 export function amalgam(ctx, country) {

@@ -4,6 +4,7 @@ import { upkeepMult } from './kinds.js'
 import { detachmentOf } from './positions.js'
 import { estateMod, tk, tierOf, GUNPOWDER_POOLS } from './modifiers.js'
 import { addOpinionMod } from '../polity/cellstate.js'
+import { dutyDelivered, lawKey } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const AMMO = 'Gunpowder'
 export const regionOf = (ctx, p) => ctx.state.world.regionSnapshot?.assignment?.[p]
@@ -22,6 +23,20 @@ function acquire(ctx, army, good, q, atWar) {
     got = Math.min(q, total, regionStock(ctx, region, good))
     if (got > 0) { takeRegionStock(ctx, region, good, got); for (const [k, d] of owed) opinionHit(ctx, k, (got / q) * (d / total), `warreq.${good}`, 'requisition') } }
   return got + (q - got > 0 ? ctx.services.economics.draw(army.src, good, q - got) : 0) }
+/** Housing officials and troops: the hosts of the Region where an army of their own Country stands feed it with up to `law.hosting.share` of its needs, out of the Region's stores, and pay for it from their Wealth.
+ *  Returns the share of the needs they covered. */
+function hosted(ctx, army, need) {
+  const region = regionOf(ctx, army.position), P = ctx.state.polity?.cells; if (!P || !region || ctx.derive.worldmap?.regionOwner?.(region) !== army.owner || !ctx.state.polity.law?.[army.owner]?.duties?.Hospitality?.length) return 0
+  const keys = regionCells(ctx, region), people = sum(keys.map(k => P[k].population)), hosts = keys.map(k => [k, dutyDelivered(ctx, k, 'Hospitality') * P[k].population]).filter(([, n]) => n > 0), all = sum(hosts.map(([, n]) => n)); if (!(all > 0)) return 0
+  const goods = Object.entries(need).filter(([, q]) => q > 0), value = sum(goods.map(([g, q]) => q * ctx.ruleset.goods[g].baseValue)) * (ctx.derive.economics?.priceLevel?.() ?? 1); let share = lawKey(ctx, 'law.hosting.share') * all / people
+  for (const [g, q] of goods) share = Math.min(share, regionStock(ctx, region, g) / q)
+  if (value > 0) share = Math.min(share, ...hosts.map(([k, n]) => P[k].wealth * all / (n * value)))
+  if (!(share > 1e-9)) return 0
+  for (const [g, q] of goods) takeRegionStock(ctx, region, g, q * share)
+  const book = ctx.state.economy.lastTrade
+  for (const [k, n] of hosts) { const cost = value * share * n / all; P[k].wealth = Math.max(0, P[k].wealth - cost); opinionHit(ctx, k, cost / Math.max(1e-9, (P[k].salesValueBase ?? 0) + cost), 'host.army', 'hospitality')
+    if (book) { const r = ((book.duty ??= {})[k] ??= {}); r.host = (r.host ?? 0) + cost } }
+  return share }
 /** Sets every unit's `supply` (and `ammo` for gunpowder armies). `base` is the path factor of home supply. */
 export function acquireUpkeep(ctx, army, base, { atWar, foraging }) {
   const units = army.units.map(id => ctx.state.war.units[id]), van = foraging ? units.filter(u => detachmentOf(u) === 'vanguard') : [], region = regionOf(ctx, army.position)
@@ -29,9 +44,11 @@ export function acquireUpkeep(ctx, army, base, { atWar, foraging }) {
   if (van.length && region) { const need = needOf(ctx, van); local = 1
     for (const [g, q] of Object.entries(need)) { const take = Math.min(q, regionStock(ctx, region, g)); if (take > 0) takeRegionStock(ctx, region, g, take); local = Math.min(local, q > 0 ? take / q : 1) }
     if (local > 0) for (const k of regionCells(ctx, region)) { opinionHit(ctx, k, local, 'forage.direct', 'requisition'); opinionHit(ctx, k, local, 'forage.structural', 'occupation') } }
-  const main = units.filter(u => !van.includes(u) || local < 1); let got = 1
-  for (const [g, q] of Object.entries(needOf(ctx, main))) got = Math.min(got, q > 0 ? acquire(ctx, army, g, q, atWar) / q : 1)
-  for (const u of units) u.supply = clamp01(van.includes(u) ? Math.max(local, base * got) : base * got)
+  const main = units.filter(u => !van.includes(u) || local < 1), need = needOf(ctx, main), guest = hosted(ctx, army, need); let got = 1
+  if (guest) for (const g in need) need[g] *= 1 - guest                                                 // the hosts feed that part on the spot
+  for (const [g, q] of Object.entries(need)) got = Math.min(got, q > 0 ? acquire(ctx, army, g, q, atWar) / q : 1)
+  const fed = guest + (1 - guest) * base * got
+  for (const u of units) u.supply = clamp01(van.includes(u) ? Math.max(local, fed) : fed)
   if (tierOf(ctx, army.owner) !== 'gunpowder') { for (const u of units) delete u.ammo; return }
   const guns = units.filter(u => GUNPOWDER_POOLS.includes(u.pool)), q = sum(guns.map(u => u.n)) * tk(ctx, 'war.gunpowder.ammo')
   const share = q > 0 ? clamp01(base * acquire(ctx, army, AMMO, q, atWar) / q) : 0
