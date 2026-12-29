@@ -25,10 +25,18 @@ const N = ctx => Object.values(ctx.state.diplomacy.negotiations)
 const conf = ctx => N(ctx).find(n => n.kind === 'peace')
 const putOrders = orders => orders.filter(o => o.type === 'putTerm')
 
-test('a weary AI opens a Peace Conference for its war (it would sign a white peace as things stand)', () => {
-  const ctx = mk({ aWeary: true, occupied: [] }); assert.equal(weary(ctx, 'A', 'B'), true)
-  const orders = aiPeaceOrders(ctx)
-  assert.deepEqual(orders, [{ id: 'ai.A.peace.open.10', actor: { kind: 'government', country: 'A' }, type: 'openPeaceConference', params: { war: 'w1' } }])
+test('a weary AI that has nothing to give waits for a long standstill before it opens a Peace Conference; one that holds enemy land gives it back at once', () => {
+  const ctx = mk({ aWeary: true, occupied: [] }); assert.equal(weary(ctx, 'A', 'B'), true); ctx.state.war.wars[0].startedTurn = 3
+  assert.deepEqual(aiPeaceOrders(ctx), [], 'seven turns into the war')
+  ctx.state.war.wars[0].startedTurn = 2; assert.deepEqual(aiPeaceOrders(ctx), [{ id: 'ai.A.peace.open.10', actor: { kind: 'government', country: 'A' }, type: 'openPeaceConference', params: { war: 'w1' } }])
+  const held = mk({ aWeary: true, pops: { pA: 200 }, occupied: ['pA'] }); held.state.war.wars[0].startedTurn = 9; assert.deepEqual(aiPeaceOrders(held).map(o => o.type), ['openPeaceConference'], 'B would not cede pA, but A would return it')
+})
+test('a weary AI offers land the enemy occupies, the least populous first, until the enemy would sign, and takes the offer back when it is free again', () => {
+  const ctx = mk({ aWeary: true, occupied: [] }), P = ctx.state.world.provinces; Object.assign(P, { pE: { owner: 'A', population: 50 }, pF: { owner: 'A', population: 5 } }); for (const p of ['pD', 'pE', 'pF']) ctx.state.war.occupations[p] = { occupier: 'B' }
+  ctx.derive.war.peaceEvaluation = (side, other, t) => (side === 'A' ? 1 : 0.3 * t.cede.filter(c => c.to === 'B').length)          // B signs for two provinces
+  const [o] = aiPeaceOrders(ctx); assert.equal(o.type, 'sendTerms'); assert.deepEqual(o.params.put.map(t => [t.province, t.recipient]), [['pF', 'B'], ['pD', 'B']]); run(ctx, [o])
+  const n = conf(ctx); assert.equal(n.terms.a.length, 2); assert.deepEqual(n.accepted, { a: false, b: false }); assert.deepEqual(aiPeaceOrders(ctx), [])
+  delete ctx.state.war.occupations.pF; assert.deepEqual(aiPeaceOrders(ctx).map(x => [x.type, x.params.termId]), [['removeTerm', n.terms.a[0].id]])
 })
 
 test('an AI that is neither weary nor holds provinces the enemy would give up opens nothing', () => {
@@ -38,7 +46,7 @@ test('an AI that is neither weary nor holds provinces the enemy would give up op
 
 test('a winning AI opens when the enemy would sign at least one cession of an occupied province', () => {
   const ctx = mk(); assert.equal(weary(ctx, 'A', 'B'), false)
-  assert.deepEqual(aiPeaceOrders(ctx).map(o => [o.type, o.params]), [['openPeaceConference', { war: 'w1' }]])
+  assert.deepEqual(aiPeaceOrders(ctx).map(o => [o.type, o.params]), [['sendTerms', { war: 'w1', put: ['pA', 'pC'].map(province => ({ kind: 'Cede', province, recipient: 'A', axes: [], class: 'obligatory' })) }]], 'its demands are on the table from the start')
 })
 
 test('demands: the most populous occupied provinces first (ties by id); the largest set the enemy would still sign; a province that does not fit is skipped and later ones are still tried', () => {
@@ -48,9 +56,8 @@ test('demands: the most populous occupied provinces first (ties by id); the larg
   const own = mk({ occupied: ['pD'] }); assert.deepEqual(occupiedEnemy(own, 'A', 'B'), [], 'only enemy-owned provinces count')
 })
 
-test('in an open conference the AI proposes its demands as obligatory Cede terms, once, the turn after the session exists', () => {
-  const ctx = mk(); run(ctx, aiPeaceOrders(ctx)); const n = conf(ctx); assert.deepEqual([n.a, n.b, n.state], ['A', 'B', 'open'])
-  assert.deepEqual(aiPeaceOrders(mk()).map(o => o.type), ['openPeaceConference'], 'a fresh state still opens, not proposes')
+test('in an open conference the AI proposes its demands as obligatory Cede terms, once', () => {
+  const ctx = mk(); act(ctx, 'openPeaceConference', 'A', { war: 'w1' }); const n = conf(ctx); assert.deepEqual([n.a, n.b, n.state], ['A', 'B', 'open'])
   const orders = aiPeaceOrders(ctx), puts = putOrders(orders); assert.equal(puts.length, 2, 'one putTerm per province')
   assert.deepEqual(puts.map(o => o.params), [{ id: n.id, term: { kind: 'Cede', province: 'pA', recipient: 'A', axes: [], class: 'obligatory' } }, { id: n.id, term: { kind: 'Cede', province: 'pC', recipient: 'A', axes: [], class: 'obligatory' } }])
   assert.deepEqual(puts.map(o => o.id), [`ai.A.peace.term.${n.id}.pA.10`, `ai.A.peace.term.${n.id}.pC.10`]); assert.equal(orders.some(o => o.type === 'openPeaceConference'), false)
@@ -69,7 +76,7 @@ test('a weary AI with nothing to demand proposes nothing (a white peace); a conf
 test('the cooldown: no new conference within ai.peace.cooldown turns of a withdrawn one for the same war', () => {
   const ctx = mk(); ctx.state.diplomacy.negotiations.old = { id: 'old', kind: 'peace', war: 'w1', state: 'withdrawn', closed: 9, a: 'A', b: 'B' }
   assert.deepEqual(aiPeaceOrders(ctx), [], 'closed 1 turn ago')
-  ctx.state.diplomacy.negotiations.old.closed = 5; assert.deepEqual(aiPeaceOrders(ctx).map(o => o.type), ['openPeaceConference'], 'closed 5 turns ago')
+  ctx.state.diplomacy.negotiations.old.closed = 5; assert.deepEqual(aiPeaceOrders(ctx).map(o => o.type), ['sendTerms'], 'closed 5 turns ago')
   ctx.ruleset.tuning['ai.peace.cooldown'] = { value: 10 }; assert.deepEqual(aiPeaceOrders(ctx), [], 'the tuning key overrides the code default')
   const k = mk(); k.state.diplomacy.negotiations.old = { id: 'old', kind: 'peace', war: 'w1', state: 'concluded', closed: 9, a: 'A', b: 'B' }; assert.equal(aiPeaceOrders(k).length, 1, 'only a withdrawn session starts a cooldown')
 })
@@ -88,10 +95,9 @@ test('two opens planned in one turn make one session (step-2 guard); the same fo
   types.openNegotiation.apply(t, p('A')); types.openNegotiation.apply(t, p('B')); assert.equal(N(t).length, 1)
 })
 
-test('end to end: the AI opens, proposes the turn after, signs off at step 7; the player accepts and the war ends with the ceded provinces', () => {
+test('end to end: the AI opens with its demands, signs off at step 7; the player accepts and the war ends with the ceded provinces', () => {
   const ctx = mk(); run(ctx, aiPeaceOrders(ctx)); const n = conf(ctx)
-  resolveNegotiations(ctx); assert.deepEqual(n.accepted, { a: false, b: false }, 'turn 1: A\'s evaluation of the empty table is 0.2, below the approval level: it does not sign')
-  run(ctx, putOrders(aiPeaceOrders(ctx))); assert.deepEqual(n.accepted, { a: false, b: false }, 'the proposal signs nobody off')
+  assert.deepEqual(n.accepted, { a: false, b: false }, 'the proposal signs nobody off')
   act(ctx, 'acceptTerms', 'B', { id: n.id })                                                                                  // the player accepts the table
   resolveNegotiations(ctx)                                                                                                    // turn 2, step 7: A's evaluation is 1.0, it signs; both have signed
   assert.equal(n.state, 'concluded'); assert.deepEqual(n.result.map(r => r.installed), [true, true])

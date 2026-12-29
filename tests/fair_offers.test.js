@@ -25,7 +25,9 @@ test('a tariff exemption is worth what the traders no longer pay; without trade 
 })
 test('an AI Country offers a trade agreement with real terms, and none where it would change nothing', () => {
   const offer = offerFor(mk(), 'A', 'B'); assert.deepEqual([offer.kind, offer.axes[0].axis, offer.axes[0].terms, offer.duration], ['Cooperation', 'TradeAccess', { exemption: 50 }, 10])
-  assert.equal(offerFor(mk({ qty: 0 }), 'A', 'B'), null); assert.equal(offerFor(mk({ qty: 1 }), 'A', 'B'), null, 'too little to be worth the talk'); assert.equal(offerFor(mk(), 'A', 'C'), null)
+  assert.equal(offerFor(mk({ qty: 0 }), 'A', 'B'), null); 
+  const rich = total => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total } }; c.derive.worldmap = { regionOwner: () => 'A' }; return offerFor(c, 'A', 'B') }      // the exemption frees 40 Wealth a turn
+  assert.ok(rich(40000), '0.1% of what the people of A take in'); assert.equal(rich(41000), null, 'less than 0.1%'); assert.equal(offerFor(mk(), 'A', 'C'), null)
 })
 test('Dependency without any demand: refused by a Country that nobody threatens, accepted for shelter from a stronger neighbour, not from a distant or distrusted overlord', () => {
   const p = { kind: 'Dependency', overlord: 'A', from: 'A', to: 'B', subject: 'B', axes: [] }, signs = o => wouldSign(mk(o), 'B', p)

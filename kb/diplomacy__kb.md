@@ -447,6 +447,7 @@ deniability cost.
 34. **(2026-12-27, designer)** Allies of a side hand it obligatory and optional demands; a peace without the obligatory ones is a separate peace (`war__kb.md`).
 35. **(2026-12-28, designer)** Cooperation has a price and an upkeep, and standing reasons for distrust weigh on every opinion (Suspicion; The price of cooperation).
 36. **(2026-12-29, designer)** Dependency is accepted for shelter or in need, not for nothing (The price of cooperation).
+37. **(2026-12-29, designer)** Either side of the talks can promise a unilateral act, toward the other or a third Country (Act terms).
 
 **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
 
@@ -460,6 +461,9 @@ deniability cost.
 
 **More alpha forms (2026-12-14, Claude's reading where the kb was silent; placeholders)**
 - **Coalition action** (designer, 2026-12-15): an action by a member of a Coalition treaty that falls under the coalition goal. The goal is the third Country the treaty is `against`; a Coalition cannot be made without one. Claude's reading: joining a member's war on that Country and sanctioning it count. A great-power-backed Sanction on it gives each member imposer an Existential CB.
+- **Act terms** (designer 2026-12-29): either side can **promise a unilateral act as part of a deal**, in talks and in a Peace Conference between Countries: every act of the Foreign Action Screen (tariff or its lifting, embargo, closed border, denied causes for war, ending a treaty or sanction, money for relations, a gift, recognising or guaranteeing rebels, ruling nations of a dependency, propaganda, influence, ending covert work), toward the other side or a third Country.
+  - It is an ordinary act of the Country that promises it, carried out **once, when the table is concluded**, and in a Peace Conference after the peace. It passes the same checks and the same Vetoes; when it is no longer possible then, it is struck with the reason. Nothing keeps the Country from reversing it later.
+  - **Worth (proposed)**: the doer bears the cost and the promise itself. Harm to a third Country pleases whoever thinks badly of it and displeases its friends; what falls on the other side of the table is felt there in full. AI Countries judge such terms but do not propose them yet.
 - **Peace terms Demand and Sanction** (confirmed 2026-12-15): a Peace Conference also takes a Demand (the other side grants axes) and a Sanction (falls on the other side), each needing an axis. A Merger is still not a peace term.
 - **No repeated Alliance**: an Alliance already in force between the pair cannot be proposed again.
 - **Embargo controls**: the `TradeAccess` embargo term takes `strength` (0 to 1, default 1), `goods` (default all) and `regions` (default all; scales by the share of the embargoed Country's provinces inside them); a `ResourceExportBan` takes `strength` too. Factors of separate grants multiply.

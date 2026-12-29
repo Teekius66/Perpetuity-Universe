@@ -6,20 +6,21 @@ import { approves } from '../../kernel/stance.js'
 import { satisfaction, tableOf, checkTerm } from '../diplomacy/negotiation.js'
 import { treatiesOf, isCountry } from '../diplomacy/common.js'
 import { regard } from '../diplomacy/rivalry.js'
-import { agreementWorth } from '../economics/agreement.js'
+import { agreementWorth, wealthIncome } from '../economics/agreement.js'
 
-export const AI_TALK_DEFAULTS = { 'ai.talk.cooldown': 4, 'ai.trade.minEffect': 1, 'ai.dip.trade.level': 50, 'ai.dip.trade.duration': 10 }
+export const AI_TALK_DEFAULTS = { 'ai.talk.cooldown': 4, 'ai.trade.minShare': 0.001, 'ai.dip.trade.level': 50, 'ai.dip.trade.duration': 10 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_TALK_DEFAULTS[k]
 export const OFFERS = [{ kind: 'Alliance', tier: 'Defensive', axes: [] }, { kind: 'Alliance', tier: 'BenevolentNeutrality', axes: [] }, { kind: 'Cooperation' }]
 const gov = country => ({ kind: 'government', country })
 const atWar = (ctx, x, y) => ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(x) && [w.a, w.b].includes(y))
 
-/** Is a trade agreement with these terms expected to change enough (Wealth a turn) to be worth proposing? */
-export const worthTrading = (ctx, me, other, terms) => agreementWorth(ctx, me, other, terms) >= key(ctx, 'ai.trade.minEffect')
+/** Is this effect (Wealth a turn) enough for `me` to propose an agreement: at least `ai.trade.minShare` of what its people take in a turn, and more than nothing? */
+const enough = (ctx, me, worth) => worth > 0 && worth >= key(ctx, 'ai.trade.minShare') * wealthIncome(ctx, me)
+export const worthTrading = (ctx, me, other, terms) => enough(ctx, me, agreementWorth(ctx, me, other, terms))
 /** The trade agreement that would change most between the two, or null when none would change anything worth the talk. */
 function tradeOffer(ctx, me, other) {
   const level = key(ctx, 'ai.dip.trade.level'), best = [{ exemption: level }, { access: level }].map(terms => [terms, agreementWorth(ctx, me, other, terms)]).sort((x, y) => y[1] - x[1])[0]
-  return best[1] >= key(ctx, 'ai.trade.minEffect') ? { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms: best[0] }], duration: key(ctx, 'ai.dip.trade.duration') } : null }
+  return enough(ctx, me, best[1]) ? { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms: best[0] }], duration: key(ctx, 'ai.dip.trade.duration') } : null }
 
 /** The first offer (strongest first) that `me` would sign with `other`, or null. */
 export function offerFor(ctx, me, other) {

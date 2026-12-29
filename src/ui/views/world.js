@@ -3,6 +3,7 @@ import { onMap } from '../../modules/countries/lifecycle.js'
 import { h, svg, card, tabs, table, sorting, bar, badge, tierTone, rose } from '../dom.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { openTalks, warWith, peaceTitle } from './negotiation.js'
+import { openPicker } from './talksPicker.js'
 import { openActs } from './foreignActs.js'
 import { termText, treatyText, treatyType, decisionText, CAUSE, TIER } from '../../client/termWords.js'
 import { namer, talkPartners } from '../../client/negotiationScreen.js'
@@ -53,7 +54,7 @@ function warCard(w, me, N) {
       line('Strength of the armies', 'strength', 'men, weighed by their cohesion and supply'), line('Men under arms', 'men', 'standing army and levies in the field'), line('Total potential', 'potential', 'standing army, levies in the field and levies that can still be called up'), line('\u2003standing army', 'standing'), line('\u2003levies in the field', 'levy'), line('\u2003levies still at home', 'home'))),
     h('h4', null, 'Population conquered'), h('table', { class: 'grid mini' }, h('tbody', null, [...w.sides.us, ...w.sides.them].map(lost))),
     h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)))) }
-async function warTab(app, me, N) {
+export async function warTab(app, me, N) {
   const { mine, others } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
   return h('div', null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
     free ? h('div', { class: 'row' }, h('button', { class: 'no', onclick: () => openDraft('declareWar') }, 'Declare war\u2026')) : null,
@@ -70,11 +71,14 @@ function negotiationsCard(all, me, N, wars, peace) {
     return [...lines, n.kind === 'peace' && n.whitePeace ? h('div', { class: 'white-peace', title: WHITE_PEACE }, badge('White peace', 'ok'), h('span', { class: 'muted' }, ` ${WHITE_PEACE}`)) : null, !lines.length && !n.whitePeace ? h('span', { class: 'muted' }, 'nothing yet') : null] }
   const ended = n => (n.state === 'concluded' ? (n.result ?? []).filter(r => !r.installed).map(r => h('div', null, `One term fell away: ${r.reason}`)).concat((n.allies ?? []).filter(x => x.side === me).map(x => h('div', null, x.joint ? `${N(x.country)} made peace too` : `${N(x.country)} fights on: a separate peace`))) : `${n.closedBy ? `${n.closedBy === me ? 'You' : N(n.closedBy)} left the talks` : 'The talks ended'}${n.reason && n.reason !== 'withdrawn' ? `: ${n.reason}` : ''}`)
   const go = peace ? (wars.length ? h('div', { class: 'row' }, h('button', { id: 'open-peace', class: 'primary', onclick: () => openTalks({ peace: true }) }, peaceTitle(wars[0].id))) : null)
-    : h('div', { class: 'row' }, h('button', { id: 'open-negotiation', class: 'primary', onclick: () => openTalks() }, open.length ? 'Open negotiations\u2026' : 'Negotiate\u2026'), actsButton())
+    : h('div', { class: 'row' }, talksButton(), actsButton())
   return card(`${peace ? 'Peace Conferences' : 'Negotiations'} (${open.length} open)`, go,
     table([{ key: 'with', label: 'with', render: n => N(other(n)) }, { key: 'state', label: 'state', render: n => badge({ open: 'open', concluded: 'agreed', withdrawn: 'broken off' }[n.state] ?? n.state, n.state === 'open' ? 'ok' : n.state === 'concluded' ? 'muted' : 'warn') }, { key: 'terms', label: 'on the table', render: terms },
       { key: 'signed', label: 'signed by', render: n => (n.state === 'open' ? [n.accepted[side(n)] ? 'you' : null, n.accepted[them(n)] ? N(other(n)) : null].filter(Boolean).join(', ') || 'nobody' : '') },
       { key: 'meter', label: 'how ready they are (100% = they sign)', render: n => (n.state === 'open' ? (n.terms.length || n.kind === 'peace' ? share(n.approval[them(n)]) : '\u2014') : ended(n)) }, { key: 'x', label: '', render: n => (n.state === 'open' ? h('button', { onclick: () => openTalks({ id: n.id }) }, 'Open') : '') }], ng, { id: peace ? 'talks:peace' : 'talks', empty: peace ? (wars.length ? 'No Peace Conference has been opened.' : 'You are at peace.') : 'No negotiations.' })) }
+const talksButton = () => h('button', { id: 'open-negotiation', class: 'primary', onclick: () => openPicker() }, 'Open negotiations\u2026')
+/** The card of Peace Conferences on its own, for the Military workspace. */
+export async function peaceTab(app, me, N) { return negotiationsCard(await app.q('negotiations', { country: me }), me, N, talkPartners(app.client.viewCtx(), me).wars, true) }
 const actsButton = () => h('button', { id: 'open-acts', onclick: () => openActs() }, 'Unilateral act\u2026')
 export async function render(app) {
   const u = app.ui, tab = u.tab.Diplomacy ?? 'Countries', me = app.me(), N = namer(app.client.state), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Diplomacy = t; await renderAll() }))
@@ -89,7 +93,7 @@ export async function render(app) {
   if (tab === 'Treaties') { const t = await app.q('treaties', { country: me })
     const other = r => [...(r.imposers ?? []), r.target, r.overlord, r.subject, ...(r.parties ?? [])].find(c => c && c !== me)
     const joint = (app.client.state.diplomacy.joint ?? []).filter(e => e.member === me || e.by === me), D = app.client.state.diplomacy
-    return h('div', null, head, h('div', { class: 'row' }, actsButton()), joint.length ? card('Joint decisions', joint.map(e => h('div', { class: 'neg-term' }, h('span', null, e.member === me ? (e.atOnce ? `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}` : e.vetoed ? `You vetoed ${N(e.by)}: ${decisionText(e, N, D)}` : `${N(e.by)} means to do this next turn: ${decisionText(e, N, D)}`) : `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`), e.member === me && !e.vetoed && !e.atOnce ? h('button', { class: 'no', onclick: () => openActs(e.by, { tick: `joint:${e.id}` }) }, 'Veto\u2026') : null))) : null,
+    return h('div', null, head, h('div', { class: 'row' }, talksButton()), joint.length ? card('Joint decisions', joint.map(e => h('div', { class: 'neg-term' }, h('span', null, e.member === me ? (e.atOnce ? `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}` : e.vetoed ? `You vetoed ${N(e.by)}: ${decisionText(e, N, D)}` : `${N(e.by)} means to do this next turn: ${decisionText(e, N, D)}`) : `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`), e.member === me && !e.vetoed && !e.atOnce ? h('button', { class: 'no', onclick: () => openActs(e.by, { tick: `joint:${e.id}` }) }, 'Veto\u2026') : null))) : null,
       card(`Active treaties (${t.active.length})`, table([{ key: 'with', label: 'with', render: r => N(other(r)) }, { key: 'kind', label: 'kind', render: r => badge(treatyType(r)) }, { key: 'text', label: 'what it says', render: r => treatyText(r, N) }, { key: 'since', label: 'since turn', num: true }, { key: 'x', label: '', render: r => (app.client.state.countries[other(r)] ? h('button', { class: 'no', onclick: () => openActs(other(r), { tick: r.kind === 'Sanction' && !r.imposers.includes(me) ? null : `end:${r.id}` }) }, 'End\u2026') : '') }], t.active, { empty: 'No treaties.' })),
       t.grants.length ? card('Goods given', table([{ key: 'turn', label: 'turn', num: true }, { key: 'grantor', label: 'from', render: r => N(r.grantor) }, { key: 'to', label: 'to', render: r => N(r.to) }, { key: 'good', label: 'good' }, { key: 'qty', label: 'amount', num: true }], t.grants)) : null) }
   if (tab === 'Negotiations') { const t = await app.q('treaties', { country: me }), ng = await app.q('negotiations', { country: me }), wars = talkPartners(app.client.viewCtx(), me).wars, incoming = t.proposals.filter(p => p.incoming)

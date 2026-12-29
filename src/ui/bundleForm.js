@@ -23,10 +23,10 @@ function stockField(f, v, set, key) {
     h('tbody', null, goods.map(g => { const held = Math.floor(f.stock[g] ?? 0), q = v.by[g] ?? 0; return h('tr', { class: q ? 'bf-own' : '' }, h('td', null, g), h('td', null, slider({ label: g, min: 0, max: Math.max(1, held, q), step: 1 }, q, x => put(g, x), `${key}:${g}`)), h('td', null, count(held)), h('td', null, q ? `${Math.floor(held / q)} turns` : '')) })))) : h('p', { class: 'muted' }, 'The government stock is empty, so there is nothing to deliver.') }
 
 /** One value for all goods, then a line per good that follows it until it is changed. `rows`: `goodsRows` (tariffs now, last turn's trade). */
-function goodsField(f, v, set, key, { rows, E }) {
+function goodsField(f, v, set, key, { rows, E, heads = [['Your tariff', 'what you charge on their goods now'], ['Theirs', 'what they charge on your goods now'], ['Sold', 'worth of what you sold them last turn'], ['Bought', 'worth of what you bought from them last turn']] }) {
   if (f.stock) return stockField(f, v, set, key)
   const own = Object.keys(v.by), put = (g, x) => set({ ...v, by: { ...v.by, [g]: x } }), back = g => { const by = { ...v.by }; delete by[g]; set({ ...v, by }) }
-  const table = () => h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, [['Good'], [f.label], ['Your tariff', 'what you charge on their goods now'], ['Theirs', 'what they charge on your goods now'], ['Sold', 'worth of what you sold them last turn'], ['Bought', 'worth of what you bought from them last turn'], ['']].map(([x, t]) => h('th', { title: t ?? null }, x)))),
+  const table = () => h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, [['Good'], [f.label], ...heads, ['']].map(([x, t]) => h('th', { title: t ?? null }, x)))),
     h('tbody', null, rows.map(r => h('tr', { class: r.good in v.by ? 'bf-own' : '' }, h('td', null, r.good), h('td', null, slider({ ...f, label: r.good }, v.by[r.good] ?? v.all, x => put(r.good, x), `${key}:${r.good}`)), 
       h('td', null, `${r.mine}%`), h('td', null, `${r.theirs}%`), h('td', null, count(Math.round(r.out))), h('td', null, count(Math.round(r.in))), h('td', null, r.good in v.by ? h('button', { title: f.noAll ? 'Leave this good out' : 'Follow the value for all goods', onclick: () => back(r.good) }, f.noAll ? 'Clear' : 'As all') : null))))))
   const el = fold(E, `${key}:goods`, f.noAll ? `Choose goods (${own.length} chosen)` : own.length ? `Good by good (${own.length} set apart)` : 'Good by good', f.noAll, null)

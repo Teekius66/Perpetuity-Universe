@@ -3241,8 +3241,32 @@
    "value": 1,
    "status": "placeholder"
   },
-  "ai.trade.minEffect": {
+  "ai.trade.minShare": {
+   "value": 0.001,
+   "status": "placeholder"
+  },
+  "ai.peace.standstill": {
+   "value": 8,
+   "status": "placeholder"
+  },
+  "civil.rebelWeight": {
+   "value": 2.5,
+   "status": "placeholder"
+  },
+  "civil.surrender": {
+   "value": 0.35,
+   "status": "placeholder"
+  },
+  "civil.truce": {
+   "value": 8,
+   "status": "placeholder"
+  },
+  "act.weight": {
    "value": 1,
+   "status": "placeholder"
+  },
+  "act.base": {
+   "value": 0.2,
    "status": "placeholder"
   },
   "rival.base": {

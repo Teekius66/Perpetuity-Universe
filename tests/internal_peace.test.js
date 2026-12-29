@@ -42,3 +42,17 @@ test('a Secession term forms the new Country', async () => {
   await c.submit({ actor: V, type: 'acceptTerms', params: { id: n.id } }); await c.endTurn()
   const b = Object.values(c.state.war.blocs)[0]; assert.equal(b.status, 'seceded'); assert.ok(c.state.countries[b.country2])
 })
+test('a term that is worse for the rebels may be put, and weighs against the deal; rebels count for more than their numbers', async () => {
+  const { c, war, bloc } = await uprising(), ctx = c.ctx(), D = ctx.derive.war, worse = { kind: 'duties', id: 'Corvee', value: 1 }, sat = t => D.internalSatisfaction(war.id, bloc.id, t)
+  assert.equal(D.checkInternalTerm(war.id, { kind: 'Concession', entry: worse }).ok, true); assert.ok(sat({ concessions: [worse] }) < sat({})); assert.ok(sat({ concessions: [COUNCIL] }) >= sat({}))
+  const W = ctx.state.war, own = Object.values(W.armies).find(x => x.owner === bloc.id); W.armies.gov = { ...own, id: 'gov', owner: 'vantiria' }; ctx.bump()      // as many men on both sides
+  const strong = sat({}); ctx.ruleset.tuning['civil.rebelWeight'] = { value: 1 }; ctx.bump(); assert.ok(sat({}) > strong, 'counted by numbers alone they would sign more readily')
+})
+test('complete surrender stands alone, is refused by rebels who can still fight, and ends the war as a victory', async () => {
+  const { c, war, bloc } = await uprising(), v = c.ctx(), D = v.derive.war, S = { kind: 'Surrender' }
+  assert.equal(D.checkInternalTerm(war.id, S).ok, true); assert.equal(D.checkInternalTerm(war.id, S, [{ kind: 'Secession' }]).ok, false); assert.equal(D.checkInternalTerm(war.id, { kind: 'Secession' }, [S]).ok, false)
+  assert.ok(D.internalSatisfaction(war.id, bloc.id, { surrender: true }) < D.internalSatisfaction(war.id, bloc.id, {}))
+  const n = await open(c, war); await put(c, n, S); await c.endTurn(); assert.deepEqual(peace(c).terms.a.map(t => t.spec.kind), ['Surrender'])
+  tune(c, 'stance.approve', -50); await c.submit({ actor: V, type: 'acceptTerms', params: { id: n.id } }); await c.endTurn()
+  assert.equal(peace(c).state, 'concluded'); assert.equal(c.state.war.blocs[bloc.id].status, 'suppressed')
+})

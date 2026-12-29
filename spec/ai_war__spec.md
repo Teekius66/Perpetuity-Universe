@@ -36,6 +36,7 @@ demands(ctx, cid, enemy, n)   = // n = the open session or null; pair = n ?? {a:
    set = []; for p of occupiedEnemy: skip p when a Cede of p is on the base;
      trial = base + set + p, each added as the term {by: cid, spec: {kind: 'Cede', province, recipient: cid, class: 'obligatory'}};
      keep p when approves(ctx.derive.war.peaceEvaluation(enemy, cid, peaceTerms(pair, trial)), ctx)           // peaceTerms is negotiation.js's: {cede: [{province, from: other(recipient), to: recipient}], treaties}
+// 2026-12-29 (kb Rule 8): `concessions(ctx, cid, enemy, n)`; `termsOf` = demands, else concessions. Opening: with terms `sendTerms {war, put}`; without, `openPeaceConference` only if weary and (holds enemy land or turn - startedTurn >= ai.peace.standstill). `retractions` tells demands (recipient = cid) from offers (recipient = enemy).
 aiPeaceOrders, per war w (state.war.wars, in order) with w.active, not w.ended, not w.internal, both sides in state.countries:
   sides = non-player, non-merged parties of w, sorted by id
   open = the open session of kind 'peace' for w.id (state.diplomacy.negotiations)

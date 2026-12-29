@@ -9,6 +9,8 @@ import { SPHERE } from './termWords.js'
 import { onMap } from '../modules/countries/lifecycle.js'
 import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
 import { pairTrade } from './termCatalog.js'
+import { actTarget, actWeight } from '../modules/diplomacy/actTerms.js'
+import { concessionValue } from '../modules/war/internal.js'
 import { commitmentParts, keepOf } from '../modules/diplomacy/rivalry.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), pct = x => Math.round(x * 1000) / 10
@@ -55,6 +57,18 @@ function weighs(ctx, them, me, spec, N) {
   const c = commitmentParts(ctx, them, me, spec), under = spec.kind === 'Dependency', against = [['base', under ? 'its independence' : 'the promise itself'], ['suspicion', 'its distrust of you'], ['load', spec.kind === 'Cooperation' ? 'the partners it already has' : 'the promises it already keeps'], ['quarrels', 'your quarrels with others']].filter(([k]) => c[k] < -0.05).sort((x, y) => c[x[0]] - c[y[0]]).map(x => x[1])
   return [...(against.length ? [`For ${N(them)} this weighs against it: ${against.join(', ')}.`] : []), ...(c.common > 0.05 ? [under ? 'Its need of protection speaks for it.' : 'You face a common danger, which speaks for it.'] : [])] }
 
+/** Does this law leave the rebels worse off than they are? */
+function worsens(ctx, n, entry) { const w = ctx.state.war.wars.find(x => x.id === n.war), bloc = ctx.state.war.blocs?.[w?.b]; return !!bloc && !!entry && concessionValue(ctx, bloc, [entry]) < 0 }
+/** What a promised act changes at once. */
+function actFacts(ctx, spec, me, N) {
+  const rows = [], notes = [], p = spec.act.params ?? {}, A = spec.actor, T = actTarget(ctx, spec), who = c => (c === me ? 'You' : N(c)), { harm } = actWeight(ctx, spec), G = c => ctx.state.admin?.governments?.[c]?.ledger ?? 0
+  if (spec.act.type === 'imposeTariff') { const gs = Object.keys(ctx.ruleset.goods ?? {}), now = tariffRate(ctx, A, T); rows.push({ label: `${who(A)}: average tariff on the goods of ${T === me ? 'your country' : N(T)}`, now: pct(now), then: pct(Math.max(0, Math.min(1, now + (gs.length ? harm : 0)))), unit: '%' }) }
+  if (spec.act.type === 'improveRelations') rows.push({ label: `${who(A)}: treasury`, now: Math.round(G(A)), then: Math.round(G(A) - p.amount) })
+  if (spec.act.type === 'imposeSanction') { const t = pairTrade(ctx, A, T); rows.push({ label: `Trade between ${N(A)} and ${N(T)} last turn`, now: Math.round(t.total), then: Math.round(t.total - stopped(ctx, A, T, p.axes ?? []).value) }) }
+  if (spec.act.type === 'denounceTreaty') { const t = ctx.state.diplomacy.treaties.find(x => x.id === p.id); if (t && t.kind !== 'Sanction') notes.push(`${T === me ? 'You get' : `${N(T)} gets`} a cause for war against ${A === me ? 'you' : N(A)}.`) }
+  if (['recognizeBloc', 'imposeSanction', 'proposeTreaty'].includes(spec.act.type) && T) notes.push(`${T === me ? 'You' : N(T)} will hold it against ${A === me ? 'you' : N(A)}.`)
+  notes.push('It is carried out once, when the deal is signed.'); return { rows, notes } }
+
 export function termFacts(ctx, n, spec, by, me, N) {
   const other = otherOf(n, by), them = otherOf(n, me), rows = [], notes = [], add = (label, now, then, unit) => rows.push({ label, now, then, unit }), trade = spec.kind === 'Cooperation' && spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
   const mean = (x, y) => pct(tariffRate(ctx, x, y)), side = c => (c === me ? 'You' : N(c))
@@ -79,10 +93,12 @@ export function termFacts(ctx, n, spec, by, me, N) {
   if ((['Alliance', 'Cooperation', 'Confederation'].includes(spec.kind) && !trade?.embargo) || (spec.kind === 'Dependency' && spec.overlord === me && n.kind !== 'peace')) notes.push(...weighs(ctx, them, me, spec, N))
   if (spec.kind === 'MilitaryAccess') notes.push(`${N(spec.grantor === by ? other : by)} can supply its army through the land of ${N(spec.grantor)}.`)
   if (spec.kind === 'Merger') { const S = spec.senior, L = S === by ? other : by, a = owned(ctx, S), b = owned(ctx, L); add(`Provinces of ${N(S)}`, a.length, a.length + b.length); add(`People of ${N(S)}`, people(a), people(a) + people(b)); notes.push(`${N(L)} ends as a country. Its estates bring their grievances with them.`) }
-  if (spec.kind === 'Concession') notes.push('It becomes law when the settlement is signed, and the rebels lay down their arms.')
+  if (spec.kind === 'Concession') notes.push(worsens(ctx, n, spec.entry) ? 'This leaves the rebels worse off, so it speaks against signing for them.' : '','It becomes law when the settlement is signed, and the rebels lay down their arms.')
+  if (spec.kind === 'Surrender') notes.push('The war ends as your victory. The rebels are held down by martial law for a while and think worse of you, and no law changes.')
+  if (spec.kind === 'Act') { const f = actFacts(ctx, spec, me, N); rows.push(...f.rows); notes.push(...f.notes) }
   if (spec.kind === 'Secession') { const w = ctx.state.war.wars.find(x => x.id === n.war), held = Object.entries(ctx.state.war.occupations).filter(([, o]) => o.occupier === w?.b).map(([p]) => [p, ctx.state.world.provinces[p]]), mine = owned(ctx, me)
     add('Your provinces', mine.length, mine.length - held.length); add('Your people', people(mine), people(mine) - people(held)); notes.push('A new country appears on your border.') }
-  return { rows, note: notes.join(' ') } }
+  return { rows, note: notes.filter(Boolean).join(' ') } }
 
 /** What a list of ceded provinces changes: land, people and Regions of both sides. */
 export function cedeFacts(ctx, n, provinces, recipient, me, N, giver = otherOf(n, recipient)) {

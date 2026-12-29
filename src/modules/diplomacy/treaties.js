@@ -8,6 +8,7 @@ import { D, KINDS, ALLIANCE_TIERS, NON_AGGRESSION, treatiesOf, partiesOf, isCoun
 import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverreach, bestCBRank, externallyRecognised, activeCBs, treatyTier, greatPowerBacked } from './readouts.js'
 import { ceilingCut, hasCeiling } from './tradeActs.js'
 import { jointVetoes, confederationValue, dutiesTo } from './confederation.js'
+import { actConsent, actWorth } from './actTerms.js'
 import { mergerTreatyValue, mergerCheck, executeMerger, lesserOf } from './merger.js'
 const W = ctx => ctx.state.war
 
@@ -38,12 +39,14 @@ export function treatyValue(ctx, party, p) {
       return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length) + (ctx.ruleset?.tuning?.['treaty.tariffShare']?.value ?? 2) * sum(caps.map(g => ceilingCut(ctx, other, party, g.terms) - ceilingCut(ctx, party, other, g.terms))) }
     case 'MilitaryAccess': return p.grantor === party ? enemy - (ctx.ruleset?.tuning?.['treaty.access.burden']?.value ?? 0.05) : (ctx.ruleset?.tuning?.['treaty.access.benefit']?.value ?? 0.2)
     case 'Demand': return p.to === party ? -T('treaty.axisBurden') * Math.max(1, n) : T('treaty.axisGain') * Math.max(1, n)         // a Demand: the target grants the axes, the demander gains them
+    case 'Act': return actWorth(ctx, party, other, p)
     case 'Merger': return mergerTreatyValue(ctx, party, p)                                                           // the senior gains with the strategic benefits; the lesser loses its state, pressed by Leverage (merger.js)
     default: return 0 } }
 const treatyStanceFns = (ctx, p) => ({ selfInterest: party => treatyValue(ctx, party, p) + priced(ctx, party, p.from === party ? p.to : p.from, p), modifier: party => Math.max(0.1, 1 + ctx.T('treaty.rep') * reputation(ctx, party, p.from === party ? p.to : p.from)) })
 /** Would the Government of `party` sign `p` as it stands? */
 export const wouldSign = (ctx, party, p) => approves(stance(party, p, ctx, treatyStanceFns(ctx, p)), ctx)
 export function ratify(ctx, p) {
+  if (p.kind === 'Act') return p.actor === p.to ? actConsent(ctx, p) : { ok: true }                                    // the actor's own side has the say
   if (p.kind === 'Merger') { const m = mergerCheck(ctx, p.senior, lesserOf(p)); if (!m.ok) return { ok: false, reason: `merger conditions no longer hold: ${m.reasons[0]}` } }      // checked again at ratification
   const parties = [p.from, p.to].filter(x => isCountry(ctx, x))
   for (const party of parties) for (const g of grantsOver(ctx, party, 'ForeignPolicy'))                                 // ForeignPolicy: the party cannot ratify without the grantee's consent

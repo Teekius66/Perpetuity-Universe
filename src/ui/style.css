@@ -121,3 +121,9 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 #modal .sheet.battle-sheet{width:min(1000px,96vw)}#battle-field{width:100%;height:auto;display:block;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid var(--line);border-radius:6px}#battle-field .bt-mid{stroke:var(--line);stroke-dasharray:6 6}
 #battle-field .bt-unit{transition:transform .35s}#battle-field .bt-men{fill:#fff;font-weight:700;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:2.5px}#battle-field .bt-name,#battle-field .bt-side{fill:var(--fg);font-size:12px}#battle-field .bt-side{font-weight:600}#battle-field .bt-back{fill:var(--line)}#battle-field .bt-fill{fill:var(--ok)}
 .battle-time input{width:100%}.battle-time .tabs{justify-content:space-between}#battle-rows{overflow-x:auto}
+/* Open negotiations: countries in columns by tie */
+.tie-columns { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; overflow: auto }
+.tie-column { flex: 1 1 150px; min-width: 150px; max-width: 260px; display: flex; flex-direction: column; gap: 4px }
+.tie-column h4 { margin: 0 0 4px }
+.tie-pick { text-align: left }
+.tie-pick.sel { outline: 2px solid #8a3a12; font-weight: 600 }

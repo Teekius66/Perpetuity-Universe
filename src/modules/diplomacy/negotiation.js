@@ -14,6 +14,7 @@ import { D, KINDS, ALLIANCE_TIERS, isCountry, treatiesOf } from './common.js'
 import { reputation, addReputation, leverage } from './readouts.js'
 import { treatyValue, ratify, installTreaty } from './treaties.js'
 import { priced } from './rivalry.js'
+import { actFault, performAct } from './actTerms.js'
 import { confederationFault } from './confederation.js'
 import { alliesIn, obligatoryAsks, settleAllies, notePeaceFailed, clearPeaceFailed } from './alliedPeace.js'
 import { mergerCheck, executeMerger, lesserOf } from './merger.js'
@@ -21,14 +22,14 @@ import { mergerCheck, executeMerger, lesserOf } from './merger.js'
 export const NEG_DEFAULTS = { 'neg.walkoutGap': 2, 'neg.withdrawMark': 1, 'neg.peace.relief': 0.2, 'neg.peace.cede': 0.3, 'neg.cedeDependent': 0.5 }
 export const negKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? NEG_DEFAULTS[k]
 export const CHAIN = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']            // a higher link covers the lower ones; Coalition and Guarantee stand outside the chain
-export const PEACE_KINDS = ['Cede', 'Dependency', 'Alliance', 'Confederation', 'Cooperation', 'Demand', 'Sanction']      // no Merger as a peace term (alpha); Demand and Sanction added 2026-12-15, confirmed
+export const PEACE_KINDS = ['Cede', 'Dependency', 'Alliance', 'Confederation', 'Cooperation', 'Demand', 'Sanction', 'Act']      // Act = one side's unilateral act as part of the deal (2026-12-29, actTerms.js); no Merger as a peace term (alpha); Demand and Sanction added 2026-12-15, confirmed
 // A Sanction term is imposed by the side that puts it on the other side.
 const CATS = ['economic', 'diplomatic', 'military', 'cultural'], KEEP_CLOSED = 20
 const NEG = ctx => (D(ctx).negotiations ??= {})
 export const isPeace = n => n.kind === 'peace'
 // A conference of an internal war: side `a` is the parent Country, side `b` the rebel bloc (not a Country, never a player). Terms are Concession and Secession.
 export const isInternal = n => !!n.internal
-export const internalTerms = terms => ({ concessions: terms.filter(t => t.spec.kind === 'Concession').map(t => t.spec.entry), secede: terms.some(t => t.spec.kind === 'Secession') })
+export const internalTerms = terms => ({ concessions: terms.filter(t => t.spec.kind === 'Concession').map(t => t.spec.entry), secede: terms.some(t => t.spec.kind === 'Secession'), ...(terms.some(t => t.spec.kind === 'Surrender') ? { surrender: true } : {}) })
 export const otherOf = (n, c) => (n.a === c ? n.b : n.a)
 export const sideOf = (n, c) => (n.a === c ? 'a' : n.b === c ? 'b' : null)
 export const tableOf = n => [...n.terms.a, ...n.terms.b]
@@ -37,10 +38,11 @@ export const classOf = t => t.spec.class ?? 'obligatory'
 /** The Proposal view of a term: what `treatyValue`, `ratify` and `executeMerger` read (a Cede term keeps its own `recipient`). */
 export const asProposal = (n, t) => ({ id: t.id, ...t.spec, axes: t.spec.axes ?? [], from: t.spec.onBehalf ?? t.by, to: otherOf(n, t.by), subject: t.spec.overlord ? (t.spec.overlord === t.by ? otherOf(n, t.by) : t.by) : undefined, turn: t.turn })
 const pickSpec = (s, by, peace) => { const o = { kind: s?.kind, axes: s?.axes ?? [] }; if (s?.entry !== undefined) o.entry = structuredClone(s.entry)
-  if (s?.kind === 'Concession' || s?.kind === 'Secession') { o.class = s.class ?? 'obligatory'; return o }; for (const k of ['tier', 'cooperation', 'guarantor', 'overlord', 'senior', 'against', 'grantor', 'duration', ...(s?.kind === 'Confederation' ? ['spheres', 'duties'] : []), ...(peace ? ['onBehalf'] : [])]) if (s?.[k] !== undefined) o[k] = structuredClone(s[k])
+  if (s?.kind === 'Concession' || s?.kind === 'Secession' || s?.kind === 'Surrender') { o.class = s.class ?? 'obligatory'; return o }; for (const k of ['tier', 'cooperation', 'guarantor', 'overlord', 'senior', 'against', 'grantor', 'duration', ...(s?.kind === 'Confederation' ? ['spheres', 'duties'] : []), ...(peace ? ['onBehalf'] : [])]) if (s?.[k] !== undefined) o[k] = structuredClone(s[k])
+  if (o.kind === 'Act') { o.actor = s.actor; o.act = { type: s.act?.type, params: structuredClone(s.act?.params ?? {}) } }
   if (o.kind === 'Alliance' && o.tier === 'Guarantee') o.guarantor ??= by
   if (peace) { o.class = s?.class ?? 'obligatory'; if (o.kind === 'Cede') { o.province = s.province; o.recipient = s.recipient } }; return o }
-const termKey = x => JSON.stringify([x.kind, x.tier, x.axes ?? [], x.cooperation, x.guarantor, x.overlord, x.senior, x.province, x.recipient, x.against, x.onBehalf, x.spheres?.length ? x.spheres : null, x.duties?.length ? x.duties : null, x.entry && [x.entry.kind, x.entry.id, x.entry.scope ?? null]])   // a missing `axes` is an empty list (the stored spec is normalised)
+const termKey = x => JSON.stringify([x.kind, x.tier, x.axes ?? [], x.cooperation, x.guarantor, x.overlord, x.senior, x.province, x.recipient, x.against, x.onBehalf, x.spheres?.length ? x.spheres : null, x.duties?.length ? x.duties : null, x.entry && [x.entry.kind, x.entry.id, x.entry.scope ?? null], x.actor, x.act])   // a missing `axes` is an empty list (the stored spec is normalised)
 const sameTerm = (x, y) => termKey(x) === termKey(y)
 const fail = reason => ({ ok: false, reasons: [reason] })
 const warOf = (ctx, n) => ctx.state.war.wars.find(w => w.id === n.war)
@@ -59,9 +61,10 @@ export function checkTerm(ctx, n, by, spec) {
   if (isInternal(n)) { if (by !== n.a) return fail('only the Government drafts the terms of an internal conflict')
     if ((s.class ?? 'obligatory') !== 'obligatory') return fail('a term offered to rebels is obligatory')
     return ctx.derive.war.checkInternalTerm(n.war, s, tableOf(n).map(t => t.spec)) }
-  if (peace) { if (!PEACE_KINDS.includes(s.kind)) return fail('a peace term is a Cede, Dependency, Alliance, Confederation, Cooperation, Demand or Sanction')
+  if (peace) { if (!PEACE_KINDS.includes(s.kind)) return fail('a peace term is a Cede, Dependency, Alliance, Confederation, Cooperation, Demand, Sanction or Act')
     if (!['obligatory', 'optional'].includes(s.class ?? 'obligatory')) return fail('a term is obligatory or optional') }
-  else if (!KINDS.includes(s.kind) || s.kind === 'Sanction') return fail('a term is a Dependency, Alliance, Confederation, Cooperation or Merger (a Sanction is imposed, not negotiated)')
+  else if (s.kind !== 'Act' && (!KINDS.includes(s.kind) || s.kind === 'Sanction')) return fail('a term is a Dependency, Alliance, Confederation, Cooperation, Merger or Act (a Sanction is imposed, not negotiated)')
+  if (s.kind === 'Act') { const why = actFault(ctx, [by, other], s); if (why) return fail(why) }
   if (['Demand', 'Sanction'].includes(s.kind) && !(s.axes ?? []).length) return fail(`a ${s.kind} needs at least one axis`)
   if (s.kind === 'Alliance' && s.tier === 'Coalition' && !(isCountry(ctx, s.against) && ![by, other].includes(s.against))) return fail('a Coalition needs a goal: a third Country it is against')
   if (s.onBehalf !== undefined && (!['Cede', 'Demand'].includes(s.kind) || !alliesIn(ctx, warOf(ctx, n), by).some(x => x.country === s.onBehalf))) return fail('only the demands of a Country fighting this enemy with you can be supported')
@@ -135,6 +138,7 @@ function conclude(ctx, n) {
   for (const t of terms) {
     const p = { ...asProposal(n, t), accepted: true }, r = ratify(ctx, p), r2 = r.ok ? ratify(ctx, { ...p, from: p.to, to: p.from }) : r
     if (!r2.ok) { result.push({ term: t.id, installed: false, reason: r2.reason }); continue }
+    if (p.kind === 'Act') { const done = performAct(ctx, t.id, p); result.push({ term: t.id, installed: done.ok, ...(done.ok ? {} : { reason: done.reason }) }); continue }
     enact(ctx, p); result.push({ term: t.id, installed: true }) }
   n.state = 'concluded'; n.closed = ctx.state.meta.turn; n.result = result }
 export const MUST_SIGN = 'every province is occupied and nobody fights beside you: any terms must be accepted'
@@ -145,9 +149,10 @@ function concludePeace(ctx, n) {
   const w = warOf(ctx, n), chosen = tableOf(n).filter(t => classOf(t) === 'obligatory' || n.optIn?.[t.id])
   const stale = t => t.spec.kind === 'Cede' && !cedable(ctx, n, t.spec, t.by), taken = chosen.filter(t => !stale(t))
   const result = tableOf(n).map(t => (taken.includes(t) ? { term: t.id, installed: true } : { term: t.id, installed: false, reason: chosen.includes(t) ? STALE_CEDE : 'optional term not accepted' }))
-  for (const t of taken) if (t.spec.kind !== 'Cede') enact(ctx, asProposal(n, t))
+  for (const t of taken) if (!['Cede', 'Act'].includes(t.spec.kind)) enact(ctx, asProposal(n, t))
   const cede = peaceTerms(n, taken, ctx).cede, given = new Map(chosen.filter(t => t.spec.kind === 'Cede').map(t => [t.spec.province, t.spec.recipient])), asks = n.asks ?? {}
   ctx.services.war.enactPeace(w, { cede, treaties: [] })
+  for (const t of taken) if (t.spec.kind === 'Act') { const done = performAct(ctx, t.id, t.spec); if (!done.ok) Object.assign(result.find(r => r.term === t.id), { installed: false, reason: done.reason }) }      // acts are carried out in peace
   n.allies = settleAllies(ctx, w, asks, given); clearPeaceFailed(ctx, n.war)
   for (const pair of new Set(cede.filter(x => x.by).map(x => `${x.from}|${x.by}`))) { const [dependent, overlord] = pair.split('|'); addReputation(ctx, dependent, overlord, -negKey(ctx, 'neg.cedeDependent'), 'gave-away-our-land') }
   n.state = 'concluded'; n.closed = ctx.state.meta.turn; n.result = result }

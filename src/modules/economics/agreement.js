@@ -15,6 +15,12 @@ const borderTrade = ctx => kept(ctx, 'economics.borderTrade', () => {
   for (const [x, y] of zoneEdges(ctx)) if (foreign(P[x]?.owner, P[y]?.owner)) at(P[x].owner, P[y].owner).edges.push([x, y])
   return out })
 
+/** What all cells of a Country took in last turn, in Wealth (not what its Government taxed). */
+export function wealthIncome(ctx, country) {
+  return kept(ctx, 'economics.wealthIncome', () => { const out = new Map(), I = ctx.state.economy.lastIncome ?? {}, cells = ctx.state.polity.cells
+    for (const k in I) { const c = cells[k] && ctx.derive.worldmap.regionOwner(cells[k].region); if (c) out.set(c, (out.get(c) ?? 0) + (I[k].total ?? 0)) }
+    return out }).get(country) ?? 0 }
+
 /** `terms` as in a Trade Agreement (`access`, 0-100) or Tariff Exemption (`exemption`, 0-100, optional `goods`). {tariffs: what traders would no longer pay, trade: the worth of the goods that would newly cross}. Both 0 for two Countries that traded nothing with each other: where no goods go now, an agreement alone does not start them. */
 export function agreementEffect(ctx, a, b, terms = {}) {
   const none = { tariffs: 0, trade: 0 }, x = borderTrade(ctx).get(pairOf(a, b)); if (!x) return none

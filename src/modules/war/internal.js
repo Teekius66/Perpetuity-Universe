@@ -12,6 +12,7 @@ import { applyLawEntries, lawImpact } from '../polity/remaining.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { once } from '../../kernel/still.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+const DEFAULTS = { 'civil.rebelWeight': 2.5, 'civil.surrender': 0.35, 'civil.truce': 8 }, tuned = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? DEFAULTS[k]
 const W = ctx => ctx.state.war, cells = ctx => ctx.state.polity.cells
 
 export const isBloc = (ctx, id) => !!W(ctx).blocs?.[id]
@@ -120,17 +121,19 @@ const num = v => (typeof v === 'number' ? v : v && typeof v === 'object' ? sum(O
 export function concessionValue(ctx, bloc, entries) {
   const ms = members(ctx, bloc); if (!entries.length || !ms.length) return 0; let good = 0
   for (const e of entries) { const key = ms[0].key, cur = e.kind === 'rights' ? ctx.derive.polity.right(key, e.id) : ctx.derive.polity.duty(key, e.id, 0), after = e.value === null ? 0 : e.value
-    if (e.kind === 'rights' ? num(after) > num(cur) : num(after) < num(cur)) good++ }
+    const d = (num(after) - num(cur)) * (e.kind === 'rights' ? 1 : -1); good += Math.sign(d) }      // what makes their position worse counts against the deal
   return good / entries.length }
+/** Rebels count for more than their numbers at the peace table (designer 2026-12-29): `civil.rebelWeight` times. */
+const rebelStrength = (ctx, bloc) => strength(ctx, bloc.id) * tuned(ctx, 'civil.rebelWeight')
 export function internalPeaceEvaluation(ctx, bloc, terms) {
-  const own = strength(ctx, bloc.id), foe = strength(ctx, bloc.country), ms = members(ctx, bloc), harm = sum(ms.map(c => c.warHarm ?? 0)) / (ms.length || 1), T = ctx.T
-  return stance(bloc.id, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + T('war.peace.exh') * harm + T('civil.concession') * concessionValue(ctx, bloc, terms.concessions ?? [])
+  const own = rebelStrength(ctx, bloc), foe = strength(ctx, bloc.country), ms = members(ctx, bloc), harm = sum(ms.map(c => c.warHarm ?? 0)) / (ms.length || 1), T = ctx.T
+  return stance(bloc.id, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + T('war.peace.exh') * harm + T('civil.concession') * concessionValue(ctx, bloc, terms.concessions ?? []) - (terms.surrender ? tuned(ctx, 'civil.surrender') : 0)
       + (bloc.goal === 'independence' ? (terms.secede ? T('civil.secedeValue') : -T('civil.independenceHold')) : 0) - T('recog.hold') * (ctx.derive.diplomacy?.recognizersOf(bloc.id).length ?? 0), modifier: () => 1 }) }
 /** The Government's side of the same conference: what it gives away (concessions, a secession) weighed against how the war stands. */
 export function parentPeaceEvaluation(ctx, bloc, terms) {
-  const own = strength(ctx, bloc.country), foe = strength(ctx, bloc.id), T = ctx.T
+  const own = strength(ctx, bloc.country), foe = rebelStrength(ctx, bloc), T = ctx.T
   return stance(bloc.country, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + T('war.peace.exh') * ctx.derive.war.countryExhaustion(bloc.country)
-      - T('civil.concession') * concessionValue(ctx, bloc, terms.concessions ?? []) - (terms.secede ? T('civil.secedeValue') : 0), modifier: () => 1 }) }
+      - T('civil.concession') * concessionValue(ctx, bloc, terms.concessions ?? []) - (terms.secede ? T('civil.secedeValue') : 0) + (terms.surrender ? tuned(ctx, 'civil.surrender') : 0), modifier: () => 1 }) }
 export function internalSatisfaction(ctx, warId, side, terms) {
   const w = W(ctx).wars.find(x => x.id === warId), bloc = w && W(ctx).blocs?.[w.b]; if (!bloc) return 0
   return side === bloc.id ? internalPeaceEvaluation(ctx, bloc, terms) : parentPeaceEvaluation(ctx, bloc, terms) }
@@ -140,14 +143,16 @@ const heldBy = (ctx, id) => Object.keys(W(ctx).occupations).filter(p => W(ctx).o
 export function checkInternalTerm(ctx, warId, spec, table = []) {
   const no = reason => ({ ok: false, reasons: [reason] }), w = W(ctx).wars.find(x => x.id === warId), bloc = w && W(ctx).blocs?.[w.b]
   if (!bloc || bloc.status !== 'active') return no('no active rebel bloc in this war')
+  if (spec.kind === 'Surrender') return table.length ? no(table.some(s => s.kind === 'Surrender') ? 'a complete surrender is already on the table' : 'a complete surrender stands alone: take the other terms off first') : { ok: true }
+  if (table.some(s => s.kind === 'Surrender')) return no('rebels who surrender completely get no terms')
   if (spec.kind === 'Secession') { if (table.some(s => s.kind === 'Secession')) return no('a Secession is already on the table')
     return heldBy(ctx, bloc.id).length ? { ok: true } : no('the rebels hold no province to secede with') }
-  if (spec.kind !== 'Concession') return no('a term of an internal conflict is a Concession or a Secession')
+  if (spec.kind !== 'Concession') return no('a term of an internal conflict is a Concession, a Secession or a Surrender')
   const e = spec.entry
   if (!e || !['rights', 'duties'].includes(e.kind) || !ctx.ruleset[e.kind]?.[e.id] || e.value === undefined) return no('a Concession needs an entry {kind, id, value} of a known Right or Duty')
   const k = x => JSON.stringify([x.kind, x.id, x.scope ?? { kind: 'empire' }])
   if (table.some(s => s.kind === 'Concession' && k(s.entry) === k(e))) return no('an entry for this Right or Duty and scope is already on the table')
-  return concessionValue(ctx, bloc, [e]) > 0 ? { ok: true } : no('a Concession must improve the position of the rebels') }
+  return { ok: true } }                                                                                             // whether it is good for them is theirs to judge (designer 2026-12-29)
 
 /** Veto impact on one cell of settling on these terms (without the relief of ending the war): the law it changes, and the share of its Region that leaves with a secession. */
 export function internalPeaceImpact(ctx, warId, terms, key, cedeWeight) {
@@ -160,8 +165,9 @@ export function internalPeaceImpact(ctx, warId, terms, key, cedeWeight) {
 export function enactInternalPeace(ctx, w, terms) {
   const bloc = W(ctx).blocs?.[w.b]; if (!bloc || bloc.status !== 'active') return { struck: [] }
   const secede = !!terms.secede && heldBy(ctx, bloc.id).length > 0
+  for (const c of members(ctx, bloc)) c.flags.truce = ctx.state.meta.turn + tuned(ctx, 'civil.truce')               // who has just made peace does not rise again at once
   if (terms.concessions?.length) applyLawEntries(ctx, bloc.country, terms.concessions)                              // Rights/Duties Events
-  endBloc(ctx, bloc, secede ? 'seceded' : 'conceded'); return { struck: terms.secede && !secede ? ['Secession'] : [] } }
+  endBloc(ctx, bloc, secede ? 'seceded' : terms.surrender ? 'suppressed' : 'conceded'); return { struck: terms.secede && !secede ? ['Secession'] : [] } }
 
 export function resolveInternalPeace(ctx, w, terms) {
   const bloc = W(ctx).blocs[w.b]; if (!bloc || bloc.status !== 'active') return
@@ -177,6 +183,7 @@ export function registerInternalActions(reg) {
   reg.register({ id: 'armedRevolt', module: 'war', class: 'commitment', cellAvailability: 'permitted', minRung: 0, defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: 1 },
     // availability: `granted` in kind (needs the scalar Retinue Right > 0 and men to field) — checked here because the registry's `granted` gate is boolean-only
     propose: (ctx, key) => { const c = cells(ctx)[key]; if (!c || c.flags?.martialLaw) return null
+      if (c.flags?.truce > ctx.state.meta.turn && !c.flags.rebel) return null
       if (c.flags?.rebel && W(ctx).blocs?.[c.flags.rebel]?.status === 'active') return { continuing: true, need: W(ctx).blocs[c.flags.rebel].need }
       const need = [...(armedNeeds(ctx).get(key) ?? [])].sort((a, b) => (c.grievance?.[b] ?? 0) - (c.grievance?.[a] ?? 0))[0]
       return need && retinueComposition(ctx, c).men >= ctx.T('civil.minMen') ? { need } : null },

@@ -38,6 +38,8 @@ const AXIS = {
 export const axisText = (g, S, H) => AXIS[g.axis]?.(S, H, g.terms ?? {}) ?? `${S}: ${g.axis}`
 const value = e => (e.value === null ? 'as in the general law' : e.kind === 'duties' && typeof e.value === 'boolean' ? (e.value ? 'on' : 'off') : e.value === true ? 'granted' : e.value === false ? 'withdrawn' : typeof e.value === 'number' ? (e.kind === 'duties' && e.value <= 1 ? `${Math.round(e.value * 100)}%` : String(e.value)) : JSON.stringify(e.value))
 
+const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1)
+
 /** A term as a sentence about who does what. `by` put the term, `other` is the other side. */
 export function termText(spec, by, other, N) {
   const both = `${N(by)} and ${N(other)}`, axes = (S, H) => (spec.axes ?? []).map(g => axisText(g, N(S), N(H))).join('; '), also = (S, H) => (spec.axes?.length ? `: ${axes(S, H)}` : ''), time = spec.duration ? `, for ${spec.duration} turns` : ''
@@ -56,6 +58,8 @@ export function termText(spec, by, other, N) {
   if (spec.kind === 'Confederation') return `${both} form a confederation${spec.spheres?.length ? ` and decide together on ${lower(spec.spheres.map(s => SPHERE[s]?.l ?? s))}` : ''}${[by, other].map(c => (spec.duties ?? []).filter(d => d.by === c)).filter(l => l.length).map(l => `; ${N(l[0].by)} ${l.map(d => dutyText(d, N, N(l[0].by === by ? other : by))).join(', ')}`).join('')}${spec.axes?.length ? `: ${axes(by, other)}, and the same the other way` : ''}`
   if (spec.kind === 'Merger') return `${N(spec.senior === by ? other : by)} joins ${N(spec.senior)} and ceases to exist`
   if (spec.kind === 'Concession') return `Grant the rebels ${LAW[spec.entry?.id] ?? spec.entry?.id}: ${value(spec.entry ?? {})}`
+  if (spec.kind === 'Surrender') return 'The rebels surrender completely'
+  if (spec.kind === 'Act') return `${N(spec.actor)} promises: ${lowerFirst(orderText({ type: spec.act.type, params: spec.act.params, actor: { country: spec.actor } }, N, N.D).replace('Lift your special', 'Lift the special'))}`
   if (spec.kind === 'Secession') return 'Let the rebels leave with the land they hold'
   const s = axes(other, by); return s.charAt(0).toUpperCase() + s.slice(1) }
 
