@@ -17,6 +17,7 @@ spec/  <module>__spec.md    # implementation-ready interfaces/schemas
 src/   kernel/ engine/ modules/ ui/ editor/ worldgen/   # worldgen/ since 2026-11-25 (slice 3c: terrain.js)
 scenarios/                  # demo and authored scenarios (alpha tuning: scenarios/alpha/tuning.defaults.json)
 data/                       # GENERATED (npm run build:data): ruleset.json and the demo package; never edit by hand
+localization/               # language files <language>.txt, made by "Generate localization" (kb ui, Localization); translated by hand
 tests/
 tools/ outline.mjs  section.mjs  check-headers.mjs  worklist.mjs  lib/md.mjs  buildRuleset.mjs  makeDemo.mjs
 .outline/                   # generated + committed: heading → line-range map per file
