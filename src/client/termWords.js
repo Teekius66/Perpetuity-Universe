@@ -47,6 +47,7 @@ export function termText(spec, by, other, N) {
   if (spec.kind === 'Cede') return `${N(spec.recipient === by || spec.onBehalf ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
   if (spec.kind === 'Cooperation') { const t = spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
     if (t?.embargo) return `${both} stop ${embargo(t)} with ${N(t.embargo)}${time}`
+    if (t?.access >= 100 && t.exemption >= 100 && !t.goods) return `${both} open their border completely to trade, without tariffs${time}`
     if (t?.access) return `${both} open ${t.access}% of their markets to each other${time}`
     if (t?.exemption) return `${both} waive ${t.exemption}% of the tariffs on ${t.goods ? `each other's ${listed(t.goods)}` : `each other's goods`}${time}`
     if (typeof t?.tariffCap === 'number' || t?.goodCaps) { const who = t.of ? `${N(t.of)} takes` : `${both} take`, own = perGood(t.goodCaps)

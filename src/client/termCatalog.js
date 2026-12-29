@@ -86,6 +86,7 @@ export function offers(ctx, n, me, N = x => x) {
   if (isInternal(n)) return internalOffers(ctx, n)
   const them = otherOf(n, me), peace = isPeace(n), third = thirdCountries(ctx, me, them), goods = Object.keys(ctx.ruleset.goods ?? {}), side = (l, doc) => [{ v: them, l: l(N(them)), doc }, { v: me, l: l('You') }]
   const trade = (terms, v) => ({ kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms }], ...(v.duration > 0 ? { duration: v.duration } : {}) })
+  const whole = s => { const t = access(s); return !!t && t.access >= 100 && t.exemption >= 100 && !t.goods }
   const access = s => s.kind === 'Cooperation' && s.axes?.find(g => g.axis === 'TradeAccess')?.terms
   const against = { name: 'third', label: 'Against', type: 'choice', options: third.map(c => ({ v: c, l: N(c) })), def: third[0] }
   const demand = (id, axis, name, doc, fields = () => []) => ({ id, group: 'Demands', name, doc, fields, build: v => ({ kind: 'Demand', axes: axisSpec(axis, v) }), read: s => (s.kind === 'Demand' && s.axes?.every(g => g.axis === axis) ? readAxes(s.axes) : null) })
@@ -95,6 +96,8 @@ export function offers(ctx, n, me, N = x => x) {
         { name: 'caps', label: 'Highest tariff', type: 'goods', max: 100, unit: '%', def: { all: 1, by: {} } }, DURATION],
       build: v => trade({ tariffCap: v.caps.all, ...(Object.keys(v.caps.by).length ? { goodCaps: v.caps.by } : {}), ...(v.who === 'both' ? {} : { of: v.who }) }, v),
       read: s => { const t = access(s); return t && (typeof t.tariffCap === 'number' || t.goodCaps) ? { who: t.of ?? 'both', caps: { all: t.tariffCap ?? 100, by: { ...t.goodCaps } }, duration: s.duration ?? 0 } : null } },
+    { id: 'openBorder', group: 'Trade', name: 'Open the border completely', doc: 'No tariffs either way and full access: the trade zones on both sides can grow into one market with one price.', fields: () => [DURATION],
+      build: v => trade({ access: 100, exemption: 100 }, v), read: s => (whole(s) ? { duration: s.duration ?? 0 } : null) },
     { id: 'exemption', group: 'Trade', name: 'Waive tariffs', doc: 'Both sides drop a share of whatever tariffs they set, now and later.', fields: () => [{ name: 'share', label: 'Share waived', type: 'number', min: 1, max: 100, step: 1, def: 100, unit: '%' }, { name: 'only', label: 'Only these goods', type: 'ticks', options: goods.map(g => ({ v: g, l: g })), def: [], doc: 'Nothing ticked = every good.', long: true }, DURATION],
       build: v => trade({ exemption: v.share, ...(v.only.length ? { goods: v.only } : {}) }, v), read: s => { const t = access(s); return t?.exemption ? { share: t.exemption, only: t.goods ?? [], duration: s.duration ?? 0 } : null } },
     { id: 'market', group: 'Trade', name: 'Open the markets', doc: 'Merchants carry goods over the border for a smaller gain in price, so more is traded.', fields: () => [{ name: 'share', label: 'How open', type: 'number', min: 1, max: 100, step: 1, def: 100, unit: '%' }, DURATION],

@@ -9,6 +9,7 @@ import { SPHERE } from './termWords.js'
 import { onMap } from '../modules/countries/lifecycle.js'
 import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
 import { pairTrade } from './termCatalog.js'
+import { wantsFrom } from '../modules/ai/aiTalks.js'
 import { actTarget, actWeight } from '../modules/diplomacy/actTerms.js'
 import { concessionValue, leavingLand } from '../modules/war/internal.js'
 import { commitmentParts, keepOf } from '../modules/diplomacy/rivalry.js'
@@ -75,10 +76,13 @@ export function termFacts(ctx, n, spec, by, me, N) {
   if (trade?.embargo) for (const c of [me, them]) { const s = stopped(ctx, c, trade.embargo, spec.axes); add(`${side(c)}: trade with ${N(trade.embargo)}`, s.total, s.total - s.value) }
   else if (typeof trade?.tariffCap === 'number' || trade?.goodCaps) { for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), pct(tariffRate(ctx, c, o) - ceilingCut(ctx, c, o, trade)), '%')
     notes.push('Tariffs may still be lower than the limit. Cheaper crossing means more goods and less income from the border.') }
+  else if (trade?.access >= 100 && trade.exemption >= 100 && !trade.goods) { for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), 0, '%'); add('Open market between you', pct(tradeAccess(ctx, me, them)), 100, '%')
+    const shut = [me, them].filter(c => (ctx.state.admin?.governments?.[c]?.borderPolicy ?? 1) < 1); notes.push('Your trade zones can then grow over the border into one market, so prices become the same on both sides.', shut.length ? `This needs a fully open border policy, which ${shut.map(c => (c === me ? 'you do' : `${N(c)} does`)).join(' and ')} not have now.` : 'An embargo, or a special tariff between you, closes it again.') }
   else if (trade?.exemption) { const x = Math.max(tariffExemption(ctx, me, them), trade.goods ? 0 : trade.exemption / 100), cut = r => (trade.goods ? r * (1 - trade.goods.length / Object.keys(ctx.ruleset.goods).length * trade.exemption / 100) : tariffExemption(ctx, me, them) < 1 ? r / (1 - tariffExemption(ctx, me, them)) * (1 - x) : 0)
     for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), Math.round(cut(mean(c, o)) * 10) / 10, '%'); notes.push('It also covers tariffs set later.') }
   else if (trade?.access) { const now = pct(tradeAccess(ctx, me, them)); add('Open market between you', now, Math.max(now, trade.access), '%'); notes.push('Smaller price differences are enough to move goods, so prices on both sides come closer.') }
   else if (spec.kind === 'Cooperation') notes.push('No number changes by itself. The people of both sides see a friendly treaty, which makes later ones easier to accept.')
+  if (trade && !trade.embargo) for (const [c, o] of [[me, them], [them, me]]) { const w = wantsFrom(ctx, c, o), list = [...w.tariffed, ...w.free]; if (list.length) notes.push(`${c === me ? 'Your people' : `The people of ${N(c)}`} at the border lack goods that ${o === me ? 'you sell' : `${N(o)} sells`}: ${list.slice(0, 4).join(', ')}${list.length > 4 ? ` and ${list.length - 4} more` : ''}.`) }
   if (spec.kind === 'Sanction') { const s = stopped(ctx, by, other, spec.axes); add('Trade between you', s.total, s.total - s.value); notes.push('Their markets lose your goods, and yours lose theirs.') }
   if (spec.kind === 'Demand') { const f = axisFacts(ctx, spec.axes, other, by, N); rows.push(...f.rows); notes.push(...f.notes) }
   if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by, f = axisFacts(ctx, spec.axes ?? [], S, spec.overlord, N); rows.push(...f.rows); notes.push(...f.notes, `Attacking ${N(S)} or breaking the treaty gives a strong cause for war.`) }

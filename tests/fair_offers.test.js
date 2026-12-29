@@ -28,8 +28,8 @@ test('a tariff exemption is worth what the traders no longer pay; without trade 
 test('an AI Country offers a trade agreement with real terms, and none where it would change nothing', () => {
   const offer = offerFor(mk(), 'A', 'B'); assert.deepEqual([offer.kind, offer.axes[0].axis, offer.axes[0].terms, offer.duration], ['Cooperation', 'TradeAccess', { exemption: 50 }, 10])
   assert.equal(offerFor(mk({ qty: 0 }), 'A', 'B'), null); 
-  const rich = total => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total } }; c.derive.worldmap = { regionOwner: () => 'A' }; return offerFor(c, 'A', 'B') }      // the exemption frees 40 Wealth a turn
-  assert.ok(rich(400000), '0.01% of what the people of A take in'); assert.equal(rich(410000), null, 'less than 0.01%'); assert.equal(offerFor(mk(), 'A', 'C'), null)
+  const rich = total => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total } }; c.derive.worldmap = { regionOwner: () => 'A' }; return offerFor(c, 'A', 'B') }      // the exemption eases a trade of 200 Wealth a turn
+  assert.ok(rich(2000), '10% of what the people of A take in'); assert.equal(rich(2100), null, 'less than 10%'); assert.equal(offerFor(mk(), 'A', 'C'), null)
 })
 test('Dependency without any demand: refused by a Country that nobody threatens, accepted for shelter from a stronger neighbour, not from a distant or distrusted overlord', () => {
   const p = { kind: 'Dependency', overlord: 'A', from: 'A', to: 'B', subject: 'B', axes: [] }, signs = o => wouldSign(mk(o), 'B', p)
@@ -52,4 +52,9 @@ test('a threat is carried out when the other side leaves, and dropped when the d
   const ctx = mk(); ctx.registry = { get: () => ({ validate: () => ({ ok: true }), apply: (c, a) => done.push(a.type) }) };
   const n = () => ({ id: 'n1', kind: 'treaty', state: 'open', a: 'A', b: 'B', terms: { a: [T], b: [] }, accepted: { a: true, b: false } })
   withdraw(ctx, n(), 'A', 'withdrawn'); assert.deepEqual(done, [], 'the one who threatened left'); withdraw(ctx, n(), 'B', 'withdrawn'); assert.deepEqual(done, ['imposeTariff'])
+})
+test('people at the border who lack what the neighbour sells: no tariffs on those goods, or an easier market where none stand in the way; a friend with much trade gets a border completely open', () => {
+  const lacking = (s, o = {}) => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total: 1e6 } }; c.derive.worldmap = { regionOwner: () => 'A' }; c.derive.economics = { borderShortages: x => (x === 'A' ? [{ sellers: [{ country: 'B', good: 'Cloth', export: 0, import: 0, ...s }] }] : []) }; Object.assign(c.derive.diplomacy, o); return offerFor(c, 'A', 'B')?.axes[0].terms ?? null }
+  assert.deepEqual(lacking({ import: 0.3 }), { exemption: 100, goods: ['Cloth'] }); assert.deepEqual(lacking({}), { access: 50 }); assert.equal(lacking({}, { tradeAccess: () => 0.5 }), null, 'the market is that open already'); assert.equal(lacking({ country: 'C' }), null, 'another Country sells it')
+  const friend = mk(); friend.ruleset.tuning['ai.trade.openAt'] = { value: -9 }; assert.deepEqual(offerFor(friend, 'A', 'B').axes[0].terms, { exemption: 100, access: 100 })
 })

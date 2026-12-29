@@ -3246,7 +3246,11 @@
    "status": "placeholder"
   },
   "ai.trade.minShare": {
-   "value": 0.0001,
+   "value": 0.1,
+   "status": "settled"
+  },
+  "ai.trade.openAt": {
+   "value": 0.5,
    "status": "placeholder"
   },
   "ai.peace.standstill": {
