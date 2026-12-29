@@ -27,8 +27,10 @@ export function makeCtx(state, ruleset, {modules, registry, start, viewer}) {
 }
 
 // `executed` = ids of every act; `orders` = the player's own orders that were carried out. An order in the report says whose it is and what it was about, so that a reader can tell what concerns it.
-export class TurnReport { constructor() { this.executed = []; this.orders = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
+export class TurnReport { constructor() { this.executed = []; this.orders = []; this.rejected = []; this.refused = []; this.leftOut = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
   reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, actor: a.actor, params: a.params, reasons}) }
+  /** An order over several Regions carried out without those where a Veto stopped it. */
+  leaveOut(a, g, domain = null) { this.leftOut.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, regions: g.leftOut, holders: g.leftHolders}) }
   refuse(a, g, domain = null) { this.refused.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, holders: g.holders}) } }
 
 // ---- scheduler (deferred effects)
@@ -48,6 +50,14 @@ export const domainsOfAct = (ctx, a) => { const t = ctx.registry.get(a.type); re
 export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(ctx, a) ?? []
 /** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
 export function gate(ctx, a) {
+  const g = gateWhole(ctx, a); if (!g.blocked || g.foreign?.length) return g
+  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
+  const by = parts.map(region => [region, gateWhole(ctx, {...a, within: region})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
+  return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([region]) => region), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
+}
+/** The act as it is carried out: without the Regions where a Veto stopped it. */
+export const spared = (a, g) => (g.leftOut?.length ? {...a, params: {...a.params, except: g.leftOut}} : a)
+function gateWhole(ctx, a) {
   const domains = domainsOfAct(ctx, a)
   if (domains.length <= 1) return gateOn(ctx, a, domains[0] ?? null)
   const all = domains.map(d => gateOn(ctx, a, d)), join = f => [...new Set(all.flatMap(g => f(g) ?? []))], strong = join(g => g.strong), weak = join(g => g.weak).filter(k => !strong.includes(k)), foreign = join(g => g.foreign), overridden = join(g => g.overridden)
@@ -94,7 +104,10 @@ function act(ctx, a) {
   if (ctx.overruled?.has(a.id)) return                                                            // the Government set aside the decision that adopted it (administration, overruleDecision)
   const t = ctx.registry.get(a.type)
   const v = validate({...ctx, state: ctx.start}, a); if (!v.ok) { ctx.report.reject(a, v.reasons ?? ['invalid']); return }
-  const g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
+  let g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
+  if (a.vetoSettled && t.gateParts) { const p = gate(ctx, a); if (p.leftOut) g = p }
+  if (g.leftOut && a.forceThroughControl) g = {...g, leftOut: null, blocked: true, weakOnly: false, holders: g.leftHolders}
+  if (g.leftOut) { ctx.report.leaveOut(a, g, t.gateDomain?.(ctx, a) ?? null); a = spared(a, g) }
   const refuse = () => { ctx.report.refuse(a, g, t.gateDomain?.(ctx, a) ?? null); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
   if (g.foreign?.length) { refuse(); return }                                    // a foreign Veto cannot be forced through Control
   const consider = () => { const taken = ctx.modules.some(m => m.onConsider?.(ctx, a, g.holders ?? [])); if (taken) { ctx.report.considered.push({id: a.id, type: a.type}); ctx.bump(true) } return taken }      // module hook: an assembly takes the law into consideration instead

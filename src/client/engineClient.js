@@ -1,5 +1,5 @@
 // client/engineClient.js — async API, main-thread implementation (a Worker can implement the same interface later).
-import { makeCtx, gate, validate, writeLog } from '../engine/engine.js'
+import { makeCtx, gate, spared, validate, writeLog } from '../engine/engine.js'
 import { preview, previewBooks, preflight, listActions } from '../engine/preview.js'
 import { makeSnapshot, readSnapshot } from './saveGames.js'
 import { createModules, createRegistry } from '../modules/index.js'
@@ -52,10 +52,12 @@ export class EngineClient {
   /** A dial takes effect the moment it is set; every other act waits in the queue for End Turn. Returns the queue length. */
   async submit(order) { this.guard(); const a = this.orderFrom(order); if (!this.applyDial(a)) this.orders.push(a); this.prepare(); return this.orders.length }
   /** false = not a dial, invalid, gated and refused, or a law an assembly must consider first: it stays in the queue, so the turn report names the reason. */
-  applyDial(a) {
+  applyDial(act) {
+    let a = act
     const t = this.registry.get(a.type); if (t.class !== 'dial') return false
     const state = cloneState(this.state), ctx = makeCtx(state, this.ruleset, { modules: this.modules, registry: this.registry, start: this.state })
-    if (!validate(ctx, a).ok || gate(ctx, a).blocked || mustConsider(ctx, a).length || (t.costs?.(ctx, a) ?? []).length) return false
+    const g = gate(ctx, a); a = spared(a, g)
+    if (!validate(ctx, a).ok || g.blocked || mustConsider(ctx, a).length || (t.costs?.(ctx, a) ?? []).length) return false
     const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads
     for (const m of ctx.modules) m.onAct?.(ctx, a, t)
     t.apply(ctx, a); writeLog(ctx, a, t, loads)

@@ -17,7 +17,7 @@ export function aiPostureOrders(ctx) {
     const threatened = enemies.length > 0 || (ctx.state.ai?.diplomacy?.campaigns?.[cid] ?? []).some(k => HOSTILE.includes(k.type))
 
     // standing forces: a share of the whole Country while threatened, none once the threat has passed
-    const now = (W.standing?.[cid] ?? []).find(e => JSON.stringify(e.scope) === EMPIRE)?.value ?? 0, want = threatened ? key(ctx, 'ai.war.standing') : 0
+    const now = (W.standing?.[cid] ?? []).findLast(e => JSON.stringify(e.scope) === EMPIRE)?.value ?? 0, want = threatened ? key(ctx, 'ai.war.standing') : 0
     if (Math.abs(now - want) > 1e-9) add(order('setStandingShare', { scope: { kind: 'empire' }, value: want }, 'standing'))
 
     // armor: every army at war carries the standard refit

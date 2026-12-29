@@ -23,11 +23,13 @@ const SCOPES = ['cell', 'region', 'empire']
 
 export function standingShare(ctx, key) {
   const c = cells(ctx)[key]; if (!c) return 0
-  const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState(ctx.state.war?.standing?.[country] ?? [], key, scopeCtx(ctx, country))
+  const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState((ctx.state.war?.standing?.[country] ?? []).filter(e => !e.except?.includes(c.region)), key, scopeCtx(ctx, country))
   return v === undefined ? 0 : clamp01(Number(v) || 0) }
 export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind) && (scope.kind !== 'cell' || (scope.nation && scope.estate && scope.region)) && (scope.kind !== 'region' || scope.region))
 /** Whose Military veto counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
-export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2], sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
+export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2]; if (a.within && region !== a.within) return false; const sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
+/** The Regions of a call to arms, each judged by its own holders of a Military veto: a refusal keeps only that Region out (designer 2026-12-29). */
+export const regionsIn = (ctx, a) => [...new Set(covered(ctx, a.actor.country, a.params.scope).map(k => cells(ctx)[k].region))].sort()
 export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
 /** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Military veto is the gate's: it speaks for a whole Region.) */
 export const answersCall = (ctx, key) => { const c = cells(ctx)[key]; return !((c.defiance?.duty ?? 0) > 0 || c.flags?.rebel) }
@@ -84,9 +86,9 @@ export function calledUp(owed, share = 1) {
   let left = Math.round(sum(all.map(x => x.exact))) - sum(all.map(x => x.n))
   for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
   return owed.map(o => ({ ...o, pools: Object.fromEntries(all.filter(x => x.of === o && x.n > 0).map(x => [x.pool, x.n])) })) }
-/** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
-export function mobilizationPlan(ctx, country, scope, share = 1, willing = false) {
-  const byRegion = {}; for (const k of calledOn(ctx, country, scope, willing)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
+/** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit; `except` = Regions left out, as a Veto stopped the call there. Shared by validate and apply. */
+export function mobilizationPlan(ctx, country, scope, share = 1, willing = false, except = []) {
+  const byRegion = {}; for (const k of calledOn(ctx, country, scope, willing)) { const r = cells(ctx)[k].region; if (!except.includes(r)) (byRegion[r] ??= []).push(k) }
   const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx), plan = []
   for (const region of Object.keys(byRegion).sort()) {
     const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs, willing), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
@@ -111,25 +113,25 @@ export function registerMobilizationActions(reg) {
     utility: (ctx, key) => ctx.T('petition.effect') * (ctx.derive.war?.standingBurden?.(key) ?? 0) - 0.01,
     validate: (ctx, a) => (typeof a.params?.value === 'number' && a.params.value >= 0 && a.params.value <= 1 ? { ok: true } : { ok: false, reasons: ['value must be in [0, 1]'] }),
     apply: (ctx, a) => { (ctx.state.war.standingPetitions ??= {})[a.actor.key] = { cell: a.actor.key, value: a.params.value, turn: ctx.state.meta.turn } } })
-  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
+  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
     validate: (ctx, a) => { const v = a.params?.value; if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
       if (!(typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, reasons: ['value must be in [0, 1]'] }
       return covered(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['the scope covers none of your cells'] } },
-    apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), i = list.findIndex(e => JSON.stringify(e.scope) === same)
-      const entry = { scope: a.params.scope, value: a.params.value, declaredTurn: ctx.state.meta.turn, seq: (list.reduce((m, e) => Math.max(m, e.seq ?? 0), 0)) + 1 }
-      if (i >= 0) list[i] = entry; else list.push(entry)
-      for (const k of covered(ctx, a.actor.country, a.params.scope)) delete ctx.state.war.standingPetitions?.[k] } })       // the order answers the petitions of the cells it covers
-  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), defaultVisibility: 'public', costs: () => [],
+    apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), out = a.params.except ?? []      // Regions where a Veto stopped it keep the share they had
+      const entry = { scope: a.params.scope, value: a.params.value, declaredTurn: ctx.state.meta.turn, seq: (list.reduce((m, e) => Math.max(m, e.seq ?? 0), 0)) + 1, ...(out.length ? { except: out } : {}) }
+      ctx.state.war.standing[a.actor.country] = [...list.filter(e => JSON.stringify(e.scope) !== same || out.some(r => !e.except?.includes(r))), entry]
+      for (const k of covered(ctx, a.actor.country, a.params.scope)) if (!out.includes(cells(ctx)[k].region)) delete ctx.state.war.standingPetitions?.[k] } })       // the order answers the petitions of the cells it covers
+  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
       if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
       if (a.params.templateId !== undefined && !getTemplate(ctx, a.actor.country, a.params.templateId)) return { ok: false, reasons: ['unknown template'] }
-      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true), men = sum(plan.map(p => p.men))
+      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true, a.params.except), men = sum(plan.map(p => p.men))
       if (!(men > 0)) return { ok: false, reasons: ['nobody owes a levy (no Levy Duty, no free Army labour, or no Cold Weapons)'] }
       if (cap < Infinity && men + sum(Object.values(ctx.state.war.armies).filter(x => x.owner === a.actor.country).map(x => sum(x.units.map(id => ctx.state.war.units[id].n)))) > cap) return { ok: false, reasons: ['MilitaryCap axis: ceiling reached'] }
       return { ok: true } },
     impact: () => ({ cost: 0.05, relief: 0 }),
-    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true)) {
+    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true, a.params.except)) {
       takeRegionStock(ctx, g.region, 'Cold Weapons', g.armedMen * ctx.T('war.field.goodsPerMan'))
       const id = ctx.nextId('a'), units = [], start = musterPoint(ctx, g.region, g.parts, a.params.at)
       for (const p of g.parts) { const c = cells(ctx)[p.cell], standing = Math.round(p.n * standingShare(ctx, p.cell))
