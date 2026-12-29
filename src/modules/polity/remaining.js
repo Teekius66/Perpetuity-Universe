@@ -5,7 +5,7 @@ import { stepDemotion, netPosition } from './demotion.js'
 import { convergenceCandidates, checklistDistance, divergeCell, runConvergence } from './convergence.js'
 import { scopeCtx } from '../administration/module.js'
 import { parseCellKey } from '../../kernel/ids.js'
-import { covers, resolveState, resolveEntry } from '../../kernel/scope.js'
+import { cellsCovered, covers, resolveState, resolveEntry } from '../../kernel/scope.js'
 import { SEATS, SEAT, DOMAINS, lawSize, seatDomains, seatBinding, sayKey } from './say.js'
 import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
 import { rightSize, listFault, requisitionWorth } from './lawEffects.js'
@@ -29,17 +29,24 @@ export function endsVeto(ctx, country, e) {
   if (e.kind !== 'rights' || !e.id.startsWith('Veto.')) return false
   if (e.value === false) return true
   if (e.value === true || e.value === 'strong') return false
-  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? [], after = list.filter(x => JSON.stringify(x.scope) !== at)
-  if (e.value !== null) after.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity })
+  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? []
+  let after = list.filter(x => JSON.stringify(x.scope) !== at)
+  if (e.value !== null) after = capVetoes([...after, { scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity }], sc)
   return sc.cellKeys().every(k => lawSize(resolveState(after, k, sc) ?? false) <= lawSize(resolveState(list, k, sc) ?? false)) }
+/** The last entry of `list` is a new law on a Veto: nobody it is made for keeps a stronger one by an older law, however narrow (designer 2026-12-29). Narrower laws that lie inside it and give more fall away;
+ *  whoever still holds more by a law that reaches further than this one gets a law of their own. Laws that give less stay. */
+export function capVetoes(list, sc) {
+  const e = list.at(-1), most = lawSize(e.value), mine = cellsCovered(e.scope, sc), inside = new Set(mine), keep = x => { if (x === e || lawSize(x.value) <= most) return true; const ks = cellsCovered(x.scope, sc); return e.scope.kind !== 'empire' && (!ks.length || ks.some(k => !inside.has(k))) }
+  const next = list.filter(keep), over = mine.filter(k => lawSize(resolveState(next, k, sc)) > most); if (!over.length) return next
+  return [...next, { ...e, scope: { kind: 'group', cells: over.sort() } }] }
 const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
 
-/** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
+/** Set scoped Rights/Duties entries (most specific scope wins at read, but see `capVetoes`); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
 export function applyLawEntries(ctx, country, entries) {
   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
   const set = new Set()                                                         // requisitions of one bundle for one scope stand side by side: one share per list of goods
   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), beside = e.id === 'Requisition' && set.has(k), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => beside || JSON.stringify(x.scope) !== k); if (e.id === 'Requisition') set.add(k)
-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = list } }
+    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
 
 /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
 export function lawImpact(ctx, country, entries, key) {

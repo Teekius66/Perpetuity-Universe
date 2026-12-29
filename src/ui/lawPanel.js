@@ -43,7 +43,7 @@ function passedOn(id, F, v, corvee) {
 const standing = (F, up) => (Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.')
 /** Lines under one entry. `v` = the chosen size, null = no change. */
 function hints(kind, id, F, v, has = () => true) {
-  const e = F.entries[id], w = lawWord(kind, id), size = v ?? e.now, up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow)
+  const own = F.entries[id], e = { ...own, ...(own.reachFor?.[v] ?? {}) }, w = lawWord(kind, id), size = v ?? e.now, up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow)
   return [MEANS[id]?.(F, size, has), ...(kind === 'duties' ? passedOn(id, F, size, id === 'Corvee' ? size : F.entries.Corvee?.now ?? 0) : []), SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : standing(F, up),
     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }

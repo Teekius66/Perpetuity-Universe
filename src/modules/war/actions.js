@@ -29,7 +29,7 @@ export function registerWarActions(reg) {
     validate: (ctx, a) => (!ctx.state.countries[a.actor.country]?.isPlayer && ctx.state.war.armies[a.params?.armyId]?.owner === a.actor.country && STANCES[a.params.stance] && DETACHMENTS.includes(a.params.detachment) ? { ok: true } : { ok: false, reasons: ['bad stance order'] }),
     apply: (ctx, a) => { const ar = ctx.state.war.armies[a.params.armyId]; if (!ar) return
       for (const id of ar.units) { const u = ctx.state.war.units[id]; if ((u.detachment ?? 'center') === a.params.detachment) u.stance = a.params.stance } } })
-  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [],
+  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: (ctx, a, key) => key.split('|')[2] === String(a.params?.originCell).split('|')[2], defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const c = cell(ctx, a.params.originCell), comp = a.params.composition ?? {}; if (!c || ownerOfCell(ctx, c.key) !== a.actor.country) return { ok: false, reasons: ['origin cell must belong to the Country'] }
       for (const [pool, n] of Object.entries(comp)) { if (!isFieldable(ctx.ruleset.pools[pool])) return { ok: false, reasons: [`${pool} is not an army pool`] }
         if ((c.labour[pool] ?? 0) - (c.labourCommitted[pool] ?? 0) < n) return { ok: false, reasons: [`not enough ${pool} labour`] } }

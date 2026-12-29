@@ -5,13 +5,14 @@ import fs from 'node:fs/promises'
 import { EngineClient } from '../src/client/engineClient.js'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { gate } from '../src/engine/engine.js'
-import { checkLaws, sayFacts } from '../src/client/lawBook.js'
+import { checkLaws, entryFacts, sayFacts } from '../src/client/lawBook.js'
 import { debateGroups, debateScreen, decisionsDue } from '../src/client/debateScreen.js'
 import { RIGHT, bodyName } from '../src/client/lawWords.js'
 import { editOf } from '../src/client/measureEdit.js'
-import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
+import { DOMAINS, upgradeLaw, upgradeRules, vetoLevel } from '../src/modules/polity/say.js'
 import { demandsOf } from '../src/client/usualDemands.js'
 import { parseCellKey } from '../src/kernel/ids.js'
+import { applyLawEntries } from '../src/modules/polity/remaining.js'
 import { retargetLaws } from '../src/modules/worldmap/reorg.js'
 
 const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), pkg = await readPackage(readJson, 'scenarios/demo'), rules = await readJson('data/ruleset.json')
@@ -100,6 +101,20 @@ test('in a war the holders of a Military veto refuse calls to arms less often, t
   const call = { actor: gov, type: 'mobilize', params: { scope: EMPIRE } }, at = () => { fresh(c); const x = c.viewCtx(); return Object.fromEntries(gate(x, call).verdicts.map(v => [v.cell, { s: v.s, liking: x.derive.polity.opinionGov(v.cell) }])) }
   c.state.war.wars = []; const peace = at(); c.state.war.wars = [{ id: 'w1', a: me, b: 'kerinia', aims: [] }]; const war = at(), keys = Object.keys(peace); assert.ok(keys.length)
   for (const k of keys) assert.ok(war[k].s >= peace[k].s, k); assert.ok(keys.some(k => war[k].s > peace[k].s))
+})
+
+test('a Veto taken from the whole Country is gone for everybody who had it, by whatever law; laws that give less stay', async () => {
+  const c = await noVeto(), id = 'Veto.taxLaw', region = own(c).find(x => x.estate === 'nobility').region, held = v => own(c).filter(x => vetoLevel(c.viewCtx(), x.key, 'taxLaw') === v).map(x => x.key), set = (...entries) => { const x = c.ctx(); applyLawEntries(x, me, entries); law(c).rights[id] = x.state.polity.law[me].rights[id]; fresh(c) }
+  const laws = () => { law(c).rights[id] = [...entry(NOBLES, 'strong'), ...entry({ kind: 'cell', ...parseCellKey(own(c).find(x => x.estate === 'peasants').key) }, 'strong'), ...entry({ kind: 'estateRegion', estate: 'peasants', region }, 'weak')]; fresh(c) }
+  laws(); assert.ok(held('strong').length); assert.ok(entryFacts(c, { country: me, kind: 'rights', keys: own(c).map(x => x.key) }).entries[id].reachFor[0].reach > 0.999); set(VETO(false, EMPIRE)); assert.equal(held('strong').length + held('weak').length, 0); assert.equal(law(c).rights[id].length, 1)
+  laws(); set(VETO('weak', EMPIRE)); assert.equal(held('strong').length, 0); assert.equal(held('weak').length, own(c).length)
+  laws(); set(VETO(false, { kind: 'region', region })); assert.ok([...held('strong'), ...held('weak')].every(k => !k.endsWith(`|${region}`)), 'nobody there has one'); assert.ok(held('strong').some(k => k.includes('|nobility|')) || own(c).filter(x => x.estate === 'nobility').every(x => x.region === region), 'nobles elsewhere keep theirs')
+})
+
+test('a Military veto counts only where the call to arms takes men', async () => {
+  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(EMPIRE, 'strong'); fresh(c); const ctx = c.viewCtx(), regions = [...new Set(own(c).map(x => x.region))], judges = params => new Set((gate(ctx, { actor: gov, type: 'mobilize', params }).verdicts ?? []).map(v => v.cell.split('|')[2]))
+  assert.deepEqual([...judges({ scope: EMPIRE })].sort(), regions.sort()); assert.deepEqual([...judges({ scope: { kind: 'region', region: regions[0] } })], [regions[0]])
+  const cell = own(c)[0]; assert.deepEqual([...new Set((gate(ctx, { actor: gov, type: 'fieldUnits', params: { originCell: cell.key, composition: {} } }).verdicts ?? []).map(v => v.cell.split('|')[2]))], [cell.region])
 })
 
 test('an Assembly nobody sits in gives no Opinion, but its people ask for seats there', async () => {

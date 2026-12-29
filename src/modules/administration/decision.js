@@ -77,7 +77,7 @@ export function rightConcession(ctx, a, keys) {
  *  An act of no domain is open to every seat that speaks on anything. */
 export function votersOf(ctx, d, act, about) {
   const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
-  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x))
+  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x)).filter(k => { const f = ctx.registry.get(act.type).gateFilter; return !f || f(ctx, act, k) })
   const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const says = sits(ctx, k, asm); return (on.length ? on.some(x => says?.includes(x)) : says?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
   return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
 
