@@ -36,3 +36,12 @@ test('Relations and the offers name it so too', () => {
   try { put('BenevolentNeutrality'); assert.equal(state(), 'military'); put('Defensive'); assert.equal(state(), 'alliance') } finally { T.length = 0; T.push(...before); ctx.state.war.wars.push(...wars) }
   const { offers } = talksDesk(c, { country: me, where: { with: 'morvane' } }), of = tier => reopen(offers, { kind: 'Alliance', tier, axes: [] })?.offer
   assert.equal(offers.find(o => o.id === of('BenevolentNeutrality')).name, 'Military'); assert.equal(offers.find(o => o.id === of('Defensive')).name, 'Alliance') })
+
+test('Export and Import of Relations: the same worth as the trade section, for every partner at once', () => {
+  const ctx = c.viewCtx(), t = diplomacyReadouts.partnerTrade(c, ctx, { country: me }), sum = (l, k) => l.reduce((s, r) => s + r[k], 0); assert.ok(t.recorded && t.income > 0)
+  for (const [x, v] of Object.entries(t.by)) { const w = with_(ctx, me, x); assert.ok(near(v.out, sum(w.out, 'value')), x); assert.ok(near(v.in, sum(w.in, 'value')), x) }
+  assert.ok(Object.values(t.by).some(v => v.out + v.in > 0)) })
+
+test('Countries: the titular Nation first, then the others with over 10% of the people', async () => {
+  const rows = await c.query('countries', { country: me }); for (const r of rows) { assert.ok(r.nations.every(n => n.titular || n.share > 0.1)); assert.ok(r.nations[0].titular, r.id) }
+  assert.ok(rows.some(r => r.nations.some(n => !n.titular))) })

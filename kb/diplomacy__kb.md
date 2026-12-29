@@ -100,7 +100,6 @@ Suspicion(A → B) is A's standing distrust of B, whatever B has done. It is der
 |---|---|
 | no alliance or Confederation binds them | 5 |
 | they share a land border | 12 |
-| B is stronger than A (by how much; 30% of it without a border) | up to 30 |
 | both are stronger than the average Country: they compete for the first place | up to 23 |
 | B holds a lasting cause for war against A (a claim, for example) | 12 |
 | A holds one against B | 7 |
@@ -108,6 +107,7 @@ Suspicion(A → B) is A's standing distrust of B, whatever B has done. It is der
 | their ideals (observed Portraits) differ | by the mean distance |
 | A is at war with, or sanctions, an ally of B | 13 |
 
+- **Being stronger is no reason for distrust** (designer, 2026-12-29): a Country does not think worse of another only because it is stronger. Strength still counts elsewhere: in the common danger below, in who seeks shelter, and in the odds of a war.
 - The total is at most 80. **A common danger eases it**: the same stronger neighbour to fear, or a common enemy.
 - **Opinion** = belief about conduct (Reputational Leverage) − Suspicion. The UI shows it, the state of affairs (rivalry, wary) and the AI's Posture read it. Leverage and foreign Vetoes keep reading conduct alone.
 - Kinship of peoples still works for the sympathy of the people; between the two Governments it is a reason for distrust.

@@ -9,7 +9,7 @@ import { bookFlow } from '../../kernel/books.js'
 
 /** Placeholders; a scenario may override any of them in its tuning. Suspicion is on the scale of the belief: 3 = 100%. */
 export const RIVAL_DEFAULTS = {
-  'rival.at': -1, 'rival.waryAt': -0.3, 'rival.cap': 2.4, 'rival.base': 0.15, 'rival.border': 0.35, 'rival.far': 0.3, 'rival.fear': 0.9, 'rival.peer': 0.7, 'rival.claimed': 0.35, 'rival.covet': 0.2, 'rival.kin': 0.3, 'rival.values': 2.5, 'rival.foesFriend': 0.4, 'rival.common': 0.8, 'rival.commonFoe': 0.8,
+  'rival.at': -1, 'rival.waryAt': -0.3, 'rival.cap': 2.4, 'rival.base': 0.15, 'rival.border': 0.35, 'rival.far': 0.3, 'rival.peer': 0.7, 'rival.claimed': 0.35, 'rival.covet': 0.2, 'rival.kin': 0.3, 'rival.values': 2.5, 'rival.foesFriend': 0.4, 'rival.common': 0.8, 'rival.commonFoe': 0.8,
   'price.base': 0.45, 'price.suspicion': 0.35, 'price.load': 0.3, 'price.quarrel': 0.2, 'price.common': 0.7, 'price.neutrality': 0.6, 'price.light': 0.3, 'price.far': 0.3, 'price.trade': 0.1, 'price.tradeLoad': 0.05,
   'price.keep.BenevolentNeutrality': 0.01, 'price.keep.Defensive': 0.03, 'price.keep.StandingOffensive': 0.05, 'price.keep.Coalition': 0.02, 'price.keep.Guarantee': 0.03, 'price.unpaid': 0.1,
   'price.sovereignty': 1.5, 'price.smallState': 0.5, 'price.shelter': 1.2, 'price.overrun': 1 }
@@ -52,7 +52,6 @@ export function suspicionParts(ctx, a, b) {
   const K = k => rivalKey(ctx, `rival.${k}`), out = [], add = (reason, v) => { if (v > 1e-3) out.push({ reason, value: -v }) }, world = worldPower(ctx), size = c => powerOf(ctx, c) / world.all * world.n
   if (!friends(ctx, a).includes(b)) add('base', K('base'))                                                         // no Country trusts another without a treaty
   if (borders(ctx)[a]?.[b]) add('border', K('border'))
-  add('stronger', K('fear') * fear(ctx, a, b))
   add('peer', K('peer') * clamp01(Math.min(size(a), size(b)) - 1))                                           // both above the average: they compete for the first place, however far apart
   const titular = c => ctx.state.countries[c].titularNations ?? []
   if (standing(ctx, b, a)) add('claimed', K('claimed')); if (standing(ctx, a, b)) add('covet', K('covet'))

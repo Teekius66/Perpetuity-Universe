@@ -3,16 +3,21 @@ import { isPeace, otherOf, sideOf } from '../modules/diplomacy/negotiation.js'
 import { answeredByPlayer, debateGroups, topicName } from './debateScreen.js'
 import { namer } from './negotiationScreen.js'
 
+const sentBy = (client, me) => client.orders.filter(o => o.actor?.kind === 'government' && o.actor.country === me)
+/** Is an answer of `me` to the session `n` already among the orders of this turn? */
+export const answeredThisTurn = (client, me, n) => sentBy(client, me).some(o => ['sendTerms', 'acceptTerms', 'withdrawNegotiation', 'putTerm'].includes(o.type) && (o.params.id === n.id || (o.params.war && o.params.war === n.war) || (!isPeace(n) && o.params.with === otherOf(n, me))))
+/** Is an answer to the offer `id` among them? */
+export const offerAnswered = (client, me, id) => sentBy(client, me).some(o => o.type === 'answerProposal' && o.params.id === id)
+
 /** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key].
  *  Peace Conferences and talks where the other side has put something and you have neither signed nor sent an answer this turn (an empty table is left out), offers made outside the talks, and debates on a Question that has no draft saved with the button and no accepted package yet. One package answers every debate with its deadline, also one that joined it later (designer 2026-12-29). Your own laws in debate are no problem to solve. */
 export function problemsOf(client, me) {
-  const S = client.state, D = S.diplomacy, N = namer(S), out = [], sent = client.orders.filter(o => o.actor?.kind === 'government' && o.actor.country === me)
-  const answered = n => sent.some(o => ['sendTerms', 'acceptTerms', 'withdrawNegotiation', 'putTerm'].includes(o.type) && (o.params.id === n.id || (o.params.war && o.params.war === n.war) || (!isPeace(n) && o.params.with === otherOf(n, me))))
+  const S = client.state, D = S.diplomacy, N = namer(S), out = []
   const key = n => `talks:${n.id}:${n.terms[sideOf(n, otherOf(n, me))].map(t => t.id).join()}`      // new terms make it a new problem
-  const open = Object.values(D.negotiations ?? {}).filter(n => n.state === 'open' && sideOf(n, me) && n.terms[sideOf(n, otherOf(n, me))].length && !n.accepted[sideOf(n, me)] && !answered(n))
+  const open = Object.values(D.negotiations ?? {}).filter(n => n.state === 'open' && sideOf(n, me) && n.terms[sideOf(n, otherOf(n, me))].length && !n.accepted[sideOf(n, me)] && !answeredThisTurn(client, me, n))
   for (const n of open.filter(isPeace)) out.push({ key: key(n), text: `Peace Conference with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
   for (const n of open.filter(n => !isPeace(n))) out.push({ key: key(n), text: `Negotiation with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
-  for (const p of D.proposals ?? []) if (p.status === 'pending' && p.to === me && !sent.some(o => o.type === 'answerProposal' && o.params.id === p.id)) out.push({ key: `offer:${p.id}`, text: `Offer from ${N(p.from)}`, screen: ['talks', { with: p.from }] })
+  for (const p of D.proposals ?? []) if (p.status === 'pending' && p.to === me && !offerAnswered(client, me, p.id)) out.push({ key: `offer:${p.id}`, text: `Offer from ${N(p.from)}`, screen: ['talks', { with: p.from }] })
   for (const g of debateGroups(client, me)) { const fresh = g.issues.filter(q => !q.law); if (!fresh.length || fresh.some(q => answeredByPlayer(client, q.key, me))) continue
     out.push({ key: `debate:${fresh[0].key}`, text: `Question: ${[...new Set(fresh.map(q => topicName(q.need)))].join(', ')}`, screen: ['debate', fresh[0].key] }) }
   return out }

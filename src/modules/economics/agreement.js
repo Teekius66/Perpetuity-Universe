@@ -15,6 +15,11 @@ const borderTrade = ctx => kept(ctx, 'economics.borderTrade', () => {
   for (const [x, y] of zoneEdges(ctx)) if (foreign(P[x]?.owner, P[y]?.owner)) at(P[x].owner, P[y].owner).edges.push([x, y])
   return out })
 
+/** What `a` and `b` traded last turn, in Wealth: {out: sold by `a` to `b`, in: bought by `a` from `b`}. */
+export function tradeBetween(ctx, a, b) {
+  const out = { out: 0, in: 0 }; for (const f of borderTrade(ctx).get(pairOf(a, b))?.flows ?? []) out[f.from === a ? 'out' : 'in'] += f.value
+  return out }
+
 /** What all cells of a Country took in last turn, in Wealth (not what its Government taxed). */
 export function wealthIncome(ctx, country) {
   return kept(ctx, 'economics.wealthIncome', () => { const out = new Map(), I = ctx.state.economy.lastIncome ?? {}, cells = ctx.state.polity.cells

@@ -228,7 +228,9 @@ export const readouts = {
     const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
     const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
     return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
-      return { id, name: ctx.state.countries[id].name, population: Math.round(sum(cellsOf(ctx, id).map(c => c.population))), strength: strengthOf(ctx, id),
+      const cells = cellsOf(ctx, id), people = sum(cells.map(c => c.population)), by = {}, titular = ctx.state.countries[id].titularNations ?? []; for (const c of cells) by[c.nation] = (by[c.nation] ?? 0) + c.population
+      const nations = [...new Set([...titular, ...Object.keys(by)])].map(nation => ({ nation, share: (by[nation] ?? 0) / (people || 1), titular: titular.includes(nation) })).filter(n => n.titular || n.share > 0.1).sort((a, b) => b.titular - a.titular || b.share - a.share)
+      return { id, name: ctx.state.countries[id].name, nations, population: Math.round(people), strength: strengthOf(ctx, id),
         income: Math.round(sum(provincesOf(ctx, id).map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), ...Object.fromEntries(['economic', 'diplomatic', 'military', 'cultural'].map(k => [k, Ls.length ? r2(sum(Ls.map(L => L[k])) / Ls.length) : null])) } }) },
   /** One row per living Country: the Region ledger's figures for a whole Empire, plus its counts, Wealth and military strength (ui__kb, Rule 47). */
   empires(client, ctx) {

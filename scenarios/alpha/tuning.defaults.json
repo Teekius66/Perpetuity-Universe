@@ -434,7 +434,6 @@
 "rival.base": {"value": 0.15, "status": "placeholder"},
 "rival.border": {"value": 0.35, "status": "placeholder"},
 "rival.far": {"value": 0.3, "status": "placeholder"},
-"rival.fear": {"value": 0.9, "status": "placeholder"},
 "rival.peer": {"value": 0.7, "status": "placeholder"},
 "rival.claimed": {"value": 0.35, "status": "placeholder"},
 "rival.covet": {"value": 0.2, "status": "placeholder"},

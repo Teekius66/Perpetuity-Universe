@@ -56,7 +56,8 @@ decayStacks: tick every stack (kernel modifiers), delete empty ones, tick and pr
 
 ### Suspicion (2026-12-28)
 Code: `diplomacy/rivalry.js`; tests `tests/rivalry.test.js`
-- `suspicionParts(ctx, a, b) -> [{reason, value}]` (negative = distrust; `common-cause` positive), `suspicion`, `regard = reputation − suspicion`; derives `suspicion`, `regard`, `landBorders`, `quarrels`. Scale of the belief: 3 = 100%. Tuning `rival.*`, defaults in `RIVAL_DEFAULTS`: `at` −1, `waryAt` −0.3, `cap` 2.4, `base`, `border`, `far`, `fear`, `peer`, `claimed`, `covet`, `kin`, `values`, `foesFriend`, `common`, `commonFoe`.
+- Since 2026-12-29 there is no reason `stronger` and no tuning `rival.fear`; the internal `fear(a, b)` stays for `commonCause`.
+- `suspicionParts(ctx, a, b) -> [{reason, value}]` (negative = distrust; `common-cause` positive), `suspicion`, `regard = reputation − suspicion`; derives `suspicion`, `regard`, `landBorders`, `quarrels`. Scale of the belief: 3 = 100%. Tuning `rival.*`, defaults in `RIVAL_DEFAULTS`: `at` −1, `waryAt` −0.3, `cap` 2.4, `base`, `border`, `far`, `peer`, `claimed`, `covet`, `kin`, `values`, `foesFriend`, `common`, `commonFoe`.
 - Size and `peer`: share of world `power` × number of Countries, both above 1. Lasting CB = any class but `event`.
 - Readers: `readoutsDiplomacy.js` (`relationState`, `opinionBreakdown`), `readouts.js` (`world`, `pair`, `mirror`), `foreignActs.js`, `ai/diplomacy/reads.js`. `leverage` and `foreignVetoes` read `reputation`.
 

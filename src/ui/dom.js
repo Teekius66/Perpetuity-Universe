@@ -21,6 +21,12 @@ export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 export function bar(value, { min = 0, max = 1, tone = 'accent', title, signed = false } = {}) {
   const v = clamp((value - min) / ((max - min) || 1), 0, 1), fill = signed ? { left: `${Math.min(v, 0.5) * 100}%`, width: `${Math.abs(v - 0.5) * 100}%` } : { left: '0', width: `${v * 100}%` }
   return h('span', { class: `bar ${signed ? 'signed' : ''}`, title: title ?? fmt(value) }, h('i', { class: `fill ${tone}`, style: fill }), signed ? h('b', { class: 'zero' }) : null) }
+/** A button that acts only when it is held for `ms`, by pointer or by Space / Enter; it fills up meanwhile. Letting go, leaving it, or being drawn anew before that does nothing. */
+export function holdButton(label, act, { ms = 1500, class: cls = '', ...props } = {}) {
+  let timer = null; const stop = () => { clearTimeout(timer); timer = null; el.classList.remove('holding') }
+  const start = () => { if (timer || el.disabled) return; el.classList.add('holding'); timer = setTimeout(() => { stop(); if (el.isConnected) { el.disabled = true; act() } }, ms) }, key = e => e.key === ' ' || e.key === 'Enter'
+  const el = h('button', { ...props, class: `hold ${cls}`, onclick: e => e.stopPropagation(), oncontextmenu: e => e.preventDefault(), onpointerdown: e => { if (!e.button) start() }, onpointerup: stop, onpointerleave: stop, onpointercancel: stop, onblur: stop, onkeydown: e => { if (key(e)) { e.preventDefault(); if (!e.repeat) start() } }, onkeyup: stop }, label)
+  el.style.setProperty('--hold', `${ms}ms`); return el }
 export const badge = (text, tone = 'muted') => h('span', { class: `badge ${tone}` }, text)
 export const tierTone = t => ({ existential: 'bad', structural: 'warn', routine: 'muted', Grievance: 'muted', Rights: 'warn', Sovereignty: 'bad', Existential: 'bad' })[t] ?? 'muted'
 

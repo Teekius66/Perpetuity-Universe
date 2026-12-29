@@ -3313,10 +3313,6 @@
    "value": 0.3,
    "status": "placeholder"
   },
-  "rival.fear": {
-   "value": 0.9,
-   "status": "placeholder"
-  },
   "rival.peer": {
    "value": 0.7,
    "status": "placeholder"

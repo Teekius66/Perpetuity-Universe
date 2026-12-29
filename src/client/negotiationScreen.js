@@ -140,6 +140,15 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
     beaten: { me: mustSign(ctx, base, me), them: mustSign(ctx, base, them) }, sign: { blocked: !!signGate.blocked, holders: signGate.holders ?? [] }, order, changes, blocks, factors: internal ? null : factors(ctx, me, them), effects, effectsError: error,
     leave: base.id ? { mark: !internal && strongerParty(ctx, me, them) === me ? negKey(ctx, 'neg.withdrawMark') : 0, opinion: internal ? null : r2(reputation(ctx, them, me)) } : null } }
 
+/** May `me` sign the table of the session `id` as it stands, optional demands included (the Accept button of its row)? {ok, reason, separate: allies whose obligatory demands it leaves out}. Whether an order is already sent is the caller's to know. */
+export function acceptState(client, { country: me, id }) {
+  const ctx = client.viewCtx(), n = bundleSession(ctx, me, { id }).n, no = reason => ({ ok: false, reason, separate: [] }); if (!n) return no('These talks are over')
+  if (n.accepted[sideOf(n, me)]) return no('You have signed already')
+  if (!isPeace(n)) { if (!tableOf(n).length) return no('there is nothing on the table to sign'); return tableOf(n).every(t => wouldRatify(ctx, n, me, t).ok) ? { ok: true, reason: null, separate: [] } : no('your estates veto it') }
+  if (gate(ctx, { id: 'draft', actor: { kind: 'government', country: me }, type: 'sendTerms', params: { id, sign: true } }).blocked) return no('your estates veto signing')
+  const given = new Map(tableOf(n).filter(t => t.spec.kind === 'Cede').map(t => [t.spec.province, t.spec.recipient]))
+  return { ok: true, reason: null, separate: unmetAllies(ctx, Object.fromEntries(asksOf(ctx, n, me).map(x => [x.country, x.demands.filter(s => s.class === 'obligatory').map(s => s.province)])), given) } }
+
 /** One simulated turn with and without the drafted table (both with no orders of the player): figures of both sides, and what they trade with each other (`between`: worth of the goods, tariffs paid to either Government). Slow: a whole turn twice. */
 export function negotiationOutlook(client, { country: me, where, draft }) {
   const ctx0 = client.viewCtx(), v = bundleSession(ctx0, me, where).n, them = otherOf(v, me), { params } = bundleOf(draft, offers(ctx0, v, me), where, me, them, isPeace(v), asksOf(ctx0, v, me), isInternal(v) ? [] : actPuts(ctx0, draft, me, String)), deps = { modules: client.modules, registry: client.registry }; layBundle(ctx0, v, me, params)

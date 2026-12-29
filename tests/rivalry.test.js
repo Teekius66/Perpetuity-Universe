@@ -25,11 +25,11 @@ const reasons = (ctx, a, b) => suspicionParts(ctx, a, b).map(x => x.reason)
 const pact = (from, to, tier = 'Defensive') => ({ kind: 'Alliance', tier, from, to, axes: [] })
 const ally = (id, a, b, tier = 'Defensive', since = 0) => ({ id, kind: 'Alliance', tier, status: 'active', parties: [a, b], since, axes: [] })
 
-test('suspicion: a border, a stronger neighbour, claims and a shared nation are reasons; a far equal has only the base', () => {
+test('suspicion: a border, claims and a shared nation are reasons; a far equal has only the base', () => {
   const ctx = mk({ cbs: { 'B>A': [{ class: 'structural', tier: 'Sovereignty' }] }, titular: { A: ['v'], B: ['v'] }, power: { A: 1, B: 1, C: 1, D: 1 } })
   assert.deepEqual(reasons(ctx, 'A', 'D'), ['base'])
   assert.deepEqual(reasons(ctx, 'A', 'B'), ['base', 'border', 'claimed', 'kin']); assert.ok(reasons(ctx, 'B', 'A').includes('covet'))
-  const big = mk(); assert.ok(reasons(big, 'A', 'C').includes('stronger')); assert.ok(!reasons(big, 'C', 'A').includes('stronger'))
+  assert.deepEqual(reasons(mk({ power: { A: 1, B: 1, C: 1, D: 6 } }), 'A', 'D'), ['base'], 'being stronger is no reason (designer, 2026-12-29)')
   assert.deepEqual(suspicionParts(ctx, 'A', 'A'), []) })
 
 test('suspicion: an event CB is conduct, not a standing reason; the total is capped; a common danger eases it and never below 0', () => {
