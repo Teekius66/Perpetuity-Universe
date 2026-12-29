@@ -42,6 +42,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 // ∞ is the position after 100: turns run until Stop. Only this endless run stops on an urgent message, diplomacy news and a war declared on the player included (2026-12-29).
 // Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
 // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
+// The link can name the Country to start with (designer, 2026-12-29), in every scenario: `index.html?scenario=elental_balance&country=Alatyr`. Its name or its id, capitals do not matter; "observer" works too. Without it, or when the scenario has no such Country (a line in the top bar says so), the scenario's own choice stands.
 ```
 - **ScopePicker** is global: every workspace reads the current Scope.
 - **OrdersTray** collects this turn's queued dial changes, commitments and

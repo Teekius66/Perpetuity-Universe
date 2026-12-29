@@ -31,6 +31,7 @@ import { orderText } from '../client/termWords.js'
 import { namer } from '../client/negotiationScreen.js'
 import { newsEndRun } from '../client/messages.js'
 import { startLanguage } from './language.js'
+import { countryAsked } from '../client/startCountry.js'
 
 const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
@@ -48,17 +49,24 @@ export async function boot(root = document) {
   if (scn.startsWith('idb:')) { const docs = await loadPackage(scn.slice(4)); if (!docs) throw new Error(`no saved package ${scn}`); ({ ruleset, ...pkg } = docs) }
   else { pkg = await readPackage(readJson, `scenarios/${scn}`); ruleset = await readJson('data/ruleset.json') }
   await app.client.init(pkg, ruleset); app.ui.country = pkg.scenario.playerCountry; app.pkg = pkg; app.rules = await app.q('rules')
+  const asked = params.get('country'), first = countryAsked(pkg.countries.countries, asked)      // &country= in the link: an id or a name
+  if (first && first !== app.ui.country) await govern(first)
   if (typeof Worker === 'function') app.client.enablePrecompute(() => new Worker(new URL('../client/turnWorker.js', import.meta.url), { type: 'module' }))
   runAhead()
   await X.diploNews(app, 0)
   window.elental = app                                  // handle for tests and the console (read-only use)
-  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll(); return app }
+  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll()
+  if (asked && !first) $('status').textContent = 'The Country in the link is not in this scenario.'
+  return app }
+
+/** The player governs `country` from now on; whoever chooses "observer" governs none. */
+async function govern(country) { app.ui.country = country; await (isObserver(app.pkg.countries.countries[country]?.name) ? app.client.observe() : app.client.switchPlayer(country)) }
 
 function buildTop() {
   const cs = Object.entries(app.pkg.countries.countries)
   $('country').replaceChildren(...cs.map(([id, c]) => h('option', { value: id, selected: id === app.ui.country }, c.name)))
   // the chosen Country is the one the player governs: the AI takes back the former one, and all of them while the player only watches
-  $('country').onchange = async () => { app.ui.country = $('country').value; await (isObserver(app.pkg.countries.countries[app.me()]?.name) ? app.client.observe() : app.client.switchPlayer(app.me())); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
+  $('country').onchange = async () => { await govern($('country').value); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
   $('next-problem').onclick = () => X.openNextProblem(app)
   $('end').onclick = () => X.preflightSheet(app, () => run(1))
   const label = () => `Run ${app.ui.runN === Infinity ? '∞' : app.ui.runN}`, r5 = $('run5'); r5.textContent = label(); r5.onclick = () => run(app.ui.runN)
