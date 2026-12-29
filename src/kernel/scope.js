@@ -12,6 +12,8 @@ import { parseCellKey } from './ids.js'
 const parts = new Map()
 export const estateParts = e => { let l = parts.get(e); if (!l) parts.set(e, l = Object.freeze(e.split('+'))); return l }      // the same few labels all the time; do not edit the list
 export const mergedEstateLabel = (a, b) => [...new Set([...estateParts(a), ...estateParts(b)])].sort().join('+')
+/** `by` = {nation?: [], estate?: [], region?: []}: a group that stays a filter, so cells that appear later belong to it too. Its `cells` are only those of the moment of choosing. */
+const inFilter = (by, c) => (!by.nation || by.nation.includes(c.nation)) && (!by.region || by.region.includes(c.region)) && (!by.estate || estateParts(c.estate).some(e => by.estate.includes(e)))
 export function covers(scope, key, ctx) {
   const c = parseCellKey(key)
   switch (scope.kind) {
@@ -22,13 +24,13 @@ export function covers(scope, key, ctx) {
     case 'nation': return c.nation === scope.nation
     case 'region': return c.region === scope.region
     case 'empire': return ctx.cellCountry(key) === ctx.country
-    case 'group': return scope.cells.includes(key)
+    case 'group': return scope.by ? inFilter(scope.by, c) : scope.cells.includes(key)
     default: throw new Error(`unknown scope kind ${scope.kind}`)
   }
 }
 
 export function cellsCovered(scope, ctx) {
-  if (scope.kind === 'group') return scope.cells.filter(k => ctx.cellKeys().includes(k))
+  if (scope.kind === 'group' && !scope.by) { const own = new Set(ctx.cellKeys()); return scope.cells.filter(k => own.has(k)) }
   return ctx.cellKeys().filter(k => covers(scope, k, ctx))
 }
 

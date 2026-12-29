@@ -6,7 +6,7 @@ import { WAR_BROKE_OUT } from '../modules/diplomacy/treaties.js'
 import { h, card, table, kv, bar, badge, fmt } from './dom.js'
 import { select, openDraft, renderAll } from './app.js'
 import { covers } from '../kernel/scope.js'
-import { scopeLabel } from './scope.js'
+import { targetLabel } from '../client/measureEdit.js'
 import { breakdown } from './views/breakdown.js'
 import { actText } from './views/debate.js'
 import { mobilizeEmpire } from './views/mobilize.js'
@@ -66,6 +66,7 @@ export async function preflightSheet(app, go) {
 // ---- Allocation Dial: priority stack with waterline, floors, linked surplus sliders, locks
 export function dialWidget(app, title, type, dial, supply, ests) {
   let es = structuredClone(dial.entries ?? []).sort((a, b) => a.priority - b.priority); const locks = new Set(), box = h('div')
+  const at = new Map(es.map(e => [e, (dial.entries ?? []).findIndex(x => JSON.stringify(x) === JSON.stringify(e))]))      // its place in the dial that is in force
   const cellsIn = t => (t.kind === 'item' ? 1 : t.kind === 'empire' ? ests.length : ests.filter(e => covers(t, e.key, {})).length)
   const link = (e, v) => { const free = es.filter(x => x !== e && !locks.has(x)), room = 100 - es.filter(x => locks.has(x) && x !== e).reduce((s, x) => s + x.surplusWeight, 0), mine = free.length ? Math.min(v, room) : room, old = free.reduce((s, x) => s + x.surplusWeight, 0)
     e.surplusWeight = mine; for (const x of free) x.surplusWeight = old ? (x.surplusWeight / old) * (room - mine) : (room - mine) / free.length }
@@ -73,10 +74,10 @@ export function dialWidget(app, title, type, dial, supply, ests) {
   const move = (i, d) => { const j = i + d; if (j < 0 || j >= es.length) return; [es[i], es[j]] = [es[j], es[i]]; es.forEach((e, k) => { e.priority = k + 1 }); draw() }
   const draw = () => { let used = 0
     box.replaceChildren(...es.map((e, i) => { const n = cellsIn(e.target), need = (e.floor ?? 0) * n; used += need
-      return h('div', { class: `dialrow ${used > supply + 1e-9 ? 'under' : ''}` }, h('button', { onclick: () => move(i, -1) }, '↑'), h('button', { onclick: () => move(i, 1) }, '↓'), h('b', null, e.target.kind === 'item' ? e.target.id : e.target.kind === 'group' ? 'group' : scopeLabel(e.target)),
+      return h('div', { class: `dialrow ${used > supply + 1e-9 ? 'under' : ''}` }, h('button', { onclick: () => move(i, -1) }, '↑'), h('button', { onclick: () => move(i, 1) }, '↓'), h('b', null, targetLabel(e.target, ests)),
         h('label', null, 'floor ', h('input', { type: 'number', min: 0, value: e.floor, onchange: ev => { e.floor = +ev.target.value; draw() } })), h('span', { class: 'muted' }, `× ${n} = ${fmt(need, 0)}`),
         h('label', null, `surplus ${Math.round(e.surplusWeight)}% `, h('input', { type: 'range', min: 0, max: 100, value: e.surplusWeight, onchange: ev => { link(e, +ev.target.value); draw() } })),
-        h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
+        h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), e.target.kind === 'item' ? null : h('button', { onclick: () => openDraft(type, { edit: at.get(e), target: e.target, floor: dial.entries[at.get(e)].floor ?? 0, priority: dial.entries[at.get(e)].priority, surplusWeight: dial.entries[at.get(e)].surplusWeight ?? 0 }) }, 'Edit'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
       h('p', { class: used > supply ? 'err' : 'muted' }, es.length ? `Headroom: ${fmt(supply - used, 0)} (supply ${fmt(supply, 0)} − floors ${fmt(used, 0)})` : 'No entries.')) }
   draw()
   return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es } }); await renderAll() } }, 'Apply'),

@@ -8,7 +8,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), noPick = () => (
 export function targetScope(cells, pick, raisers, fixed = null) {
   if (fixed) { const list = cells.filter(c => fixed.has(c.key)); return { scope: { kind: 'group', cells: list.map(c => c.key) }, list } }
   const has = (c, dim) => !pick[dim].size || (dim === 'estate' ? estateParts(c.estate).some(e => pick.estate.has(e)) : pick[dim].has(c[dim]))
-  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)))
+  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)) && (!pick.cell?.size || pick.cell.has(c.key)))
+  if (pick.cell?.size) { const [c] = list; return { scope: list.length === 1 && !c.estate.includes('+') ? { kind: 'cell', nation: c.nation, estate: c.estate, region: c.region } : { kind: 'group', cells: list.map(x => x.key) }, list } }
   const used = DIMS.filter(d => pick[d].size), one = d => [...pick[d]][0]
   let scope = { kind: 'group', cells: list.map(c => c.key) }
   if (!raisers && used.every(d => pick[d].size === 1)) {
@@ -21,12 +22,25 @@ export function targetScope(cells, pick, raisers, fixed = null) {
 export function pickOf(scope, cells, raisers) {
   const pick = noPick()
   if (scope.kind !== 'group') { for (const d of DIMS) if (scope[d]) pick[d].add(scope[d]); return { pick, raisers: false, fixed: null } }
+  if (scope.by) return { pick: { ...pick, ...Object.fromEntries(Object.entries(scope.by).map(([d, l]) => [d, new Set(l)])) }, raisers: false, fixed: null }
   const want = new Set(scope.cells), chosen = cells.filter(c => want.has(c.key)), found = list => list.length === chosen.length && list.every(c => want.has(c.key))
   const dims = d => new Set(chosen.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]]))), all = d => new Set(cells.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]])))
   for (const d of DIMS) { const x = dims(d); if (x.size < all(d).size) pick[d] = x }
   for (const only of [false, true]) { if (found(targetScope(cells, noPick(), only ? raisers : null).list)) return { pick: noPick(), raisers: only, fixed: null }
-    if (found(targetScope(cells, pick, only ? raisers : null).list)) return { pick, raisers: only, fixed: null } }
+    if (found(targetScope(cells, pick, only ? raisers : null).list)) { for (const d of DIMS) { const less = { ...pick, [d]: new Set() }; if (found(targetScope(cells, less, only ? raisers : null).list)) pick[d] = less[d] }      // no tick that changes nothing
+      return { pick, raisers: only, fixed: null } } }
   return { pick: noPick(), raisers: false, fixed: want } }
+
+/** A standing choice (dials, propaganda): several ticks stay a filter, single cells stay a list. */
+export const standing = (scope, pick) => (scope.kind === 'group' && !pick.cell?.size ? { ...scope, by: Object.fromEntries(DIMS.filter(d => pick[d].size).map(d => [d, [...pick[d]]])) } : scope)
+/** The people of a dial entry or of propaganda in words: 'Venz \u00b7 Peasants', 'Regions r1, r2', '5 chosen cells'. */
+export function targetLabel(target, cells) {
+  if (!target || target.kind === 'empire') return 'Empire'
+  if (target.kind === 'item') return target.id
+  if (target.kind !== 'group') return DIMS.map(d => target[d]).filter(Boolean).join(' \u00b7 ')
+  const { pick, fixed } = pickOf(target, cells), few = l => (l.length > 4 ? `${l.slice(0, 4).join(', ')} and ${l.length - 4} more` : l.join(', '))
+  if (fixed) return `${fixed.size} chosen cells`
+  return DIMS.filter(d => pick[d].size).map(d => (pick[d].size > 1 ? `${d[0].toUpperCase()}${d.slice(1)}s ${few([...pick[d]])}` : [...pick[d]][0])).join(' \u00b7 ') || 'Empire' }
 
 const pc = x => String(+(x * 100).toFixed(6)), text = x => (x === null || x === undefined ? '' : String(x))
 /** The panel values of each measure that has a panel: {id, values}; null when the panel can not show it. */

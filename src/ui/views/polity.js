@@ -1,4 +1,4 @@
-// ui/views/polity.js — Polity workspace: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
+// ui/views/polity.js — Polity workspace: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
 import { h, card, tabs, table, fmt, bar, badge, tierTone, kv, rawView } from '../dom.js'
 import { nationsTab } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
@@ -12,7 +12,7 @@ import { openLaw, openLaws } from './laws.js'
 import { render as apparatus } from './apparatus.js'
 import { bodyName, lawWord } from '../../client/lawWords.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
-const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Apparatus', 'Government']
+const TABS = ['Ledgers', 'Laws', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
 export async function render(app, { ests }) {
   const u = app.ui, tab = u.tab.Polity ?? 'Ledgers', rows = ests.filter(e => matchesFilter(e, u.filter)), me = app.me()
   const head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Polity = t; await renderAll() }))
@@ -31,6 +31,7 @@ export async function render(app, { ests }) {
     const n = (key, label) => ({ key, label, num: true })
     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { id: `ledger-of:${k}`, sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
   if (tab === 'Estates') return h('div', null, head, u.debug ? await grievanceDebug(app) : null, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+    { key: 'tax', label: 'Tax income', num: true, sort: r => r.tax?.paid ?? -1, render: r => (r.tax ? h('span', { title: `Collected last turn: ${fmt(r.tax.market, 1)} from sales, ${fmt(r.tax.wealth, 1)} from wealth` }, fmt(r.tax.paid, 1)) : h('span', { title: 'Known after the first turn' }, '—')) },
     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))

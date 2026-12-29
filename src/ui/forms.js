@@ -49,8 +49,8 @@ export const FORMS = {
     build: v => ((v.armyIds ?? []).length >= 2 && v.at ? { params: { armyIds: v.armyIds, at: v.at } } : { error: 'at least two armies and a province' }) },
   cancelMerge: { group: 'War', title: 'Cancel a merge order', fields: o => [sel('armyId', 'Army', o.armies)], build: v => (v.armyId ? { params: { armyId: v.armyId } } : { error: 'no army' }) },
   setControlAllocation: { group: 'Apparatus', title: 'Control Allocation entry', scoped: true, help: 'One filter of the Allocation Dial: floor + priority + surplus weight. Added to (or replacing) the current dial.',
-    fields: () => [num('floor', 'Floor', 0, { min: 0 }), num('priority', 'Priority', 1, { min: 0 }), num('surplusWeight', 'Surplus weight', 1, { min: 0 }), sel('mode', 'Mode', ['add', 'replace'])],
-    build: (v, o) => { const e = { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }; return { params: { entries: v.mode === 'replace' ? [e] : [...(o.gov?.controlDial?.entries ?? []), e] } } } },
+    fields: (o, v) => [num('floor', 'Floor', 0, { min: 0 }), num('priority', 'Priority', 1, { min: 0 }), num('surplusWeight', 'Surplus weight', 1, { min: 0 }), ...(v?.edit === undefined ? [sel('mode', 'Mode', ['add', 'replace'])] : [])],
+    build: (v, o) => { const e = { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }; return { params: { entries: v.edit !== undefined ? o.gov.controlDial.entries.map((x, i) => (i === v.edit ? { ...x, ...e } : x)) : v.mode === 'replace' ? [e] : [...(o.gov?.controlDial?.entries ?? []), e] } } } },
   setSpendingDial: { group: 'Apparatus', title: 'Spending reserve and standing purchase', fields: o => [num('reserve', 'Reserve floor', o.gov?.spendingDial?.reserve ?? 0, { min: 0 }),
       { name: 'good', label: 'Buy this good every turn (blank: no change)', type: 'text', default: '' }, num('amount', 'Ledger spent on it per turn (0 stops it)', 0, { min: 0 })],
     build: (v, o) => { let entries = o.gov?.spendingDial?.entries ?? []
@@ -130,7 +130,7 @@ form('buildFortress', 'Government', 'Build a fortress', o => [txt('a', 'Your pro
 form('counterIntelligence', 'Diplomacy', 'Counter-intelligence', o => [sel('region', 'Your Region', o.regions), num('labour', 'Espionage labour', 10)], v => ({ region: v.region, labour: +v.labour }))
 form('liftCovert', 'Diplomacy', 'Lift a covert operation', o => [sel('id', 'Operation', o.covert)], v => ({ id: v.id }))
 form('setObservationAllocation', 'Apparatus', 'Observation allocation', () => [num('floor', 'Floor', 0), num('priority', 'Priority', 1), num('surplusWeight', 'Surplus weight', 1)],
-  (v, o) => ({ entries: [...(o.gov?.observationDial?.entries ?? []).filter(e => JSON.stringify(e.target) !== JSON.stringify(o.scope)), { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }] }), { scoped: true, help: 'Adds or replaces the entry for the current Scope.' })
+  (v, o) => ({ entries: [...(o.gov?.observationDial?.entries ?? []).filter((e, i) => i !== v.edit && JSON.stringify(e.target) !== JSON.stringify(o.scope)), { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }] }), { scoped: true, help: 'Adds the entry, or replaces the one for the same groups.' })
 
 /** Action menu (ui__kb, Rule 30): category > topic > action, at most six on every level. */
 const T = s => s.split(' ')

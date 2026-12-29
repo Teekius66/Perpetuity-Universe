@@ -68,7 +68,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 ```
 Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
 Map       — lens picker; renderings: map | regions | table | detail
-Polity    — tabs: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government
+Polity    — tabs: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government
             Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
 Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
 World     — tabs: Countries | Relations | Treaties | Negotiations | War
@@ -229,6 +229,8 @@ Observation detection. `preview` output never reveals state the actor cannot
 observe, and the UI never fills an `unknown` readout with a guess.
 
 ### Allocation Dial (the generic dial widget — settled 2026-11-03)
+**Whom an entry covers** (designer, 2026-12-29): entries of the Control and Observation dials and Government propaganda are aimed with the same **Target groups** card as laws and debates. It has ticks for Nations, Estates, Regions and single cells, several of each, and the mini-map, where a click chooses a Region. It opens with the current Scope ticked. An entry can be edited later: its people, floor, priority and surplus weight. Ticks of Nations, Estates and Regions stay a filter: people who appear there later are covered too, while single cells stay exactly those cells. An entry names its people in words, also when they are several groups. An order that covers nobody can not be given.
+
 A dial is an **auto-filling allocation**, not a fixed amount. Entries take what
 they need in priority order against a per-entry **floor**, and whatever is left
 over flows automatically by **surplus ratio** (rules: `administration__kb.md`
@@ -410,7 +412,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
   groupings (blocs) with stance, momentum, rung and available actions — never
   presented as persistent entities.
-- *Estates*: Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+- *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
   affecting the cell.

@@ -17,6 +17,9 @@ import * as militaryView from './views/military.js'
 import * as worldView from './views/world.js'
 import { pick, TIPS } from './pickers.js'
 import { openLaw, openLaws, LAW_WINDOW } from './views/laws.js'
+import { whoCard, blankEditor } from './views/measures.js'
+import { pickOf, standing } from '../client/measureEdit.js'
+import { parseCellKey } from '../kernel/ids.js'
 import { actText } from './views/debate.js'
 import { formHints } from '../client/formHints.js'
 import * as X from './extras.js'
@@ -177,13 +180,22 @@ async function draftOptions() {
     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
     selectedProvince: sel } }
 
+/** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
+const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
+async function aim(target, onChange) {
+  const E = blankEditor(), f = app.ui.filter ?? {}
+  if (target) { const x = pickOf(target, (await app.q('cells', { country: app.me() })).map(c => ({ ...c, ...parseCellKey(c.key) }))); E.pick = { ...x.pick, cell: x.fixed ?? new Set() } }
+  else for (const d of ['nation', 'estate', 'region']) if (f[d]) E.pick[d].add(f[d])
+  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => standing(who.scope(), E.pick) } }
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+  const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+  if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
-  const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o).map(x => pick(x, o, vals)).filter(Boolean).map(field))
+  const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o, vals).map(x => pick(x, o, vals)).filter(Boolean).map(field))
   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
     const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }

@@ -10,7 +10,7 @@ import { RIGHT, DUTY, RIGHT_GROUPS, lawWord } from '../../client/lawWords.js'
 import { DIMS, targetScope } from '../../client/measureEdit.js'
 
 const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
-export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set() }, raisers: false, fixed: null, values: {}, open: new Set(['who']) })
+export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set(), cell: new Set() }, raisers: false, fixed: null, values: {}, open: new Set(['who']) })
 
 /** Who a measure applies to: filters, the raisers only, and a map. `onChange` after every tick. */
 export async function whoCard(d, E, onChange = () => {}) {
@@ -18,7 +18,8 @@ export async function whoCard(d, E, onChange = () => {}) {
   const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) }))
   const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers(), E.fixed)
   const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
-  const boxes = new Map()
+  const boxes = new Map(), one = E.pick.cell ??= new Set(), single = h('div', { class: 'deb-checks' })
+  const listCells = () => { if (E.open.has('cell')) single.replaceChildren(...cells.filter(c => one.has(c.key) || targetScope([c], { ...E.pick, cell: null }, raisers(), E.fixed).list.length).sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true })).map(c => tick([c.nation, c.estate, c.region].join(' \u00b7 '), one.has(c.key), on => (on ? one.add(c.key) : one.delete(c.key)), true))) }
   const canvas = h('canvas', { class: 'deb-map', title: 'Click a province to choose its Region' }), summary = h('p', { class: 'muted' })
   const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
   let regionAt = () => null
@@ -33,15 +34,15 @@ export async function whoCard(d, E, onChange = () => {}) {
     const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
     for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
       hexPath(c2, cx, cy, g.s); c2.fillStyle = share ? `rgba(224,110,20,${0.35 + 0.65 * share})` : '#c9c4b8'; c2.fill(); c2.strokeStyle = 'rgba(0,0,0,.3)'; c2.lineWidth = 1 / k; c2.stroke() } }
-  const tick = (label, on, change) => check(label, on, v => { change(v); paint(); onChange() })
+  const tick = (label, on, change, still) => check(label, on, v => { change(v); if (!still) listCells(); paint(); onChange() })
   const dimValues = dim => [...new Set(cells.flatMap(c => (dim === 'estate' ? estateParts(c.estate) : [c[dim]])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-  const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
+  const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => { e.target.open ? E.open.add(id) : E.open.delete(id); if (id === 'cell') listCells() } }, h('summary', null, title), ...body)
   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
   const el = card('Target groups', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
-    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))),
+    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))), section('cell', 'Cells', single),
     d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
   canvas.onclick = e => { const box = canvas.getBoundingClientRect(), region = regionAt((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height), mark = boxes.get(`region:${region}`); if (mark) mark.click() }
-  paint()
+  listCells(); paint()
   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
 }
 const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => change(e.target.checked) }), label)
