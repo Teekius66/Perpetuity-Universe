@@ -367,4 +367,4 @@ Code: per-rule notes
   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1 / 1
   - Data Structures > Action Catalogue (2026-11-10) = 5 / -
   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1 / 1
-  - Rules = 16 / 16
+  - Rules = 17 / 17

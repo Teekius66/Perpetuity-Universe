@@ -382,7 +382,7 @@ Code: per-rule notes
 - **2026-12-27**: diplomacy rework (Interaction Principles, Negotiation Screen, Foreign Action Screen). The forms, meter and card of 2026-12-01 to 2026-12-08 named in the older Status lines above that concern talks, treaties and sanctions no longer exist.
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
-  - Data Structures > Shell (persistent across workspaces) = 7 / -
+  - Data Structures > Shell (persistent across workspaces) = 8 / -
   - Data Structures > Workspace (top-level enum, replaces Screen) = 6 / -
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
@@ -390,7 +390,7 @@ Code: per-rule notes
   - Data Structures > Army Orders (click-to-move — 2026-11-10) = 2 / -
   - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 2 / -
   - Data Structures > Battle Report message (2026-11-10) = 2 / -
-  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 3 / -
+  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 4 / -
   - Data Structures > Veto Factors Panel (2026-11-10) = 1 / -
   - Data Structures > Grid (rendering) = 2 / 2
   - Data Structures > Edge Rendering (structural, identical across lenses) = 1 / -
@@ -403,7 +403,7 @@ Code: per-rule notes
   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
   - Data Structures > Negotiation Screen (2026-12-25) = 6 / 6
   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
-  - Data Structures > Debate Screen (2026-12-26) = 12 / 12
+  - Data Structures > Debate Screen (2026-12-26) = 13 / 13
   - Data Structures > Workspace Specs = 22 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -

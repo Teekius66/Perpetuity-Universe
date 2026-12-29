@@ -448,7 +448,7 @@ Code: per-rule notes
   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2 / 2
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
   - Data Structures > Rights checklist (universal, per-cell configurable) = 4 / 4
-  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 5 / 5
+  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 6 / 6
   - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 5 / 5
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1 / 1
