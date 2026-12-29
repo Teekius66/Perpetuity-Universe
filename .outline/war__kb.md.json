@@ -1,6 +1,6 @@
 {"file":"kb/war__kb.md","headings":[
-  {"l":1,"t":"War — Knowledge Base","s":1,"e":778},
-  {"l":2,"t":"Data Structures","s":55,"e":649},
+  {"l":1,"t":"War — Knowledge Base","s":1,"e":786},
+  {"l":2,"t":"Data Structures","s":55,"e":656},
   {"l":3,"t":"Technology Tier","s":57,"e":68},
   {"l":3,"t":"Army Roster","s":69,"e":84},
   {"l":3,"t":"Fielded Unit (Standing Commitment)","s":85,"e":103},
@@ -29,14 +29,14 @@
   {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":508,"e":522},
   {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":523,"e":537},
   {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":538,"e":540},
-  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":541,"e":553},
-  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":554,"e":556},
-  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":557,"e":563},
-  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":564,"e":568},
-  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":569,"e":588},
-  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":589,"e":604},
-  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":605,"e":649},
-  {"l":2,"t":"Rules","s":650,"e":703},
-  {"l":2,"t":"Cross-references","s":704,"e":715},
-  {"l":2,"t":"Status","s":716,"e":778}
+  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":541,"e":559},
+  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":560,"e":562},
+  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":563,"e":569},
+  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":570,"e":575},
+  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":576,"e":595},
+  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":596,"e":611},
+  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":612,"e":656},
+  {"l":2,"t":"Rules","s":657,"e":711},
+  {"l":2,"t":"Cross-references","s":712,"e":723},
+  {"l":2,"t":"Status","s":724,"e":786}
 ]}

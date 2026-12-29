@@ -445,7 +445,7 @@ Code: per-rule notes
   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2 / 2
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
   - Data Structures > Rights checklist (universal, per-cell configurable) = 4 / 4
-  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 3 / 3
+  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 4 / 4
   - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 5 / 5
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 1 / 1
@@ -460,7 +460,7 @@ Code: per-rule notes
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
   - Data Structures > Compliance (per Actor cell, per need) = 3 / 3
-  - Data Structures > Pressure and Question queue = 6 / 6
+  - Data Structures > Pressure and Question queue = 7 / 7
   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 4 / 2
   - Data Structures > Government Portrait (Country-level root trait bundle) = 4 / 4
   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4 / 4

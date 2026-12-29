@@ -3225,6 +3225,26 @@
    "value": 2.4,
    "status": "placeholder"
   },
+  "price.sovereignty": {
+   "value": 1.5,
+   "status": "placeholder"
+  },
+  "price.smallState": {
+   "value": 0.5,
+   "status": "placeholder"
+  },
+  "price.shelter": {
+   "value": 1.2,
+   "status": "placeholder"
+  },
+  "price.overrun": {
+   "value": 1,
+   "status": "placeholder"
+  },
+  "ai.trade.minEffect": {
+   "value": 1,
+   "status": "placeholder"
+  },
   "rival.base": {
    "value": 0.15,
    "status": "placeholder"
@@ -3291,26 +3311,6 @@
   },
   "price.common": {
    "value": 0.7,
-   "status": "placeholder"
-  },
-  "price.sovereignty": {
-   "value": 1.5,
-   "status": "placeholder"
-  },
-  "price.smallState": {
-   "value": 0.5,
-   "status": "placeholder"
-  },
-  "price.shelter": {
-   "value": 1.2,
-   "status": "placeholder"
-  },
-  "price.overrun": {
-   "value": 1,
-   "status": "placeholder"
-  },
-  "ai.trade.minEffect": {
-   "value": 1,
    "status": "placeholder"
   },
   "price.neutrality": {

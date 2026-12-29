@@ -501,11 +501,11 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Show of Force (formerly Troop Training — 2026-11-10) = 1 / 1
   - Data Structures > Occupation (canonical — War-triggered, consequences owned elsewhere) = 3 / 3
   - Data Structures > Occupation garrison (soft, substitutable — settled 2026-11-02) = 1 / 1
-  - Data Structures > Occupation and siege readouts (2026-11-10, confirmed — no rule change) = 1 / 1
+  - Data Structures > Occupation and siege readouts (2026-11-10, confirmed — no rule change) = 2 / 2
   - Data Structures > Civil-war martial law (settled 2026-11-02) = 1 / 1
   - Data Structures > Naval scope (alpha — settled 2026-11-02) = 3 / 3
-  - Data Structures > Internal armed conflict — sizing and resolution (settled 2026-11-02) = 2 / 2
+  - Data Structures > Internal armed conflict — sizing and resolution (settled 2026-11-02) = 3 / 3
   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1 / 1
   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1 / 1
   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9 / 9
-  - Rules = 11 / -
+  - Rules = 12 / -

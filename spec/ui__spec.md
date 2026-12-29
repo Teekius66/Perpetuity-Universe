@@ -374,13 +374,13 @@ Code: per-rule notes
 - **2026-12-27**: diplomacy rework (Interaction Principles, Negotiation Screen, Foreign Action Screen). The forms, meter and card of 2026-12-01 to 2026-12-08 named in the older Status lines above that concern talks, treaties and sanctions no longer exist.
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
-  - Data Structures > Shell (persistent across workspaces) = 5 / -
-  - Data Structures > Workspace (top-level enum, replaces Screen) = 5 / -
+  - Data Structures > Shell (persistent across workspaces) = 6 / -
+  - Data Structures > Workspace (top-level enum, replaces Screen) = 6 / -
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3 / -
   - Data Structures > Army Orders (click-to-move — 2026-11-10) = 2 / -
-  - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 1 / -
+  - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 2 / -
   - Data Structures > Battle Report message (2026-11-10) = 1 / -
   - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 2 / -
   - Data Structures > Veto Factors Panel (2026-11-10) = 1 / -
@@ -388,18 +388,18 @@ Code: per-rule notes
   - Data Structures > Edge Rendering (structural, identical across lenses) = 1 / -
   - Data Structures > Habitability Visual States / Resource Iconography = 1 / -
   - Data Structures > Visibility Stamp (on every political, covert or foreign readout) = 1 / -
-  - Data Structures > Allocation Dial (the generic dial widget — settled 2026-11-03) = 1 / -
+  - Data Structures > Allocation Dial (the generic dial widget — settled 2026-11-03) = 2 / -
   - Data Structures > Threshold Meter (fixed-threshold actions) = 1 / -
   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
   - Data Structures > Analysis Widgets = 6 / -
   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
-  - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
+  - Data Structures > Negotiation Screen (2026-12-25) = 5 / 5
   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
-  - Data Structures > Debate Screen (2026-12-26) = 10 / 10
-  - Data Structures > Workspace Specs = 20 / -
+  - Data Structures > Debate Screen (2026-12-26) = 11 / 11
+  - Data Structures > Workspace Specs = 21 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Actions (UI-level) = 4 / -
   - Data Structures > Map Tooltips (2026-12-28) = 1 / 1
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1
-  - Rules = 18 / -
+  - Rules = 19 / -

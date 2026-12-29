@@ -95,4 +95,4 @@ The Decision Log is read as evidence (what has already been tried, what worked, 
   - Data Structures > Leverage weights (decision-time) = 1
   - Data Structures > Contested Asset (derived readout) = 2
   - Data Structures > Action Score = 1
-  - Rules = 7
+  - Rules = 8
