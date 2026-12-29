@@ -665,7 +665,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Event Draft (staged pipeline for events) = 1
   - Data Structures > Analysis Widgets = 6
   - Data Structures > Scope Breakdown (2026-12-27) = 3
-  - Data Structures > Negotiation Screen (2026-12-25) = 6
+  - Data Structures > Negotiation Screen (2026-12-25) = 7
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
   - Data Structures > Debate Screen (2026-12-26) = 13
   - Data Structures > Workspace Specs = 22

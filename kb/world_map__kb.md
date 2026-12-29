@@ -222,7 +222,7 @@ Water provinces (sea and lake) carry population, owner and warehouse fields like
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Grid = 4
   - Data Structures > Elental scenario map = 2
-  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 1
+  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 2
   - Data Structures > Province (hex) = 1
   - Data Structures > Terrain Types (10) = 1
   - Data Structures > Forestation = 1

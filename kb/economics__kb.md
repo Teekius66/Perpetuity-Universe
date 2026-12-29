@@ -428,6 +428,7 @@ place:   ordered by Region; each stands in the province of the Region where most
 - **2026-12-12 — confirmed**: Culture workers are credited for the relief their output delivers, as non-market contribution (the kb's rule that Culture contributes the grievance its output relieves); size placeholder, off until the numbers pass.
 - **2026-12-19 — confirmed (designer) and built**: three paths of labour (Teaching, natural re-skilling, market re-focus) and the market tilt of the target (Skilled Labor Pools rev 2, Rules rev 5, Rules 1 and 26; code `economics/adapt.js`, `teaching.js`). **Also built 2026-12-19**: the three Government levers (planning-posture tilt, price band, production subsidy; `economics/levers.js`) and `teach.rate` 0.25. **Smoke run 2026-12-19** (alpha, 30 turns, AI on): the raw-profit signal cost subsistence (0.83 against 0.89 with the response off) because static yield differences kept moving people; with price pressure subsistence is 0.97–1.0 and population 467k against 414k. No Timber shortage arose in either run: every good fell to about 0.1 × base by turn 5 (a glut; `Fuel` is not a good id in the alpha ruleset). **Open (numbers pass)**: all supply-response keys are placeholders; the alpha glut.
 - **2026-12-26 — designer input**: paying demand drives goods flows (law-blended with need), Trade cells get the margin; the service pattern for non-material needs; Worship as the 20th pool. Not built. **Open**: blend weights, margin size (numbers pass).
+- **2026-12-29 — designer**: base values by tier (semi-processed 5 times, light, heavy and transport goods 10 times the raw goods in them); trade zones inside borders unless treaties make them completely transparent. **Proposed**: the shape of a transparent border, shortages at the border, prices that count what workshops need, work for neighbours (`elental_balance` only).
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
@@ -438,11 +439,12 @@ place:   ordered by Region; each stands in the province of the Region where most
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
   - Data Structures > Money (settled 2026-11-02) = 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5
-  - Data Structures > Prices (settled shape 2026-11-02) = 1
+  - Data Structures > Prices (settled shape 2026-11-02) = 2
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 5
   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
-  - Data Structures > Trade-Zone Network = 5
-  - Data Structures > Trade-Zone Edges = 5
+  - Data Structures > Trade-Zone Network = 6
+  - Data Structures > Trade-Zone Edges = 6
+  - Data Structures > Shortages at the border (designer 2026-12-29; details proposed) = 1
   - Data Structures > Laws in the market (designer, 2026-12-28) = 4
   - Data Structures > Estate-Tariffs = 4
   - Data Structures > Warehousing (per province) = 3

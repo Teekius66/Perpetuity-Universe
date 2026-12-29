@@ -241,7 +241,7 @@ Names (kb Rule 22, post-alpha): not built. Planned shape: an optional `name` on 
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests; `1` = code and a test file present, names not re-verified; revs set on tests written but not yet run are provisional)
   - Data Structures > Grid = 4 / 4
   - Data Structures > Elental scenario map = 2 / 2
-  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 1 / 1
+  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 2 / 2
   - Data Structures > Province (hex) = 1 / 1
   - Data Structures > Terrain Types (10) = 1 / 1
   - Data Structures > Forestation = 1 / 1

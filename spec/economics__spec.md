@@ -284,9 +284,9 @@ state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pric
 ```
 - The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
 
-### Shortages at the border (designer 2026-12-29; details proposed)
 **Work for neighbours** (kb Trade-Zone Edges; `economics/exportWork.js`; test `tests/economics_export_work.test.js`): `neighbourWork(ctx) → Map(zone → {good: qty}) | null`, read by `production` before demand is carried back through the recipes. For each zone edge and made good, unless the maker lacks the good or bought it last turn: `came = currentFlow[from~to][good]`, `short = balanceOf(lastMarket[to][good]).lack` split over the makers by `cap − came`; order = `trade.orders × min(cap, came + part of short) / flow.share` with `cap = throughputCap × tradeFactor × tariffs`. It is added to the zone's demand for production only, not to prices or `asked` of the good itself.
 
+### Shortages at the border (designer 2026-12-29; details proposed)
 Code: `economics/shortages.js`, `ctx.derive.economics.borderShortages(country)`; tests `tests/economics_shortages.test.js`.
 ```
 borderShortages(country) → [{region, tier, item /*index in consumption[tier]*/, any, cells, people, share /*of the Region's people*/, need, missing,
@@ -445,10 +445,11 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -
   - Data Structures > Money (settled 2026-11-02) = 1 / 1
   - Data Structures > Credit (obligation records — settled shape 2026-11-02) = 5 / 5
-  - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
+  - Data Structures > Prices (settled shape 2026-11-02) = 2 / 2
   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 5 / 5
-  - Data Structures > Trade-Zone Network = 5 / 5
-  - Data Structures > Trade-Zone Edges = 5 / 5
+  - Data Structures > Trade-Zone Network = 6 / 6
+  - Data Structures > Trade-Zone Edges = 6 / 6
+  - Data Structures > Shortages at the border (designer 2026-12-29; details proposed) = 1 / 1
   - Data Structures > Laws in the market (designer, 2026-12-28) = 4 / 4
   - Data Structures > Estate-Tariffs = 4 / 4
   - Data Structures > Warehousing (per province) = 3 / 3
