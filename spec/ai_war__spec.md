@@ -75,5 +75,5 @@ Rules 14–16: `src/modules/ai/aiFormation.js` (`objectives`, `planFront`, `sort
   - Data Structures > Principles = 2 / -
   - Data Structures > Inputs (read-only) = 1 / -
   - Data Structures > Reserved interface (post-alpha) = 1 / -
-  - Data Structures > Peace Conference (confirmed 2026-12-13) = 3 / -
-  - Rules = 8 / 8
+  - Data Structures > Peace Conference (confirmed 2026-12-13) = 4 / -
+  - Rules = 9 / 9

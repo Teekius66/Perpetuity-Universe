@@ -645,15 +645,15 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
-  - Data Structures > Shell (persistent across workspaces) = 6
+  - Data Structures > Shell (persistent across workspaces) = 7
   - Data Structures > Workspace (top-level enum, replaces Screen) = 6
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3
   - Data Structures > Army Orders (click-to-move — 2026-11-10) = 2
   - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 2
-  - Data Structures > Battle Report message (2026-11-10) = 1
-  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 2
+  - Data Structures > Battle Report message (2026-11-10) = 2
+  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 3
   - Data Structures > Veto Factors Panel (2026-11-10) = 1
   - Data Structures > Grid (rendering) = 2
   - Data Structures > Edge Rendering (structural, identical across lenses) = 1
@@ -664,13 +664,13 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Event Draft (staged pipeline for events) = 1
   - Data Structures > Analysis Widgets = 6
   - Data Structures > Scope Breakdown (2026-12-27) = 3
-  - Data Structures > Negotiation Screen (2026-12-25) = 5
+  - Data Structures > Negotiation Screen (2026-12-25) = 6
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
-  - Data Structures > Debate Screen (2026-12-26) = 11
-  - Data Structures > Workspace Specs = 21
+  - Data Structures > Debate Screen (2026-12-26) = 12
+  - Data Structures > Workspace Specs = 22
   - Data Structures > Docked Detail Panel (live from owning module) = 2
   - Data Structures > Debug Mode = 2
   - Data Structures > Actions (UI-level) = 4
-  - Data Structures > Map Tooltips (2026-12-28) = 1
+  - Data Structures > Map Tooltips (2026-12-28) = 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1
   - Rules = 19
