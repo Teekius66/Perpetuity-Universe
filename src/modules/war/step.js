@@ -3,12 +3,12 @@ import { runMerges } from './plans.js'
 import { stepAllowed, findPath, bfsDistance } from './graph.js'
 import { pushStanding } from '../nations/standing.js'
 import { liberates } from './module.js'
-import { fortEdge, blockadeType, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
+import { fortsOf, blockadeType, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
 import { acquireUpkeep, needOf, stocked, regionOf } from './logistics.js'
 import { compel, detachmentScreen } from './screening.js'
 import { tacticStats } from './tactics.js'
 import { tk } from './modifiers.js'
-import { edgePassable } from '../worldmap/hex.js'
+import { edgePassable, edgeKey } from '../worldmap/hex.js'
 import { fight, battleReport, casualties } from './combat.js'
 import { enterProvince, advanceDepths, unitSpeed, tacticOf, detachmentOf } from './positions.js'
 import { stepReinforcement } from './reinforce.js'
@@ -103,7 +103,7 @@ function clashes(ctx) {
 /** The besieger's siege strength: men x the pool's siege rating x supply. Shared by `sieges` and the siege readout (war/readouts.js). */
 export const siegeStrength = (ctx, army) => sum(army.units.map(id => { const u = W(ctx).units[id], s = ctx.ruleset.pools[u.pool].combat; return u.n * (s.siege ?? 0.2) * u.supply * statsOf(army, u).siege }))
 /** 1 + the number of fortresses touching the province and held by its controller (the siege defence multiplier). */
-export const fortressCount = (ctx, p) => 1 + new Set(Object.entries(ctx.state.world.edges).filter(([k, e]) => e.fortress && k.split(/[~|]/).includes(p) && (!e.owner || fortController(e, P(ctx), W(ctx).occupations) === controller(ctx, p))).map(([k, e]) => e.fort ?? k)).size
+export const fortressCount = (ctx, p) => 1 + new Set(Object.entries(ctx.state.world.edges).filter(([k, e]) => (e.fortress || e.twin) && k.split(/[~|]/).includes(p)).flatMap(([k, e]) => fortsOf(e).filter(f => !f.owner || fortController(f, P(ctx), W(ctx).occupations) === controller(ctx, p)).map(f => f.fort ?? k))).size
 /** The defence a besieger must overcome at `p`. */
 const defenceOf = (ctx, p, garrison) => ctx.T('war.siege.defRate') * garrison * fortressCount(ctx, p) * 10
 /** Whether the army lays siege to the province it stands in, enemy armies there aside: land held by someone it is at war with. */
@@ -117,8 +117,8 @@ export function siegePace(ctx, army, p) {
 /** A hard Fortress edge is reduced from the province in front of it by an army with a detachment on the `siege` tactic. */
 function reduceForts(ctx, army) {
   if (!['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return
-  for (const n of ctx.derive.worldmap.neighbors(army.position)) { const e = fortEdge(ctx, army.position, n), ctl = P(ctx)[n] && controller(ctx, n)
-    if (!e || passesFort(ctx, army.owner, e) || !atWar(ctx, army.owner, fortController(e, P(ctx), W(ctx).occupations) ?? ctl) || blockadeType(ctx, army.position, n) !== 'hard') continue
+  for (const n of ctx.derive.worldmap.neighbors(army.position)) { const ctl = P(ctx)[n] && controller(ctx, n)
+    const e = fortsOf(ctx.state.world.edges[edgeKey(army.position, n)]).find(f => !f.reduced && !passesFort(ctx, army.owner, f) && atWar(ctx, army.owner, fortController(f, P(ctx), W(ctx).occupations) ?? ctl)); if (!e || blockadeType(ctx, army.position, n) !== 'hard') continue
     const str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), def = defenceOf(ctx, n, garrisonStrength(ctx, n))
     e.progress = (e.progress ?? 0) + ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * (str / (str + def + 1e-9))
     if (e.progress >= ctx.T('war.siege.capture')) e.reduced = true } }

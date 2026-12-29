@@ -18,32 +18,46 @@ export async function mobilizeEmpire() {
   return able.length ? openMobilize('mobilize', able.map(r => regionScope(r.region))) : mobilizeFrom('mobilize', { kind: 'empire' }) }
 
 export async function mobilizationTab(f) {
-  const u = app.ui, map = await app.q('map'), orders = await app.q('orders'), full = await app.q('mobilization', { country: app.me(), levies: f.regions.map(r => ({ scope: regionScope(r.region), share: 1 })) }), why = new Map(full.lines.map(l => [l.region, l.why])), able = new Map(f.regions.map(r => [r.region, r])), usable = r => r.potential > 0 || r.levy > 0
+  const u = app.ui, map = await app.q('map'), orders = await app.q('orders'), full = await app.q('mobilization', { country: app.me(), willing: !!u.mobWilling, levies: f.regions.map(r => ({ scope: regionScope(r.region), share: 1 })) }), why = new Map(full.lines.map(l => [l.region, l.why])), can = new Map(full.lines.map(l => [l.region, l.refusedBy.length ? 0 : l.men])), sends = r => (u.mobWilling ? can.get(r.region) : r.potential)
+  // Only willing: Regions where a Military veto refuses, or nobody answers the call, are left out of the table and can not be ticked
+  const shown = u.mobWilling ? f.regions.filter(r => sends(r) > 0) : f.regions, able = new Map(shown.map(r => [r.region, r])), usable = r => sends(r) > 0 || r.levy > 0, gone = f.regions.filter(r => r.potential > 0 && !able.has(r.region)), deaf = full.lines.reduce((s, l) => s + l.deaf, 0)
   const picked = u.mobPick = new Set([...(u.mobPick ?? [])].filter(r => able.has(r) && usable(able.get(r)))), boxes = new Map(), side = h('div'), buttons = h('div', { class: 'row mob-buttons' })
-  const chosen = test => f.regions.filter(r => picked.has(r.region) && test(r)).map(r => regionScope(r.region))
+  const chosen = test => shown.filter(r => picked.has(r.region) && test(r)).map(r => regionScope(r.region))
   const toggle = region => { const r = able.get(region); if (!r || !usable(r)) return; if (!picked.delete(region)) picked.add(region); draw() }
-  const all = on => { picked.clear(); if (on) f.regions.filter(usable).forEach(r => picked.add(r.region)); draw() }
+  const all = on => { picked.clear(); if (on) shown.filter(usable).forEach(r => picked.add(r.region)); draw() }
   const draw = () => {
     for (const [region, box] of boxes) box.checked = picked.has(region)
-    side.replaceChildren(minimap(map, app.me(), picked, { width: 300, height: 260, onRegion: toggle }))
-    const up = chosen(r => r.potential > 0), home = chosen(r => r.levy > 0)
+    side.replaceChildren(minimap(map, app.me(), picked, { width: 300, height: 260, onRegion: toggle, armies: f.armies }))
+    const up = chosen(r => sends(r) > 0), home = chosen(r => r.levy > 0)
     buttons.replaceChildren(h('button', { id: 'mob-all', onclick: () => all(true) }, 'Select all'), h('button', { id: 'mob-none', disabled: !picked.size, onclick: () => all(false) }, 'Clear'),
-      h('button', { id: 'mob-open', class: 'primary', disabled: !up.length, title: up.length ? 'Choose how much of each levy to call up' : 'Tick a Region that can still send men', onclick: () => openMobilize('mobilize', up) }, `Mobilize ${up.length || ''}\u2026`),
+      h('button', { id: 'mob-open', class: 'primary', disabled: !up.length, title: up.length ? 'Choose how much of each levy to call up' : 'Tick a Region that can still send men', onclick: () => openMobilize('mobilize', up, { willing: !!u.mobWilling }) }, `Mobilize ${up.length || ''}\u2026`),
       h('button', { id: 'mob-home', disabled: !home.length, title: home.length ? 'Send the levies of these Regions home' : 'Tick a Region with a levy in the field', onclick: () => openMobilize('demobilize', home) }, `Demobilize ${home.length || ''}\u2026`)) }
   const tick = r => { const box = h('input', { type: 'checkbox', checked: picked.has(r.region), disabled: !usable(r), 'data-region': r.region, 'aria-label': r.region, onchange: () => toggle(r.region) }); boxes.set(r.region, box); return h('label', { title: why.get(r.region) }, box, ` ${r.region}`) }
   const queued = r => { const up = queuedFor(orders, regionScope(r.region), 'mobilize')[0], home = queuedFor(orders, regionScope(r.region), 'demobilize')[0]
     return h('span', null, up ? badge(`call up ${pct(shareOf(up))}%`, 'warn') : null, home ? badge('going home', 'ok') : null, up || home ? null : '\u2014') }
-  const upkeep = r => (r.levy ? h('b', { class: 'red' }, coin(r.on.coin)) : r.potential ? h('span', { class: 'muted' }, `${coin(r.on.coin)} if all are called up`) : '\u2014')
-  const rows = table([{ key: 'region', label: 'Region', render: tick }, { key: 'levy', label: 'levies in the field', num: true }, { key: 'potential', label: 'can still send', num: true, render: r => r.potential || h('span', { class: 'muted' }, why.get(r.region) ?? '0') }, { key: 'state', label: 'upkeep per turn', render: upkeep, sort: r => (r.levy ? r.on.coin : 0) }, { key: 'queued', label: 'ordered this turn', render: queued }], f.regions)
+  const upkeep = r => (r.levy ? h('b', { class: 'red' }, coin(r.on.coin)) : sends(r) ? h('span', { class: 'muted' }, `${coin(u.mobWilling ? full.lines.find(l => l.region === r.region).upkeep.coin : r.on.coin)} if all are called up`) : '\u2014')
+  const rows = table([{ key: 'region', label: 'Region', render: tick }, { key: 'levy', label: 'levies in the field', num: true }, { key: 'potential', label: 'can still send', num: true, sort: sends, render: r => sends(r) || h('span', { class: 'muted' }, why.get(r.region) ?? '0') }, { key: 'state', label: 'upkeep per turn', render: upkeep, sort: r => (r.levy ? r.on.coin : 0) }, { key: 'queued', label: 'ordered this turn', render: queued }], shown, { empty: 'No Region is willing to send men.' })
+  const filter = h('div', { class: 'row' }, h('label', { title: 'Leave out Regions where a Military veto would refuse the call, and people who withhold their Duties' }, h('input', { type: 'checkbox', id: 'mob-willing', checked: !!u.mobWilling, onchange: async e => { u.mobWilling = e.target.checked; await renderAll({ quiet: true }) } }), ' Only willing'),
+    u.mobWilling ? h('span', { class: 'muted', id: 'mob-left-out' }, [gone.length ? `Left out: ${gone.map(r => `${r.region} (${why.get(r.region) ?? 'nobody answers'})`).join(', ')}.` : 'Every Region that can send men is willing.', deaf ? ` ${deaf} ${deaf === 1 ? 'group withholds its' : 'groups withhold their'} Duties and ${deaf === 1 ? 'is' : 'are'} not called.` : ''].join('')) : null)
   draw()
   // a Country that never laid the Duty on anyone has no levy at all: say so and lead to the reform
   const idle = f.regions.every(r => /Levy Duty/.test(why.get(r.region) ?? '')) ? h('div', { class: 'row', id: 'mob-duty' }, h('span', { class: 'bf-warn' }, 'Nobody in your country owes a levy, so no one can be called up.'), h('button', { class: 'primary', onclick: () => openDraft('reformRightsDuties', { only: 'duties:Levy' }) }, 'Lay a Levy Duty\u2026')) : null
   return h('div', null, card('Standing army', h('b', { class: 'red' }, `${f.standing.men} men: ${coin(f.standing.cost.coin)}`), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setStandingShare') }, 'Set standing share'))),
-    card('Levies by Region', h('p', { class: 'muted' }, 'Tick the Regions here or on the map. How much of each levy to call up is chosen in the next step.'), idle, buttons, h('div', { class: 'split' }, rows, side))) }
+    card('Levies by Region', h('p', { class: 'muted' }, 'Tick the Regions here or on the map. How much of each levy to call up is chosen in the next step. Men bound by Corvee do not count toward the levy. Circles are your armies.'), idle, filter, buttons, h('div', { class: 'split' }, rows, side))) }
+
+/** Disband one army (ui__kb, Armies): what goes home and what it saves, then one order. */
+export async function openDisband(id) {
+  const me = app.me(), host = document.getElementById('draft'), a = (await app.q('forces', { country: me })).armies.find(x => x.id === id), close = () => host.replaceChildren(); if (!a) return
+  const same = o => o.type === 'disbandArmy' && o.params.armyId === id, queued = (await app.q('orders')).some(same)
+  const send = async () => { if (!queued) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'disbandArmy', params: { armyId: id } }); close(); app.ui.trayOpen = true; await renderAll() }
+  host.replaceChildren(h('div', { class: 'sheet', id: 'disbandSheet' }, h('h3', null, `Disband army ${id}`),
+    h('p', null, h('b', null, `${count(a.men)} men`), ` go home from ${a.position}: ${count(a.men - a.standing)} of the levy${a.standing ? ` and ${count(a.standing)} standing troops` : ''}. ${coin(a.consumption.coin)} per turn is saved.`),
+    h('p', { class: 'muted' }, 'They return to work when the turn ends, the wounded too. The army is gone, with its orders and its place in a Battle Plan. The levy can be called up again.'), queued ? h('p', { class: 'bf-warn' }, 'This army is already ordered to disband this turn.') : null,
+    h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { class: 'no', onclick: close }, 'Cancel'), h('button', { id: 'disband-go', class: 'yes', disabled: queued, onclick: send }, 'Disband')))) }
 
 /** The window. mobilize: a share of the levy per line, with the men it gives; demobilize: who goes home. One order per line, replacing the one queued before. */
-export async function openMobilize(mode, scopes) {
-  const up = mode === 'mobilize', me = app.me(), host = document.getElementById('draft'), orders = await app.q('orders'), order = (scope, params = {}) => ({ actor: { kind: 'government', country: me }, type: mode, params: { scope, ...params } })
+export async function openMobilize(mode, scopes, { willing = false } = {}) {
+  const up = mode === 'mobilize', me = app.me(), host = document.getElementById('draft'), orders = await app.q('orders'), order = (scope, params = {}) => ({ actor: { kind: 'government', country: me }, type: mode, params: { scope, ...(willing ? { willing } : {}), ...params } })
   const before = up ? scopes.map(s => queuedFor(orders, s, mode)[0]) : [], d = { all: 1, armor: before.find(Boolean)?.params.armor ?? 0 }
   const rows = scopes.map((scope, i) => ({ scope, own: before[i] ? shareOf(before[i]) : null })), share = r => r.own ?? d.all
   // who refuses does not depend on the share, so it is asked once
@@ -57,7 +71,7 @@ export async function openMobilize(mode, scopes) {
   for (const r of rows) { r.cells = Object.fromEntries(['field', 'men', 'weapons', 'upkeep', 'note'].map(k => [k, h('td', { class: k === 'note' ? '' : 'num' })])); r.line = h('tr', { 'data-line': scopeLabel(r.scope) })
     if (up) { r.slide = slider(share(r), x => { r.own = x; refresh() }, `Share of the levy of ${scopeLabel(r.scope)}`); r.back = h('button', { title: 'Follow the value for all Regions', onclick: () => { r.own = null; r.slide.show(d.all); refresh() } }, 'As all') } }
   const many = rows.length > 1, general = up && many ? slider(d.all, x => { d.all = x; for (const r of rows) if (r.own === null) r.slide.show(x); refresh() }, 'Share of the levy, all Regions', 'mob-all-share') : null
-  const ask = () => app.q('mobilization', { country: me, levies: rows.map(r => ({ scope: r.scope, share: up ? share(r) : 0 })) }), few = a => (a.length > 3 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} more` : a.join(', '))
+  const ask = () => app.q('mobilization', { country: me, willing, levies: rows.map(r => ({ scope: r.scope, share: up ? share(r) : 0 })) }), few = a => (a.length > 3 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} more` : a.join(', '))
   let asked = 0
   async function refresh() {
     const turn = ++asked, q = await ask(); if (turn !== asked) return       // a later movement of a slider has overtaken this answer
@@ -68,7 +82,7 @@ export async function openMobilize(mode, scopes) {
       c.note.replaceChildren(wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : l.standIns ? h('span', { class: 'muted' }, `${count(l.standIns)} of them go in the place of holders of a local court`) : ''); r.back.hidden = !many || r.own === null })
     const t = q.total, stops = [...(bad.length ? [`nobody can be raised in ${few(bad)} (set 0% to leave it out)`] : []), ...(t.over ? [`a treaty limits your army to ${count(t.cap)} men`] : [])], none = up ? !t.men : !t.field, veto = holders.size > 0
     total.replaceChildren(h('p', null, up ? [h('b', { id: 'mob-men' }, `${count(t.men)} men`), ` called up for ${coin(t.coin)} per turn. Your army grows from ${count(t.now)} to ${count(t.after)} men${t.cap === null ? '' : ` (a treaty allows ${count(t.cap)})`}.`] : [h('b', { id: 'mob-men' }, `${count(t.field)} men`), ` go home and ${coin(t.fieldCoin)} per turn is saved. Your army shrinks from ${count(t.now)} to ${count(t.now - t.field)} men.`]),
-      h('p', { class: 'muted' }, up ? 'They leave their work until you send them home. Each Region forms one army.' : 'They return to work at once. Standing troops stay under arms.'))
+      h('p', { class: 'muted' }, up ? `${willing ? 'Only willing people are called. ' : ''}They leave their work until you send them home. Each Region forms one army.` : 'They return to work at once. Standing troops stay under arms.'))
     const send = force => async () => { const { lines } = await ask(); for (const [i, r] of rows.entries()) { for (const o of queuedFor(await app.q('orders'), r.scope, mode)) await app.client.removeOrder(o.id)
         if (!up || lines[i].men > 0) await app.client.submit({ ...order(r.scope, up ? { share: share(r), armor: d.armor } : {}), ...(force ? { forceThroughControl: true } : {}) }) }
       close(); app.ui.mobPick?.clear(); app.ui.trayOpen = true; await renderAll() }

@@ -30,10 +30,15 @@ export function focusOn(g, v, points, span = 14) {
   return fit({ scale, cx: (lo[0] + hi[0]) / 2, cy: (lo[1] + hi[1]) / 2 }, g, v) }
 /** How large map symbols are drawn, in map units, at a scale: lines and fortresses (`line`), army markers (`army`). */
 export const symbolSize = scale => { const line = Math.min(1, 2 / scale); return { line, army: 7 * Math.max(line, Math.min(1, 4 / scale)) } }
+/** Where the mark of a battle stands: the upper right of its province, clear of the armies in the middle. */
+export const battleSpot = (g, id) => { const [x, y] = g.ctr(...id.slice(2).split(',').map(Number)); return [x + g.s * .5, y - g.s * .5] }
+export const battleSize = (g, scale) => Math.max(g.s * .34, 1.15 * symbolSize(scale).army)
 /** What stands under the map point (mx, my): {armies} at a marker, else {fort} (the border [a, b]), else {province}, else null.
+ *  {battle: province} comes before all of them, at the mark of a battle (`battles` = the provinces that have one).
  *  `armies` = [{position}], `forts` = [[a, b]]; the nearest symbol wins, a marker reaches 3 screen pixels past its edge. */
-export function hitAt(g, scale, hexes, armies, forts, mx, my) {
+export function hitAt(g, scale, hexes, armies, forts, mx, my, battles = []) {
   const { line, army } = symbolSize(scale), slack = 3 / scale, spot = id => g.ctr(...id.slice(2).split(',').map(Number)), far = ([x, y]) => Math.hypot(x - mx, y - my)
+  const fought = battles.find(p => far(battleSpot(g, p)) <= battleSize(g, scale)); if (fought) return { battle: fought }
   let best = null, bd = Infinity
   for (const position of new Set(armies.map(a => a.position))) { const d = far(spot(position)); if (d <= army + slack && d < bd) { bd = d; best = { armies: armies.filter(a => a.position === position) } } }
   for (const [a, b] of forts) { const A = spot(a), B = spot(b), d = far([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); if (d <= 9 * line + slack && d < bd) { bd = d; best = { fort: [a, b] } } }

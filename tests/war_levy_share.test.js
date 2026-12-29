@@ -57,3 +57,16 @@ test('a Battle Plan is named when made and renamed later; a new goal keeps the n
   const bad = c.registry.get('setBattlePlan').validate(c.ctx(), { actor: V, params: { planId: id, objective: 'defend_country', target: null, setting: 'balanced', name: 'x'.repeat(41) } }); assert.equal(bad.ok, false)
   await set({ name: '' }); assert.equal(plan().name, undefined)
 })
+
+test('Corvee takes its share off the levy; Only willing leaves out people who withhold their Duties', async () => {
+  const c = await boot(), [region] = regionsOf(c), men = (ctx, willing) => menOf(mobilizationPlan(ctx, 'vantiria', scope(region), 1, willing)), full = men(c.ctx())
+  c.state.polity.law.vantiria.duties.Corvee = [{ scope: { kind: 'empire' }, value: 0.2, declaredTurn: 0, seq: 1 }]; c.version++
+  const less = men(c.ctx()); assert.ok(Math.abs(less - 0.8 * full) <= 0.03 * full + 3, `${less} of ${full}`); assert.equal(men(c.ctx(), true), less, 'all are willing')
+  const key = mobilizationPlan(c.ctx(), 'vantiria', scope(region))[0].parts.sort((a, b) => b.n - a.n)[0].cell; c.state.polity.cells[key].defiance = { duty: 0.1 }; c.version++
+  const part = men(c.ctx(), true); assert.ok(part < men(c.ctx()), `${part} of ${men(c.ctx())}, ${key}`); assert.ok(mobilizationPlan(c.ctx(), 'vantiria', scope(region), 1, true).every(g => g.parts.every(p => p.cell !== key)))
+  const { lines: [l] } = await c.query('mobilization', { country: 'vantiria', willing: true, levies: [{ scope: scope(region), share: 1 }] }); assert.equal(l.men, part); assert.equal(l.deaf, 1); assert.deepEqual(l.refusedBy, [])
+  // a Military veto that refuses closes the whole Region
+  c.state.polity.law.vantiria.rights['Veto.retinue'] = [{ scope: { kind: 'region', region }, value: 'strong', declaredTurn: 0, seq: 1 }]
+  c.ruleset.tuning['stance.approve'] = { value: 10 }; c.version++
+  const r = (await c.query('mobilization', { country: 'vantiria', willing: true, levies: [{ scope: scope(region), share: 1 }] })).lines[0]; assert.ok(r.refusedBy.length > 0)
+})

@@ -1,5 +1,6 @@
 // diplomacy/treaties.js — proposals, ratification (Administration skeleton under the hood), installation, axis hooks, war chain, recognition.
 import { ownerTradeFactor } from './border.js'
+import { fortsOf } from '../war/forts.js'
 import { coalitionRejection } from './relations.js'
 import { priced } from './rivalry.js'
 import { stance, approves } from '../../kernel/stance.js'
@@ -59,7 +60,7 @@ export function ratify(ctx, p) {
 function dismantleForts(ctx, t) {
   for (const g of t.axes ?? []) { if (g.axis !== 'Fortification' || g.terms?.mode !== 'dismantle') continue
     const mine = new Set(Object.entries(ctx.state.world.provinces).filter(([id, p]) => p.owner === t.to && (!g.terms.regions?.length || g.terms.regions.includes(ctx.state.world.regionSnapshot?.assignment?.[id]))).map(([id]) => id))
-    for (const [key, e] of Object.entries(ctx.state.world.edges)) if (e.fortress && key.split(/[~|]/).some(p => mine.has(p))) e.fortress = false } }
+    for (const [key, e] of Object.entries(ctx.state.world.edges)) if (key.split(/[~|]/).some(p => mine.has(p))) for (const f of fortsOf(e)) if (!f.home || mine.has(f.home)) f.fortress = false } }      // the other side keeps its own
 /** One ladder alliance and one copy of a Cooperation per pair (kb diplomacy): an identical treaty is returned as it stands (both sides
  *  offering at once signs once); another ladder tier replaces the old one. Guarantees are directed and Coalitions plural, so both are left alone. */
 const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']

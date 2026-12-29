@@ -1,5 +1,6 @@
 // ui/app.js — the game shell: TopBar, ScopePicker, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
 // Reads ONLY through EngineClient queries; holds UI-local state only (UI Rule 4). Plain ES modules, no bundler.
+import { openBattleReport } from './battleReport.js'
 import { bordersTouch } from '../modules/war/forts.js'
 import { readPackage } from '../data/loaders/readPackage.js'
 import { EngineClient } from '../client/engineClient.js'
@@ -9,7 +10,7 @@ import { scopeOf, scopeLabel } from './scope.js'
 import { FORMS, buildOrder, defaults, describeOrder } from './forms.js'
 import { closeContextMenu } from './contextmenu.js'
 import { slider } from './bundleForm.js'
-import { mobilizeFrom } from './views/mobilize.js'
+import { mobilizeFrom, openDisband } from './views/mobilize.js'
 import * as mapView from './views/map.js'
 import * as polityView from './views/polity.js'
 import * as economyView from './views/economy.js'
@@ -83,7 +84,7 @@ async function runMany(n) {
   const pausing = newsEndRun(n, isObserver(app.pkg.countries.countries[app.me()]?.name))                 // a run of 1 to 100 turns and the observer's endless run go on whatever the news; Stop always works
   const progress = () => { $('status').textContent = `resolving turn ${done + 1} of ${n === Infinity ? '∞' : n}…` }
   locked.forEach(e => { e.disabled = true }); $('status').after(stop); progress()
-  try { await app.client.runTurns(n, { onTurn: async (report, turn) => { rep = report; done++
+  try { await app.client.runTurns(n, { onTurn: async (report, turn) => { rep = app.ui.report = report; done++
     const urgent = X.collect(app, report, turn), news = await X.diploNews(app, turn)
     if (pausing && (news || urgent)) return true
     if (done < n) { progress(); await renderAll({ quiet: true }) } } }) } finally { stop.remove(); locked.forEach(e => { e.disabled = false }) }
@@ -95,7 +96,8 @@ function battleCard(b) {
   const { province, turn, sides } = b.battle, n = x => Math.round(x), mark = m => (m === 'good_counter' ? badge('proper tactic', 'ok') : m === 'bad_counter' ? badge('bad counter', 'bad') : 'neutral')
   return h('div', null, h('h4', null, `Battle at ${province}, turn ${turn}: ${sides.A} (attacker) against ${sides.B}; ${sides[b.winner]} won`),
     h('p', null, `Casualties: ${sides.A} ${n(b.total_casualties_A)}, ${sides.B} ${n(b.total_casualties_B)}`),
-    h('ul', null, b.rounds.map(r => h('li', null, `${r.step} (${r.actions}): ${sides.A} ${r.stance_A}, ${n(r.casualties_A)} lost, `, mark(r.matchup_A), `; ${sides.B} ${r.stance_B}, ${n(r.casualties_B)} lost, `, mark(r.matchup_B))))) }
+    h('ul', null, b.rounds.map(r => h('li', null, `${r.step} (${r.actions}): ${sides.A} ${r.stance_A}, ${n(r.casualties_A)} lost, `, mark(r.matchup_A), `; ${sides.B} ${r.stance_B}, ${n(r.casualties_B)} lost, `, mark(r.matchup_B)))),
+    b.field ? h('button', { class: 'battle-open', title: 'The detachments on the field, phase by phase', onclick: () => openBattleReport(app, b) }, 'Detailed report') : null) }
 
 export async function renderAll({ quiet = false } = {}) {
   closeContextMenu(); document.body.classList.toggle('mapws', app.ui.workspace === 'Map')
@@ -190,6 +192,7 @@ async function aim(target, onChange) {
   else for (const d of ['nation', 'estate', 'region']) if (f[d]) E.pick[d].add(f[d])
   const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => standing(who.scope(), E.pick) } }
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+  if (!take && type === 'disbandArmy' && preset.armyId) return openDisband(preset.armyId)
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })

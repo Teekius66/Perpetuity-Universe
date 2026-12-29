@@ -86,15 +86,18 @@ Code: `client/readouts.js` (`provinceCard.controller`, `military.occupations`), 
 - Shown: the province card lists Owner and Controller (the occupier from `state.war.occupations`); the Military tab lists occupations as chips; the Claims lens counts an occupation as 1. **Not in code**: hatch, siege ring, siege/garrison figures, martial-law and occupied-cell readouts, two-ways-to-hold line (War's `siege_readout`/`occupation_readout` do not exist: `war__spec.md`).
 
 ### Battle Report message (2026-11-10)
-Code: none (no Message Feed; the turn report has no battle data; `state.war.score` entries appear only in the `military` readout's `score`)
-- **(target)**: one message per battle from War's `BattleReport` (not in code), rows per round with green/red labelled tactics and casualties, enemy side stamped.
+Code: `ui/app.js` (`battleCard`, the fold-out in the message), `ui/battleReport.js` (`openBattleReport`, `latestBattles`), `client/battleField.js` (`battlePositions`, pure)
+- `openBattleReport(app, battles, at?)`: `battles` = one BattleReport or a list; draws into `#modal` (`#battleReport`), SVG squares moved by CSS transforms, slider `#battle-slider`.
+- `battlePositions(report)` -> per phase `{A: {detachment: {x, y}}, B}` in 0..1: depths give the gaps, `foe` the melee pairs, the loser falls back.
+- `latestBattles(app)` = `app.ui.report.battles` of the turn just passed; `views/map.js` marks them (`drawSwords` in `hexmap.js`, `battleSpot` and `battleSize` in `mapview.js`).
 
 ### Mobilization and Standing Army controls (2026-11-10)
 Code: `src/ui/views/mobilize.js`, `src/client/readoutsMobilization.js`; the standing share is the `setStandingShare` form.
 - `mobilizationTab(forces)`: ticks in `app.ui.mobPick` (Set of Region ids), shared by the table and `minimap`; the buttons redraw without a page render.
 - `openMobilize(mode, scopes)`: the window (`#mobSheet`), mode `mobilize` or `demobilize`, scopes of kind region or cell. A line's own share is null while it follows the general one. Every slider movement asks the `mobilization` readout; an overtaken answer is dropped. The Veto is asked once per line through `preview`. Confirm removes the queued order of the same scope and submits `{scope, share, armor}` for each line that gives at least one man.
 - `openDraft('mobilize' | 'demobilize')` leads here (`mobilizeFrom`): a Region or cell opens the window, any other Scope the tab. `mobilizeEmpire` takes every Region with someone to send.
-- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`).
+- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`). With `willing: true` it counts only the cells that answer the call and each line has `refusedBy` (holders of a Military veto that stop it, from `gate`) and `deaf` (cells left out). The tick is `app.ui.mobWilling`.
+- `openDisband(id)` (`#disbandSheet`); `openDraft('disbandArmy', {armyId})` leads to it.
 - Not built: the petition Question for the standing share.
 
 ### Veto Factors Panel (2026-11-10)
@@ -109,7 +112,7 @@ Code: `ui/hexmap.js` (`geometry`, `hexPath`, `pickHex`, `drawEdges(ctx, g, edges
 
 ### Map Tooltips (2026-12-28)
 Code: `ui/maptip.js` (`mapTip`), `ui/mapview.js` (`hitAt`, `symbolSize`), `client/readouts.js` (`mapForts`)
-- `hitAt(g, scale, hexes, armies, forts, x, y)` -> `{armies} | {fort: [a, b]} | {province} | null`, map units; `symbolSize(scale)` is shared with the drawing. `#maptip` is asked for at the first hover (`relationStates`, `world`, `mapForts`), once per render of the map; mouse only.
+- `hitAt(g, scale, hexes, armies, forts, x, y)` -> `{armies} | {fort: [a, b]} | {province} | null`, map units; a last argument `battles` (provinces) gives `{battle}` first; `symbolSize(scale)` is shared with the drawing. `#maptip` is asked for at the first hover (`relationStates`, `world`, `mapForts`), once per render of the map; mouse only.
 - `mapForts` = the rows of `forts` for every fortress, plus `edges`, `holders`, `builders`.
 
 ### Map Focus and Highlight (2026-12-28)
@@ -288,7 +291,7 @@ tradeRoutes({country, good?}) -> {recorded, zones: Record<hub, {owner, countries
   arrows: [Route & {kind: 'zone'|'country', zone?}]}
   Route = {from, to, there: {qty, value}, back: {qty, value}, net: {qty, value}, goods: [{good, qty}]}      // netRoutes(): from -> to is the way the balance goes (qty for one good, value for several)
 sharedTrade(ctx) -> [{zone, good, from, to, qty, price}]      // per zone and good: net = supply − used − drawn − consumed by Country; moved = min(Σ surplus, Σ shortfall), split pro rata on both sides; = zoneTrade().across (economics/trade.js)
-minimap(map, country, picked: Set<RegionId>, {width, height, onRegion, tint, label, fill(provinceId), outlined: Set<RegionId>}) -> canvas
+minimap(map, country, picked: Set<RegionId>, {width, height, onRegion, tint, label, fill(provinceId), outlined: Set<RegionId>, armies: [{id, position, men}], onArmy(id)}) -> canvas
 tradeMap(map, country, routes, {width, height, size(arrow), label(arrow), place(provinceId, zone)}) -> canvas with highlight(test(arrow) | null)      // `table({onHover})` drives it; cropped to the Country, its zones and those it trades with
 ```
   `regions` empty or unknown = whole Empire. `recorded` is false before the first turn. Tests: `tests/economics_supply.test.js` (queries only; the two maps are untested).

@@ -120,6 +120,7 @@ const form = (id, group, title, fields, params, extra = {}) => { FORMS[id] = { g
 form('claimProvince', 'War', 'Claim unowned land', o => [PROVINCE(o)], v => ({ province: v.province }))
 form('mobilize', 'War', 'Mobilize', () => [num('armor', 'Armour share', 0, { pct: true, min: 0, max: 1 })], (v, o) => ({ scope: o.scope, armor: +v.armor }), { scoped: true, help: 'Raises the levy of every cell in the Scope.' })
 form('demobilize', 'War', 'Demobilize', () => [], (v, o) => ({ scope: o.scope }), { scoped: true })
+form('disbandArmy', 'War', 'Disband an army', o => [ARMY(o)], v => ({ armyId: v.armyId }), { help: 'The whole army goes home, levies and standing troops alike; its men return to work.' })
 form('setStandingShare', 'War', 'Standing army share', () => [num('value', 'Share kept standing', 0.2, { pct: true, min: 0, max: 1, step: 0.05 })], (v, o) => ({ scope: o.scope, value: +v.value }), { scoped: true })
 form('refitArmor', 'War', 'Refit armour', o => [ARMY(o), num('value', 'Armour share', 0.5)], v => ({ armyId: v.armyId, value: +v.value }))
 form('resortArmy', 'War', 'Re-sort army by template', o => [ARMY(o), txt('templateId', 'Template', 'Default')], v => ({ armyId: v.armyId, templateId: v.templateId }))
@@ -138,7 +139,7 @@ export const ACTION_MENU = {
   Economy: { Taxes: T('setTaxLaw screen:requisition setTariff setSubsidy setPriceBand setPlanningPosture'), Treasury: T('setSpendingDial borrow defaultDebt mint forgiveDebts grantWealth'), Goods: T('governmentBuy governmentSell governmentGrant'), Building: T('screen:workshops constructTradeInfra buildWarehouse claimProvince performRitual buildFortress'), Labour: T('structuralReform fundIncentive freeColonization liftFreeColonization') },
   Society: { Law: T('reformRightsDuties setBorderPolicy setMobilityGap declareConvergence'), Nations: T('setTitularNations setAssimilationPolicy answerAutonomy'), Persuasion: T('persuade setStandingPersuasion propaganda liftPropaganda'), People: T('directResettlement expel'), Regions: T('setRegionCapital transferProvinces reorganizeRegions') },
   Government: { Debates: T('proposeAnswer extendDebates liftExtendDebates'), Control: T('setControlAllocation setObservationAllocation'), Emergency: T('declareEmergencyPowers liftEmergencyPowers'), Insight: T('investigateCell commissionAudit counterIntelligence liftCovert') },
-  Military: { Raise: T('mobilize demobilize fieldUnits setStandingShare'), Orders: T('orderMove setTactic setGarrisonPriority assault sally'), Organise: T('orderMerge cancelMerge mergeArmies splitArmy reassignContingent resortArmy refitArmor'), War: ['declareWar', 'screen:peace', 'annexProvince'] },
+  Military: { Raise: T('mobilize demobilize fieldUnits setStandingShare'), Orders: T('orderMove setTactic setGarrisonPriority assault sally'), Organise: T('orderMerge cancelMerge mergeArmies splitArmy disbandArmy reassignContingent resortArmy refitArmor'), War: ['declareWar', 'screen:peace', 'annexProvince'] },
   Foreign: { Relations: ['screen:talks', 'screen:acts'] },
 }
 /** Decisions with a screen of their own; menus and lists name them as `screen:` entries (ui__kb, Interaction Principle 3). */

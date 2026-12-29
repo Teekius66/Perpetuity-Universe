@@ -55,7 +55,7 @@ test('road building raises roads, court or not, and its makers are not paid', as
 
 test('levy: peasants go in the nobles\' place, man for man; a second order calls nobody twice; sent home with their lord', async () => {
   const levy = both('Levy', 0.8, 0.4), plan = g => mobilizationPlan(g.c.viewCtx(), g.me, EMPIRE), men = p => sum(p.map(g => sum(g.parts.map(x => x.n)))), arm = g => { for (const w of Object.values(g.c.state.economy.warehouses)) w.stock['Cold Weapons'] = 1e6; g.c._view = null; return g }
-  const a = arm(await game([levy])), b = arm(await game([COURT, corvee(0.5), levy])), subs = plan(b).flatMap(g => g.parts).filter(x => x.for); assert.ok(subs.length)
+  const a = arm(await game([corvee(0.5), levy])), b = arm(await game([COURT, corvee(0.5), levy])), subs = plan(b).flatMap(g => g.parts).filter(x => x.for); assert.ok(subs.length)
   for (const x of subs) { assert.equal(estate(x.cell), 'peasants'); assert.equal(estate(x.for), 'nobility') } assert.equal(men(plan(b)), men(plan(a)))
   const send = async (type, params) => { await b.c.submit({ actor: { kind: 'government', country: b.me }, type, params }); return (await b.c.endTurn()).report }
   assert.equal((await send('mobilize', { scope: EMPIRE })).rejected.length, 0); const s = standIns(b.c.viewCtx()), all = sum(Object.values(underArms(b.c.viewCtx()))); assert.ok(sum(Object.values(s.of)) > 0)

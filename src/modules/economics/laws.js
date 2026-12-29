@@ -2,6 +2,7 @@
 // `ctx.scratch.law` (Map cell key -> {barred, shut, load, lords, state}) holds only cells such a law touches; without them every hook here leaves the step as it is.
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
+import { fortsOf } from '../war/forts.js'
 import { bonds, passAmounts, regionLoads, taken } from '../polity/standIn.js'
 import { closedPools, dutyDelivered, dutyList, poolOfGood, skilledGoods, workPools, workersOf, lawKey } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
@@ -53,7 +54,7 @@ export function publicWorks(ctx) {
     const { region } = parseCellKey(k), men = f => sum(pools.map(p => workersOf(ctx, k, p) * f(taken(x.load, p)))), n = men(t => t.works + (x.lords.length ? 0 : t.corvee)), road = men(t => t.road + t.lent); if (!(n + road > 0)) continue
     by.set(region, (by.get(region) ?? 0) + n); roads.set(region, (roads.get(region) ?? 0) + road); note(ctx, k, 'works', n + road) }
   for (const [region, men] of by) { const ps = W.regionProvinces(region), people = sum(D.regionCells(ctx, region).map(k => cells(ctx)[k].population)); if (!ps.length || !(people > 0)) continue
-    const inside = new Set(ps), owner = W.regionOwner(region), ruins = Object.values(ctx.state.world.edges ?? {}).filter(e => e.fortress && e.reduced && inside.has(e.home) && e.owner === owner); let left = men
+    const inside = new Set(ps), owner = W.regionOwner(region), ruins = Object.values(ctx.state.world.edges ?? {}).flatMap(fortsOf).filter(e => e.reduced && inside.has(e.home) && e.owner === owner); let left = men
     if (ruins.length) { const e = ruins[0], work = men / 3; left -= work; e.repair = (e.repair ?? 0) + work; if (e.repair >= lawKey(ctx, 'law.corvee.fort')) { delete e.reduced; delete e.progress; delete e.repair } }
     for (const p of ps) { E.tradeInfra[p] = Math.min(100, (E.tradeInfra[p] ?? 0) + lawKey(ctx, 'law.corvee.road') * (left + roads.get(region)) / people)
       const w = (E.warehouses[p] ??= { capacity: null, stock: {} }); w.private = (w.private ?? 0) + lawKey(ctx, 'law.corvee.depot') * left / ps.length } } }      // depots of forced labour wear out like private granaries and cost the Ledger nothing

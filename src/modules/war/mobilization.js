@@ -1,6 +1,6 @@
 // war/mobilization.js — standing_share, Mobilize and Demobilize (kb war__kb.md: Levy, Standing Army and Mobilization; spec war__spec.md). Alpha shape, (spec decision) awaiting OK:
 //  - `standing_share` is a dial: entries {scope, value, declaredTurn, seq} per Country in `state.war.standing[country]`, most specific scope wins (kernel `resolveState`), silent = 0.
-//  - Mobilize{scope: cell | Region | Empire, share?, at?}: each covered cell contributes `share` (1 if not given) of what is left of its levy (army-pool labour x its Levy Duty x involuntary compliance, less its men under arms), per Army pool, limited by Cold Weapons in its Region
+//  - Mobilize{scope: cell | Region | Empire, share?, willing?, at?}: `willing` = only cells that answer the call; each covered cell contributes `share` (1 if not given) of what is left of its levy (army-pool labour x (1 - its Corvee Duty) x its Levy Duty x involuntary compliance, less its men under arms), per Army pool, limited by Cold Weapons in its Region
 //    (`war.field.goodsPerMan`, as fieldUnits). One army per Region at the muster point (`at`, else the province with the most people of the first covered cell's Nation). Per cell and pool one `standing` Contingent
 //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
 //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
@@ -13,6 +13,7 @@ import { armorParamOk } from './armor.js'
 import { getTemplate, autoSort } from './templates.js'
 import { fieldablePools, needsWeapons } from './pools.js'
 import { bonds } from '../polity/standIn.js'
+import { dutySize } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const MOBILIZE_DEFAULTS = { 'war.levy.default': 0, 'war.contingent.minShare': 0.1 }
 const TK = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? MOBILIZE_DEFAULTS[k]
@@ -28,9 +29,15 @@ export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind) 
 /** Whose Military veto counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
 export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2], sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
 export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
+/** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Military veto is the gate's: it speaks for a whole Region.) */
+export const answersCall = (ctx, key) => { const c = cells(ctx)[key]; return !((c.defiance?.duty ?? 0) > 0 || c.flags?.rebel) }
+/** The cells an order calls on: all it covers, or with `willing` only those that answer. */
+export const calledOn = (ctx, country, scope, willing = false) => (willing ? covered(ctx, country, scope).filter(k => answersCall(ctx, k)) : covered(ctx, country, scope))
+/** The part of a cell's trained men a call-up can count on: those its forced labour holds do not go to war (designer 2026-12-29). */
+export const levyPool = (ctx, key) => 1 - dutySize(ctx, key, 'Corvee')
 
 /** Generation (kb war__kb.md: Contingents and Army Composition, Generation; spec decision on the inputs, awaiting OK nothing: confirmed 2026-12-12).
- *  mobilized_total(cell)  = floor(Levy Duty x involuntary compliance x (the cell's FREE Army labour, all pools together, + its men already under arms)) - those men, never below 0:
+ *  mobilized_total(cell)  = floor(Levy Duty x involuntary compliance x (1 - Corvee Duty) x (the cell's FREE Army labour, all pools together, + its men already under arms)) - those men, never below 0:
  *                           repeated orders together never call up more than the full levy (designer 2026-12-27)
  *  pool_share(cell, p)    = labour[p] / sum of the cell's Army-pool labour           (the pools it actually generates; the Retinue boost is already inside, see retinue.js)
  *  contribution(cell, p)  = mobilized_total x pool_share; a Contingent exists iff contribution >= war.contingent.minShare x mobilized_total, or p is exempt (Artillery, Siege Corps, Mages)
@@ -44,7 +51,7 @@ export function standIns(ctx) { const by = {}, of = {}; for (const u of Object.v
 export function generation(ctx, key, serving = underArms(ctx), subs = standIns(ctx)) {
   const c = cells(ctx)[key], pools = armyPools(ctx), duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0), inv = ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0))
   const lab = Object.fromEntries(pools.map(p => [p, Math.max(0, c.labour[p] ?? 0)])), free = Object.fromEntries(pools.map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0))]))
-  const output = sum(Object.values(lab)), gone = serving[key] ?? 0, met = gone - (subs.by[key] ?? 0) + (subs.of[key] ?? 0), total = Math.floor((sum(Object.values(free)) + gone) * duty * inv - met), out = {}; if (!(output > 0) || !(total > 0)) return out
+  const output = sum(Object.values(lab)), gone = serving[key] ?? 0, met = gone - (subs.by[key] ?? 0) + (subs.of[key] ?? 0), total = Math.floor((sum(Object.values(free)) + gone) * levyPool(ctx, key) * duty * inv - met), out = {}; if (!(output > 0) || !(total > 0)) return out
   const minShare = TK(ctx, 'war.contingent.minShare')
   for (const p of pools) { if (!(lab[p] > 0)) continue
     const contribution = total * lab[p] / output; if (!(contribution >= minShare * total || MIN_SHARE_EXEMPT.includes(p))) continue
@@ -57,12 +64,12 @@ function split(n, parts) { const all = sum(parts), out = parts.map(x => (all > 0
   for (const i of parts.map((x, i) => i).filter(i => parts[i] > out[i]).sort((a, b) => (n * parts[b] / all - out[b]) - (n * parts[a] / all - out[a]))) { if (left <= 0) break; out[i]++; left-- } return out }
 /** What the cells `keys` owe, [{key, pools, for?}]: holders of a local court send men of others in their Region in their place (`for` = the lord), as many as those have room for (polity/standIn.js): forced labour x Levy Duty of their
  *  trained men, on top of their own levy. One man for one man, so the Region sends as many as before; the men come from the others' own Army pools, and are asked for even when the order names only the lord. */
-export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx)) {
+export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx), willing = false) {
   const out = keys.map(key => ({ key, pools: generation(ctx, key, serving, subs) })), at = new Map(out.map(o => [o.key, o])), menOf = o => sum(Object.values(o?.pools ?? {})), extra = []
   for (const region of new Set(keys.map(k => cells(ctx)[k].region))) { const B = bonds(ctx, region); if (!B) continue
     const lords = B.lords.filter(k => menOf(at.get(k)) > 0), due = sum(lords.map(k => menOf(at.get(k)))); if (!due) continue
-    const serfs = [...B.serfs].map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
-      const duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0) * ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0)), base = sum(pools.map(p => Math.max(0, c.labour[p] - (c.labourCommitted?.[p] ?? 0)))) + (serving[key] ?? 0)
+    const serfs = [...B.serfs].filter(([k]) => !willing || answersCall(ctx, k)).map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
+      const duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0) * ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0)), base = (sum(pools.map(p => Math.max(0, c.labour[p] - (c.labourCommitted?.[p] ?? 0)))) + (serving[key] ?? 0)) * levyPool(ctx, key)
       return { key, pools, free, room: Math.max(0, Math.min(sum(free), Math.floor(base * corvee * duty) - (subs.by[key] ?? 0))) } }).filter(s => s.room > 0), moved = Math.min(due, sum(serfs.map(s => s.room))); if (!(moved > 0)) continue
     const from = split(moved, serfs.map(s => s.room)), given = split(moved, lords.map(k => menOf(at.get(k)))), queue = serfs.flatMap((s, i) => { const men = split(from[i], s.free); return s.pools.map((pool, j) => ({ key: s.key, pool, n: men[j] })) }).filter(x => x.n > 0)
     lords.forEach((lord, i) => { let need = given[i]; const o = at.get(lord), names = Object.keys(o.pools), left = split(menOf(o) - need, names.map(p => o.pools[p]))
@@ -78,11 +85,11 @@ export function calledUp(owed, share = 1) {
   for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
   return owed.map(o => ({ ...o, pools: Object.fromEntries(all.filter(x => x.of === o && x.n > 0).map(x => [x.pool, x.n])) })) }
 /** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
-export function mobilizationPlan(ctx, country, scope, share = 1) {
-  const byRegion = {}; for (const k of covered(ctx, country, scope)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
+export function mobilizationPlan(ctx, country, scope, share = 1, willing = false) {
+  const byRegion = {}; for (const k of calledOn(ctx, country, scope, willing)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
   const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx), plan = []
   for (const region of Object.keys(byRegion).sort()) {
-    const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
+    const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs, willing), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
     if (!(wantAll > 0)) continue
     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
@@ -117,12 +124,12 @@ export function registerMobilizationActions(reg) {
       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
       if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
       if (a.params.templateId !== undefined && !getTemplate(ctx, a.actor.country, a.params.templateId)) return { ok: false, reasons: ['unknown template'] }
-      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share), men = sum(plan.map(p => p.men))
+      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true), men = sum(plan.map(p => p.men))
       if (!(men > 0)) return { ok: false, reasons: ['nobody owes a levy (no Levy Duty, no free Army labour, or no Cold Weapons)'] }
       if (cap < Infinity && men + sum(Object.values(ctx.state.war.armies).filter(x => x.owner === a.actor.country).map(x => sum(x.units.map(id => ctx.state.war.units[id].n)))) > cap) return { ok: false, reasons: ['MilitaryCap axis: ceiling reached'] }
       return { ok: true } },
     impact: () => ({ cost: 0.05, relief: 0 }),
-    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share)) {
+    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share, a.params.willing === true)) {
       takeRegionStock(ctx, g.region, 'Cold Weapons', g.armedMen * ctx.T('war.field.goodsPerMan'))
       const id = ctx.nextId('a'), units = [], start = musterPoint(ctx, g.region, g.parts, a.params.at)
       for (const p of g.parts) { const c = cells(ctx)[p.cell], standing = Math.round(p.n * standingShare(ctx, p.cell))
@@ -131,15 +138,23 @@ export function registerMobilizationActions(reg) {
           ctx.state.war.units[uid] = { id: uid, army: id, originCell: c.key, pool: p.pool, n, mustered: n, armorInvested: a.params.armor ?? 0, kind, cohesion: 0.7, supply: 1, wounded: [], ...(p.for ? { for: p.for } : {}) }; units.push(uid) } }
       ctx.state.war.armies[id] = { id, owner: a.actor.country, units, position: start, prev: start, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
       autoSort(ctx, ctx.state.war.armies[id], getTemplate(ctx, a.actor.country, a.params.templateId ?? 'Default')) } } })
+  // Disband (designer 2026-12-29): the whole army goes home, levies and standing troops alike.
+  reg.register({ id: 'disbandArmy', module: 'war', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+    impact: (ctx, a, key) => ({ cost: 0, relief: (ctx.state.war.armies[a.params?.armyId]?.units ?? []).some(id => ctx.state.war.units[id]?.originCell === key) ? 0.05 : 0 }),
+    validate: (ctx, a) => (ctx.state.war.armies[a.params?.armyId]?.owner === a.actor.country ? { ok: true } : { ok: false, reasons: ['not your army'] }),
+    apply: (ctx, a) => { const army = ctx.state.war.armies[a.params.armyId]; if (army?.owner === a.actor.country) sendHome(ctx, army.units.map(id => ctx.state.war.units[id]).filter(Boolean)) } })        // merged away earlier in this resolution: nothing left to disband
   reg.register({ id: 'demobilize', module: 'war', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     impact: (ctx, a, key) => ({ cost: 0, relief: goingHome(ctx, a).has(key) ? 0.05 : 0 }),                          // the mirror of what a call-up costs
     validate: (ctx, a) => (a.params?.scope?.kind in SPECIFICITY ? (demobilizable(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['no levy units in the scope'] }) : { ok: false, reasons: ['bad scope'] }),
-    apply: (ctx, a) => { const W = ctx.state.war
-      for (const u of demobilizable(ctx, a.actor.country, a.params.scope)) { const cell = cells(ctx)[u.originCell]
-        if (cell) cell.labourCommitted[u.pool] = Math.max(0, (cell.labourCommitted[u.pool] ?? 0) - u.n - sum((u.wounded ?? []).map(w => w.n)))
-        const army = W.armies[u.army]; if (army) army.units = army.units.filter(x => x !== u.id); delete W.units[u.id] }
-      for (const [id, ar] of Object.entries(W.armies)) if (!ar.units.length) delete W.armies[id] } })
+    apply: (ctx, a) => sendHome(ctx, demobilizable(ctx, a.actor.country, a.params.scope)) })
 }
+/** The units leave their armies and their men, wounded included, return to work; an army left empty is gone. */
+function sendHome(ctx, units) {
+  const W = ctx.state.war
+  for (const u of units) { const cell = cells(ctx)[u.originCell]
+    if (cell) cell.labourCommitted[u.pool] = Math.max(0, (cell.labourCommitted[u.pool] ?? 0) - u.n - sum((u.wounded ?? []).map(w => w.n)))
+    const army = W.armies[u.army]; if (army) army.units = army.units.filter(x => x !== u.id); delete W.units[u.id] }
+  for (const [id, ar] of Object.entries(W.armies)) if (!ar.units.length) delete W.armies[id] }
 const homeOf = new WeakMap()      // act -> the cells whose men it sends home; asked once per cell of the Country
 const goingHome = (ctx, a) => { const hit = homeOf.get(a); if (hit?.units === ctx.state.war.units) return hit.cells
   const cells = new Set(demobilizable(ctx, a.actor.country, a.params.scope).map(u => u.originCell)); homeOf.set(a, { units: ctx.state.war.units, cells }); return cells }

@@ -2,6 +2,7 @@
 // facts(ctx, n, me, spec, by) -> { rows: [{ label, now, then, unit? }], note }. `N(id)` gives names. A number already in force is read from the state; nothing is guessed: a term without a number has only its sentence.
 import { tariffRate, ceilingCut, tariffExemption, tradeAccess } from '../modules/diplomacy/tradeActs.js'
 import { ownerTradeFactor } from '../modules/diplomacy/border.js'
+import { fortsOf } from '../modules/war/forts.js'
 import { armyMen, treatyTier, leverage } from '../modules/diplomacy/readouts.js'
 import { supportedTier, turnIncome, SPHERES } from '../modules/diplomacy/confederation.js'
 import { SPHERE } from './termWords.js'
@@ -12,7 +13,7 @@ import { commitmentParts, keepOf } from '../modules/diplomacy/rivalry.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), pct = x => Math.round(x * 1000) / 10
 const owned = (ctx, c) => Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === c), people = ps => Math.round(sum(ps.map(([, p]) => p.population ?? 0)))
-const fortsOn = (ctx, c, regions) => { const mine = new Set(owned(ctx, c).map(([id]) => id).filter(p => !regions?.length || regions.includes(ctx.state.world.regionSnapshot.assignment[p]))); return Object.entries(ctx.state.world.edges).filter(([k, e]) => e.fortress && k.split(/[~|]/).some(p => mine.has(p))).length }
+const fortsOn = (ctx, c, regions) => { const mine = new Set(owned(ctx, c).map(([id]) => id).filter(p => !regions?.length || regions.includes(ctx.state.world.regionSnapshot.assignment[p]))); return Object.entries(ctx.state.world.edges).flatMap(([k, e]) => fortsOf(e).filter(f => (f.home ? mine.has(f.home) : k.split(/[~|]/).some(p => mine.has(p))))).length }
 const fighting = (ctx, c, not) => ctx.state.war.wars.filter(w => !w.ended && !w.internal && [w.a, w.b].includes(c)).map(w => (w.a === c ? w.b : w.a)).filter(x => x !== not)
 
 /** Share of last turn's trade between two Countries (or of the goods themselves, when nothing was traded) that these embargo terms stop: percent. */

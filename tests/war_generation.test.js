@@ -3,9 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { generation, levyOwed, MIN_SHARE_EXEMPT } from '../src/modules/war/mobilization.js'
 const POOLS = { 'Shock Infantry': 'army', 'Pike Infantry': 'army', Skirmishers: 'army', Artillery: 'army', Teaching: 'civil' }
-const mk = (labour, { committed = {}, duty = 0.5, inv = 1, T = {} } = {}) => ({
+const mk = (labour, { committed = {}, duty = 0.5, corvee = 0, inv = 1, T = {} } = {}) => ({
   ruleset: { pools: Object.fromEntries(Object.entries(POOLS).map(([k, v]) => [k, { kind: v }])), tuning: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, { value: v }])) },
-  derive: { polity: { duty: () => duty, compliance: () => ({ involuntary: inv }) } },
+  derive: { polity: { duty: (_, kind) => (kind === 'Levy' ? duty : kind === 'Corvee' ? corvee : 0), compliance: () => ({ involuntary: inv }) } },
   state: { polity: { cells: { c: { labour, labourCommitted: committed } } } } })
 const L = { 'Shock Infantry': 600, 'Pike Infantry': 300, Skirmishers: 60, Artillery: 40, Teaching: 500 }
 
@@ -25,4 +25,8 @@ test('duty and compliance scale the total; no duty, no compliance, no Army labou
   assert.deepEqual(generation(mk(L, { T: { 'war.contingent.minShare': 0 } }), 'c'), { 'Shock Infantry': 300, 'Pike Infantry': 150, Skirmishers: 30, Artillery: 20 }, 'with no threshold every generated pool deploys')
   assert.deepEqual(generation(mk(L, { T: { 'war.contingent.minShare': 0.5 } }), 'c'), { 'Shock Infantry': 300, Artillery: 20 }, 'a 50% threshold drops Pike (30%) but never Artillery')
   assert.deepEqual(generation(mk({ 'Shock Infantry': 100, Artillery: 0 }), 'c'), { 'Shock Infantry': 50 }, 'a pool the cell does not generate is not deployed even if exempt')
+})
+
+test('forced labour takes its share off the men a levy counts on', () => {
+  assert.deepEqual(generation(mk(L, { corvee: 0.2 }), 'c'), { 'Shock Infantry': 240, 'Pike Infantry': 120, Artillery: 16 }, '20% Corvee: total 400 instead of 500')
 })

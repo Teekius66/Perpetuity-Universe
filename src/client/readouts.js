@@ -9,7 +9,7 @@ import { mobilizationPlan } from '../modules/war/mobilization.js'
 import { findPath } from '../modules/war/graph.js'
 import { enemiesOf } from '../modules/war/plans.js'
 import { siegeForecast } from '../modules/war/readouts.js'
-import { fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
+import { fortsOf, fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
 import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
 import { covers } from '../kernel/scope.js'
 import { onMap } from '../modules/countries/lifecycle.js'
@@ -62,7 +62,7 @@ export function governmentDebts(ctx, country) {
 function fortRows(ctx, of = () => true) {
   const P = ctx.state.world.provinces, W = ctx.state.war
   const groups = new Map()
-  for (const e of Object.values(ctx.state.world.edges)) if (e.fortress && e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
+  for (const e of Object.values(ctx.state.world.edges).flatMap(fortsOf)) if (e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
   return [...groups].filter(([, g]) => g.some(of)).map(([id, g]) => {
     const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
     return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
@@ -152,7 +152,7 @@ export const readouts = {
     return out },
   provinceCard(client, ctx, { id }) {
     const p = ctx.state.world.provinces[id], reg = ctx.state.world.regionSnapshot.assignment[id], wh = ctx.state.economy.warehouses[id], W = ctx.state.war
-    const forts = Object.values(ctx.state.world.edges).filter(e => e.fortress && (e.a === id || e.b === id)).map(e => ({ toward: e.a === id ? e.b : e.a, owner: e.owner ?? null, reduced: !!e.reduced }))
+    const forts = Object.values(ctx.state.world.edges).flatMap(fortsOf).filter(e => e.a === id || e.b === id).map(e => ({ toward: e.a === id ? e.b : e.a, owner: e.owner ?? null, reduced: !!e.reduced }))
     return { forts, siege: W.sieges?.[id] ? structuredClone(W.sieges[id]) : null, id, region: reg, terrain: p.terrain, forestation: p.forestation, habitability: p.habitability, waterSource: p.waterSource, population: Math.round(p.population), owner: p.owner, controller: W.occupations[id]?.occupier ?? p.owner,
       infrastructure: r2(p.infrastructureLevel ?? 0), tradeInfrastructure: r2(ctx.state.economy.tradeInfra[id] ?? p.tradeInfrastructureLevel ?? 0), stock: Object.fromEntries(Object.entries(wh?.stock ?? {}).filter(([, v]) => v > 1).map(([g, v]) => [g, Math.round(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8)),
       presence: Object.fromEntries(Object.entries(ctx.state.nations.presence[id] ?? {}).map(([n, v]) => [n, Math.round(v)])), cells: cellsOf(ctx).filter(c => c.region === reg).map(c => c.key), armies: Object.values(W.armies).filter(a => a.position === id).map(a => a.id) } },
@@ -216,7 +216,7 @@ export const readouts = {
     const str = us => Math.round(sum(us.map(u => u.n * u.cohesion * u.supply))), men = us => Math.round(sum(us.map(u => u.n)))
     const mine = Object.values(W.armies).filter(a => a.owner === country), all = mine.flatMap(a => a.units.map(i => W.units[i]))
     const armies = mine.map(a => { const us = a.units.map(i => W.units[i]), det = d => men(us.filter(u => (u.detachment ?? 'center') === d))
-      return { id: a.id, position: a.position, men: men(us), strength: str(us), vanguard: det('vanguard'), center: det('center'), rearguard: det('rearguard'), composition: Object.fromEntries([...new Set(us.map(u => u.pool))].map(p => [p, men(us.filter(u => u.pool === p))])), consumption: use(us), supply: r2(sum(us.map(u => u.supply)) / (us.length || 1)) } })
+      return { id: a.id, position: a.position, men: men(us), standing: men(us.filter(u => u.kind === 'standing')), strength: str(us), vanguard: det('vanguard'), center: det('center'), rearguard: det('rearguard'), composition: Object.fromEntries([...new Set(us.map(u => u.pool))].map(p => [p, men(us.filter(u => u.pool === p))])), consumption: use(us), supply: r2(sum(us.map(u => u.supply)) / (us.length || 1)) } })
     const types = [...new Set(all.map(u => u.pool))].map(pool => { const us = all.filter(u => u.pool === pool); return { pool, men: men(us), standing: men(us.filter(u => u.kind === 'standing')), levy: men(us.filter(u => u.kind !== 'standing')), strength: str(us), consumption: use(us) } })
     const standing = all.filter(u => u.kind === 'standing'), cells = ctx.state.polity.cells
     const regions = [...new Set(cellsOf(ctx, country).map(c => c.region))].sort().map(region => { const levy = all.filter(u => u.kind !== 'standing' && cells[u.originCell]?.region === region), plan = mobilizationPlan(ctx, country, { kind: 'region', region }), potential = Math.round(sum(plan.map(p => p.men)))

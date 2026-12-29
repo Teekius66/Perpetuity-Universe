@@ -5,13 +5,18 @@ import { tk } from './modifiers.js'
 const BUILDERS = 'Builders'      // the economics Builders pool (economics/trade.js)
 const W = ctx => ctx.state.war, P = ctx => ctx.state.world.provinces
 const HARD_EDGES = ['mountain_pass', 'river', 'river_crossing']
-export const fortEdge = (ctx, a, b) => { const e = ctx.state.world.edges[edgeKey(a, b)]; return e?.fortress && !e.reduced ? e : null }
+/** The fortresses on a border record, ruins included: at most one per side, each the property of its own home province. The second stands in `e.twin`, a record of the same shape. */
+export const fortsOf = e => (e?.twin?.fortress ? (e.fortress ? [e, e.twin] : [e.twin]) : e?.fortress ? [e] : [])
+/** The standing fortress on the border that stops `country` (null = anybody), or null. */
+export function fortAgainst(ctx, country, a, b) { const e = ctx.state.world.edges[edgeKey(a, b)]; if (!e || !(e.fortress || e.twin)) return null
+  return fortsOf(e).find(f => !f.reduced && !(country && passesFort(ctx, country, f))) ?? null }
 /** 'hard' blocks movement until reduced; 'soft' only interdicts Supply. */
 export const blockadeType = (ctx, a, b) => (HARD_EDGES.includes(ctx.state.world.edges[edgeKey(a, b)]?.type) || [a, b].some(p => P(ctx)[p].forestation >= ctx.T('war.forest.block')) ? 'hard' : 'soft')
 
 /** Who holds a fortress: the controller of its home province (`e.home`, else the adjacent province its builder owns, else its first end), which is the occupier
  *  while that province is occupied. The holder decides passage and colour (war__kb Fortress rev 5). */
-export const fortController = (e, provinces, occupations) => { const home = e.home ?? [e.a, e.b].find(p => e.owner && provinces[p]?.owner === e.owner) ?? e.a
+export const fortHome = (e, provinces) => e.home ?? [e.a, e.b].find(p => e.owner && provinces[p]?.owner === e.owner) ?? e.a
+export const fortController = (e, provinces, occupations) => { const home = fortHome(e, provinces)
   return occupations[home]?.occupier ?? provinces[home]?.owner ?? e.owner ?? null }
 export const SUPPLY_ALLIES = ['Confederation', 'Defensive', 'Coalition', 'StandingOffensive']
 /** `country` is allied with `other`, or `other` granted it Military Access. */
@@ -76,7 +81,7 @@ export function garrisonUnit(ctx, p, armyId) {
 
 /** Soft fortress against `army`'s supply: passes its holder, or when an army of the owner blockades it with mult x the far garrison. */
 export function supplyInterdicted(ctx, army, a, b, friendly) {
-  const e = fortEdge(ctx, a, b); if (!e || passesFort(ctx, army.owner, e) || blockadeType(ctx, a, b) === 'hard') return false
+  if (!fortAgainst(ctx, army.owner, a, b) || blockadeType(ctx, a, b) === 'hard') return false
   const far = [a, b].filter(p => !friendly(p)); if (!far.length) return false
   const men = Object.values(W(ctx).armies).filter(o => o.owner === army.owner && (o.position === a || o.position === b))
     .reduce((s, o) => s + o.units.map(id => W(ctx).units[id]).filter(u => u && tacticOf(o, detachmentOf(u)) === 'blockade').reduce((t, u) => t + u.n, 0), 0)
@@ -99,8 +104,9 @@ export function registerSiegeActions(reg) {
       const need = {}
       for (const [x, y] of edges) { const e = ctx.state.world.edges[edgeKey(x, y)]
         // an ordinary border has no edge record until a fortress is raised on it
-        if (!e && !adjacent(x, y)) return no('no border between those provinces'); if (e?.fortress && !e.reduced) return no('there is a fortress already')
+        if (!e && !adjacent(x, y)) return no('no border between those provinces')
         const mine = [x, y].filter(q => P(ctx)[q]?.owner === me); if (!mine.length) return no('every border must touch a province of the Country')
+        if (fortsOf(e).some(f => !f.reduced && mine.includes(fortHome(f, P(ctx))))) return no('you have a fortress there already')          // the other side may have one of its own
         for (const q of mine) if (ctx.derive.diplomacy?.fortificationBanned?.(me, ctx.state.world.regionSnapshot?.assignment?.[q])) return no('a Fortification ban binds the Country there')
         const region = ctx.state.world.regionSnapshot?.assignment?.[mine[0]]; need[region] = (need[region] ?? 0) + ctx.T('war.fort.builders') }
       if (!isContinuous(edges, adjacent)) return no('the borders must be continuous')
@@ -112,7 +118,9 @@ export function registerSiegeActions(reg) {
       ctx.state.admin.governments[me].ledger -= ctx.T('war.fort.cost') * edges.length
       for (const [x, y] of edges) { const e = (ctx.state.world.edges[edgeKey(x, y)] ??= {})
         e.a ??= x; e.b ??= y // ends of a plain border, so it can be drawn
-        Object.assign(e, { fortress: true, owner: me, home: [x, y].find(q => P(ctx)[q]?.owner === me), fort, builtTurn: ctx.state.meta.turn }); delete e.reduced; delete e.progress } } })
+        // it takes the place of the ruin on its own side, else a free one beside the fortress of the other side
+        const mine = [x, y].filter(q => P(ctx)[q]?.owner === me), ruin = fortsOf(e).find(f => mine.includes(fortHome(f, P(ctx)))), f = ruin ?? (!e.fortress ? e : (e.twin = { a: e.a, b: e.b }))
+        Object.assign(f, { fortress: true, owner: me, home: mine[0], fort, builtTurn: ctx.state.meta.turn }); delete f.reduced; delete f.progress; delete f.repair } } })
   reg.register({ id: 'sally', module: 'war', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const p = a.params?.province, s = W(ctx).sieges[p]
       if (!s || P(ctx)[p]?.owner !== a.actor.country) return no('no siege of your province there')

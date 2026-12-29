@@ -8,7 +8,7 @@ const FOREIGN = new Set(['war', 'treaty'])
 /** The tabs of the log. Every message belongs to one of them (`group`). */
 export const MESSAGE_GROUPS = ['Map', 'Internal politics', 'Diplomacy']
 /** Orders about armies, forts, building and land: the Map tab. Acts toward other Countries: Diplomacy. All others: Internal politics. */
-const ON_MAP = new Set(['mobilize', 'demobilize', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic',
+const ON_MAP = new Set(['mobilize', 'demobilize', 'disbandArmy', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic',
   'buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'reorganizeRegions', 'setRegionCapital', 'settle'])
 const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'transferProvinces', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
   'proposeTradeAgreement', 'proposeTariffExemption', 'vetoJoint', 'proposeTreaty', 'answerProposal', 'imposeSanction', 'denounceTreaty', 'grantFacilitation', 'recognizeBloc', 'ratifyTreaty'])

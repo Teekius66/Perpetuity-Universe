@@ -13,7 +13,7 @@ export function siegeLines(s) {
     ...(s.fight ? [['Siege waits', 'enemy armies here must be beaten first']] : s.leaving ? [['Estimate', 'if the army stayed; it has orders to march on']] : !s.begun ? [['Estimate', 'the siege begins this turn']] : []), ...(s.cutOff ? [['Garrison', 'cut off, half its defence']] : [])] }
 
 /** The tooltip of one map: `show(hit, x, y)` at a point of the window, `hide()`. `hit` = `hitAt`'s answer. The figures are asked for at the first hover, so a map nobody points at costs nothing. */
-export function mapTip(app, map, armies, lens) {
+export function mapTip(app, map, armies, lens, battles = []) {
   const el = h('div', { id: 'maptip', role: 'tooltip', hidden: true }), me = app.me(), N = namer(app.client.state)
   let facts = null, key = null, at = [0, 0]
   const load = () => (facts ??= Promise.all([app.q('relationStates', { country: me }), app.q('world', { country: me }), app.q('mapForts')]).then(([states, w, forts]) => ({ states, views: Object.fromEntries(w.others.map(o => [o.id, beliefPct(o.reputationOfMe)])), forts })))
@@ -23,10 +23,11 @@ export function mapTip(app, map, armies, lens) {
     const [word, tone] = STATE[f.states[id]] ?? ['Neutral', 'muted'], v = f.views[id]
     return [h('b', null, map.countries[id] ? N(id) : 'Rebels'), map.countries[id] ? [' · ', badge(word, tone), v != null ? line('Opinion of you', signed(v)) : null] : null] }
   const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null, siegeLines(a.siege).map(([k, v]) => line(k, v)))
-  const fort = ([a, b], f) => { const r = f.forts.find(x => x.edges.some(e => e[0] === a && e[1] === b)); if (!r) return null
-    const built = r.builders.filter(x => !r.holders.includes(x))
+  const fort = ([a, b], f) => { const all = f.forts.filter(x => x.edges.some(e => e[0] === a && e[1] === b)); return all.length ? all.map(r => h('div', { class: 'tip-part' }, fortress(r, f))) : null }
+  const fortress = (r, f) => { const built = r.builders.filter(x => !r.holders.includes(x))
     return [h('div', null, 'Fortress'), r.holders.map(x => h('div', null, nation(x, f))), built.length ? line('Built by', built.map(N).join(', ')) : null, line('Strength', `${fmt(r.strength, 1)} of ${fmt(r.capacity, 1)}`), r.men ? line('Garrison', `${count(r.men)} men`) : null,
       line('Blocks', r.type.includes('hard') ? 'armies and supply' : 'supply'), r.state === 'standing' ? null : line('State', r.state)] }
+  const battle = p => battles.filter(b => b.battle.province === p).map(b => h('div', { class: 'tip-part' }, h('b', null, 'Battle'), h('div', null, `${N(b.battle.sides[b.winner])} won against ${N(b.battle.sides[b.winner === 'A' ? 'B' : 'A'])}`), line('Losses', `${count(b.total_casualties_A + b.total_casualties_B)} men`), h('div', { class: 'muted' }, 'Click for the battle report')))
   const land = (id, f) => { const p = map.provinces[id]; if (!p) return null
     if (p.terrain === 'Sea') return h('div', null, p.waterBody === 'lake' ? 'Lake' : 'Sea')
     const occ = map.occupations[id]?.occupier, v = lens?.values?.[id]
@@ -35,9 +36,9 @@ export function mapTip(app, map, armies, lens) {
   const place = () => { const [x, y] = at, w = el.offsetWidth, t = el.offsetHeight; el.style.left = `${Math.max(4, x + 16 + w > innerWidth ? x - w - 12 : x + 16)}px`; el.style.top = `${Math.max(4, y + 16 + t > innerHeight ? y - t - 12 : y + 16)}px` }
   const hide = () => { key = null; el.hidden = true }
   const show = async (hit, x, y) => { if (!hit) return hide()
-    at = [x, y]; const now = hit.armies ? `a${hit.armies[0].position}` : hit.fort ? `f${hit.fort}` : `p${hit.province}`; if (now === key) return place()
+    at = [x, y]; const now = hit.battle ? `b${hit.battle}` : hit.armies ? `a${hit.armies[0].position}` : hit.fort ? `f${hit.fort}` : `p${hit.province}`; if (now === key) return place()
     key = now; const f = await load(); if (key !== now) return                                       // the cursor went on meanwhile
-    const parts = [hit.armies ? [hit.armies.slice(0, 4).map(a => army(a, f)), hit.armies.length > 4 ? h('div', { class: 'muted' }, `and ${hit.armies.length - 4} more armies`) : null] : hit.fort ? fort(hit.fort, f) : land(hit.province, f)].flat(Infinity).filter(Boolean)
+    const parts = [hit.battle ? battle(hit.battle) : hit.armies ? [hit.armies.slice(0, 4).map(a => army(a, f)), hit.armies.length > 4 ? h('div', { class: 'muted' }, `and ${hit.armies.length - 4} more armies`) : null] : hit.fort ? fort(hit.fort, f) : land(hit.province, f)].flat(Infinity).filter(Boolean)
     if (!parts.length) return hide()
     el.replaceChildren(...parts); el.hidden = false; place() }
   return { el, show, hide } }

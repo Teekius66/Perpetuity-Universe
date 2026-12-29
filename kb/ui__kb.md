@@ -177,8 +177,17 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
 - **colour highlighting with a text/icon label** (never colour alone): **green "proper tactic"** for a stance that countered the enemy's choice, **red "bad counter"** for one the enemy's choice punished, neutral otherwise;
 - the enemy side's casualties (total and per round) carry the visibility stamp — **exact in alpha**, `estimated` once fog-of-war exists.
 
+**Battle report screen (2026-12-29, designer)**: "Detailed report" in the message, or a click on the **crossed swords** on the map, opens it.
+- For one turn after a battle its province carries crossed swords, at the upper right, clear of the army markers. Pointing at them names the winner and the losses. Several battles of one province share one mark; the screen then lets the player choose.
+- The field: each detachment is a **square** in its Country's colour, attacker left, defender right; its size and figure are its men, the bar under it its cohesion, an arrow points at the enemy it hit hardest. A detachment that missed the battle stands aside, dashed.
+- A **slider** goes through Deployment, Skirmish, Melee and Rout; the same phases can be clicked. The squares move with it.
+- A table under it gives for the chosen phase each detachment's troops, men, cohesion, strength, damage delivered, men lost, tactic and stance.
+
 ### Mobilization and Standing Army controls (2026-11-10)
 - **Military › Mobilization (2026-12-27, designer)**: Regions are ticked in the table or on a mini-map (any number; Select all, Clear). A Region with nothing to raise and no levy in the field is greyed, with the reason; where no one owes a levy at all, the tab says so and leads to the Levy Duty reform. **Mobilize…** and **Demobilize…** act on the ticked Regions; an order already queued for a Region is shown on its line.
+- **Only willing (2026-12-29, designer)**: a tick above the table. The table then lists only Regions where no Military veto would refuse and somebody answers the call; "can still send" counts only the willing. A line names the Regions left out, each with the reason. Orders given with the tick on call only the willing.
+- **Armies on the mini-maps (2026-12-29, designer)**: Mobilization and Armies have a mini-map of the Country on which its armies inside the Country are circles in the Country's colour, drawn over the Regions. Pointing at one names it and its men. On Mobilization a click goes through them and ticks the Region; on Armies it opens the army. Armies abroad are named under the map.
+- **Disband (2026-12-29, designer)**: a button on each line of Armies and on the army card. A window says how many go home, levy and standing troops, and the upkeep saved; the order waits in the tray until the turn ends.
 - **Mobilization window (2026-12-27, designer)**: the one place where a mobilization is confirmed. One line per Region with a **slider for the share of its levy (0–100%)** and beside it the **men it gives in absolute numbers**, updated while the slider moves; also men already in the field, Cold Weapons needed and in stock, and upkeep per turn. With several Regions a general slider comes first and each line follows it until changed; one button returns a line. 0%, or a share too small for one man, leaves a Region out. The total shows the men raised, the army after it and any treaty limit. What cannot be raised is red with the reason and switches the confirm button off; so does a Veto (the holders are named; Force through stays available). Confirming queues one order per Region and replaces the one queued before.
 - **Region card**: **Mobilize Region** and **Mobilize Empire** (every Region that can send men) open that window; **Demobilize** opens its counterpart, which lists the men who go home and the upkeep saved.
 - **Actor-cell card**: **Mobilize this cell** opens it for a single cell (War, `Mobilize(scope)`).
@@ -199,7 +208,8 @@ sampling. World Map owns the substrate; this is its render.
 ### Map Tooltips (2026-12-28)
 Designer. Pointing at the main map shows a tooltip that depends on what is under the cursor; the nearest symbol goes before the land it stands on.
 - **Army marker**: owner and its relations with the player, men, cohesion, supply; the destination of an own army. Armies in one province are listed together, four at most.
-- **Fortress**: who holds it and their relations with the player, strength of its garrison against full strength, garrison men, what it blocks, borders reduced; its builder if another Country holds it.
+- **Fortress**: who holds it and their relations with the player, strength of its garrison against full strength, garrison men, what it blocks, borders reduced; its builder if another Country holds it. Two on one border are listed one after the other and drawn side by side, each on its own side (2026-12-29).
+- **Battle mark**: winner, loser and losses of last turn's battle; it goes before all other symbols (2026-12-29).
 - **Land**: the Country, its relations with the player (the state of affairs and its opinion of the player, as in Diplomacy), province, Region, terrain, occupier, siege, and the value of the current lens.
 - All figures are exact in alpha (Visibility Stamp).
 

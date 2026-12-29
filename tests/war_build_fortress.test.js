@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeCtx } from '../src/engine/engine.js'
 import { edgeKey } from '../src/modules/worldmap/hex.js'
-import { registerSiegeActions } from '../src/modules/war/forts.js'
+import { registerSiegeActions, fortsOf, fortAgainst } from '../src/modules/war/forts.js'
 import { ruleset, modules, registry, makeState } from './fixtures.js'
 registerSiegeActions(registry)
 
@@ -51,4 +51,18 @@ test('a Fortification ban (all Regions, or the named one) refuses it; a ban on a
   s.diplomacy.treaties = [grant([])]; ctx.bump(); assert.equal(chk().ok, false)
   s.diplomacy.treaties = [grant(['some-other-region'])]; ctx.bump(); assert.equal(chk().ok, true)
   s.diplomacy.treaties = [grant([region])]; ctx.bump(); assert.equal(chk().ok, false)
+})
+test('each side of a border may hold a fortress of its own: both are held, passed and reduced apart; a second one on the same side is refused', t => {
+  const w = setup(); if (!w) return t.skip('no suitable edge in the fixture')
+  const W = w.s.world, foe = 'Z', P = W.provinces; P[w.y].owner = foe; W.edges[w.key].type = 'river'; W.edges[w.key].fortress = false
+  w.s.war ??= {}; w.s.war.occupations ??= {}; w.s.war.armies ??= {}
+  const build = () => { const v = check(w.ctx, w.act); if (v.ok) registry.get('buildFortress').apply(w.ctx, w.act); return v }, e = W.edges[w.key]
+  Object.assign(e, { a: w.x, b: w.y, fortress: true, owner: foe, home: w.y, fort: 'foe' })
+  assert.equal(build().ok, true); assert.equal(fortsOf(e).length, 2); assert.equal(e.owner, foe); assert.equal(e.twin.owner, w.country); assert.equal(e.twin.home, w.x)
+  assert.match(build().reasons[0], /already/)
+  // each passes its own and is stopped by the other's
+  assert.equal(fortAgainst(w.ctx, w.country, w.x, w.y).owner, foe); assert.equal(fortAgainst(w.ctx, foe, w.x, w.y).owner, w.country)
+  e.reduced = true; assert.equal(fortAgainst(w.ctx, w.country, w.x, w.y), null); assert.equal(fortAgainst(w.ctx, foe, w.x, w.y).owner, w.country)
+  // a ruin of one's own is built anew in its place
+  e.twin.reduced = true; assert.equal(build().ok, true); assert.equal(e.twin.reduced, undefined); assert.equal(e.owner, foe); assert.equal(e.reduced, true)
 })

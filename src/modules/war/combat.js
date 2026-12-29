@@ -1,6 +1,6 @@
 // war/combat.js — battle: sub-units resolve pairwise through three sequential phases; state carries forward.
 import { armorMitigation } from './armor.js'
-import { engagedDetachments, detachmentOf, tacticOf, troopsIn } from './positions.js'
+import { DETACHMENTS, engagedDetachments, detachmentOf, tacticOf, troopsIn, depthsOf } from './positions.js'
 import { tacticStats, stanceStats } from './tactics.js'
 import { estateMod, ammoMult, tk } from './modifiers.js'
 import { chargePlan } from './screening.js'
@@ -33,8 +33,8 @@ export function fight(ctx, A, D, province) {
   const missed = { A: [], D: [] }
   const line = (army, side) => { const engaged = engagedDetachments(ctx, army)
     return army.units.map(id => U[id]).filter(u => u.n > 0 && (engaged.includes(detachmentOf(u)) || !missed[side].push(u.id))).sort((x, y) => y.n - x.n || (x.id < y.id ? -1 : 1)) }
-  const la = line(A, 'A'), ld = line(D, 'D')
-  const pairs = Math.min(la.length, ld.length); if (!pairs) return { winner: la.length ? 'A' : 'D', score: {}, log, missed, rounds: [] }
+  const la = line(A, 'A'), ld = line(D, 'D'), film = record(ctx, { A, D }, missed)
+  const pairs = Math.min(la.length, ld.length); if (!pairs) return { winner: la.length ? 'A' : 'D', score: {}, log, missed, rounds: [], field: film.done() }
   let charging = chargePlan(ctx, A, la, D, ld); if (!charging.size && !la.some(u => tag(ctx, u) === 'mounted')) charging = chargePlan(ctx, D, ld, A, la)
   const charge = u => (charging.has(u.id) ? 1 + tk(ctx, 'war.k.charge') * stat(ctx, u).speed * stanceStats(u.stance).charge : 1)
   const flank = (base, u) => 1 + (base - 1) * stanceStats(u.stance).flank
@@ -48,11 +48,12 @@ export function fight(ctx, A, D, province) {
     // 1. skirmish: ranged vs ranged full effect, ranged vs melee-tagged = harassment
     const harass = u => (ranged(u) ? 1 : ctx.ruleset.war.harassVsMelee)
     const sa = power(ctx, a, A, terrain, 'ranged') * flank(flankA, a) * harass(d), sd = power(ctx, d, D, terrain, 'ranged') * flank(flankD, d) * harass(a)
-    skirmish.casualties_B += hit(ctx, d, sa, D, log, a, 'ranged'); skirmish.casualties_A += hit(ctx, a, sd, A, log, d, 'ranged')
+    skirmish.casualties_B += film.hit('skirmish', a, d, hit(ctx, d, sa, D, log, a, 'ranged')); skirmish.casualties_A += film.hit('skirmish', d, a, hit(ctx, a, sd, A, log, d, 'ranged'))
+    film.charge(charging.has(a.id) ? a : charging.has(d.id) ? d : null)
     edge.A += (inter(a, d) - 1) * a.n; edge.B += (inter(d, a) - 1) * d.n
     // 2. melee (charge/reach interaction table)
     const ma = power(ctx, a, A, terrain, 'melee') * flank(flankA, a) * inter(a, d) * charge(a), md = power(ctx, d, D, terrain, 'melee') * flank(flankD, d) * inter(d, a) * charge(d)
-    melee.casualties_B += hit(ctx, d, ma, D, log, a, 'melee'); melee.casualties_A += hit(ctx, a, md, A, log, d, 'melee') }
+    melee.casualties_B += film.hit('melee', a, d, hit(ctx, d, ma, D, log, a, 'melee')); melee.casualties_A += film.hit('melee', d, a, hit(ctx, a, md, A, log, d, 'melee')) }
   melee.matchup_A = matchup(edge.A); melee.matchup_B = matchup(edge.B)
   // 3. rout
   const score = { A: sum(la.map(u => u.n * u.cohesion)), D: sum(ld.map(u => u.n * u.cohesion)) }, winner = score.A > score.D ? 'A' : 'D'
@@ -63,13 +64,34 @@ export function fight(ctx, A, D, province) {
   // Rearguard: a present one keeps the broken force in order; with none at all, a much larger winner encircles it
   const covered = ll.some(u => detachmentOf(u) === 'rearguard'), men = us => sum(us.map(u => u.n))
   if (!covered && troopsIn(ctx, L, 'rearguard') === 0 && men(lw) >= tk(ctx, 'war.encircle.ratio') * men(ll)) { rout.actions = 'encircled'
-    for (const u of ll) rout[ran] += hit(ctx, u, u.n * tk(ctx, 'war.encircle.casualty'), L, log) }
+    for (const u of ll) rout[ran] += film.chase(lw, u, hit(ctx, u, u.n * tk(ctx, 'war.encircle.casualty'), L, log)) }
   if (agg < ctx.T('war.rout.threshold')) { const speedRatio = Math.max(...lw.map(u => stat(ctx, u).speed * estateMod(ctx, u).pursuit)) / Math.max(...ll.map(u => stat(ctx, u).speed)) * (covered ? tk(ctx, 'war.rearguard.pursuit') : 1)
-    for (const u of ll) rout[ran] += hit(ctx, u, u.n * ctx.T('war.pursuit') * speedRatio, L, log) }              // clean break: pursuit casualties scale with speed
-  return { winner, score, log, missed, rout: agg < ctx.T('war.rout.threshold'), rounds: [skirmish, melee, rout] } }
+    for (const u of ll) rout[ran] += film.chase(lw, u, hit(ctx, u, u.n * ctx.T('war.pursuit') * speedRatio, L, log)) }              // clean break: pursuit casualties scale with speed
+  return { winner, score, log, missed, rout: agg < ctx.T('war.rout.threshold'), rounds: [skirmish, melee, rout], field: film.done() } }
+/** What each detachment did, phase by phase, for the battle report screen (kb Battle Report: Timeline). Reads the units, changes nothing.
+ *  `done()` -> {A, D: [{d, tactic, stance, depth, missed, pools}], phases: [{step, A, D: [{d, men, strength, cohesion, lost, dealt, foe, charge}]}]}: the deployment, then the state after every phase.
+ *  strength = men x cohesion x what supply leaves of them in battle (half at no supply at all); `foe` = the enemy detachment it hit hardest; men caught in the pursuit are shared among the winners by their numbers. */
+function record(ctx, armies, missed) {
+  const U = ctx.state.war.units, side = {}, start = {}, hits = [], charging = new Set()
+  for (const s of ['A', 'D']) for (const id of armies[s].units) { const u = U[id]; if (u?.n > 0) { side[id] = s; start[id] = { d: detachmentOf(u), pool: u.pool, n: u.n, cohesion: u.cohesion ?? 1, supply: u.supply ?? 1, stance: u.stance ?? 'balanced' } } }
+  const note = (step, by, to, n) => { if (n > 0) hits.push({ step, by: by.id, to: to.id, n }); return n }
+  const mean = (us, f) => { const n = sum(us.map(u => u.n)); return n > 0 ? sum(us.map(u => u.n * f(u))) / n : 0 }
+  return { hit: note, charge: u => { if (u) charging.add(u.id) }, chase: (winners, to, n) => { const all = sum(winners.map(u => u.n)); for (const u of winners) note('rout', u, to, all > 0 ? n * u.n / all : 0); return n },
+    done() {
+      const ids = Object.keys(start), held = s => DETACHMENTS.filter(d => ids.some(i => side[i] === s && start[i].d === d)), out = { phases: [] }
+      for (const s of ['A', 'D']) { const depth = depthsOf(ctx, armies[s])
+        out[s] = held(s).map(d => { const us = ids.filter(i => side[i] === s && start[i].d === d), pools = {}, stances = {}; for (const i of us) { pools[start[i].pool] = (pools[start[i].pool] ?? 0) + start[i].n; stances[start[i].stance] = (stances[start[i].stance] ?? 0) + start[i].n }
+          return { d, tactic: tacticOf(armies[s], d), stance: Object.keys(stances).sort((a, b) => stances[b] - stances[a])[0], depth: depth[d], missed: us.every(i => missed[s].includes(i)), pools } }) }
+      const now = Object.fromEntries(ids.map(i => [i, start[i].n]))
+      for (const step of ['deployment', 'skirmish', 'melee', 'rout']) { const here = hits.filter(h => h.step === step); for (const h of here) now[h.to] -= h.n
+        const of = (s, d) => { const us = ids.filter(i => side[i] === s && start[i].d === d).map(i => ({ i, n: Math.max(0, now[i]), cohesion: step === 'rout' ? U[i]?.cohesion ?? start[i].cohesion : start[i].cohesion, supply: start[i].supply })), mine = new Set(us.map(u => u.i)), at = {}
+          for (const h of here) if (mine.has(h.by)) at[start[h.to].d] = (at[start[h.to].d] ?? 0) + h.n
+          return { d, men: sum(us.map(u => u.n)), strength: sum(us.map(u => u.n * u.cohesion * supplyMod(u))), cohesion: mean(us, u => u.cohesion), lost: sum(here.filter(h => mine.has(h.to)).map(h => h.n)), dealt: sum(Object.values(at)), foe: Object.keys(at).sort((a, b) => at[b] - at[a])[0] ?? null, charge: step === 'melee' && us.some(u => charging.has(u.i)) } }
+        out.phases.push({ step, A: out.A.map(x => of('A', x.d)), D: out.D.map(x => of('D', x.d)) }) }
+      return out } } }
 /** Troop-weighted interaction edge of a side over its pairs -> the report's matchup word. */
 const matchup = edge => (edge > 1e-9 ? 'good_counter' : edge < -1e-9 ? 'bad_counter' : 'neutral')
 /** The BattleReport of one fight (kb war__kb.md: Battle Report). A derived trace in the turn result: not stored, writes nothing to War Score. */
 export function battleReport(r, A, D, province, turn) {
   const total = k => r.rounds.reduce((s, x) => s + x[k], 0)
-  return { battle: { province, turn, sides: { A: A.owner, B: D.owner } }, winner: r.winner === 'A' ? 'A' : 'B', rounds: r.rounds, total_casualties_A: total('casualties_A'), total_casualties_B: total('casualties_B') } }
+  return { battle: { province, turn, sides: { A: A.owner, B: D.owner } }, winner: r.winner === 'A' ? 'A' : 'B', rounds: r.rounds, ...(r.field ? { field: { A: r.field.A, B: r.field.D, phases: r.field.phases.map(p => ({ step: p.step, A: p.A, B: p.D })) } } : {}), total_casualties_A: total('casualties_A'), total_casualties_B: total('casualties_B') } }
