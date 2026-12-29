@@ -36,6 +36,8 @@ const tariffNow = (ctx, country, good, border) => { const e = ctx.state.economy,
 
 /** The measures of a proposal: a package (`acts`) or one act. */
 export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
+/** Persuasion can go along in a package (designer 2026-12-28), but it is no measure to vote on: nobody votes on it and no Veto covers it. */
+export const isPersuasion = x => x?.type === 'persuade'
 
 /** A measure of a debate as the Government action it becomes. `answerOf` marks it: a grant above what the Government holds is then a promise, not an error. */
 export const debateAct = (country, key, x) => ({ actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public', answerOf: key })
@@ -57,7 +59,7 @@ export function overrule(ctx, country, key, id) {
   ctx.overruled = new Set([...(ctx.overruled ?? []), ...ids]); if (minds.size) ctx.report?.entitlementLosses?.push({ id, holders: [...minds] })
   return [...minds] }
 
-/** Acts that cannot be an answer to vote on: Persuasion is applied at once; the others manage the debate itself. */
+/** Acts that are no answer to vote on: Persuasion, which only goes along in a package, and those that manage the debate itself. */
 export const NOT_ANSWERS = new Set(['proposeAnswer', 'overruleDecision', 'persuade', 'extendDebates', 'liftExtendDebates'])
 
 /** The size of what an act takes from / gives to each of `keys`, read from the act type's `impact` hook (`cost` = loss, `relief` = gain; both >= 0, one scale). Derived, never stored. */

@@ -626,11 +626,36 @@ Request, one per (Country, need) without a live Question on that need:
 ```
 - A Request has no momentum and no rung: it never escalates. Ignored, refused or debated to no result, it leaves **no grievance**.
 - When any group's grievance on the need passes its compliance, the need is a Question and the Request is gone; one matter is never both.
+- **Name in the game: Petitions** (designer 2026-12-28). The kb and the code keep the word Request, because *Petition* is also a Right: that Right brings its holders' Questions to the agenda sooner, while anybody who complies may petition. The screens write "Petition Right" where both could be meant.
 - When it may be debated: `administration__kb.md`, Question Active Slate. An AI Government does not take up Requests yet.
 - **Demobilization as a demand (designer 2026-12-27).** The estates may ask to send the **levy** home, in two cases:
   1. **Peace without a threat**: a Request of its own (`country|demobilization|request`), raised by the groups with at least 1% of their people levied and under arms (`demob.min`, **proposed**); its size is that share. A Country is felt as a **threat** when it is at war with ours (rebels included), holds a CB against us, or either side thinks badly of the other (Reputational Leverage at or below `demob.threat` −0.3, **proposed**; the level at which Relations reads *wary*). A partner bound by treaty not to attack is no threat. All estates see the same threats **(proposed)**.
   2. **Unmet needs**: in a debate on a material need, on fairness or on security, also in war, when the army weighs on the raisers: their own men serve, or the levy uses up goods they lack. It is then one of the wanted measures, for their Region if they share one, else for the whole Country.
   - Going home counts as a relief for every group whose men return. Standing units stay. The AI sends its levy home by its own rule (`ai_war__kb.md`, Rule 10).
+
+**Usual demands — what people ask for first (designer 2026-12-28; the lists are proposed).** Each kind of issue has a ranked list of usual demands. They are what "Wanted by the estates" offers in a debate, first the most usual.
+
+| Issue | Usual demands, the most usual first |
+|---|---|
+| Subsistence | the missing goods for 5 turns; lower taxes; a subsidy on the missing good; lighter Requisition; lighter Corvee; use of the market |
+| Comfort | lower taxes; a subsidy on the missing good; no external tariff on it; lighter Requisition; use of the market |
+| Luxury | no external tariff on the missing goods; lower taxes; Trade abroad; Freedom from tariffs |
+| Identity / Autonomy | respect for their language and customs (a titular Nation: money for its culture); the National autonomy they demanded; Assembly seats, with the Assembly; own local courts; becoming a titular Nation; Freedom to marry |
+| Fairness | lower taxes; lighter Corvee; lighter Road building; lighter Requisition; smaller levy; Petition Right |
+| Security | less housing of troops; smaller levy; Immunity from courts; a larger Retinue |
+| Excellence | access to all skilled trades; less skilled work for the state; easier moving between Estates |
+| Purpose / Meaning | the same three as Excellence |
+| Solidarity | Freedom to move; Freedom to marry; lighter Corvee; no Oath of loyalty |
+| Faith / Cosmology | respect for their customs; Immunity from courts; no Oath of loyalty |
+| Superiority | becoming a titular Nation; Immunity from courts; a larger Retinue; Freedom from tariffs |
+| Pleasure | no external tariff on the missing goods; Freedom from tariffs; less housing of troops |
+| Claim to an Assembly | the Assembly |
+| Demobilization | sending the levy home |
+
+- A demand is made only where it still gives the raisers something: nobody asks for a Right they hold. "Lighter" = half of today's, and never more than anyone else in the same scope bears today.
+- Sending the levy home stays the last usual demand of any issue the army weighs on (see Requests above).
+- **Free choice only after that**: if all the usual demands together would not settle the issue, the raisers also ask for the two other Rights or lighter Duties that would give them most, for example a Council seat. Never for a Veto. The Claim to an Assembly and Demobilization ask for nothing else.
+- **Would it settle the issue?** With the demands in force, at least half of the raisers' Weight would come to rest at a grievance their compliance covers (for a Request: at one too small to raise a Request). Laws are judged by what they change in the need; hits that fade by themselves are left out. For material needs the goods the Government holds and the tax they keep count. What the game cannot foresee, such as a subsidy's effect on supply, counts as no help.
 
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
 ```

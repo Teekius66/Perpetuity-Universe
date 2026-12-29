@@ -5,7 +5,7 @@ const right = (group, name, doc, inert = false) => ({ group: RIGHT_GROUPS[group]
 export const RIGHT = {
   CouncilRegional: right(0, 'Assembly seat', 'A place in the Assembly of their region, if there is one; if not, they claim it. They speak and vote only on the matters ticked below.'),
   CouncilNational: right(0, 'Council seat', 'A place in the Council, which sits for the whole country, if there is one. They speak and vote only on the matters ticked below.'),
-  Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more.'),
+  Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more. (Everybody may ask for a better life without it: see Petitions under Polity, Questions.)'),
   'Veto.war': right(0, 'Veto over war', 'They can refuse a declaration of war or an annexation.'),
   'Veto.treaty': right(0, 'Veto over foreign policy', 'They can refuse what you sign with other countries.'),
   'Veto.taxLaw': right(0, 'Veto over taxes', 'They can refuse taxes and tariffs.'),

@@ -43,7 +43,7 @@ test('proposeAnswer: a Government order on a Question that is debated in an asse
   t.apply(w.ctx, ok); assert.deepEqual(w.d.proposal, { act: { type: 'testAct', params: { relief: { v: 1 } } }, turn: w.s.meta.turn })
   t.apply(w.ctx, order('a2', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'testAct', params: { relief: { k: 1 } } } })); assert.deepEqual(w.d.proposal.act.params, { relief: { k: 1 } }, 'replaced')
   const bad = (a, re) => assert.match(t.validate(w.ctx, a).reasons[0], re)
-  bad(order('b', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'persuade', params: {} } }), /not an answer/)
+  bad(order('b', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'persuade', params: {} } }), /persuasion belongs to an issue/); bad(order('b2', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'extendDebates', params: {} } }), /not an answer/)
   bad(order('c', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'noSuchAct' } }), /unknown act/)
   bad(order('d', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'testAct', params: { invalid: true } } }), /invalid/)
   bad(order('e', 'proposeAnswer', { questionKey: fk(w.qv), act: { type: 'testAct' } }, { kind: 'government', country: 'B' }), /not a Question of your Country/)

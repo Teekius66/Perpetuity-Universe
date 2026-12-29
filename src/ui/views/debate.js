@@ -4,7 +4,7 @@ import { app, renderAll, openDraft } from '../app.js'
 import { FORMS, SCREENS } from '../forms.js'
 import { openTalks } from './negotiation.js'
 import { openActs } from './foreignActs.js'
-import { lawWord, bodyName, DOMAIN, VETO_LEVEL } from '../../client/lawWords.js'
+import { lawWord, bodyName, DOMAIN, POLICY, VETO_LEVEL } from '../../client/lawWords.js'
 import { orderText } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
 import { debateScreen, debateGroups, settleVetoes, topicName } from '../../client/debateScreen.js'
@@ -16,9 +16,10 @@ import { PANELS, LAW_IDS, inRules, openPanel, whoCard, blankEditor } from './mea
 import { DEMOB } from '../../modules/polity/demobilize.js'
 import { lawsNamed } from '../../modules/administration/assembly.js'
 import { CLAIM } from '../../modules/polity/say.js'
+import { isPersuasion } from '../../modules/administration/decision.js'
 import { minimap } from '../minimap.js'
 
-const ui = { key: null, editor: null, forecast: null, open: new Set() }      // `open` = the measure groups the player has unfolded
+const ui = { key: null, editor: null, forecast: null, open: new Set(), raisers: new Set() }      // `open` = the measure groups the player has unfolded
 const who = k => k.split('|').join(' · '), pct = x => `${Math.round(x * 100)}%`, count = x => Math.round(x).toLocaleString('en'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 export function openDebateScreen(key) { Object.assign(ui, { key, editor: blankEditor() }); return draw() }
 const close = async () => { ui.key = null; ui.forecast?.stop(); document.getElementById('draft').replaceChildren(); document.getElementById('modal').replaceChildren(); await renderAll() }
@@ -40,7 +41,7 @@ export const MEASURES = {
   'War and peace': ['declareWar', 'screen:peace', 'demobilize'],
 }
 
-const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' && ui.raisers.has([...s.cells].sort().join()) ? 'those who raised the issue' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
 /** What a sized Duty names: the few it asks for, or the few it leaves out. */
 const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : e.id === 'Requisition' ? app.rules.goods : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
 const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return e.id === 'Requisition' && e.value === null ? `${name}: lifted for ${who}` : typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : e.kind === 'duties' && typeof e.value === 'boolean' ? `${name}: ${e.value ? 'on' : 'off'} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
@@ -55,12 +56,13 @@ const needText = n => n.replaceAll('_', ' ')
 const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
 /** Measures of the ordinary forms in words. */
 const SAY = {
+  persuade: p => `Persuade those who raised ${needText(topicName(p.questionKey.split('|')[1]))}: opinion of you +${pct(p.amount)}`,
   setAssembly: p => (p.level === 'empire' ? `${p.on ? 'Found' : 'Close'} the Council` : `${p.on ? 'Found' : 'Close'} ${p.regions.length > 1 ? 'Assemblies' : 'an Assembly'} in ${p.regions.join(', ')}`),
   demobilize: p => `Send the levy of ${scopeText(p.scope)} home`,
   governmentBuy: p => `Buy ${count(p.qty)} ${p.good} in ${p.province}`, governmentSell: p => `Sell ${count(p.qty)} ${p.good} in ${p.province}`, buildWarehouse: p => `Build storage for ${count(p.amount)} goods in ${p.province}`,
   constructTradeInfra: p => `Build ${p.levels} levels of trade roads in ${p.province}`, fundIncentive: p => `Pay ${count(p.amount)} to draw ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`, mint: p => `Mint ${count(p.metal)} metal at ${pct(p.fineness)} fineness`,
   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
-  setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
+  setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${POLICY.find(x => x.v === p.policy)?.l ?? p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
 export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? entriesText(a.params.entries)
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
@@ -79,13 +81,14 @@ export const moodColour = score => { const [r, g, b] = score >= 0 ? [40, 140, 70
 async function draw() {
   const me = app.me(), d = debateScreen(app.client, { key: ui.key, country: me }), host = document.getElementById('modal')
   if (!d) return close()
+  ui.raisers = new Set(d.issues.map(i => [...i.header.raisers].sort().join()))
   const map = d.vote?.regions ? await app.q('map') : null
   const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
   const send = async (acts, state, more = {}) => { const vetoes = settleVetoes(app.client, me, d.keys[0], acts, d); await drop()
     if (acts.length || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts, vetoes, [state]: true, ...more } }) }
-  const law = d.law, set = async acts => { await send(acts, law ? 'vote' : 'draft'); await draw() }      // any change turns an accepted package back into a draft; a law stays before its body
+  const law = d.law, set = async list => { const acts = law && list.every(isPersuasion) ? [] : list; await send(acts, law ? 'vote' : 'draft'); await draw() }      // any change turns an accepted package back into a draft; a law stays before its body
   const has = act => d.acts.some(a => same(a, act))
   // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
   const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, lawsNamed(a.params.entries)]
@@ -94,7 +97,7 @@ async function draw() {
   // a measure the player endorsed is green; one an AI Government put there by itself is orange
   const mineCls = player || d.order ? 'deb-mine' : 'deb-auto'
 
-  const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => `${i.law ? `Law: ${actText(i.law)}` : topicName(i.need)}${i.request && !topicName(i.need).startsWith('claim') ? ' (request)' : ''}`).join(', ')}`,
+  const tabs = h('div', { class: 'row deb-tabs' }, groups.map(g => button(`${g.turnsLeft <= 1 ? 'Ends this turn' : `Ends turn ${g.due - 1}`} · ${g.issues.map(i => `${i.law ? `Law: ${actText(i.law)}` : topicName(i.need)}${i.request && !topicName(i.need).startsWith('claim') ? ' (petition)' : ''}`).join(', ')}`,
     () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.issues.some(i => i.key === ui.key) ? 'tab active' : 'tab' })))
 
   // a measure of the package is changed in the panel or form it was made with; the new one takes its place, and vetoes, vote and prognosis are worked out again
@@ -104,14 +107,23 @@ async function draw() {
     const who = FORMS[x.form].scoped ? await whoCard(d, E) : null
     return openDraft(x.form, x.values, { ...(who ? { scope: who.scope, top: who.el } : {}), answerOf: d.keys[0], save: true, take: order => put([{ type: order.type, params: order.params }]) }) }
   const vetoed = i => (d.vetoes[i]?.length ? h('details', { class: 'deb-veto' }, h('summary', null, `veto by ${d.vetoes[i].slice(0, 3).map(who).join(', ')}${d.vetoes[i].length > 3 ? ` and ${d.vetoes[i].length - 3} more` : ''}`), d.vetoes[i].length > 3 ? h('div', { class: 'deb-scroll' }, d.vetoes[i].map(k => h('div', null, who(k)))) : null) : null)
-  const chosen = d.acts.map((a, i) => h('div', { class: `deb-measure ${d.vetoes[i]?.length ? 'deb-vetoed' : mineCls}` }, h('span', null, actText(a), d.owed[i] ? h('div', { class: 'deb-lack' }, `${count(d.owed[i].amount)} ${d.owed[i].unit} more than you hold: owed until paid`) : null, vetoed(i)), v?.entries?.[i]?.sized ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
-    d.open && edits[i] ? button('Edit', () => change(i), { title: 'change who, how much or how long' }) : null,
-    d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null))
+  const packed = (a, i, note = null) => h('div', { class: `deb-measure ${d.vetoes[i]?.length ? 'deb-vetoed' : mineCls}` }, h('span', null, actText(a), d.owed[i] ? h('div', { class: 'deb-lack' }, `${count(d.owed[i].amount)} ${d.owed[i].unit} more than you hold: owed until paid`) : null, vetoed(i), note), v?.entries?.[i]?.sized ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
+    d.open && (edits[i] || isPersuasion(a)) ? button('Edit', () => (isPersuasion(a) ? persuade(a.params.questionKey, i) : change(i)), { title: 'change who, how much or how long' }) : null,
+    d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null)
+  const chosen = d.acts.map((a, i) => (isPersuasion(a) ? null : packed(a, i))).filter(Boolean)
+  // persuasion goes along with the package but is no measure: one row per issue, under a bold line
+  const persuade = (key, i = -1) => openDraft('persuade', i < 0 ? { questionKey: key } : { ...d.acts[i].params }, { answerOf: d.keys[0], save: true, take: order => set([...d.acts.filter(a => !(isPersuasion(a) && [key, order.params.questionKey].includes(a.params.questionKey))), { type: 'persuade', params: order.params }]) })
+  const talk = !d.open ? d.acts.map((a, i) => (isPersuasion(a) ? packed(a, i) : null)).filter(Boolean) : d.issues.map(x => { const i = d.acts.findIndex(a => isPersuasion(a) && a.params.questionKey === x.key)
+    return i >= 0 ? packed(d.acts[i], i, h('div', { class: 'muted' }, `Costs ${d.persuasion[i] < 1 ? 'less than 1' : count(d.persuasion[i])} wealth, paid when you end the turn${law ? ', before the vote' : ''}.`)) : h('div', { class: 'deb-measure' }, h('span', { class: 'muted' }, `Nobody is persuaded over ${law ? 'this law' : needText(topicName(x.need))}.`), button('Persuade', () => persuade(x.key))) })
+  const persuasion = talk.length ? h('div', { class: 'deb-persuasion' }, h('h4', null, 'Persuasion'), talk) : null
   const carried = d.carried.map(c => h('div', { class: 'deb-measure deb-carried', title: `proposed as a solution for turn ${c.turn - 1}, but has not been implemented yet` }, h('span', null, actText(c.act)), d.open ? button('Add', () => add(c.act)) : null))
-  const pack = card(law ? 'Your law, and what you add to win support' : 'Your package', chosen.length ? chosen : h('p', { class: 'muted' }, law ? 'Empty: the law is withdrawn when you end the turn.' : 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried)
+  const pack = card(law ? 'Your law, and what you add to win support' : 'Your package', chosen.length ? chosen : h('p', { class: 'muted' }, law ? 'Empty: the law is withdrawn when you end the turn.' : 'Empty: the issues are ignored. Endorse a wanted measure or add one from Measures.'), v?.invalid ? badge(v.invalid, 'bad') : null, carried, persuasion)
 
-  const wanted = d.suggested.length ? card(law ? 'Wanted by those against it' : 'Wanted by the estates', d.suggested.map(s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
-    has(s.act) ? button('Endorsed ✓', () => set(d.acts.filter(a => !same(a, s.act))), { class: 'good', title: 'Click again to take it out of the package', 'aria-pressed': 'true' }) : button('Endorse', () => add(s.act), { 'aria-pressed': 'false' })))) : null
+  const wish = s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, s.rank && !s.further ? h('b', null, `${s.rank}. `) : null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
+    has(s.act) ? button('Endorsed ✓', () => set(d.acts.filter(a => !same(a, s.act))), { class: 'good', title: 'Click again to take it out of the package', 'aria-pressed': 'true' }) : button('Endorse', () => add(s.act), { 'aria-pressed': 'false' }))
+  const more = d.suggested.filter(s => s.further)
+  const wanted = d.suggested.length ? card(law ? 'Wanted by those against it' : 'Wanted by the estates', law || more.length === d.suggested.length ? null : h('p', { class: 'muted' }, 'What people usually ask for over these issues. 1 is the most usual demand.'), d.suggested.filter(s => !s.further).map(wish),
+    more.length ? [h('p', { class: 'muted deb-further' }, more.length < d.suggested.length ? 'The usual demands together would not settle this, so they also ask for:' : 'There is nothing usual left to grant them, so they ask for:'), more.map(wish)] : null) : null
 
   const types = app.client.registry.types
   const atWar = app.client.state.war.wars.some(w => w.active && !w.ended && [w.a, w.b].includes(me)), screens = { 'screen:talks': () => openTalks({}, { take: addAll }), 'screen:acts': () => openActs(null, { take: addAll }), 'screen:peace': () => openTalks({ peace: true }, { take: addAll }) }
@@ -142,10 +154,10 @@ async function draw() {
     if (!acts.length) run.base.onChange = f => { run.base = run.end = f; show() }
     show() }
   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header
-    return h('details', { open: i.key === ui.key }, h('summary', null, law ? `Law under consideration: ${actText(law)}` : i.need === CLAIM ? `Claim: ${count(i.overall.population)} people hold Assembly seats but have no Assembly` : i.need === DEMOB ? `Demobilization: a request of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a request, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
-      law ? h('p', { class: 'muted' }, 'You put this law forward; the seats that may speak on it debate and vote.') : i.need === CLAIM ? h('p', { class: 'muted' }, 'They want an Assembly to sit in. Refusing costs nothing by itself, but as long as they have none they miss self-rule, and that grievance grows.') : i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a request costs nothing.') : null,
-      h('p', { class: 'muted' }, `${law ? '' : `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by petition' : ''}. `}Debated in the ${bodyName(x.assemblies ?? x.assembly)}.`),
-      d.open ? h('div', { class: 'row' }, button('Persuade', () => openDraft('persuade', { questionKey: i.key })), x.request ? null : button('Extend', () => openDraft('extendDebates', { questionKey: i.key }))) : null,
+    return h('details', { open: i.key === ui.key }, h('summary', null, law ? `Law under consideration: ${actText(law)}` : i.need === CLAIM ? `Claim: ${count(i.overall.population)} people hold Assembly seats but have no Assembly` : i.need === DEMOB ? `Demobilization: a petition of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a petition, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
+      law ? h('p', { class: 'muted' }, 'You put this law forward; the seats that may speak on it debate and vote.') : i.need === CLAIM ? h('p', { class: 'muted' }, 'They want an Assembly to sit in. Refusing costs nothing by itself, but as long as they have none they miss self-rule, and that grievance grows.') : i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a petition costs nothing.') : null,
+      h('p', { class: 'muted' }, `${law ? '' : `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by Petition Right' : ''}. `}Debated in the ${bodyName(x.assemblies ?? x.assembly)}.`),
+      d.open && !x.request ? h('div', { class: 'row' }, button('Extend', () => openDraft('extendDebates', { questionKey: i.key }))) : null,
       law ? null : h('details', null, h('summary', null, `Why: by Region (${i.why.length})`), h('div', { class: 'deb-scroll' }, i.why.map(r => h('details', null, h('summary', null, h('span', null, r.region), bar(r.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${r.population} people`)),
         r.cells.map(c => h('div', { class: 'deb-row' }, h('span', null, `${c.nation} ${c.estate}`), bar(c.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${c.population}`)))))))) }))
 

@@ -361,7 +361,9 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
 - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
   - **Edit** (designer 2026-12-27) opens a measure of the package with its own values: who, how much, how long. The changed measure takes its place, and vetoes, vote and prognosis are worked out again. A measure with nothing to set, or one made on another screen, has no Edit.
+- **Persuasion** (designer 2026-12-28): at the bottom of the package, set apart by bold lines, one row per issue: Persuade, or the amount with its cost, Edit and remove. (`administration__kb.md`, Package.)
 - **Wanted by the estates**: orange until endorsed. Nothing is added by itself. Endorse is a toggle: a second click takes the measure out again.
+  - **Usual demands** (designer 2026-12-28; `internal_politics__kb.md`, Usual demands) stand first, with their rank as a number. Demands beyond them stand below under a line of their own, only when the usual ones together would not settle the issue.
   - **Sending the levy home** (designer 2026-12-27; `internal_politics__kb.md`, Requests) stands here with its reasons in numbers: the men under arms and how many come from the raisers, the goods they use up that the raisers lack, and the Countries that threaten yours. It is also in Measures, War and peace.
 - **Measures** (designer 2026-12-27): one window with every measure, grouped by field (economy, law and estates, diplomacy, war and peace). Fields and their subgroups are **expandable**. They show names only; picking one opens its details over the screen. No typed text.
   - **Who** (measures with a target): filters by Nation, Estate and Region, or only the raisers; one tick in each row is one cell. A map shows the affected provinces.
@@ -394,7 +396,8 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
 - **Issues**: gap, people, raisers, assembly; Why by Region.
 - **What the estates think** (designer 2026-12-27: first in the right half): the share of the voting Weight in favour, voters, and a **mini-map** of the Country. Greenest = the Region whose people like the measures most, reddest = those most unhappy; pale = it leaves them as they are. The colours are relative to the strongest feeling. Below: gains and burdens, harm to debates outside the package.
 - **Laws under consideration** (designer, 2026-12-28; `administration__kb.md`): on the same screen, each in a tab of its own. The package starts with the law; "Wanted by those against it" offers what would win them. At the foot: **Withdraw the law**, **Leave it to the vote**, **Accept**.
-- **Requests** (`internal_politics__kb.md`): debated on the same screen, marked as a request, with no penalty warning and no extension. Polity > Questions lists them in a card of their own.
+- **Petitions** (`internal_politics__kb.md`, Requests; the name in the game is the designer's, 2026-12-28): debated on the same screen, marked as a petition, with no penalty warning and no extension. Polity > Questions lists them in a card of their own.
+- **State** (designer 2026-12-28): the lists of Questions and Petitions have a column *state*: **addressed** (accepted, decided, in debate, or handled as routine) or **unaddressed** (not in debate, or waiting for a free debate; a petition: costs nothing), with the reason beside it.
 - **Not yet**: Defence and Claim, goods causes and zones, non-goods Why views, market forecast.
 
 ### Workspace Specs

@@ -70,7 +70,7 @@ function petitionRefusal(ctx, q) {
   e.refused = true; (c.fairnessMods ??= []).push({ id: `petition.${q.key}`, value: ctx.T('petition.refuseHit'), decay: { kind: 'exp', rateKey: 'petition.refuseDecay' }, turn, source: 'petition' }) }
 /** Measures proposed to a debate that ended without them: kept so that later packages can show them (kb ui, Debate Screen). The last 12 per Country. */
 function shelve(ctx, key, d) {
-  const acts = d.proposal?.acts ?? (d.proposal ? [d.proposal.act] : []); if (!acts.length) return
+  const acts = (d.proposal?.acts ?? (d.proposal ? [d.proposal.act] : [])).filter(a => a.type !== 'persuade'); if (!acts.length) return      // persuasion belongs to its own debate only
   const P = ctx.state.polity, country = key.split('|')[0], list = ((P.shelved ??= {})[country] ??= [])
   for (const act of acts) if (!list.some(x => JSON.stringify(x.act) === JSON.stringify(act))) list.push({ act: structuredClone(act), turn: d.since + debateLength(ctx, d) })
   P.shelved[country] = list.slice(-12) }

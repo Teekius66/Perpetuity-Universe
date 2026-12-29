@@ -6,7 +6,7 @@ import { gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { SEAT, hasAssembly, seatBinding, seatDomains, sits, sayKey } from '../polity/say.js'
 import { parseAssembly } from './queue.js'
-import { actsOf, votersOf } from './decision.js'
+import { actsOf, isPersuasion, votersOf } from './decision.js'
 import { debateLength, durationOf } from './step.js'
 
 /** The Government acts that make or change law. Running the state (Control, grants, armies) and foreign policy are not law: the assembly has no vote on them. */
@@ -47,9 +47,9 @@ export function lawScope(ctx, a) { const land = landOf(a), all = regionsOf(ctx, 
 
 const judge = (ctx, acts) => { const fns = acts.map(a => ctx.module('polity').stanceFns(ctx, a.type)); return k => approves(acts.reduce((s, a, i) => s + stance(k, a, ctx, fns[i]), 0), ctx) }
 /** The vote on some acts as it would fall now: {voters: [{cell, weight, yes}], share, majority, weak, need, passes}. More than half of the voting Weight decides; when a holder of a weak Veto refuses one of the acts (`weak`), two thirds do.
- *  `ds` = a debate record or several with one package, or {assembly, assemblies, bill: true} for a law not declared yet. */
-export function voteOn(ctx, ds, acts) {
-  const says = judge(ctx, acts), voters = [...new Set([ds].flat().flatMap(d => acts.flatMap(a => votersOf(ctx, d, a))))].sort().map(cell => ({ cell, weight: ctx.derive.polity.weight(cell), yes: says(cell) }))
+ *  Persuasion in the package is not voted on. `ds` = a debate record or several with one package, or {assembly, assemblies, bill: true} for a law not declared yet. */
+export function voteOn(ctx, ds, bundle) {
+  const acts = bundle.filter(a => !isPersuasion(a)), says = judge(ctx, acts), voters = [...new Set([ds].flat().flatMap(d => acts.flatMap(a => votersOf(ctx, d, a))))].sort().map(cell => ({ cell, weight: ctx.derive.polity.weight(cell), yes: says(cell) }))
   const total = voters.reduce((s, v) => s + v.weight, 0), yes = voters.reduce((s, v) => s + (v.yes ? v.weight : 0), 0), weak = [...new Set(acts.flatMap(a => gate(ctx, a).weak ?? []))]
   const majority = !voters.length || yes > ctx.T('decision.majority') * total + 1e-9, need = weak.length ? sayKey(ctx, 'veto.weakMajority') : ctx.T('decision.majority')
   return { voters, share: total > 0 ? yes / total : 1, majority, weak, need, passes: weak.length ? yes >= need * total - 1e-9 : majority } }
