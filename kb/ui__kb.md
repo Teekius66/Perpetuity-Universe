@@ -49,6 +49,9 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 - **CommitmentsLedger** (drawer) lists every standing commitment with the pool
   it draws on; release or renew in place.
 - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
+  - **Only the player's own affairs** (designer, 2026-12-28): the feed shows what directly concerns the player's Country and nothing else: its own orders carried out, impossible or refused; battles it fights in or that are fought on its land; its laws; the losses of its people's Vetoes; diplomacy addressed to it. An order refused in another Country is not shown and does not stop a run of turns. After a change of Country the feed is that Country's.
+  - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
+  - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
 - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
 - **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). Running stops early at the first turn that produces a message requiring attention (new existential Question, war declared on you, refused order) and says so. **(proposed early-stop)**
 - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
@@ -187,6 +190,22 @@ World Map's 157×114 @16px/cell raw terrain grid by majority-vote/centroid
 sampling. World Map owns the substrate; this is its render.
 
 **Map viewport (2026-12-23)**: the map has its own zoom, independent of the page zoom. The **mouse wheel over the map** zooms toward the cursor, dragging pans. Range: from the **bird view** (the whole map fits the viewport) to a **single hex filling the viewport**. The viewport height is resizable by the player. Zoom, centre and height are UI-local state and survive re-renders.
+
+### Map Tooltips (2026-12-28)
+Designer. Pointing at the main map shows a tooltip that depends on what is under the cursor; the nearest symbol goes before the land it stands on.
+- **Army marker**: owner and its relations with the player, men, cohesion, supply; the destination of an own army. Armies in one province are listed together, four at most.
+- **Fortress**: who holds it and their relations with the player, strength of its garrison against full strength, garrison men, what it blocks, borders reduced; its builder if another Country holds it.
+- **Land**: the Country, its relations with the player (the state of affairs and its opinion of the player, as in Diplomacy), province, Region, terrain, occupier, siege, and the value of the current lens.
+- All figures are exact in alpha (Visibility Stamp).
+
+### Map Focus and Highlight (2026-12-28)
+Designer.
+- **Highlight**: while the cursor is on the box of an object outside the map, the object's borders are outlined on the main map in yellow. Boxes: Countries and Nations listed above the map, the goods listed above it on the Goods lens, a Nation or Region chosen as Scope, the goods, Nations, armies, owner and Region on the province card, and messages.
+  - Nation: the provinces where it is the largest. Good: the provinces that store at least 1 of it.
+- **Focus**: a click on a message opens the map with its place in the middle, outlined until the next click on the map, and the place's card in Details.
+  - Battle: its province. Foreign affairs: the other Country (centred on its land). Law or social matter: the Regions of the Assembly, or of the people concerned. Order: the province, Region or army it names, else the player's Country.
+  - **A refusal follows the domain of the Veto**: war and foreign policy point at the other Country, every other domain at the Regions of those who refused.
+  - A message whose place no longer exists opens its tab.
 
 ### Edge Rendering (structural, identical across lenses)
 River/bridge: line on the shared hex edge, bridge marked distinctly · Mountain

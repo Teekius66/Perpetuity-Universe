@@ -56,6 +56,16 @@ export function governmentDebts(ctx, country) {
   return Object.values(by).map(e => { const c = ctx.state.polity.cells[e.creditor]; return { ...e, principal: r2(e.principal), arrears: r2(e.arrears), foreign: !!c && owner(ctx, c) !== country } })
     .sort((a, b) => b.principal - a.principal || (a.creditor < b.creditor ? -1 : a.creditor > b.creditor ? 1 : 0)) }
 
+/** Fortresses, one row each, those with a border that passes `of`. */
+function fortRows(ctx, of = () => true) {
+  const P = ctx.state.world.provinces, W = ctx.state.war
+  const groups = new Map()
+  for (const e of Object.values(ctx.state.world.edges)) if (e.fortress && e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
+  return [...groups].filter(([, g]) => g.some(of)).map(([id, g]) => {
+    const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
+    return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
+      type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
+      men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
 export const readouts = {
   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
   estates(client, ctx, { country }) {
@@ -225,15 +235,9 @@ export const readouts = {
         wealth: Math.round(sum(cs.map(c => c.wealth))), cells: cs.length, regions: new Set(ps.map(p => ctx.state.world.regionSnapshot.assignment[p]).filter(Boolean)).size, nations: new Set(cs.map(c => c.nation)).size, provinces: ps.length,
         strength: strengthOf(ctx, id) } }) },
   /** The Country's fortresses: held by it or standing on its land. Upkeep = the men its guarded provinces hold under arms; a fortress costs no coin. */
-  forts(client, ctx, { country }) {
-    const P = ctx.state.world.provinces, W = ctx.state.war
-    const groups = new Map()
-    for (const e of Object.values(ctx.state.world.edges)) if (e.fortress && e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
-    return [...groups].filter(([, g]) => g.some(({ e, controller }) => [e.owner, controller, P[e.a]?.owner, P[e.b]?.owner].includes(country))).map(([id, g]) => {
-      const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
-      return { id, borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
-        type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
-        men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) },
+  forts(client, ctx, { country }) { return fortRows(ctx, ({ e, controller }) => [e.owner, controller, ctx.state.world.provinces[e.a]?.owner, ctx.state.world.provinces[e.b]?.owner].includes(country)).map(({ edges, holders, builders, ...row }) => row) },
+  /** Every fortress of the world, for the map: `edges` = its borders, `holders` = the Countries that hold it, `builders` = those that built it. */
+  mapForts(client, ctx) { return fortRows(ctx) },
   /** Battle Plans of the Country, the plan each of its armies is in, and whom an attack may name. */
   plans(client, ctx, { country }) {
     const W = ctx.state.war

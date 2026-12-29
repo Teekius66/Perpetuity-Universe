@@ -1,0 +1,49 @@
+// The message log of one Country and where each message points (client/messages.js), and what stands under the cursor on the map (ui/mapview.js).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { readPackage } from '../src/data/loaders/readPackage.js'
+import { EngineClient } from '../src/client/engineClient.js'
+import { turnMessages, placeOfOrder, provincesOfPlace } from '../src/client/messages.js'
+import { TurnReport } from '../src/engine/engine.js'
+import { geometry } from '../src/ui/hexmap.js'
+import { focusOn, limits, toMap, hitAt } from '../src/ui/mapview.js'
+const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
+const me = 'vantiria', them = 'kerinia', gov = country => ({ kind: 'government', country }), words = a => a.type
+const report = x => Object.assign(new TurnReport(), x), read = (c, x) => turnMessages(c.state, report(x), 1, me, words)
+const regionOf = (c, country) => c.state.world.regionSnapshot.assignment[Object.keys(c.state.world.provinces).find(p => c.state.world.provinces[p].owner === country && c.state.world.regionSnapshot.assignment[p])]
+
+test('a turn reports the orders of the player that were carried out, and whose an order in the report is', async () => {
+  const c = await boot(), region = regionOf(c, me)
+  await c.submit({ actor: gov(me), type: 'declareWar', params: { target: 'nowhere' } }); await c.submit({ actor: gov(them), type: 'declareWar', params: { target: 'nowhere' } })
+  const { report: r } = await c.endTurn(); assert.deepEqual(r.rejected.map(x => x.actor.country).sort(), [them, me].sort())
+  assert.ok(r.orders.every(o => o.actor.country === me)); assert.ok(r.orders.length < r.executed.length, 'acts of cells and other Governments are not among them')
+  const list = turnMessages(c.state, r, 1, me, words); assert.equal(list.filter(m => m.kind === 'rejected').length, 1); assert.ok(list.every(m => m.country === me)); assert.ok(region) })
+
+test('the log holds only what concerns the Country', async () => {
+  const c = await boot(), mine = regionOf(c, me), theirs = regionOf(c, them), P = c.state.world.provinces, land = o => Object.keys(P).find(p => P[p].owner === o), fight = (province, A, B) => ({ battle: { province, turn: 0, sides: { A, B } }, winner: 'A', rounds: [] })
+  const order = country => ({ id: 'x', type: 'declareWar', actor: gov(country), params: { target: country === me ? them : me }, domain: 'war', holders: [`n|e|${country === me ? mine : theirs}`] })
+  assert.deepEqual(read(c, { rejected: [{ ...order(them), reasons: [] }], refused: [order(them)], battles: [fight(land(them), them, 'rebels')], entitlementLosses: [{ id: 'x', holders: [`n|e|${theirs}`] }], disengagements: [{ owner: them, province: land(them), outcome: 'retreat' }] }), [])
+  const list = read(c, { refused: [order(me)], battles: [fight(land(them), me, them), fight(land(me), them, 'rebels')], entitlementLosses: [{ id: 'x', holders: [`n|e|${mine}`, `n|e|${theirs}`] }] })
+  assert.deepEqual(list.map(m => [m.kind, m.place, m.urgent]), [['refused', `country:${them}`, true], ['battle', `province:${land(them)}`, true], ['battle', `province:${land(me)}`, false], ['entitlement', `region:${mine}`, false]]) })
+
+test('a message points at the other Country for foreign affairs, at the people who refused for the rest', async () => {
+  const c = await boot(), at = (a, more) => placeOfOrder(c.state, { actor: gov(me), ...a }, me, more)
+  assert.equal(at({ params: { target: them } }, { domain: 'treaty', holders: ['n|e|r1'] }), `country:${them}`)
+  assert.equal(at({ params: {} }, { domain: 'taxLaw', holders: ['n|e|r2', 'm|e|r1', 'n|f|r1'] }), 'regions:r1,r2'); assert.equal(at({ params: {} }, { domain: 'taxLaw', holders: ['n|e|r2'] }), 'region:r2')
+  assert.equal(at({ params: { province: 'p:1,2' } }), 'province:p:1,2'); assert.equal(at({ params: { edges: [['p:3,3', 'p:3,4']] } }), 'province:p:3,3'); assert.equal(at({ params: { scope: { kind: 'region', region: 'r1' } } }), 'region:r1')
+  assert.equal(at({ params: { good: 'Grain' } }), `country:${me}`) })
+
+test('the provinces of a place', async () => {
+  const map = { provinces: { 'p:0,0': { owner: 'a' }, 'p:1,0': { owner: 'a' }, 'p:2,0': { owner: 'b' } }, regions: { 'p:0,0': 'r1', 'p:1,0': 'r2', 'p:2,0': 'r3' } }, of = (place, more) => provincesOfPlace(map, place, more)
+  assert.deepEqual(of('country:a'), { 'p:0,0': 'a', 'p:1,0': 'a' }); assert.deepEqual(of('regions:r1,r3'), { 'p:0,0': 'r1', 'p:2,0': 'r3' }); assert.deepEqual(of('province:p:2,0'), { 'p:2,0': 'p:2,0' }); assert.deepEqual(of('province:p:9,9'), {})
+  assert.deepEqual(of('nation:n', { values: { 'p:1,0': 'n' } }), { 'p:1,0': 'n' }); assert.deepEqual(of('good:Iron', { values: { 'p:0,0': 0.2, 'p:2,0': 5 } }), { 'p:2,0': 'Iron' }); assert.deepEqual(of('army:x', { armies: [{ id: 'x', position: 'p:1,0' }] }), { 'p:1,0': 'x' }) })
+
+const g = geometry({ w: 77, h: 65 }), v = { w: 800, h: 600 }
+test('the map moves to a place: it is in view, and one province is not blown up to the whole window', () => {
+  const one = focusOn(g, v, [[40, 30]]), [mx, my] = toMap(one, v, 400, 300), [cx, cy] = g.ctr(40, 30); assert.ok(Math.hypot(mx - cx, my - cy) < 1e-6); assert.ok(one.scale < limits(g, v).max / 3)
+  const wide = focusOn(g, v, [[10, 10], [60, 50]]); for (const [x, y] of [[10, 10], [60, 50]]) { const [px, py] = g.ctr(x, y); assert.ok(Math.abs(px - wide.cx) * wide.scale < v.w / 2 && Math.abs(py - wide.cy) * wide.scale < v.h / 2) } })
+test('under the cursor: armies at their marker, a fortress on its border, else the province', () => {
+  const hexes = [{ x: 4, y: 4 }, { x: 5, y: 4 }], armies = [{ id: 'a', position: 'p:4,4' }, { id: 'b', position: 'p:4,4' }], forts = [['p:4,4', 'p:5,4']], at = (x, y) => hitAt(g, 1, hexes, armies, forts, x, y), [ax, ay] = g.ctr(4, 4), [bx, by] = g.ctr(5, 4)
+  assert.deepEqual(at(ax, ay).armies.map(a => a.id), ['a', 'b']); assert.deepEqual(at((ax + bx) / 2, ay).fort, forts[0]); assert.deepEqual(at(bx, by + 5), { province: 'p:5,4' }); assert.equal(at(-500, -500), null) })

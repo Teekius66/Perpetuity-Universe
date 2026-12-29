@@ -1,7 +1,10 @@
 // ui/views/map.js — Map workspace: lens map (native resolution; Region-resolution values spread over the Region's provinces, never smoothed), Table and Detail modes; right-click menu; province painting.
 import { h, card, tabs, table, fmt, ramp, hue } from '../dom.js'
 import { TERRAIN, SURFACE, geometry as geom, hexPath, drawEdges } from '../hexmap.js'
-import { fit, zoomAt, panBy, toMap, nearestHex } from '../mapview.js'
+import { fit, zoomAt, panBy, toMap, nearestHex, focusOn, symbolSize, hitAt } from '../mapview.js'
+import { borders } from '../minimap.js'
+import { mapTip } from '../maptip.js'
+import { splitPlace, provincesOfPlace } from '../../client/messages.js'
 import { select, renderAll, openDraft } from '../app.js'
 import { openContextMenu } from '../contextmenu.js'
 import { fortController } from '../../modules/war/forts.js'
@@ -9,6 +12,16 @@ const DOUBLE_CLICK_MS = 400
 export const LENSES = { Terrain: 'terrain', Owner: 'owner', Population: 'population', Subsistence: 'subsistence', Unrest: 'unrest', Grievance: 'grievance', Goods: 'goods', Roads: 'roads', Commerce: 'commerce', Claims: 'claims', Military: 'military', Cultural: 'cultural', Diplomacy: 'diplomacy' }
 export const TIE_COLOR = { cooperation: '#1d8a3a', sanction: '#c62828', dependency: '#ef8a00' }
 const opinionColor = t => { const to = t < 0 ? [122, 62, 140] : [43, 108, 196], k = Math.min(1, Math.abs(t)); return `rgb(${[205, 205, 205].map((v, i) => Math.round(v + (to[i] - v) * k))})` }
+/** Highlight (ui__kb, Map Focus and Highlight): any element with `data-place` outlines that place on the map while the cursor is on it. `live` = the map now on screen. */
+let live = null
+export function hookHighlight() { document.addEventListener('mouseover', e => { const place = e.target.closest?.('[data-place]')?.dataset.place ?? null; if (live?.box.isConnected) live.highlight(place) }) }
+/** Opens the map on a place: in the middle, outlined until the next click on the map, with its card in Details. False when the place is no more. */
+export async function focusPlace(app, place) {
+  const u = app.ui, [kind, id] = splitPlace(place), map = await app.q('map'), at = provincesOfPlace(map, place, { armies: await app.q('armies') }), found = Object.keys(at); if (!found.length) return false
+  Object.assign(u, { workspace: 'Map', mapMode: 'Map', armed: null, focus: place, mapFocus: found, selected: kind === 'province' || kind === 'region' || kind === 'army' || (kind === 'country' && id !== app.me()) ? { kind, id } : null })
+  const f = kind === 'region' && map.provinces[found[0]].owner === app.me() ? { region: id } : {}
+  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f }
+  await renderAll(); return true }
 export async function render(app) {
   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
   const rules = app.rules, mil = await app.q('military', { country: app.me() })
@@ -22,8 +35,14 @@ export async function render(app) {
     if (lensKey === 'diplomacy') { const owner = map.provinces[id].owner; return owner === app.me() ? map.countries[owner]?.color ?? '#999' : opinionColor((lens.values[id] ?? 0) / lens.max) }
     return ramp((lens.values[id] ?? 0) / lens.max) }
   const marching = (await app.q('armies')).filter(a => a.owner === app.me() && a.destination), routes = (await Promise.all(marching.map(a => app.q('route', { armyId: a.id, to: a.destination })))).filter(r => r?.path)
-  const draw = (ctx, scale, shown) => {
-    const k = Math.min(1, 2 / scale)
+  const land = hexes.filter(x => x.surface === 'land').map(x => ({ ...x, id: `p:${x.x},${x.y}` })), outlines = new Map()
+  /** The provinces of a place, each with its group; a nation and a good are read from their lens, asked for once. */
+  const outline = place => { if (!outlines.has(place)) outlines.set(place, (async () => { const [kind, id] = splitPlace(place), ask = kind === 'nation' ? { lens: 'cultural' } : kind === 'good' ? { lens: 'goods', param: id } : null
+    return provincesOfPlace(map, place, { armies: mil.armies, values: ask ? (await app.q('lens', { ...ask, country: app.me() })).values : {} }) })()); return outlines.get(place) }
+  const focused = u.focus ? await outline(u.focus) : null
+  const drawOutline = (ctx, groups, k) => { ctx.save(); ctx.lineCap = 'round'; for (const [style, width] of [['#000', 9], ['#ffe600', 5]]) { ctx.strokeStyle = style; ctx.lineWidth = width * k; borders(ctx, g, land, p => groups[p] ?? null) } ctx.restore() }
+  const draw = (ctx, scale, shown, hovered) => {
+    const { line: k, army: marker } = symbolSize(scale)
     for (const hx of hexes) { const [cx, cy] = g.ctr(hx.x, hx.y); if (!shown(cx, cy)) continue
       const id = `p:${hx.x},${hx.y}`, sel = u.selected?.kind === 'province' && u.selected.id === id, painted = u.paint?.provinces.includes(id)
       hexPath(ctx, cx, cy, g.s); ctx.fillStyle = painted ? '#ffd000' : colour(hx, id); ctx.fill(); ctx.strokeStyle = sel ? '#fff' : 'rgba(0,0,0,.25)'; ctx.lineWidth = (sel ? 3 : 1) * k; ctx.stroke() }
@@ -40,10 +59,12 @@ export async function render(app) {
       if (map.capitals.includes(id)) { ctx.beginPath(); ctx.arc(cx, cy, g.s * .45, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * k; ctx.stroke() }
       if (map.sieges[id]) { ctx.beginPath(); ctx.arc(cx, cy, g.s * .7, 0, 7); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#ffd000'; ctx.lineWidth = 3 * k; ctx.stroke(); ctx.setLineDash([]) } }
     for (const a of mil.armies.filter(a => a.prev && a.prev !== a.position && a.prev.startsWith?.('p:'))) { const [x, y] = at(a.position), [px, py] = at(a.prev), an = Math.atan2(y - py, x - px); ctx.beginPath(); ctx.moveTo(x + 16 * Math.cos(an), y + 16 * Math.sin(an)); for (const d of [2.6, -2.6]) ctx.lineTo(x + 9 * Math.cos(an) + 6 * Math.cos(an + d), y + 9 * Math.sin(an) + 6 * Math.sin(an + d)); ctx.fillStyle = '#fff'; ctx.fill() }
-    for (const a of mil.armies) { const [x, y] = a.position.slice(2).split(',').map(Number), [cx, cy] = g.ctr(x, y), r = 7 * Math.max(k, Math.min(1, 4 / scale)); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = map.countries[a.owner]?.color ?? '#555'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.stroke() }
+    for (const a of mil.armies) { const [x, y] = a.position.slice(2).split(',').map(Number), [cx, cy] = g.ctr(x, y), r = marker; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = map.countries[a.owner]?.color ?? '#555'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.stroke() }
     drawBorders(ctx, k, shown)
     drawEdges(ctx, g, Object.values(map.edges), k, e => map.countries[fortController(e, map.provinces, map.occupations)]?.color)
-    for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) } }
+    for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) }
+    if (hovered ?? focused) drawOutline(ctx, hovered ?? focused, k) }
+  const forts = Object.values(map.edges).filter(e => e.fortress && e.a && e.b).map(e => [e.a, e.b])
   // Borders (ui__kb, Rule 18): Country and Region in every lens; on the Owner lens Region borders are bold too.
   const drawBorders = (ctx, k, shown) => {
     const inner = [], outer = [], near = [[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]], [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]]
@@ -57,6 +78,7 @@ export async function render(app) {
   // Scope by clicking (ui__kb, Rules 38-39): one click = the province, a double click = its Region; an army is picked by clicking its marker.
   const pick = async (mx, my, at) => { const best = nearestHex(g, hexes, mx, my), id = best && `p:${best.x},${best.y}`
     if (!id || !map.provinces[id]) return
+    u.focus = null
     const [cx, cy] = g.ctr(best.x, best.y), own = mil.armies.find(a => a.owner === app.me() && a.position === id), onMarker = own && Math.hypot(mx - cx, my - cy) <= g.s * .5
     const double = u.click?.id === id && at - u.click.at < DOUBLE_CLICK_MS, region = map.regions[id], status = document.getElementById('status')
     u.click = double ? null : { id, at }
@@ -81,45 +103,50 @@ export async function render(app) {
     h('button', { class: 'primary', id: 'paint-confirm', onclick: () => u.paint.provinces.length && openDraft('transferProvinces', { to: u.paint.to, provinces: u.paint.provinces.join(',') }) }, 'Confirm…'),
     h('button', { id: 'paint-cancel', onclick: async () => { u.paint = null; await renderAll() } }, 'Cancel')) : null
   const dipLegend = () => [h('span', null, 'their opinion of you: hostile'), h('i', { style: { display: 'inline-block', width: '90px', height: '10px', background: `linear-gradient(90deg, ${opinionColor(-1)}, ${opinionColor(0)}, ${opinionColor(1)})` } }), h('span', null, 'friendly · stripes:'),
-    Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip' }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
-  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', style: { borderColor: nationColor(n) } }, n)) : null)
+    Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}` }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
+  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}`, style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null)
+  const goodsRow = lensKey === 'goods' ? h('div', { class: 'legend' }, [...rules.goods].sort().map(x => h('button', { class: `chip${x === u.lensParam ? ' on' : ''}`, 'data-place': `good:${x}`, title: `Show ${x} on the map`, onclick: async () => { u.lensParam = x; await renderAll() } }, x))) : null
   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))
   const body = u.mapMode === 'Table' ? card('Provinces', table([{ key: 'id', label: 'province' }, { key: 'owner', label: 'owner' }, { key: 'terrain', label: 'terrain' }, { key: 'region', label: 'region' }, { key: 'population', label: 'pop', num: true }, ...(lens ? [{ key: 'value', label: lensKey, num: true, render: r => fmt(r.value, 1) }] : [])], provRows, { sortKey: 'population', onRow: async r => { await select('province', r.id); await renderAll() }, selected: r => u.selected?.id === r.id }))
-    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush)
-  return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, body)
+    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my); return x?.province && !map.provinces[x.province] ? null : x } })
+  return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, goodsRow, body)
 }
 /** The map in its own viewport: wheel zooms toward the cursor, drag pans, two fingers pinch; the view survives re-renders (app.ui.mapView). */
-function mapViewport(u, g, draw, pick, context, brush) {
-  const cv = h('canvas', { id: 'map' }), box = h('div', { id: 'mapview', title: 'Wheel: zoom · drag: pan · drag the lower right corner to resize' }, cv)
+function mapViewport(u, g, draw, pick, context, brush, { tip, outline, hit }) {
+  const cv = h('canvas', { id: 'map' }), box = h('div', { id: 'mapview' }, cv)
   if (u.mapHeight) box.style.height = `${u.mapHeight}px`
   const size = () => ({ w: box.clientWidth, h: box.clientHeight }), at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
-  let frame = 0
+  let frame = 0, hovered = null, wanted = null
   const paint = () => { frame = 0; const v = size(); if (!v.w || !v.h) return
+    if (u.mapFocus) { u.mapView = focusOn(g, v, u.mapFocus.map(p => p.slice(2).split(',').map(Number))); u.mapFocus = null }
     const view = fit(u.mapView, g, v), dpr = window.devicePixelRatio || 1, ctx = cv.getContext('2d'), W = Math.round(v.w * dpr), H = Math.round(v.h * dpr)
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H)
     const k = view.scale * dpr; ctx.setTransform(k, 0, 0, k, W / 2 - view.cx * k, H / 2 - view.cy * k)
     const [x0, y0] = toMap(view, v, 0, 0), [x1, y1] = toMap(view, v, v.w, v.h), m = 2 * g.s
-    draw(ctx, view.scale, (x, y) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m) }
+    draw(ctx, view.scale, (x, y) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m, hovered) }
   const redraw = () => { frame ||= requestAnimationFrame(paint) }
-  const set = view => { u.mapView = view; redraw() }
+  const set = view => { u.mapView = view; tip.hide(); redraw() }
+  live = { box, highlight: async place => { if (place === wanted) return; wanted = place; const to = place ? await outline(place) : null; if (wanted === place && to !== hovered) { hovered = to; redraw() } } }
   const zoom = (factor, x, y) => { const v = size(); set(zoomAt(u.mapView, g, v, factor, x ?? v.w / 2, y ?? v.h / 2)) }
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * 0.0015), ...at(e)) }, { passive: false })
   const pointers = new Map(); let moved = 0
-  cv.addEventListener('contextmenu', e => { e.preventDefault(); pointers.clear(); const v = size(); context(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.clientX, e.clientY) })
+  cv.addEventListener('contextmenu', e => { e.preventDefault(); tip.hide(); pointers.clear(); const v = size(); context(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.clientX, e.clientY) })
   const paintAt = (e, start) => { const v = size(); brush(...toMap(fit(u.mapView, g, v), v, ...at(e)), start, redraw) }
   let painting = false
   cv.addEventListener('pointerdown', e => { if (e.button) return; if (brush) { painting = true; cv.setPointerCapture(e.pointerId); return paintAt(e, true) } if (!pointers.size) moved = 0; pointers.set(e.pointerId, at(e)); cv.setPointerCapture(e.pointerId) })
-  cv.addEventListener('pointermove', e => { if (painting) return paintAt(e, false); const p = pointers.get(e.pointerId); if (!p) return
+  cv.addEventListener('pointermove', e => { if (painting) return paintAt(e, false); const p = pointers.get(e.pointerId)
+    if (!p) { if (e.pointerType === 'mouse') { const v = size(), view = fit(u.mapView, g, v); tip.show(hit(view.scale, ...toMap(view, v, ...at(e))), e.clientX, e.clientY) } return }
     const q = at(e), other = [...pointers].find(([id]) => id !== e.pointerId)?.[1], dist = a => Math.hypot(a[0] - other[0], a[1] - other[1])
     moved += Math.hypot(q[0] - p[0], q[1] - p[1]); pointers.set(e.pointerId, q)
     if (other) { moved += 5; zoom(dist(q) / (dist(p) || 1), (q[0] + other[0]) / 2, (q[1] + other[1]) / 2) }
     else if (moved >= 5) { const v = size(); set(panBy(fit(u.mapView, g, v), g, v, q[0] - p[0], q[1] - p[1])) } })
   cv.addEventListener('pointerup', e => { painting = false; if (!pointers.delete(e.pointerId) || pointers.size || moved >= 5) return
     const v = size(); pick(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.timeStamp) })
+  cv.addEventListener('pointerleave', () => tip.hide())
   cv.addEventListener('pointercancel', e => { painting = false; pointers.delete(e.pointerId) })
   new ResizeObserver(() => { if (!box.isConnected) return; if (box.style.height) u.mapHeight = box.offsetHeight; redraw() }).observe(box)
   const btn = (label, title, fn) => h('button', { title, onclick: fn }, label)
-  return h('div', { class: 'card', id: 'mapwrap' }, h('div', { class: 'row' }, btn('+', 'Zoom in', () => zoom(1.5)), btn('−', 'Zoom out', () => zoom(1 / 1.5)), btn('Fit', 'Whole map', () => set(null)), h('span', { class: 'muted' }, 'wheel: zoom · drag: pan · right-click: actions')), box)
+  return h('div', { class: 'card', id: 'mapwrap' }, h('div', { class: 'row' }, btn('+', 'Zoom in', () => zoom(1.5)), btn('−', 'Zoom out', () => zoom(1 / 1.5)), btn('Fit', 'Whole map', () => set(null)), h('span', { class: 'muted' }, 'wheel: zoom · drag: pan · right-click: actions · lower right corner: resize')), box, tip.el)
 }

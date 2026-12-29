@@ -26,9 +26,10 @@ export function makeCtx(state, ruleset, {modules, registry, start, viewer}) {
   return ctx
 }
 
-export class TurnReport { constructor() { this.executed = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
-  reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, reasons}) }
-  refuse(a, g) { this.refused.push({id: a.id, type: a.type, holders: g.holders}) } }
+// `executed` = ids of every act; `orders` = the player's own orders that were carried out. An order in the report says whose it is and what it was about, so that a reader can tell what concerns it.
+export class TurnReport { constructor() { this.executed = []; this.orders = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
+  reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, actor: a.actor, params: a.params, reasons}) }
+  refuse(a, g, domain = null) { this.refused.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, holders: g.holders}) } }
 
 // ---- scheduler (deferred effects)
 export function nextId(ctx, prefix) { return `${prefix}${ctx.state.meta.seq = (ctx.state.meta.seq ?? 0) + 1}` }
@@ -80,7 +81,7 @@ function act(ctx, a) {
   const t = ctx.registry.get(a.type)
   const v = validate({...ctx, state: ctx.start}, a); if (!v.ok) { ctx.report.reject(a, v.reasons ?? ['invalid']); return }
   const g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
-  const refuse = () => { ctx.report.refuse(a, g); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
+  const refuse = () => { ctx.report.refuse(a, g, t.gateDomain?.(ctx, a) ?? null); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
   if (g.foreign?.length) { refuse(); return }                                    // a foreign Veto cannot be forced through Control
   const consider = () => { const taken = ctx.modules.some(m => m.onConsider?.(ctx, a, g.holders ?? [])); if (taken) { ctx.report.considered.push({id: a.id, type: a.type}); ctx.bump(true) } return taken }      // module hook: an assembly takes the law into consideration instead
   if (g.blocked && !a.forceThroughControl) { if (!g.weakOnly || !consider()) refuse(); return }                   // a weak Veto alone does not keep a law from being debated: the vote may override it
@@ -88,8 +89,10 @@ function act(ctx, a) {
   if (consider()) return
   if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); return }
   const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change
+  const told = a.actor.kind === 'government' && a.actor.country === ctx.start.player && !a.id.startsWith('ai.') ? {id: a.id, type: a.type, actor: a.actor, params: a.params, domain: t.gateDomain?.(ctx, a) ?? null} : null
   for (const m of ctx.modules) m.onAct?.(ctx, a, t)                                         // module hook, BEFORE apply (it reads the state the act is about to change): a Right granted during a debate is a concession
   watchLedgers(ctx, a.type, () => t.apply(ctx, a)); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump(!!t.keepsLand)
+  if (told) ctx.report.orders.push(told)
 }
 
 export function resolveTurn(state0, ruleset, orders, {modules, registry, viewer, aiOrders = () => [], dryRun = false}) {

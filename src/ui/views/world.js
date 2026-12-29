@@ -33,6 +33,8 @@ function relationsCard(app, me, others, states, mirror, N) {
     body.replaceChildren(...rows) }
   draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Country', 'Relations', 'tie', 'what you think of them', 'what they think of you', 'causes for war against you', 'share of world power'].map(t => h('th', null, t)))), body))) }
 
+export { STATE }
+
 // ---- War: every war of yours, side against side
 const men = x => Math.round(x).toLocaleString('en'), pct = x => `${Math.round(x * 100)}%`
 /** How the estimate reads, from the player's side. */

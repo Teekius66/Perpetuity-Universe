@@ -28,6 +28,7 @@ CommitmentsLedger: readout `commitments(country)` → armies + standing commitme
 Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
 ```
 - **(code-led)** pool meters, Ledger/net flow, alert counts, Message Feed (non-modal, one message per event), attention badges, and the End Turn Preflight were listed as **not in code** (partly stale: see below); (2026-12-25) the slider is in code; `run(n)` with n > 1 calls `client.runTurns`, repaints after every turn, offers Stop, locks orders and the Country selector, and stops at the first urgent message. The report modal is the pre-2026-11-09 Turn Report.
+- **Message Feed (2026-12-28)**: `client/messages.js` (pure). `turnMessages(state, report, turn, me, actText)` -> `[{turn, country, kind, ws, text, urgent, place, battle?}]`, only what concerns `me`; `ui/extras.js` files them (`collect`, `diploNews`), `feedOf(app)` = those of the Country played now, used by the list, the counts and the badges. `app.ui.feedOpen` is changed only by `#feedtoggle` (class `urgent`), a Battle Report's state is kept on its message (`open`). Tests: `tests/messages.test.js`.
 - **(code-led, 2026-11-21)** the Commitments ledger reads `state.commitments`, so the Government's `extendDebates`, `freeColonization` and (2026-11-28) `declareEmergencyPowers` commitments appear as rows; only a propaganda commitment has a release button (the debate extension is lifted from the slate card's form `liftExtendDebates`, the free colonization from `liftFreeColonization`, the Emergency Powers from the Apparatus card's Lift button, which opens `liftEmergencyPowers`; `app.js`'s `LIFT` table maps propaganda, freeColonization and extendDebates to their lift forms, re-read 2026-12-08).
 - **(target, spec decisions)**: `messages(country)` readout built from `TurnReport` plus Decision Log entries visible to the player (kind tag, pipeline order, link to source); `badges(country)` readout (counts of unopened items, read markers UI-local); `preflight(orders)` readout = engine `preview` over queued orders (see `actions__spec.md`); slider with `runTurns` stopping at the first message that requires attention.
 - **(spec decision, 2026-12-04)** a sign-off of a Peace Conference that the `war` Veto holders refuse is reported through the existing Turn Report ("refused by Veto", with the holders) — the same path as any refused draft; the Negotiations card does not list the refusing holders (kb Status: open).
@@ -102,6 +103,16 @@ Code: `client/readouts.js` (`preview`), `ui/app.js` (`openDraft`, `renderTray`)
 Code: `ui/hexmap.js` (`geometry`, `hexPath`, `pickHex`, `drawEdges(ctx, g, edges, k)`, `TERRAIN`, `SURFACE`), `ui/mapview.js`, `ui/views/map.js`, `client` `map` readout (`grid`, `hexes`, `provinces`, `regions` = `regionSnapshot.assignment`, `countries`, `edges`)
 - **Map viewport** (`ui/mapview.js`, pure; wiring in `ui/views/map.js`): `view = {scale, cx, cy} | null` (`app.ui.mapView`, the centre in map units; null = bird view), `app.ui.mapHeight`. `limits` = [whole map fits, one hex fills the viewport]; wheel: `scale × exp(-deltaY × 0.0015)`, the point under the cursor stays put; drag pans (a move under 5 px is a click); two-finger pinch zooms; buttons +, −, Fit; viewport `resize: vertical`, redrawn by a ResizeObserver; only hexes in view are drawn; hex borders stay at most 2 screen px (selected 6).
 - Pointy-top odd-r canvas of the scenario grid; click picks the nearest hex. "Every hex a province, 500" is scenario/data (`world_map__spec.md`), not a UI assumption.
+
+### Map Tooltips (2026-12-28)
+Code: `ui/maptip.js` (`mapTip`), `ui/mapview.js` (`hitAt`, `symbolSize`), `client/readouts.js` (`mapForts`)
+- `hitAt(g, scale, hexes, armies, forts, x, y)` -> `{armies} | {fort: [a, b]} | {province} | null`, map units; `symbolSize(scale)` is shared with the drawing. `#maptip` is asked for at the first hover (`relationStates`, `world`, `mapForts`), once per render of the map; mouse only.
+- `mapForts` = the rows of `forts` for every fortress, plus `edges`, `holders`, `builders`.
+
+### Map Focus and Highlight (2026-12-28)
+Code: `client/messages.js` (`placeOfOrder`, `placeOfCells`, `provincesOfPlace`), `ui/views/map.js` (`hookHighlight`, `focusPlace`), `ui/mapview.js` (`focusOn`)
+- A place is a string: `province:`, `region:`, `regions:a,b`, `country:`, `nation:`, `army:`, `good:` + id. Any element with `data-place` highlights it; one listener on the document serves all of them.
+- `app.ui.focus` = the place outlined until the next click on the map, Esc or Back to Empire; `app.ui.mapFocus` = provinces to centre on at the next paint (`focusOn`: with room around, never closer than 14 hexes across).
 
 ### Edge Rendering (structural, identical across lenses)
 Code: `ui/hexmap.js` (`drawEdges`; not read) — called once per render, independent of the lens; river/bridge/pass/sea-lane/fortress styling **not verified**.

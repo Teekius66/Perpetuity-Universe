@@ -58,6 +58,7 @@ function buildTop() {
   document.addEventListener('keydown', async e => { if (e.key !== 'Escape') return; closeContextMenu(); if (app.ui.paint) { app.ui.paint = null; return renderAll() } if (!$('draft').firstChild) await clearFocus() })
   $('debug').onchange = async e => { app.ui.debug = e.target.checked; await renderAll() }
   $('workspaces').replaceChildren(...Object.keys(WORKSPACES).map(n => h('button', { class: 'ws', id: `ws-${n}`, onclick: async () => { app.ui.workspace = n; X.read(app, n); await renderAll() } }, n)))
+  mapView.hookHighlight()
   $('traytoggle').onclick = async () => { app.ui.trayOpen = !app.ui.trayOpen; await renderTray() }
   $('ledgertoggle').onclick = async () => { app.ui.ledgerOpen = !app.ui.ledgerOpen; await renderTray() } }
 
@@ -67,7 +68,7 @@ export async function run(n) {
   if (n > 1) rep = await runMany(n)
   else { document.body.inert = true                                                // no orders or clicks while the turn is resolved
     try { const r = await app.client.endTurn(); rep = r.report; X.collect(app, rep, r.turn); await X.diploNews(app, r.turn) } finally { document.body.inert = false } }
-  app.ui.report = rep; $('status').textContent = ''; app.ui.armed = null; app.ui.feedOpen ||= app.ui.feed.some(m => m.unread && m.urgent); await renderAll() }
+  app.ui.report = rep; $('status').textContent = ''; app.ui.armed = null; await renderAll() }
 
 /** The nation one plays only to watch the world: known by its name, whatever its id (designer 2026-12-27). */
 export const isObserver = name => name?.trim().toLowerCase() === 'observer'
@@ -103,7 +104,7 @@ export async function renderAll({ quiet = false } = {}) {
 
 function renderScopePicker(ests) {
   const f = app.ui.filter, uniq = k => [...new Set(ests.flatMap(e => String(e[k]).split('+')))].sort()
-  const sel = (k, label) => h('label', { class: 'pick' }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
+  const sel = (k, label) => h('label', { class: 'pick', 'data-place': f[k] && k !== 'estate' ? `${k}:${f[k]}` : null }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
   const sc = scopeOf(f), one = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null, narrowed = !!app.ui.selected || Object.keys(f).length > 0
   const step = (from, to) => async () => { if (!from.length) return; to.push({ ...app.ui.filter }); app.ui.filter = from.pop(); await renderAll() }
   $('scope').replaceChildren(h('button', { title: 'Back', disabled: !app.ui.back.length, onclick: step(app.ui.back, app.ui.fwd) }, '←'), h('button', { title: 'Forward', disabled: !app.ui.fwd.length, onclick: step(app.ui.fwd, app.ui.back) }, '→'), h('span', { class: 'muted' }, 'Scope'), sel('nation', 'Nation'), sel('estate', 'Estate'), sel('region', 'Region'), h('button', { id: 'scope-reset', onclick: clearFocus }, 'Empire'),
@@ -115,14 +116,14 @@ async function renderDock() {
   const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected
   $('body').style.gridTemplateColumns = economyView.halfDock(app.ui) && innerWidth > 1000 ? 'minmax(0,1fr) minmax(0,1fr)' : ''      // the Trade map takes half of the screen
   d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
-async function clearFocus() { app.ui.selected = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
+async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
 
 // ---- Orders tray + Commitments ledger
 async function renderTray() {
   const orders = await app.q('orders'), t = $('tray'), n = orders.length
   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
   let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
-  fb.textContent = `Messages (${app.ui.feed.filter(m => m.unread).length})`
+  fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))
   const body = h('div', { class: 'trayBody' })
   if (app.ui.trayOpen) {
     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))

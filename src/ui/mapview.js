@@ -23,3 +23,19 @@ export function nearestHex(g, hexes, mx, my) {
   for (const h of hexes) { const [cx, cy] = g.ctr(h.x, h.y), d = (cx - mx) ** 2 + (cy - my) ** 2; if (d < bd) { bd = d; best = h } }
   return bd <= g.s * g.s ? best : null
 }
+/** The view that shows the hexes `points` ([x, y] pairs) in the middle, with room around them and never closer than `span` hexes across. */
+export function focusOn(g, v, points, span = 14) {
+  const xs = points.map(([x, y]) => g.ctr(x, y)[0]), ys = points.map(([x, y]) => g.ctr(x, y)[1]), lo = [Math.min(...xs), Math.min(...ys)], hi = [Math.max(...xs), Math.max(...ys)], room = 3 * g.w
+  const scale = Math.min(v.w / (hi[0] - lo[0] + 2 * room), v.h / (hi[1] - lo[1] + 2 * room), v.w / (span * g.w))
+  return fit({ scale, cx: (lo[0] + hi[0]) / 2, cy: (lo[1] + hi[1]) / 2 }, g, v) }
+/** How large map symbols are drawn, in map units, at a scale: lines and fortresses (`line`), army markers (`army`). */
+export const symbolSize = scale => { const line = Math.min(1, 2 / scale); return { line, army: 7 * Math.max(line, Math.min(1, 4 / scale)) } }
+/** What stands under the map point (mx, my): {armies} at a marker, else {fort} (the border [a, b]), else {province}, else null.
+ *  `armies` = [{position}], `forts` = [[a, b]]; the nearest symbol wins, a marker reaches 3 screen pixels past its edge. */
+export function hitAt(g, scale, hexes, armies, forts, mx, my) {
+  const { line, army } = symbolSize(scale), slack = 3 / scale, spot = id => g.ctr(...id.slice(2).split(',').map(Number)), far = ([x, y]) => Math.hypot(x - mx, y - my)
+  let best = null, bd = Infinity
+  for (const position of new Set(armies.map(a => a.position))) { const d = far(spot(position)); if (d <= army + slack && d < bd) { bd = d; best = { armies: armies.filter(a => a.position === position) } } }
+  for (const [a, b] of forts) { const A = spot(a), B = spot(b), d = far([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); if (d <= 9 * line + slack && d < bd) { bd = d; best = { fort: [a, b] } } }
+  if (best) return best
+  const hex = nearestHex(g, hexes, mx, my); return hex ? { province: `p:${hex.x},${hex.y}` } : null }

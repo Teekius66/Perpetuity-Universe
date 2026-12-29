@@ -1,57 +1,58 @@
 // ui/extras.js — Message Feed, badges, Preflight, Allocation Dial widget, Region and Nation cards, explorer (ui__kb). UI-local state only.
 import { namer } from '../client/negotiationScreen.js'
 import { decisionText } from '../client/termWords.js'
+import { turnMessages, splitPlace } from '../client/messages.js'
 import { WAR_BROKE_OUT } from '../modules/diplomacy/treaties.js'
 import { h, card, table, kv, bar, badge, fmt } from './dom.js'
 import { select, openDraft, renderAll } from './app.js'
 import { covers } from '../kernel/scope.js'
 import { scopeLabel } from './scope.js'
 import { breakdown } from './views/breakdown.js'
-import { bodyName } from '../client/lawWords.js'
 import { actText } from './views/debate.js'
 import { mobilizeEmpire } from './views/mobilize.js'
+import { focusPlace } from './views/map.js'
 
 // ---- Message Feed and attention badges
+/** The log keeps the last messages of every Country played; only those of the Country played now are shown and counted. */
+export const feedOf = app => app.ui.feed.filter(m => m.country === app.me())
+const post = (app, list) => { app.ui.feed.unshift(...list.map(m => ({ ...m, unread: true })).reverse()); app.ui.feed.length = Math.min(app.ui.feed.length, 200) }
+/** Files the messages of a turn (client/messages.js); true when one of them is urgent. */
 export function collect(app, rep, turn) {
-  const add = (kind, ws, text, urgent) => app.ui.feed.unshift({ turn, kind, ws, text, urgent, unread: true })
-  for (const r of rep.executed) if (r.actor?.country === app.me()) add('order', 'Map', `${r.type} executed`)
-  for (const r of rep.rejected) add('rejected', 'Map', `${r.type}: ${(r.reasons ?? []).join(', ')}`, true)
-  for (const r of rep.refused) add('refused', 'Polity', `${r.type ?? r.a?.type} refused by ${(r.holders ?? r.g?.holders ?? []).join(', ') || 'Veto'}`, true)
-  for (const b of rep.battles ?? []) if (Object.values(b.battle.sides).includes(app.me())) { add('battle', 'Military', `Battle at ${b.battle.province}: ${b.battle.sides[b.winner]} won`, true); app.ui.feed[0].battle = b }
-  for (const d of rep.disengagements ?? []) if (d.owner === app.me()) add('battle', 'Military', `${d.outcome} at ${d.province}`)
-  for (const [key, d] of Object.entries(app.client.state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== app.me()) continue
-    const what = actText(d.bill.law), now = turn - 1
-    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`)
-    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, true)
-    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, true) }
-  if (rep.entitlementLosses?.length) add('entitlement', 'Polity', `${rep.entitlementLosses.length} entitlement loss(es)`)
-  app.ui.feed.length = Math.min(app.ui.feed.length, 200)
-  return app.ui.feed.some(m => m.turn === turn && m.urgent) }
-/** Diplomacy news for the player: a session or term from the other side, an incoming proposal, a war declared on it. Each is reported once; the first look at a Country only records what is there. */
+  const list = turnMessages(app.client.state, rep, turn, app.me(), actText); post(app, list)
+  return list.some(m => m.urgent) }
+/** Diplomacy news for the player: a session or term from the other side, an incoming proposal, a war declared on it. Each is reported once; the first look at a Country only records what is there. A row = [key, workspace, text, the other Country, tab]. */
 export async function diploNews(app, turn) {
   const me = app.me(), [ng, tr, mil] = await Promise.all([app.q('negotiations', { country: me }), app.q('treaties', { country: me }), app.q('military', { country: me })]), news = [], N = namer(app.client.state)
   for (const n of ng.filter(x => x.state === 'open')) { const other = n.a === me ? n.b : n.a, peace = n.kind === 'peace' ? 'Peace Conference' : 'Negotiation'
-    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${N(other)}`])
-    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${N(other)}: new terms on the table`]) }
-  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${N(p.from)}`])
+    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${N(other)}`, other, 'Negotiations'])
+    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${N(other)}: new terms on the table`, other, 'Negotiations']) }
+  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${N(p.from)}`, p.from, 'Negotiations'])
   const D = app.client.state.diplomacy, WHY = { veto: 'your estates vetoed it', 'their-veto': 'their estates vetoed it', unsigned: 'they did not sign it' }
-  for (const [id, f] of Object.entries(D.failedPeace ?? {})) { const w = app.client.state.war.wars.find(x => x.id === id); if (w && f.side === me) news.push([`peace-failed:${id}:${f.turn}`, 'Diplomacy', `The peace you signed with ${N(w.a === me ? w.b : w.a)} did not come about: ${WHY[f.why]}`]) }
-  for (const e of D.joint ?? []) { if (e.member === me && e.atOnce) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}`])
-    else if (e.member === me && !e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} means to ${decisionText(e, N, D).replace(/^./, c => c.toLowerCase())}. You may veto it this turn`])
-    if (e.by === me && e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`]) }
+  for (const [id, f] of Object.entries(D.failedPeace ?? {})) { const w = app.client.state.war.wars.find(x => x.id === id); if (w && f.side === me) news.push([`peace-failed:${id}:${f.turn}`, 'Diplomacy', `The peace you signed with ${N(w.a === me ? w.b : w.a)} did not come about: ${WHY[f.why]}`, w.a === me ? w.b : w.a, 'Negotiations']) }
+  for (const e of D.joint ?? []) { if (e.member === me && e.atOnce) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}`, e.by, 'Treaties'])
+    else if (e.member === me && !e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} means to ${decisionText(e, N, D).replace(/^./, c => c.toLowerCase())}. You may veto it this turn`, e.by, 'Treaties'])
+    if (e.by === me && e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`, e.member, 'Treaties']) }
   for (const n of ng.filter(x => x.state !== 'open')) { const other = n.a === me ? n.b : n.a
-    if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`])
-    for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`]) }
-  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Diplomacy', `${N(w.a)} declared war on you`])
+    if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`, other, 'Negotiations'])
+    for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`, x.country, 'Negotiations']) }
+  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Diplomacy', `${N(w.a)} declared war on you`, w.a, 'War'])
   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
   if (first) return false
-  for (const [, ws, text] of new Map(fresh.map(f => [f[2], f])).values()) app.ui.feed.unshift({ turn, kind: 'diplomacy', ws, text, urgent: true, unread: true })
+  post(app, [...new Map(fresh.map(f => [f[2], f])).values()].map(([, ws, text, other, tab]) => ({ turn, country: me, kind: 'diplomacy', ws, tab, text, urgent: true, place: `country:${other}` })))
   return fresh.length > 0 }
-export const badgeCount = (app, ws) => app.ui.feed.filter(m => m.unread && m.ws === ws).length
-export const read = (app, ws) => app.ui.feed.forEach(m => { if (m.ws === ws) m.unread = false })
-export const feedList = (app, battleCard) => app.ui.feed.length ? table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
-  { key: 'text', label: 'message', render: m => (m.battle ? h('details', null, h('summary', null, m.text), battleCard(m.battle)) : h('a', { class: 'link', onclick: async () => { app.ui.workspace = m.ws; m.unread = false; await renderAll() } }, m.text)) }], app.ui.feed) : h('p', { class: 'muted' }, 'No messages yet.')
+export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
+export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
+const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; read(app, m.ws); await renderAll() }
+/** A click on a message shows its place on the map; without one it opens the tab the message belongs to, which also has a button of its own. */
+const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await focusPlace(app, m.place)) await openTab(app, m) }
+const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
+export function feedList(app, battleCard) {
+  const list = feedOf(app), N = namer(app.client.state); if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
+  const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
+  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
+    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: 'link', title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
+    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => { m.unread = false; return openTab(app, m) } }, `Open ${m.tab ?? m.ws}`)) }], list) }
 
 // ---- End Turn Preflight: advisory, never blocks
 export async function preflightSheet(app, go) {
