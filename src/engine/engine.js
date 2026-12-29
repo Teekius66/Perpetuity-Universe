@@ -86,6 +86,7 @@ function step2(ctx, planned) {
   const late = a => (ctx.registry.get(a.type)?.early ? 0 : 1)
   const all = [...planned, ...cellActs].sort((a, b) => late(a) - late(b) || (a.actor.kind + (a.actor.country ?? a.actor.key)).localeCompare(b.actor.kind + (b.actor.country ?? b.actor.key)) || a.id.localeCompare(b.id))
   for (const a of all) act(ctx, a)
+  if (!ctx.dryRun) for (const m of ctx.modules) for (const a of m.afterOrders?.(ctx) ?? []) act(ctx, a)      // module hook: acts that fall due once the orders are in (a saved draft whose debate ends this turn)
   const accepted = (ctx.state.admin?.answers ?? []).filter(a => a.vetoSettled)                      // packages accepted just now run at once, after the other orders
   if (accepted.length) { ctx.state.admin.answers = ctx.state.admin.answers.filter(a => !a.vetoSettled); for (const a of accepted) act(ctx, a) }
 }

@@ -6,7 +6,7 @@ import { covers } from '../../kernel/scope.js'
 import { step6, addressed, extensionShare, questionScope } from './step.js'
 import { recordObservations, observedEscalation, liveThreshold, auditDraw, cellSeen, cellThreshold } from './observation.js'
 import { openDebates, agendaOf, parseAssembly } from './queue.js'
-import { decideDebates, onAct as concede } from './decision.js'
+import { decideDebates, dueDrafts, onAct as concede } from './decision.js'
 import { hasAssembly } from '../polity/say.js'
 import { bills, onConsider, considerationOf, votersFor } from './assembly.js'
 import { emergencyFactors, applyEmergencyCosts, emergencyReadout } from './emergency.js'
@@ -35,6 +35,7 @@ export function slateReadout(ctx, country) {
     assemblies: asms.map(asm => { const a = agendaOf(ctx, parseAssembly(asm)); return { assembly: asm, exists: hasAssembly(ctx, parseAssembly(asm)), cap: a.cap, slots: a.slots, open: Object.values(D).filter(d => d.assembly === asm && !d.expired && !d.decided).length } }) } }
 export const administrationModule = { id: 'administration', steps: { 6: ctx => { applyEmergencyCosts(ctx); step6(ctx); recordObservations(ctx); decideDebates(ctx); openDebates(ctx) } },      // Emergency Powers' legitimacy cost, then the slate, then the votes of open debates (a decided debate frees its slot), then the queue
   onConsider, votersFor,                                                                                                                        // engine hook: a law of the Government goes to its assembly first
+  afterOrders: dueDrafts,                                                                                                            // engine hook after the orders of step 2: drafts whose debate ends now are accepted
   onAct: (ctx, a, t) => concede(ctx, a, t),                                                                                          // engine hook before an action applies: a Right granted during a debate is a concession
   derive: {
   observedEscalation, liveThreshold, cellSeen, cellThreshold,

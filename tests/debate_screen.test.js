@@ -278,3 +278,33 @@ test('the map of the Regions is there without measures, and says nothing about a
   const w = await debating(), key = w.d.keys[0], v = debateScreen(w.c, { key, country: w.me }); assert.equal(v.acts.length, 0); assert.equal(v.vote, null)
   assert.ok(Object.keys(v.regions).length > 1); for (const r of Object.values(v.regions)) { assert.equal(r.score, null); assert.ok(r.population > 0) }
 })
+
+// ---- round 16 (2026-12-29)
+import { widest } from '../src/client/debateScreen.js'
+const BREAD = { type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }
+test('a saved draft is accepted by itself in the last turn of its debate, not before', async () => {
+  const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
+  await w.c.submit(order(w, 'draft', [BREAD])); let last
+  while (w.c.state.meta.turn < end) { assert.equal(P().decided, undefined, `turn ${w.c.state.meta.turn}`); last = await w.c.endTurn() }
+  assert.ok(P().decided.accepted); assert.equal(P().decided.turn, end - 1); assert.equal(w.c.state.economy.goodTariffs[w.me].Bread, 0.01)
+  assert.ok(last.report.orders.some(o => o.type === 'proposeAnswer' && o.params.saved)); assert.ok(last.report.orders.some(o => o.type === 'setTariff'))
+})
+test('a draft saved in the very last turn counts; one under a Veto does not, and the report says why', async () => {
+  for (const vetoes of [[[]], [['a|b|c']]]) { const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
+    while (w.c.state.meta.turn < end - 1) await w.c.endTurn()
+    const o = order(w, 'draft', [BREAD]); await w.c.submit({ ...o, params: { ...o.params, vetoes } }); const { report } = await w.c.endTurn()
+    assert.equal(!!P().decided?.accepted, !vetoes[0].length); assert.equal(report.rejected.some(r => r.type === 'proposeAnswer' && /veto by/.test(r.reasons.join())), !!vetoes[0].length) }
+})
+test('an empty package is no draft: the debate runs out undecided', async () => {
+  const w = await debating(), key = w.d.keys[0], end = w.c.state.polity.debate[key].since + w.c.state.polity.debate[key].duration
+  while (w.c.state.meta.turn < end) await w.c.endTurn(); assert.equal(w.c.state.polity.debate[key]?.decided, undefined)
+})
+test('of demands of the same type only the more general one stays, taxes excepted; people who do not overlap keep both', async () => {
+  const w = await debating(), ctx = w.c.viewCtx(), all = { kind: 'empire' }, cells = w.d.issues[0].header.raisers, region = k => k.split('|')[2], [a] = cells, b = cells.find(k => region(k) !== region(a))
+  const at = k => ({ kind: 'region', region: region(k) }), law = (id, scope, more) => ({ type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id, scope, value: true, ...more }] } }), tax = scope => ({ type: 'setTaxLaw', params: { scope, market: 0, wealth: 0 } }), row = (act, need, rank, further = false) => ({ act, needs: [need], rank, further })
+  const [x, ...rest] = widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('LegalImmunity', all), 'superiority', 3, true)]); assert.equal(rest.length, 0); assert.deepEqual(x, { act: law('LegalImmunity', all), needs: ['superiority', 'security'], rank: 1, further: false })
+  assert.equal(widest(ctx, w.me, [row(tax(at(a)), 'comfort', 1), row(tax(all), 'fairness', 1)]).length, 2)
+  assert.equal(widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('LegalImmunity', at(b)), 'security', 1)]).length, 2)
+  assert.equal(widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('MarriageAutonomy', all), 'solidarity', 1)]).length, 2)
+  const seats = widest(ctx, w.me, [row(law('Council', at(a), { domains: ['war'] }), 'security', 1), row(law('Council', all, { domains: ['taxLaw'] }), 'fairness', 1)]); assert.equal(seats.length, 1); assert.deepEqual(seats[0].act.params.entries[0].domains, ['taxLaw', 'war'])
+})

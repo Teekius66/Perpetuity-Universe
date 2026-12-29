@@ -10,7 +10,7 @@ import { covers } from '../../kernel/scope.js'
 import { domainsOfAct, freeDomainsOf, gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { parseCellKey } from '../../kernel/ids.js'
-import { addressed, factionOf, countryOf, debateLength } from './step.js'
+import { addressed, factionOf, countryOf, debateLength, extendedNow } from './step.js'
 import { parseAssembly } from './queue.js'
 import { sits } from '../polity/say.js'
 import { bindsFor, passOver, voteOn } from './assembly.js'
@@ -116,6 +116,16 @@ export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted 
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
   if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
   ctx.bump() }
+
+/** Module hook, called by the engine in step 2 after the orders: a saved draft is accepted by itself in the last turn of its debate (designer 2026-12-29), exactly as if the Government pressed Accept now.
+ *  Returns those orders, one per package. What Accept would refuse (a Veto, a measure no longer possible) is refused here too, and the debate ends undecided. An extended debate goes on, and so does its draft. */
+export function dueDrafts(ctx) {
+  const turn = ctx.state.meta.turn, due = Object.entries(ctx.state.polity?.debate ?? {}).filter(([, d]) => d.proposal?.draft && d.assembly && !d.bill && !d.decided && !d.expired && turn + 1 - d.since >= debateLength(ctx, d)).sort(([a], [b]) => (a < b ? -1 : 1)); if (!due.length) return []
+  const byKey = Object.fromEntries(ctx.derive.polity.topics().map(q => [q.key, q])), packages = new Map()
+  for (const [key, d] of due) { const q = byKey[key]; if (!q || extendedNow(ctx, q)) continue
+    const country = countryOf(ctx, q), acts = actsOf(d.proposal), id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(acts)}`
+    if (!packages.has(id)) packages.set(id, { country, acts, vetoes: d.proposal.vetoes ?? [], keys: [] }); packages.get(id).keys.push(key) }
+  return [...packages.values()].map(({ country, acts, vetoes, keys }, i) => ({ id: `draft.${turn}.${i}`, actor: { kind: 'government', country }, type: 'proposeAnswer', visibility: 'public', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true, saved: true } })) }
 
 /** Module hook, called by the engine before an action is applied: a Rights/Duties act taken by the Government while a Question of its Country is being debated counts as a concession
  *  for every such debate whose faction gains from it (kb internal politics, Question handling: "a Right granted during a debate counts"). */

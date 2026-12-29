@@ -13,6 +13,8 @@ import { acceptance } from '../modules/polity/behaviour.js'
 import { DEMOB, levyMen, threatsTo } from '../modules/polity/demobilize.js'
 import { demobilizable } from '../modules/war/mobilization.js'
 import { needOf } from '../modules/war/logistics.js'
+import { scopeCtx } from '../modules/administration/module.js'
+import { covers } from '../kernel/scope.js'
 
 const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 0)
 
@@ -119,8 +121,34 @@ function suggestions(client, ctx, group, country) {
     for (const x of d.usual) offer(x.act, q.need, x.rank)
     const last = USUAL[q.need]?.length ?? 0, home = demobWish(ctx, q, country); if (home) offer(home.act, q.need, last + 1).why ??= home.why
     d.further.forEach((act, i) => offer(act, q.need, last + 2 + i, true)) }
-  return [...out.values()].sort((a, b) => a.further - b.further || a.rank - b.rank)
+  return widest(ctx, country, [...out.values()]).sort((a, b) => a.further - b.further || a.rank - b.rank)
 }
+
+/** What a demand is about apart from the people it reaches: two demands with the same subject are of the same type. null = it is never folded: a tax (designer 2026-12-29), or an act without a scope. */
+function subjectOf({ type, params: p }) {
+  if (type === 'setTaxLaw') return null
+  if (type === 'reformRightsDuties') return JSON.stringify([type, p.entries.map(e => [e.kind, e.id, e.goods ?? null, e.pools ?? null]).sort()])
+  if (type === 'setAssembly') return JSON.stringify([type, p.level, p.on])
+  return p.scope ? JSON.stringify([type, p.good ?? null]) : null }
+/** The cells of the Country a demand reaches. */
+function reachOf(ctx, country, { params: p }) {
+  const sc = scopeCtx(ctx, country), scopes = p.entries ? p.entries.map(e => e.scope) : p.regions ? p.regions.map(region => ({ kind: 'region', region })) : [p.scope]
+  return new Set(sc.cellKeys().filter(k => scopes.some(s => covers(s, k, sc)))) }
+/** Of demands of the same type only the one with the more general scope stays (designer 2026-12-29); it takes over the issues, the better rank and the matters of a seat. Demands for people who do not overlap, or only in part, both stay. */
+export function widest(ctx, country, list) {
+  const rows = list.map(x => ({ x, subject: subjectOf(x.act), reach: null })), kept = []
+  for (const r of rows) if (r.subject) r.reach = reachOf(ctx, country, r.x.act)
+  for (const r of [...rows].sort((a, b) => (b.reach?.size ?? 0) - (a.reach?.size ?? 0))) {
+    const over = r.subject && kept.find(o => o.subject === r.subject && [...r.reach].every(k => o.reach.has(k)))
+    if (!over) { kept.push(r); continue }
+    const o = over.x; over.x = { ...o, act: withDomains(o.act, r.x.act), needs: [...new Set([...o.needs, ...r.x.needs])], rank: Math.min(o.rank, r.x.rank), further: o.further && r.x.further, ...(o.why ?? r.x.why ? { why: o.why ?? r.x.why } : {}) } }
+  const left = new Set(kept); return rows.filter(r => left.has(r)).map(r => r.x) }
+/** A seat that is to speak on the matters of both demands (no `domains` = on everything). */
+function withDomains(act, other) {
+  if (!act.params.entries?.some(e => e.domains)) return act
+  return { ...act, params: { ...act.params, entries: act.params.entries.map(e => { const o = other.params.entries.find(x => x.kind === e.kind && x.id === e.id); if (!e.domains || !o) return e
+    if (!o.domains) { const { domains, ...rest } = e; return rest }
+    return { ...e, domains: [...new Set([...e.domains, ...o.domains])] } }) } } }
 /** The demands of one issue, worked out once per state of the game: the screen is drawn again at every click. */
 const memo = new WeakMap()
 function asked(client, ctx, q) { let m = memo.get(ctx); if (!m) memo.set(ctx, m = new Map()); if (!m.has(q.key)) m.set(q.key, demandsOf(ctx, q, () => client.ctx())); return m.get(q.key) }
