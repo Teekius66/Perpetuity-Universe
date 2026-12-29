@@ -1,4 +1,5 @@
 // diplomacy/actTerms.js — an Act term: one side undertakes a unilateral act as part of a deal (diplomacy__kb, Act Terms; designer 2026-12-29).
+// A `threat: true` turns the promise round: the act is what the actor does to the other side if it refuses; a deal that is made cancels it (designer 2026-12-29).
 // spec = { kind: 'Act', actor: Country, act: { type, params } }. The act is an ordinary order of that Country, carried out once when the table is concluded, through the same validation and Veto gate.
 import { validate, gate } from '../../engine/engine.js'
 import { D, partiesOf, isCountry } from './common.js'
@@ -6,7 +7,7 @@ import { regard } from './rivalry.js'
 import { turnIncome } from './confederation.js'
 import { tariffRate } from './tradeActs.js'
 
-export const ACT_DEFAULTS = { 'act.weight': 1, 'act.base': 0.2 }
+export const ACT_DEFAULTS = { 'act.weight': 1, 'act.base': 0.2, 'act.threat.most': 3 }
 const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? ACT_DEFAULTS[k], clamp = (x, m = 1) => Math.min(m, Math.max(-m, x))
 export const ACT_TYPES = ['imposeTariff', 'imposeSanction', 'denounceTreaty', 'improveRelations', 'grantFacilitation', 'recognizeBloc', 'proposeTreaty', 'forceTitularNations', 'foreignPropaganda', 'covertInfluence', 'liftCovert']
 const orderOf = (id, spec) => ({ id: `act.${id}`, actor: { kind: 'government', country: spec.actor }, type: spec.act.type, params: structuredClone(spec.act.params ?? {}) })
@@ -56,3 +57,6 @@ export function actWeight(ctx, spec) {
 export function actWorth(ctx, party, other, spec) {
   const { harm, cost } = actWeight(ctx, spec), target = actTarget(ctx, spec), k = key(ctx, 'act.weight'), fond = target && target !== party && isCountry(ctx, target) ? clamp(regard(ctx, party, target)) : 0
   return k * ((spec.actor === party ? -cost - key(ctx, 'act.base') : 0) - (target === party ? harm : harm * fond)) }
+const powerRatio = (ctx, x, y) => { const p = ctx.derive.diplomacy?.power; return p ? p(x) / Math.max(1e-9, p(y)) : 1 }
+/** What a threat adds to the readiness of the threatened side: the harm it avoids by signing, heavier the more powerful the other side is (up to `act.threat.most` times). Nothing to the one who threatens. */
+export const threatWorth = (ctx, party, spec) => (spec.actor === party ? 0 : key(ctx, 'act.weight') * Math.max(0, actWeight(ctx, spec).harm) * Math.min(key(ctx, 'act.threat.most'), Math.max(1, powerRatio(ctx, spec.actor, party))))

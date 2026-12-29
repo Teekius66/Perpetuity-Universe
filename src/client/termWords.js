@@ -20,7 +20,7 @@ export const CAUSE = { 'separate-peace': 'a separate peace', 'unmet-duty': 'unme
 /** What a Country remembers of another's conduct (the reasons of the Reputational Leverage stack). */
 /** Standing reasons for distrust (diplomacy/rivalry.js), as the observer would put them about you. */
 export const SUSPICION = { base: 'No treaty binds you', border: 'You share a border', stronger: 'You are stronger than it', peer: 'You compete for the first place', claimed: 'You have a standing cause for war against it', covet: 'It has a standing cause for war against you', kin: 'You both speak for the same nation', values: 'Your ideals differ', 'foes-friend': 'You are bound to its enemy', 'common-cause': 'You face the same danger' }
-export const DEED = { 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition' }
+export const DEED = { 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition', threat: 'Forced a deal with a threat' }
 const lower = list => list.map(x => String(x).toLowerCase()).join(', ')
 const listed = (list, n = 3) => (list.length > n ? `${list.slice(0, n).join(', ')} and ${list.length - n} more` : list.join(', '))
 const perGood = o => listed(Object.entries(o ?? {}).map(([g, v]) => `${g} ${Math.round(v)}%`))
@@ -59,8 +59,8 @@ export function termText(spec, by, other, N) {
   if (spec.kind === 'Merger') return `${N(spec.senior === by ? other : by)} joins ${N(spec.senior)} and ceases to exist`
   if (spec.kind === 'Concession') return `Grant the rebels ${LAW[spec.entry?.id] ?? spec.entry?.id}: ${value(spec.entry ?? {})}`
   if (spec.kind === 'Surrender') return 'The rebels surrender completely'
-  if (spec.kind === 'Act') return `${N(spec.actor)} promises: ${lowerFirst(orderText({ type: spec.act.type, params: spec.act.params, actor: { country: spec.actor } }, N, N.D).replace('Lift your special', 'Lift the special'))}`
-  if (spec.kind === 'Secession') return 'Let the rebels leave with the land they hold'
+  if (spec.kind === 'Act') return `${spec.threat ? `If ${N(other)} refuses, ${N(spec.actor)} will act` : `${N(spec.actor)} promises`}: ${lowerFirst(orderText({ type: spec.act.type, params: spec.act.params, actor: { country: spec.actor } }, N, N.D).replace('Lift your special', 'Lift the special'))}`
+  if (spec.kind === 'Secession') return `Let the rebels leave with the land of their nation that they hold${spec.vassal ? `; ${N(other)} becomes a dependency of their new country` : ''}`
   const s = axes(other, by); return s.charAt(0).toUpperCase() + s.slice(1) }
 
 /** An active treaty as a sentence. */

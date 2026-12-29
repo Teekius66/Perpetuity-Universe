@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
-import { mustSign, pressRebels, resolveNegotiations } from '../src/modules/diplomacy/negotiation.js'
+import { mustSign, pressRebels, resolveNegotiations, enactInternal } from '../src/modules/diplomacy/negotiation.js'
+import { rebelTerms } from '../src/modules/war/rebelPeace.js'
+import { leavingLand } from '../src/modules/war/internal.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const tune = (c, k, v) => { c.ruleset.tuning[k] = { value: v, status: 'placeholder' } }
 async function uprising(goal, need) {
@@ -38,4 +40,22 @@ test('rebels with a grievance ask for lighter Duties and Rights, for themselves 
   const p = Object.keys(c.state.war.occupations).filter(x => c.state.war.occupations[x].occupier === 'kerinia').sort((x, y) => c.state.world.provinces[y].population - c.state.world.provinces[x].population)[0]; delete c.state.war.occupations[p]; ctx.bump()
   assert.equal(mustSign(ctx, n, 'vantiria'), false)
   c.state.war.occupations[p] = { occupier: 'kerinia', since: 1 }; ctx.bump(); resolveNegotiations(ctx); assert.equal(c.state.war.blocs[bloc.id].status, 'conceded')
+})
+test('rebels who hold the whole Country alone: self-governance leaves with its nation and may take the rest as a Dependency; other goals ask for wide reforms, never for a Country', async () => {
+  const { c, bloc, war } = await uprising('concession', 'fairness'), ctx = c.ctx(); c.state = ctx.state; overrun(c, ctx, bloc.id)
+  const laws = rebelTerms(ctx, war.id), mine = Object.values(c.state.polity.cells).filter(x => x.flags?.rebel === bloc.id).length
+  assert.ok(laws.every(t => t.kind === 'Concession') && laws.some(t => t.entry.id === 'CouncilNational')); assert.ok(laws[0].entry.scope.cells.length > mine, 'for everyone of their Estates')
+  bloc.goal = 'independence'; const land = leavingLand(ctx, bloc), all = Object.values(c.state.world.provinces).filter(p => p.owner === 'vantiria').length
+  if (land.length < all) { const [t] = rebelTerms(ctx, war.id); assert.equal(t.kind, 'Secession')
+    enactInternal(ctx, war, [{ spec: { ...t, vassal: true } }]); assert.ok(Object.values(c.state.world.provinces).some(p => p.owner === 'vantiria')); assert.ok(land.every(p => c.state.world.provinces[p].owner === bloc.country2)); assert.ok(!Object.values(c.state.war.occupations).some(o => o.occupier === bloc.id))
+    assert.ok(c.state.diplomacy.treaties.some(x => x.kind === 'Dependency' && x.overlord === bloc.country2 && x.subject === 'vantiria')) } else assert.ok(rebelTerms(ctx, war.id).every(t => t.kind === 'Concession'))
+})
+test('after a peace the same people rise again over the same need only as the stronger side', async () => {
+  const { c, bloc, war } = await uprising('concession', 'fairness'), ctx = c.ctx(); c.state = ctx.state; const cell = Object.values(c.state.polity.cells).find(x => x.flags?.rebel === bloc.id), W = c.state.war, army = { ...Object.values(W.armies).find(a => a.owner === bloc.id) }, unit = { ...W.units[army.units[0]] }
+  enactInternal(ctx, war, []); assert.equal(cell.flags.settled, 'fairness'); c.state.polity.rung[`${cell.key}|fairness`] = 4; cell.grievance.fairness = 0.95; for (const k of Object.keys(c.state.polity.rung)) if (k.startsWith(cell.key) && !k.endsWith('fairness')) c.state.polity.rung[k] = 0
+  const rises = () => { ctx.bump(); return ctx.registry.get('armedRevolt').propose(ctx, cell.key) }
+  for (const a of Object.values(W.armies)) if (a.owner === 'vantiria') delete W.armies[a.id]
+  assert.ok(rises(), 'nobody left to stop them')
+  W.units.guard = { ...unit, id: 'guard', n: 1e6 }; W.armies.guard = { ...army, id: 'guard', owner: 'vantiria', units: ['guard'], position: Object.keys(c.state.world.provinces).find(p => c.state.world.provinces[p].owner === 'vantiria') }; assert.equal(rises(), null, 'the Government is stronger')
+  delete cell.flags.settled; assert.ok(rises(), 'a first rising asks no such question')
 })

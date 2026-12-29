@@ -39,3 +39,5 @@ export function agreementEffect(ctx, a, b, terms = {}) {
   return { tariffs, trade } }
 /** The same as one number. */
 export const agreementWorth = (ctx, a, b, terms) => { const e = agreementEffect(ctx, a, b, terms); return e.tariffs + e.trade }
+/** Did goods cross between the two last turn? */
+export const tradesWith = (ctx, a, b) => !!borderTrade(ctx).get(pairOf(a, b))?.flows.length

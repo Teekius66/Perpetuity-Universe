@@ -10,7 +10,7 @@ import { onMap } from '../modules/countries/lifecycle.js'
 import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
 import { pairTrade } from './termCatalog.js'
 import { actTarget, actWeight } from '../modules/diplomacy/actTerms.js'
-import { concessionValue } from '../modules/war/internal.js'
+import { concessionValue, leavingLand } from '../modules/war/internal.js'
 import { commitmentParts, keepOf } from '../modules/diplomacy/rivalry.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), pct = x => Math.round(x * 1000) / 10
@@ -96,8 +96,8 @@ export function termFacts(ctx, n, spec, by, me, N) {
   if (spec.kind === 'Concession') notes.push(worsens(ctx, n, spec.entry) ? 'This leaves the rebels worse off, so it speaks against signing for them.' : '','It becomes law when the settlement is signed, and the rebels lay down their arms.')
   if (spec.kind === 'Surrender') notes.push('The war ends as your victory. The rebels are held down by martial law for a while and think worse of you, and no law changes.')
   if (spec.kind === 'Act') { const f = actFacts(ctx, spec, me, N); rows.push(...f.rows); notes.push(...f.notes) }
-  if (spec.kind === 'Secession') { const w = ctx.state.war.wars.find(x => x.id === n.war), held = Object.entries(ctx.state.war.occupations).filter(([, o]) => o.occupier === w?.b).map(([p]) => [p, ctx.state.world.provinces[p]]), mine = owned(ctx, me)
-    add('Your provinces', mine.length, mine.length - held.length); add('Your people', people(mine), people(mine) - people(held)); notes.push('A new country appears on your border.') }
+  if (spec.kind === 'Secession') { const w = ctx.state.war.wars.find(x => x.id === n.war), bloc = ctx.state.war.blocs[w?.b], held = (bloc ? leavingLand(ctx, bloc) : []).map(p => [p, ctx.state.world.provinces[p]]), mine = owned(ctx, me)
+    add('Your provinces', mine.length, mine.length - held.length); add('Your people', people(mine), people(mine) - people(held)); notes.push('A new country appears on your border.', spec.vassal ? 'It then directs your foreign policy.' : '') }
   return { rows, note: notes.filter(Boolean).join(' ') } }
 
 /** What a list of ceded provinces changes: land, people and Regions of both sides. */

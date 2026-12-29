@@ -1,7 +1,7 @@
 // client/negotiationScreen.js — the read side of the Negotiation screen (ui__kb, Negotiation Screen): the talks with one Country, or the Peace Conference of one war, with the player's draft laid on the table and checked.
 // The draft is screen state; `bundleOf` turns it into the one order that is sent (`sendTerms`). Derived only; nothing here changes the game state.
 import { makeCtx, gate } from '../engine/engine.js'
-import { satisfaction, blocOf, enact, asProposal, peaceTerms, internalTerms, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
+import { satisfaction, blocOf, enact, asProposal, peaceTerms, enactInternal, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
 import { alliedDemands, unmetAllies } from '../modules/diplomacy/alliedPeace.js'
 import { leverage, allianceBonus, reputation } from '../modules/diplomacy/readouts.js'
 import { onMap } from '../modules/countries/lifecycle.js'
@@ -80,7 +80,7 @@ function factors(ctx, a, b) {
 /** Installs the drafted table on `ctx` (a throwaway copy of the state) as a conclusion would. */
 function install(ctx, v) {
   const terms = tableOf(v)
-  if (isInternal(v)) return ctx.services.war.enactInternalPeace(ctx.state.war.wars.find(w => w.id === v.war), internalTerms(terms))
+  if (isInternal(v)) return enactInternal(ctx, ctx.state.war.wars.find(w => w.id === v.war), terms)
   for (const t of terms) if (!['Cede', 'Act'].includes(t.spec.kind)) enact(ctx, asProposal(v, t))
   if (isPeace(v)) ctx.services.war.enactPeace(ctx.state.war.wars.find(w => w.id === v.war), { cede: peaceTerms(v, terms, ctx).cede, treaties: [] })
   for (const t of terms) if (t.spec.kind === 'Act') performAct(ctx, t.id, t.spec) }

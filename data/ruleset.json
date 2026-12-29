@@ -3242,7 +3242,7 @@
    "status": "placeholder"
   },
   "ai.trade.minShare": {
-   "value": 0.001,
+   "value": 0.0001,
    "status": "placeholder"
   },
   "ai.peace.standstill": {
@@ -3257,8 +3257,24 @@
    "value": 0.35,
    "status": "placeholder"
   },
-  "civil.truce": {
-   "value": 8,
+  "neg.threatMark": {
+   "value": 0.5,
+   "status": "placeholder"
+  },
+  "ai.gift.share": {
+   "value": 0.25,
+   "status": "placeholder"
+  },
+  "ai.gift.margin": {
+   "value": 0.05,
+   "status": "placeholder"
+  },
+  "ai.threat.tariff": {
+   "value": 30,
+   "status": "placeholder"
+  },
+  "ai.threat.turns": {
+   "value": 10,
    "status": "placeholder"
   },
   "act.weight": {
@@ -3267,6 +3283,10 @@
   },
   "act.base": {
    "value": 0.2,
+   "status": "placeholder"
+  },
+  "act.threat.most": {
+   "value": 3,
    "status": "placeholder"
   },
   "rival.base": {

@@ -12,7 +12,7 @@ import { applyLawEntries, lawImpact } from '../polity/remaining.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
 import { once } from '../../kernel/still.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
-const DEFAULTS = { 'civil.rebelWeight': 2.5, 'civil.surrender': 0.35, 'civil.truce': 8 }, tuned = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? DEFAULTS[k]
+const DEFAULTS = { 'civil.rebelWeight': 2.5, 'civil.surrender': 0.35 }, tuned = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? DEFAULTS[k]
 const W = ctx => ctx.state.war, cells = ctx => ctx.state.polity.cells
 
 export const isBloc = (ctx, id) => !!W(ctx).blocs?.[id]
@@ -67,15 +67,22 @@ export function disbandArmies(ctx, owner) {
     delete W(ctx).armies[a.id] } }
 const releaseHeld = (ctx, id) => { for (const p of Object.keys(W(ctx).occupations)) if (W(ctx).occupations[p].occupier === id) { delete W(ctx).occupations[p]; delete W(ctx).sieges[p] } }
 
+/** Of the provinces a bloc holds, those that leave with it: where its members' nations are the largest; without any, the members' own homes, else all it holds. Land of other nations stays with the parent Country. */
+export function leavingLand(ctx, bloc) {
+  const held = heldBy(ctx, bloc.id), ms = members(ctx, bloc), theirs = new Set(ms.map(c => c.nation)), all = [...new Set(Object.values(cells(ctx)).map(c => c.nation))], here = (p, n) => ctx.derive.worldmap.presence(p, n)
+  const most = held.filter(p => { const own = Math.max(0, ...[...theirs].map(n => here(p, n))); return own > 0 && all.every(n => theirs.has(n) || here(p, n) <= own) }); if (most.length) return most
+  const home = new Set(ms.flatMap(c => homeProvinces(ctx, c))), ours = held.filter(p => home.has(p)); return ours.length ? ours : held }
+
 /** Countries Formation via secession (kb: "criteria for Formation to complete" are open; alpha rule = the bloc holds all its home provinces, free of Government armies, for civil.secede.turns). */
 export function formCountry(ctx, bloc) {
-  const held = Object.keys(W(ctx).occupations).filter(p => W(ctx).occupations[p].occupier === bloc.id), ms = members(ctx, bloc), parent = bloc.country
+  const land = leavingLand(ctx, bloc), ms = members(ctx, bloc), parent = bloc.country
   const pop = {}; for (const c of ms) pop[c.nation] = (pop[c.nation] ?? 0) + c.population
   const nation = Object.entries(pop).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'rebels', id = `free-${bloc.id}`
   ctx.state.countries[id] = { name: `Free ${nation}`, color: '#7f8c8d', titularNations: [nation], isPlayer: false, aiProfile: null, formedFrom: parent, formedTurn: ctx.state.meta.turn }
   ctx.state.admin.governments[id] = { ledger: 0, spendingDial: { entries: [] }, controlDial: { entries: [{ target: { kind: 'empire' }, floor: 0, priority: 1, surplusWeight: 1 }] }, observationDial: { entries: [] }, inventory: {}, upkeepFraction: 0 }
   ctx.state.polity.law[id] = structuredClone(ctx.state.polity.law[parent] ?? { rights: {}, duties: {} })              // the new Country starts with the parent's law
-  for (const p of held) { ctx.state.world.provinces[p].owner = id; delete W(ctx).occupations[p] }                                       // Regions re-derive at step 8
+  for (const p of land) { ctx.state.world.provinces[p].owner = id; delete W(ctx).occupations[p] }                                       // Regions re-derive at step 8
+  releaseHeld(ctx, bloc.id)                                                                                                                // land of other nations goes back to the parent
   for (const a of Object.values(W(ctx).armies)) if (a.owner === bloc.id) a.owner = id
   for (const c of ms) { c.defiance = {}; delete c.flags.rebel }
   ctx.services.diplomacy?.onFormation(bloc.id, id)                                                                                          // recognition / Guarantees pass to the new Country
@@ -106,6 +113,7 @@ export const martialCost = (ctx, country) => ctx.T('war.martialLaw.control') * s
 export function stepInternal(ctx) {
   const T = ctx.T, turn = ctx.state.meta.turn
   for (const c of Object.values(cells(ctx))) if (c.flags?.martialLaw && c.flags.martialLaw.until <= turn) delete c.flags.martialLaw
+  for (const c of Object.values(cells(ctx))) if (c.flags?.settled && !(ctx.state.polity.rung[`${c.key}|${c.flags.settled}`] > 0)) delete c.flags.settled      // the quarrel they made peace over is gone
   for (const bloc of activeBlocs(ctx)) {
     const ms = members(ctx, bloc), armies = Object.values(W(ctx).armies).filter(a => a.owner === bloc.id), held = Object.keys(W(ctx).occupations).filter(p => W(ctx).occupations[p].occupier === bloc.id)
     if (!armies.length && !held.length) { endBloc(ctx, bloc, 'suppressed'); continue }                                   // rebels destroyed and nothing held: the Government won
@@ -125,6 +133,8 @@ export function concessionValue(ctx, bloc, entries) {
   return good / entries.length }
 /** Rebels count for more than their numbers at the peace table (designer 2026-12-29): `civil.rebelWeight` times. */
 const rebelStrength = (ctx, bloc) => strength(ctx, bloc.id) * tuned(ctx, 'civil.rebelWeight')
+/** The rebels' share of all strength in this conflict, as counted at the peace table. */
+export const internalOdds = (ctx, bloc) => { const own = rebelStrength(ctx, bloc); return own / (own + strength(ctx, bloc.country) + 1e-9) }
 export function internalPeaceEvaluation(ctx, bloc, terms) {
   const own = rebelStrength(ctx, bloc), foe = strength(ctx, bloc.country), ms = members(ctx, bloc), harm = sum(ms.map(c => c.warHarm ?? 0)) / (ms.length || 1), T = ctx.T
   return stance(bloc.id, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + T('war.peace.exh') * harm + T('civil.concession') * concessionValue(ctx, bloc, terms.concessions ?? []) - (terms.surrender ? tuned(ctx, 'civil.surrender') : 0)
@@ -165,7 +175,7 @@ export function internalPeaceImpact(ctx, warId, terms, key, cedeWeight) {
 export function enactInternalPeace(ctx, w, terms) {
   const bloc = W(ctx).blocs?.[w.b]; if (!bloc || bloc.status !== 'active') return { struck: [] }
   const secede = !!terms.secede && heldBy(ctx, bloc.id).length > 0
-  for (const c of members(ctx, bloc)) c.flags.truce = ctx.state.meta.turn + tuned(ctx, 'civil.truce')               // who has just made peace does not rise again at once
+  for (const c of members(ctx, bloc)) c.flags.settled = bloc.need                                                   // who has made peace rises again over it only when it is the stronger side (`canWin`)
   if (terms.concessions?.length) applyLawEntries(ctx, bloc.country, terms.concessions)                              // Rights/Duties Events
   endBloc(ctx, bloc, secede ? 'seceded' : terms.surrender ? 'suppressed' : 'conceded'); return { struck: terms.secede && !secede ? ['Secession'] : [] } }
 
@@ -179,13 +189,19 @@ export function resolveInternalPeace(ctx, w, terms) {
 const armedNeeds = ctx => once(ctx, 'war.armedNeeds', () => { const out = new Map(), rung = ctx.state.polity.rung ?? {}
   for (const k in rung) if (rung[k] >= 4) { const cut = k.lastIndexOf('|'), cell = k.slice(0, cut), l = out.get(cell); if (l) l.push(k.slice(cut + 1)); else out.set(cell, [k.slice(cut + 1)]) }
   return out })
+/** The balance of power inside a Country: do those at the armed rung (and rebels in the field) outnumber the Government's armies at home and the retinues of everybody else? Men only. */
+const canWin = (ctx, country) => once(ctx, `war.canWin.${country}`, () => { const armed = armedNeeds(ctx); let up = 0, down = 0
+  for (const [key, c] of cellsOfCountry(ctx, country)) if (retinueScalar(ctx, key) > 0) { const men = retinueComposition(ctx, c).men; if (armed.has(key)) up += men; else down += men }
+  for (const b of activeBlocs(ctx)) if (b.country === country) up += strength(ctx, b.id)
+  for (const a of Object.values(W(ctx).armies)) if (a.owner === country && ctx.state.world.provinces[a.position]?.owner === country) down += sum(a.units.map(id => W(ctx).units[id].n))
+  return up > down })
 export function registerInternalActions(reg) {
   reg.register({ id: 'armedRevolt', module: 'war', class: 'commitment', cellAvailability: 'permitted', minRung: 0, defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: 1 },
     // availability: `granted` in kind (needs the scalar Retinue Right > 0 and men to field) — checked here because the registry's `granted` gate is boolean-only
     propose: (ctx, key) => { const c = cells(ctx)[key]; if (!c || c.flags?.martialLaw) return null
-      if (c.flags?.truce > ctx.state.meta.turn && !c.flags.rebel) return null
       if (c.flags?.rebel && W(ctx).blocs?.[c.flags.rebel]?.status === 'active') return { continuing: true, need: W(ctx).blocs[c.flags.rebel].need }
       const need = [...(armedNeeds(ctx).get(key) ?? [])].sort((a, b) => (c.grievance?.[b] ?? 0) - (c.grievance?.[a] ?? 0))[0]
+      if (need && c.flags?.settled === need && !canWin(ctx, countryOfCell(ctx, c))) return null
       return need && retinueComposition(ctx, c).men >= ctx.T('civil.minMen') ? { need } : null },
     utility: (ctx, key, p) => { if (p.continuing) return 10; const c = cells(ctx)[key], inv = ctx.derive.polity.compliance(key).involuntary
       return ctx.T('civil.revolt') * (c.grievance?.[p.need] ?? 0) * (1 - inv) - ctx.T('defy.risk') * inv },

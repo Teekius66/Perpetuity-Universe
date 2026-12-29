@@ -134,7 +134,7 @@ function internalOffers(ctx, n) {
       build: v => { const value = held || sworn ? false : type === 'veto' ? 'strong' : type === 'bool' || type === 'scopeList' ? true : rate ? v.value / 100 : v.value; return { kind: 'Concession', entry: { kind, id, value, ...(held || (typeof value === 'number' && worse(value)) ? { scope } : {}) } } },
       read: s => (s.kind === 'Concession' && s.entry?.kind === kind && s.entry.id === id ? (typeof s.entry.value === 'number' ? { value: rate ? s.entry.value * 100 : s.entry.value } : {}) : null) } }
   return [...Object.entries(ctx.ruleset.rights ?? {}).map(([id, d]) => entry('rights', id, d)), ...Object.entries(ctx.ruleset.duties ?? {}).map(([id, d]) => entry('duties', id, d))].filter(Boolean)
-    .concat({ id: 'secession', group: 'Secession', name: 'Let them leave', doc: 'The rebels found their own country on the land they hold.', fields: () => [], build: () => ({ kind: 'Secession' }), read: s => (s.kind === 'Secession' ? {} : null) },
+    .concat({ id: 'secession', group: 'Secession', name: 'Let them leave', doc: 'The rebels found their own country on the land of their nation that they hold. The rest returns to you.', fields: () => [], build: () => ({ kind: 'Secession' }), read: s => (s.kind === 'Secession' ? {} : null) },
       { id: 'surrender', group: 'Complete surrender', name: 'Complete surrender', doc: 'The rebels admit that they lost the war, lay down their arms and get nothing. No other term can stand beside it.', fields: () => [], build: () => ({ kind: 'Surrender' }), read: s => (s.kind === 'Surrender' ? {} : null) }) }
 
 /** The starting values of an offer; fields that appear only for some choices get theirs when they appear. */
