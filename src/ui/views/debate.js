@@ -18,6 +18,7 @@ import { lawsNamed } from '../../modules/administration/assembly.js'
 import { CLAIM, SEAT_WISH } from '../../modules/polity/say.js'
 import { isPersuasion } from '../../modules/administration/decision.js'
 import { minimap } from '../minimap.js'
+import { whyRefused } from '../vetoBars.js'
 
 const ui = { key: null, editor: null, forecast: null, open: new Set(), raisers: new Set() }      // `open` = the measure groups the player has unfolded
 const who = k => k.split('|').join(' · '), pct = x => `${Math.round(x * 100)}%`, count = x => Math.round(x).toLocaleString('en'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -107,7 +108,7 @@ async function draw() {
     if (x.panel) return openPanel(x.panel, d, E, put, { values: x.values, index: i })
     const who = FORMS[x.form].scoped ? await whoCard(d, E) : null
     return openDraft(x.form, x.values, { ...(who ? { scope: who.scope, top: who.el } : {}), answerOf: d.keys[0], save: true, take: order => put([{ type: order.type, params: order.params }]) }) }
-  const vetoed = i => (d.vetoes[i]?.length ? h('details', { class: 'deb-veto' }, h('summary', null, `veto by ${d.vetoes[i].slice(0, 3).map(who).join(', ')}${d.vetoes[i].length > 3 ? ` and ${d.vetoes[i].length - 3} more` : ''}`), d.vetoes[i].length > 3 ? h('div', { class: 'deb-scroll' }, d.vetoes[i].map(k => h('div', null, who(k)))) : null) : null)
+  const vetoed = i => (d.vetoes[i]?.length ? h('details', { class: 'deb-veto' }, h('summary', null, `veto by ${d.vetoes[i].slice(0, 3).map(who).join(', ')}${d.vetoes[i].length > 3 ? ` and ${d.vetoes[i].length - 3} more` : ''}`), d.vetoes[i].length > 3 ? h('div', { class: 'deb-scroll' }, d.vetoes[i].map(k => h('div', null, who(k)))) : null, whyRefused({ type: d.acts[i].type, params: d.acts[i].params, answerOf: d.keys[0] }, d.vetoes[i])) : null)
   const packed = (a, i, note = null) => h('div', { class: `deb-measure ${d.vetoes[i]?.length ? 'deb-vetoed' : mineCls}` }, h('span', null, actText(a), d.owed[i] ? h('div', { class: 'deb-lack' }, `${count(d.owed[i].amount)} ${d.owed[i].unit} more than you hold: owed until paid`) : null, vetoed(i), note), v?.entries?.[i]?.sized ? h('span', { class: 'muted' }, `${v.entries[i].gain} gain, ${v.entries[i].pay} pay`) : null,
     d.open && (edits[i] || isPersuasion(a)) ? button('Edit', () => (isPersuasion(a) ? persuade(a.params.questionKey, i) : change(i)), { title: 'change who, how much or how long' }) : null,
     d.open ? button('✕', () => set(d.acts.filter((_, j) => j !== i)), { title: 'remove this measure' }) : null)

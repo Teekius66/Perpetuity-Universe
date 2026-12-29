@@ -65,7 +65,7 @@ test('Corvee takes its share off the levy; Only willing leaves out people who wi
   const key = mobilizationPlan(c.ctx(), 'vantiria', scope(region))[0].parts.sort((a, b) => b.n - a.n)[0].cell; c.state.polity.cells[key].defiance = { duty: 0.1 }; c.version++
   const part = men(c.ctx(), true); assert.ok(part < men(c.ctx()), `${part} of ${men(c.ctx())}, ${key}`); assert.ok(mobilizationPlan(c.ctx(), 'vantiria', scope(region), 1, true).every(g => g.parts.every(p => p.cell !== key)))
   const { lines: [l] } = await c.query('mobilization', { country: 'vantiria', willing: true, levies: [{ scope: scope(region), share: 1 }] }); assert.equal(l.men, part); assert.equal(l.deaf, 1); assert.deepEqual(l.refusedBy, [])
-  // a Military veto that refuses closes the whole Region
+  // a Veto over Military that refuses closes the whole Region
   c.state.polity.law.vantiria.rights['Veto.retinue'] = [{ scope: { kind: 'region', region }, value: 'strong', declaredTurn: 0, seq: 1 }]
   c.ruleset.tuning['stance.approve'] = { value: 10 }; c.version++
   const r = (await c.query('mobilization', { country: 'vantiria', willing: true, levies: [{ scope: scope(region), share: 1 }] })).lines[0]; assert.ok(r.refusedBy.length > 0)

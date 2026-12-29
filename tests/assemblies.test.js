@@ -97,8 +97,8 @@ test('a bundle of laws is judged on every matter it touches', async () => {
   const one = gate(ctx, { actor: gov, ...reforms(less) }), both = gate(ctx, { actor: gov, ...reforms(shut, less) }); if (one.blocked) { assert.equal(both.blocked, true); assert.equal(both.weakOnly, false) }
 })
 
-test('in a war the holders of a Military veto refuse calls to arms less often, those who like the Government least of all', async () => {
-  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); fresh(c); assert.equal(RIGHT['Veto.retinue'].name, 'Military veto')
+test('in a war the holders of a Veto over Military refuse calls to arms less often, those who like the Government least of all', async () => {
+  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); fresh(c); assert.equal(RIGHT['Veto.retinue'].name, 'Veto over Military')
   const call = { actor: gov, type: 'mobilize', params: { scope: EMPIRE } }, at = () => { fresh(c); const x = c.viewCtx(); return Object.fromEntries(gate(x, call).verdicts.map(v => [v.cell, { s: v.s, liking: x.derive.polity.opinionGov(v.cell) }])) }
   c.state.war.wars = []; const peace = at(); c.state.war.wars = [{ id: 'w1', a: me, b: 'kerinia', aims: [] }]; const war = at(), keys = Object.keys(peace); assert.ok(keys.length)
   for (const k of keys) assert.ok(war[k].s >= peace[k].s, k); assert.ok(keys.some(k => war[k].s > peace[k].s))
@@ -112,7 +112,7 @@ test('a Veto taken from the whole Country is gone for everybody who had it, by w
   laws(); set(VETO(false, { kind: 'region', region })); assert.ok([...held('strong'), ...held('weak')].every(k => !k.endsWith(`|${region}`)), 'nobody there has one'); assert.ok(held('strong').some(k => k.includes('|nobility|')) || own(c).filter(x => x.estate === 'nobility').every(x => x.region === region), 'nobles elsewhere keep theirs')
 })
 
-test('a Military veto counts only where the call to arms takes men', async () => {
+test('a Veto over Military counts only where the call to arms takes men', async () => {
   const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(EMPIRE, 'strong'); fresh(c); const ctx = c.viewCtx(), regions = [...new Set(own(c).map(x => x.region))], judges = params => new Set((gate(ctx, { actor: gov, type: 'mobilize', params }).verdicts ?? []).map(v => v.cell.split('|')[2]))
   assert.deepEqual([...judges({ scope: EMPIRE })].sort(), regions.sort()); assert.deepEqual([...judges({ scope: { kind: 'region', region: regions[0] } })], [regions[0]])
   const cell = own(c)[0]; assert.deepEqual([...new Set((gate(ctx, { actor: gov, type: 'fieldUnits', params: { originCell: cell.key, composition: {} } }).verdicts ?? []).map(v => v.cell.split('|')[2]))], [cell.region])
@@ -216,7 +216,7 @@ test('where no Council or Assembly speaks, both Vetoes can be forced through, an
   assert.equal(heard.mild, 0); assert.equal(heard.mine, strong.mine, 'with a Council the vote could have overridden it: the full price')
 })
 
-test('a call to arms over several Regions leaves out only those where a Military veto is enforced, strong or weak', async () => {
+test('a call to arms over several Regions leaves out only those where a Veto over Military is enforced, strong or weak', async () => {
   const at = region => ({ kind: 'estateRegion', estate: 'nobility', region }), mob = { actor: gov, type: 'mobilize', params: { scope: { kind: 'empire' } } }
   const start = async (level, body = false) => { const c = await noVeto(), rs = [...new Set(own(c).map(x => x.region))].sort(); if (!body) { delete law(c).assemblies; delete law(c).rights.CouncilNational }
     law(c).duties.Levy = entry(EMPIRE, 0.6); fresh(c); const able = [...new Set(mobilizationPlan(c.viewCtx(), me, { kind: 'empire' }).map(g => g.region))]; const r1 = able.find(r => cellsAt(c, 'nobility').some(k => k.endsWith(`|${r}`))); assert.ok(able.length > 1 && r1, `${rs}`)
@@ -236,4 +236,17 @@ test('the share of standing troops: a refusing Region keeps the share it had', a
   law(c).rights['Veto.retinue'] = entry({ kind: 'estateRegion', estate: 'nobility', region: r1 }, 'strong'); c.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(c)
   await c.submit(set(0.3)); assert.equal(share(r1), 0.1); assert.equal(share(r2), 0.3); await c.submit(set(0.4)); assert.equal(share(r1), 0.1); assert.equal(share(r2), 0.4); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 2)
   delete law(c).rights['Veto.retinue']; fresh(c); await c.submit(set(0.2)); assert.equal(share(r1), 0.2); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 1)
+})
+
+test('why a law is refused: the parts agree with the verdict of the gate, and the bar tells what is missing', async () => {
+  const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c)
+  const order = { actor: gov, ...tax(0.95) }, pv = await c.query('preview', { order }), all = await c.query('whyRefused', { order, cells: pv.verdicts.map(v => v.cell) }); assert.ok(pv.blocked); assert.deepEqual(pv.vetoDomains, ['taxLaw'])
+  for (const x of all) { assert.equal(x.gap > 1e-9, pv.holders.includes(x.cell), x.cell); assert.ok(Math.abs(x.need - x.con.reduce((s, f) => s + f.value, 0)) < 1e-9); assert.ok(x.gap <= x.need); assert.deepEqual(x.vetoes, [{ domain: 'taxLaw', level: 'strong' }]) }
+  assert.ok(all.some(x => x.con[0].id === 'cost'))
+  const [w] = await checkLaws(c, { country: me, acts: [tax(0.95)] }); assert.equal(w.ok, false); assert.deepEqual(w.domains, ['taxLaw']); assert.ok(w.refusers.length)
+})
+
+test('a tax on peasants alone does not touch nobles, also where peasants owe them Corvee: their Veto lets it pass', async () => {
+  const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); law(c).duties.Corvee = entry({ kind: 'estate', estate: 'peasants' }, 1); law(c).rights.LocalJurisdiction = entry(NOBLES, true); fresh(c)
+  const pv = await c.query('preview', { order: { actor: gov, ...tax(0.95, { kind: 'estate', estate: 'peasants' }) } }); assert.ok(pv.verdicts.length); assert.equal(pv.blocked, false)
 })

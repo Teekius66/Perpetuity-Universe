@@ -127,3 +127,6 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 .tie-column h4 { margin: 0 0 4px }
 .tie-pick { text-align: left }
 .tie-pick.sel { outline: 2px solid #8a3a12; font-weight: 600 }
+/* why people refuse: one bar per cell */
+.veto-why{font-weight:400;color:var(--fg)}.veto-cell{margin:8px 0}.veto-head{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.veto-bar{display:flex;height:14px;border:1px solid var(--line);border-radius:3px;overflow:hidden;margin:3px 0}.veto-pro{background:var(--ok);box-shadow:inset -1px 0 0 var(--bg)}.veto-gap{background:repeating-linear-gradient(45deg,var(--bad),var(--bad) 5px,transparent 5px,transparent 9px)}

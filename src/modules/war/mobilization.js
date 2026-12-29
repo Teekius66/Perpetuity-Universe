@@ -26,12 +26,12 @@ export function standingShare(ctx, key) {
   const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState((ctx.state.war?.standing?.[country] ?? []).filter(e => !e.except?.includes(c.region)), key, scopeCtx(ctx, country))
   return v === undefined ? 0 : clamp01(Number(v) || 0) }
 export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind) && (scope.kind !== 'cell' || (scope.nation && scope.estate && scope.region)) && (scope.kind !== 'region' || scope.region))
-/** Whose Military veto counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
+/** Whose Veto over Military counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
 export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2]; if (a.within && region !== a.within) return false; const sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
-/** The Regions of a call to arms, each judged by its own holders of a Military veto: a refusal keeps only that Region out (designer 2026-12-29). */
+/** The Regions of a call to arms, each judged by its own holders of a Veto over Military: a refusal keeps only that Region out (designer 2026-12-29). */
 export const regionsIn = (ctx, a) => [...new Set(covered(ctx, a.actor.country, a.params.scope).map(k => cells(ctx)[k].region))].sort()
 export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
-/** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Military veto is the gate's: it speaks for a whole Region.) */
+/** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Veto over Military is the gate's: it speaks for a whole Region.) */
 export const answersCall = (ctx, key) => { const c = cells(ctx)[key]; return !((c.defiance?.duty ?? 0) > 0 || c.flags?.rebel) }
 /** The cells an order calls on: all it covers, or with `willing` only those that answer. */
 export const calledOn = (ctx, country, scope, willing = false) => (willing ? covered(ctx, country, scope).filter(k => answersCall(ctx, k)) : covered(ctx, country, scope))

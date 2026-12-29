@@ -1,9 +1,9 @@
 // client/readouts.js — the UI's read side: named, JSON-serialisable queries over a read-only ctx. No game data is stored here (UI Rule 4); every number is a derived readout
 // or a field of State. Every query takes (client, ctx, args). The UI never touches State or the engine directly.
-import { anyVeto } from '../modules/polity/say.js'
-import { mildVetoes } from '../modules/polity/behaviour.js'
+import { anyVeto, vetoLevel } from '../modules/polity/say.js'
+import { mildVetoes, stanceParts } from '../modules/polity/behaviour.js'
 import { skilledPools, skilledGoods, workPools } from '../modules/polity/lawEffects.js'
-import { validate, gate } from '../engine/engine.js'
+import { validate, gate, domainsOfAct } from '../engine/engine.js'
 import { needOf } from '../modules/war/logistics.js'
 import { mobilizationPlan } from '../modules/war/mobilization.js'
 import { findPath } from '../modules/war/graph.js'
@@ -261,11 +261,15 @@ export const readouts = {
   ...goodsReadouts, ...makingReadouts,
   orders(client) { return structuredClone(client.orders) },
   catalog(client) { return governmentTypes(client.registry).map(t => ({ id: t.id, module: t.module, class: t.class, gated: !!t.gateDomain })) },
+  /** Why these cells agree to an order or refuse it: [{cell, pro, con, need, gap, vetoes: [{domain, level}]}], the nearest to agreeing first (polity/behaviour.js, `stanceParts`). */
+  whyRefused(client, ctx, { order, cells }) {
+    const a = { id: 'preview', ...order }, domains = domainsOfAct(ctx, a)
+    return cells.filter(k => ctx.state.polity.cells[k]).map(k => ({ ...stanceParts(ctx, a, k), vetoes: domains.map(domain => ({ domain, level: vetoLevel(ctx, k, domain) })).filter(x => x.level) })).sort((x, y) => x.gap - y.gap || (x.cell < y.cell ? -1 : 1)) },
   /** Event Draft preview: validation, class, gating verdict (who refuses) — nothing is executed. */
   preview(client, ctx, { order }) {
     const a = { id: 'preview', ...order }; let t; try { t = ctx.registry.get(a.type) } catch (e) { return { valid: false, reasons: [e.message] } }
     const v = validate(ctx, a); if (v.ok === false) return { valid: false, reasons: v.reasons ?? ['invalid'], class: t.class }
     const g = gate(ctx, a), p = a.params ?? {}, kind = { foreignPropaganda: 'propaganda', covertInfluence: 'influence' }[a.type]
     const meter = kind ? { committed: p.labour, need: opThreshold(ctx, { ...p, kind }) } : null
-    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, leftOut: g.leftOut ?? [], holders: g.leftHolders ?? g.holders ?? [], foreign: g.foreign ?? [], overridden: g.overridden ?? [], weakOnly: !!g.weakOnly, mild: (g.blocked || g.leftOut) && a.actor.kind === 'government' ? mildVetoes(ctx, g.leftHolders ?? g.holders, a) : [], others: (g.blocked || g.leftOut) && a.actor.kind === 'government' ? otherVetoes(ctx, a.actor.country, g.leftHolders ?? g.holders) : [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
+    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, leftOut: g.leftOut ?? [], holders: g.leftHolders ?? g.holders ?? [], foreign: g.foreign ?? [], vetoDomains: domainsOfAct(ctx, a).filter(d => (g.leftHolders ?? g.holders ?? []).some(k => k.includes('|') && vetoLevel(ctx, k, d))), overridden: g.overridden ?? [], weakOnly: !!g.weakOnly, mild: (g.blocked || g.leftOut) && a.actor.kind === 'government' ? mildVetoes(ctx, g.leftHolders ?? g.holders, a) : [], others: (g.blocked || g.leftOut) && a.actor.kind === 'government' ? otherVetoes(ctx, a.actor.country, g.leftHolders ?? g.holders) : [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
 }

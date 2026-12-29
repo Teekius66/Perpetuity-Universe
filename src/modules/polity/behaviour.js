@@ -20,13 +20,22 @@ export function crisisSeverity(ctx, addresses, country) {            // read fro
   if (!addresses.length) return 0                                       // most acts answer no need: the Questions are not looked at
   const w = id => (ctx.ruleset.needs[id]?.class === 'existential' ? 1 : 0.5)
   return Math.max(0, ...(ctx.derive.polity.claimsOf ? ctx.derive.polity.claimsOf(country) : ctx.derive.polity.questions().filter(q => countryOf(ctx, q.cell) === country)).filter(q => addresses.includes(q.need)).map(q => clamp01(q.gap) * w(q.need))) }
-export function acceptance(ctx, key, a, cost) {
+export function acceptance(ctx, key, a, cost) { const p = acceptanceParts(ctx, key, a, cost); return clamp01(p.start + p.crisis + p.exposure + p.burden - p.treasury) }
+/** The parts of `acceptance`, before it is held between 0 and 1. */
+function acceptanceParts(ctx, key, a, cost) {
   const country = countryOf(ctx, key), addr = a.params?.addresses ?? [], c = cells(ctx)[key]
   const { impact } = ctx.registry.get(a.type), costs = cellsOfCountry(ctx, country).map(([k]) => impact?.(ctx, a, k)?.cost ?? 0), mean = sum(costs) / (costs.length || 1)
   const burden = (ctx.ruleset.tuning?.['war.standing.burden']?.value ?? 0) * (ctx.derive.war?.standingBurden?.(key) ?? 0)      // uncompensated standing-army cost borne by this cell (war/standing.js; 0 while off)
   const burdenShare = clamp01(0.5 * (cost + burden) / (mean + 1e-9)), g = ctx.state.admin.governments[country], alt = clamp01((g?.ledger ?? 0) / ((g?.ledger ?? 0) + ctx.T('acc.altScale')))
-  return clamp01(ctx.T('acc.w0') + ctx.T('acc.crisis') * crisisSeverity(ctx, addr, country) + ctx.T('acc.exposure') * Math.max(0, ...addr.map(n => c.grievance?.[n] ?? 0))
-                 + ctx.T('acc.burden') * (1 - burdenShare) - ctx.T('acc.alt') * alt) }
+  return { start: ctx.T('acc.w0'), crisis: ctx.T('acc.crisis') * crisisSeverity(ctx, addr, country), exposure: ctx.T('acc.exposure') * Math.max(0, ...addr.map(n => c.grievance?.[n] ?? 0)), burden: ctx.T('acc.burden') * (1 - burdenShare), treasury: ctx.T('acc.alt') * alt } }
+/** Why a cell approves of an act or refuses it, as parts of its stance (`stanceFns`): `pro` = what makes it let the act pass, `con` = what stands against it, [{id, value}] each, largest first; `need` = the sum of `con`, `gap` = what is missing for it to agree (0 = it agrees). */
+export function stanceParts(ctx, a, key) {
+  const { cost = 0, relief = 0 } = ctx.registry.get(a.type).impact?.(ctx, a, key) ?? {}, p = acceptanceParts(ctx, key, a, cost), align = alignment(ctx, key, ctx.registry.get(a.type).axisLoads), least = align > 0 ? ctx.T('stance.approve') / align : 0
+  let pro = [['start', p.start], ['crisis', p.crisis], ['exposure', p.exposure], ['burden', p.burden]], con = [['treasury', p.treasury]]
+  const good = sum(pro.map(x => x[1])), top = Math.min(good, 1 + p.treasury); pro = pro.map(([id, v]) => [id, good > 0 ? v * top / good : 0]); con = [['treasury', Math.min(p.treasury, good)]]      // acceptance stays between 0 and 1
+  pro.push(['relief', relief], ['war', warLenience(ctx, key, a)]); con.push(['cost', cost]); if (least > 0) con.push(['least', least]); else if (least < 0) pro.push(['least', -least])
+  const list = xs => xs.filter(([, v]) => v > 1e-9).map(([id, value]) => ({ id, value })).sort((x, y) => y.value - x.value), P = list(pro), C = list(con), need = sum(C.map(x => x.value)), agrees = align <= 0 && ctx.T('stance.approve') <= 0
+  return { cell: key, pro: P, con: C, need, gap: agrees ? 0 : Math.max(0, need - sum(P.map(x => x.value))) } }
 export function gateHolders(ctx, actor, domain) {                      // cells holding the covering Veto, weak or strong (privileges, not a parameter); a council seat has a voice, no Veto (designer 2026-12-28)
   const country = actor.country ?? countryOf(ctx, actor.key)
   return cellsOfCountry(ctx, country).map(([k]) => k).filter(k => vetoLevel(ctx, k, domain)).sort() }
@@ -34,9 +43,9 @@ export function stanceFns(ctx, type) {
   const t = ctx.registry.get(type)
   return { selfInterest: (key, a) => { const { cost = 0, relief = 0 } = t.impact?.(ctx, a, key) ?? {}; return acceptance(ctx, key, a, cost) + relief - cost + warLenience(ctx, key, a) },
            modifier: (key, a) => alignment(ctx, key, t.axisLoads) } }
-/** Calls to arms: what the Military veto (`Veto.retinue`) stops besides laws on retinues. */
+/** Calls to arms: what the Veto over Military (`Veto.retinue`) stops besides laws on retinues. */
 const TO_ARMS = new Set(['mobilize', 'fieldUnits', 'setStandingShare'])
-/** While their Country is at war the holders of a Military veto let calls to arms pass more easily, the more so the better they think of the Government (designer 2026-12-29). */
+/** While their Country is at war the holders of a Veto over Military let calls to arms pass more easily, the more so the better they think of the Government (designer 2026-12-29). */
 const warLenience = (ctx, key, a) => { if (!TO_ARMS.has(a.type)) return 0
   const country = a.actor?.country ?? countryOf(ctx, key); return (ctx.state.war?.wars ?? []).some(w => w.a === country || w.b === country) && vetoLevel(ctx, key, 'retinue') ? sayKey(ctx, 'veto.warLenience') * clamp01((1 + ctx.derive.polity.opinionGov(key)) / 2) : 0 }
 export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.align') * sum(Object.entries(loads ?? {}).map(([ax, sg]) => Math.sign(sg) * effectivePref(cells(ctx)[key], ax))))

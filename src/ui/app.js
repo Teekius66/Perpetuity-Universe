@@ -24,6 +24,7 @@ import { parseCellKey } from '../kernel/ids.js'
 import { actText } from './views/debate.js'
 import { formHints } from '../client/formHints.js'
 import * as X from './extras.js'
+import { whyRefused } from './vetoBars.js'
 import { forceHint } from './sayPanel.js'
 import { dockContent } from './views/dock.js'
 import { orderText } from '../client/termWords.js'
@@ -224,7 +225,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
     result.replaceChildren(); go.disabled = !pv.valid || (pv.blocked && !take); if (!pv.valid) result.append(badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'))
     else { result.append(h('div', null, pv.leftOut.length ? badge(`left out: ${pv.leftOut.join(', ')} (veto by ${pv.holders.map(k => k.split('|').join(' \u00b7 ')).join(', ')})`, 'warn') : pv.blocked ? badge(`${take ? 'veto by' : 'refused by'} ${pv.holders.map(k => k.split('|').join(' \u00b7 ')).join(', ')}`, 'warn') : badge('nobody refuses it', 'ok'), ' ', h('span', { class: 'muted' }, pv.class === 'dial' ? 'works at once' : 'at the end of the turn'),
       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
-      pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
+      whyRefused(b.order, pv.holders),
       (pv.blocked || pv.leftOut.length) && !take ? h('button', { class: 'third', title: forceHint(pv.holders.length, pv.mild.length), onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through veto') : null)) } return b.order }
   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
     if (take) { sheet.replaceChildren(); return take(order) }

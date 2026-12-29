@@ -96,7 +96,7 @@ Code: `src/ui/views/mobilize.js`, `src/client/readoutsMobilization.js`; the stan
 - `mobilizationTab(forces)`: ticks in `app.ui.mobPick` (Set of Region ids), shared by the table and `minimap`; the buttons redraw without a page render.
 - `openMobilize(mode, scopes)`: the window (`#mobSheet`), mode `mobilize` or `demobilize`, scopes of kind region or cell. A line's own share is null while it follows the general one. Every slider movement asks the `mobilization` readout; an overtaken answer is dropped. The Veto is asked once per line through `preview`; a refused line counts as share 0 (`ask()`), and `ask(true)` gives the numbers with Force through. Confirm removes the queued order of the same scope and submits `{scope, share, armor}` for each line that gives at least one man.
 - `openDraft('mobilize' | 'demobilize')` leads here (`mobilizeFrom`): a Region or cell opens the window, any other Scope the tab. `mobilizeEmpire` takes every Region with someone to send.
-- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`). With `willing: true` it counts only the cells that answer the call and each line has `refusedBy` (holders of a Military veto that stop it, from `gate`) and `deaf` (cells left out). The tick is `app.ui.mobWilling`.
+- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`). With `willing: true` it counts only the cells that answer the call and each line has `refusedBy` (holders of a Veto over Military that stop it, from `gate`) and `deaf` (cells left out). The tick is `app.ui.mobWilling`.
 - `openDisband(id)` (`#disbandSheet`); `openDraft('disbandArmy', {armyId})` leads to it.
 - Not built: the petition Question for the standing share.
 
@@ -142,6 +142,7 @@ Code: `ui/forms.js` (`FORMS`, `FORM_GROUPS`, `buildOrder`, `defaults`, `describe
 ```js
 draft: sheet from FORMS[type].fields(options) → buildOrder(type, values, options) = {order: {actor: {kind:'government', country: me}, type, params}} | {error}
 preview: app.q('preview', {order}) → {valid, class, gateDomain, blocked, holders, foreign, verdicts: [{cell, stance}], visibility} | {valid: false, reasons}      // validate(ctx, a) + gate(ctx, a), nothing executed
+whyRefused: app.q('whyRefused', {order, cells}) → [{cell, pro, con, need, gap, vetoes: [{domain, level}]}]      // drawn by ui/vetoBars.js in the law windows, the debate and openDraft; asked when "Why they refuse" is opened
 queue: client.submit(order) → Orders tray
 FORMS (groups Government | Apparatus | War | Diplomacy; the diplomatic drafts were removed 2026-12-27, `SCREENS` in `forms.js` lists the two screens that replace them):
   Government: setTaxLaw, reformRightsDuties, governmentSell, governmentGrant, mint, borrow, defaultDebt, directResettlement, expel, freeColonization, liftFreeColonization, setRegionCapital, reorganizeRegions, setMobilityGap, declareConvergence
