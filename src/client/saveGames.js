@@ -16,7 +16,7 @@ export function readSnapshot(snapshot) {
   upgradeRules(out.ruleset); const army = [...new Set([...Object.values(out.ruleset.pools ?? {}).flatMap(p => Object.keys(p.combat?.upkeep ?? {})), 'Gunpowder'])].filter(g => out.ruleset.goods?.[g])
   for (const law of Object.values(out.state.polity?.law ?? {})) upgradeLaw(law, army)      // a save from before the seats were split, or with two kinds of requisition
   const act = a => upgradeAct(a, out.state.polity?.law?.[a?.actor?.country ?? out.state.player]); out.orders = out.orders.map(act)
-  for (const d of Object.values(out.state.polity?.debate ?? {})) { if (d.bill?.law) d.bill.law = act(d.bill.law); if (d.proposal?.act) d.proposal.act = act(d.proposal.act); if (d.proposal?.acts) d.proposal.acts = d.proposal.acts.map(act) }
+  for (const d of Object.values(out.state.polity?.debate ?? {})) { if (d.bill?.law) d.bill.law = act(d.bill.law); if (d.proposal?.act) d.proposal.act = act(d.proposal.act); if (d.proposal?.acts) d.proposal.acts = d.proposal.acts.map(act); if (d.proposal?.saved) d.proposal.saved.acts = d.proposal.saved.acts.map(act) }
   return out
 }
 

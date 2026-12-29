@@ -22,6 +22,10 @@ const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 
 export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'proposeAnswer' && (o.params?.questionKey === key || o.params?.questionKeys?.includes(key)) && o.actor?.country === me).at(-1) ?? null
 
 const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
+/** Has the player dealt with this debate: a package accepted or put to the vote, or a draft saved with the button? Changes that were not saved do not count (designer 2026-12-29). */
+export function answeredByPlayer(client, key, me) {
+  const p = draftAnswer(client.orders, key, me)?.params ?? client.state.polity.debate?.[key]?.proposal
+  return !!p && (p.draft ? !!p.saved?.acts?.length : actsOf(p).length > 0) }
 const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
 /** What the vote decided at the end of last turn and takes effect in this one: [{key, need, law, acts, assemblies, bound: people toward whom it is obligatory, order: the queued order that overrules it}]. One entry per package. */
 export function decisionsDue(client, country) {
@@ -60,7 +64,7 @@ export function debateScreen(client, { key, country }) {
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
   const group = open ? openOf(ctx, country).filter(o => packageOf(ctx, o) === packageOf(ctx, q)) : [q]
   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
-  const saved = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => saved?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
+  const last = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => last?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
   const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
@@ -69,9 +73,15 @@ export function debateScreen(client, { key, country }) {
   const vote = open && !acts.every(isPersuasion) ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null
   const voters = open && acts.every(isPersuasion) ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
+    saved: open && last?.saved?.acts?.length ? savedDraft(ctx, country, group.map(o => o.key), last.saved, acts) : null,
     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(client, ctx, group, country),
     order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote, regions: vote?.regions ?? quiet(ctx, country), voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
+
+/** The draft as it was last saved with the button: {acts, vetoes, same: nothing was changed since, why: what would keep it from being accepted today, or null}. */
+function savedDraft(ctx, country, keys, { acts, vetoes }, now) {
+  const v = ctx.registry.get('proposeAnswer').validate(ctx, { actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true } })
+  return { acts, vetoes, same: JSON.stringify(acts) === JSON.stringify(now), why: v.ok === false ? v.reasons.join('; ') : null } }
 
 /** What each measure promises beyond what the Government holds, after the measures before it: null or {unit: 'wealth' | good, amount}. Such an act becomes a promise when it runs (economics/promises.js). */
 function owedBy(ctx, country, acts) {

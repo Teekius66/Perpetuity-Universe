@@ -281,18 +281,20 @@ test('the map of the Regions is there without measures, and says nothing about a
 
 // ---- round 16 (2026-12-29)
 import { widest } from '../src/client/debateScreen.js'
+/** What the screen queues: the working draft `acts`, with the package as it was last saved with the button. */
+const savedAs = (w, saved, acts = saved, vetoes = saved.map(() => [])) => { const o = order(w, 'draft', acts); return { ...o, params: { ...o.params, saved: { acts: saved, vetoes } } } }
 const BREAD = { type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }
 test('a saved draft is accepted by itself in the last turn of its debate, not before', async () => {
   const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
-  await w.c.submit(order(w, 'draft', [BREAD])); let last
+  await w.c.submit(savedAs(w, [BREAD])); let last
   while (w.c.state.meta.turn < end) { assert.equal(P().decided, undefined, `turn ${w.c.state.meta.turn}`); last = await w.c.endTurn() }
   assert.ok(P().decided.accepted); assert.equal(P().decided.turn, end - 1); assert.equal(w.c.state.economy.goodTariffs[w.me].Bread, 0.01)
-  assert.ok(last.report.orders.some(o => o.type === 'proposeAnswer' && o.params.saved)); assert.ok(last.report.orders.some(o => o.type === 'setTariff'))
+  assert.ok(last.report.orders.some(o => o.type === 'proposeAnswer' && o.params.due)); assert.ok(last.report.orders.some(o => o.type === 'setTariff'))
 })
 test('a draft saved in the very last turn counts; one under a Veto does not, and the report says why', async () => {
   for (const vetoes of [[[]], [['a|b|c']]]) { const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
     while (w.c.state.meta.turn < end - 1) await w.c.endTurn()
-    const o = order(w, 'draft', [BREAD]); await w.c.submit({ ...o, params: { ...o.params, vetoes } }); const { report } = await w.c.endTurn()
+    await w.c.submit(savedAs(w, [BREAD], [BREAD], vetoes)); const { report } = await w.c.endTurn()
     assert.equal(!!P().decided?.accepted, !vetoes[0].length); assert.equal(report.rejected.some(r => r.type === 'proposeAnswer' && /veto by/.test(r.reasons.join())), !!vetoes[0].length) }
 })
 test('an empty package is no draft: the debate runs out undecided', async () => {
@@ -307,4 +309,19 @@ test('of demands of the same type only the more general one stays, taxes excepte
   assert.equal(widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('LegalImmunity', at(b)), 'security', 1)]).length, 2)
   assert.equal(widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('MarriageAutonomy', all), 'solidarity', 1)]).length, 2)
   const seats = widest(ctx, w.me, [row(law('Council', at(a), { domains: ['war'] }), 'security', 1), row(law('Council', all, { domains: ['taxLaw'] }), 'fairness', 1)]); assert.equal(seats.length, 1); assert.deepEqual(seats[0].act.params.entries[0].domains, ['taxLaw', 'war'])
+})
+
+// ---- round 17 (2026-12-29): only the button saves
+test('a draft that was never saved with the button leaves the debate undecided; changes after the last save do not count', async () => {
+  const COAL = { type: 'setTariff', params: { good: 'Coal', rate: 0.02 } }, play = async sent => { const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
+    for (const f of sent) await w.c.submit(f(w)); const d = debateScreen(w.c, { key, country: w.me }); await w.c.endTurn(); const after = debateScreen(w.c, { key, country: w.me })
+    while (w.c.state.meta.turn < end) await w.c.endTurn(); return { d, after, decided: P()?.decided, tariffs: w.c.state.economy.goodTariffs?.[w.me] ?? {} } }
+  const never = await play([w => order(w, 'draft', [BREAD])]); assert.equal(never.d.saved, null); assert.equal(never.decided, undefined); assert.notEqual(never.tariffs.Bread, 0.01)
+  const changed = await play([w => savedAs(w, [BREAD], [COAL])]); assert.equal(changed.d.saved.same, false); assert.equal(changed.d.saved.why, null); assert.deepEqual(changed.after.acts, [COAL]); assert.deepEqual(changed.after.saved.acts, [BREAD])
+  assert.ok(changed.decided.accepted); assert.equal(changed.tariffs.Bread, 0.01); assert.notEqual(changed.tariffs.Coal, 0.02)
+  const emptied = await play([w => savedAs(w, [BREAD], [])]); assert.deepEqual(emptied.after.acts, []); assert.ok(emptied.decided.accepted); assert.equal(emptied.tariffs.Bread, 0.01)
+  const same = await play([w => savedAs(w, [BREAD])]); assert.equal(same.d.saved.same, true)
+})
+test('Discard drops the saved draft too', async () => {
+  const w = await debating(), key = w.d.keys[0]; await w.c.submit(savedAs(w, [BREAD])); await w.c.endTurn(); await w.c.submit(order(w, 'draft', [])); await w.c.endTurn(); assert.equal(w.c.state.polity.debate[key].proposal, undefined)
 })

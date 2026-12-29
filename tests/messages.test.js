@@ -87,7 +87,8 @@ test('Next problem: only talks with something on the table from the other side a
   c.orders.push({ id: 'o', type: 'sendTerms', actor: gov(me), params: { with: them } }); assert.deepEqual(talks(), [], 'answered this turn'); c.orders.length = 0; n.accepted.b = true; assert.deepEqual(talks(), [], 'signed')
   const list = ['a', 'b'].map(key => ({ key })), shown = new Set(), go = l => nextProblem(l, shown)?.key; assert.equal(go([]), undefined); assert.deepEqual([go(list), go(list), go(list)], ['a', 'b', 'a']); assert.equal(go([{ key: 'new' }, ...list]), 'new') })
 
-test('Next problem: a Question in debate counts until it has a draft; your own law in debate does not', async () => {
+test('Next problem: a Question in debate counts until a draft is saved with the button; your own law in debate does not', async () => {
   const c = await boot(); let list = []; for (let i = 0; i < 25 && !list.length; i++) { await c.endTurn(); list = problemsOf(c, me).filter(p => p.screen[0] === 'debate') }
-  assert.ok(list.length, 'a Question comes up in the demo'); const key = list[0].screen[1], all = debateGroups(c, me).find(g => g.issues.some(q => q.key === key)).issues; for (const q of all) c.state.polity.debate[q.key].proposal = { acts: [] }
+  assert.ok(list.length, 'a Question comes up in the demo'); const key = list[0].screen[1], all = debateGroups(c, me).find(g => g.issues.some(q => q.key === key)).issues; const put = p => { for (const q of all) c.state.polity.debate[q.key].proposal = p }, there = () => problemsOf(c, me).some(p => p.screen[1] === key), acts = [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }]
+  put({ draft: true, acts }); assert.equal(there(), true, 'measures that were not saved do not answer it'); put({ draft: true, acts: [], saved: { acts, vetoes: [[]] } })
   assert.equal(problemsOf(c, me).some(p => p.screen[1] === key), false) })

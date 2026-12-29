@@ -55,6 +55,7 @@ export function registerAdministrationActions(reg) {
       const d = ctx.state.polity.debate?.[key]; if (d) d.conceded = (d.conceded ?? 0) + a.params.amount },
     affectedCells: (ctx, a) => { const q = liveQuestion(ctx, a.params?.questionKey); return q ? factionOf(ctx, q).cells : [] } })
   // The Government's ANSWER to a debated Question (kb 2026-11-24/25): `act` = a registered Government act (in practice a reformRightsDuties bundle) that the holders of the assembly vote on during the debate.
+  // `saved` = {acts, vetoes}, with `draft`: the package as it stood when the player last pressed Save draft; only this is accepted when the debate runs out (decision.js dueDrafts).
   // One proposal per debate, replaceable while it is open. The vote and the adoption are `decision.js` (step 6); proposing itself costs nothing and is not gated.
   reg.register({ id: 'proposeAnswer', module: 'administration', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
     validate: (ctx, a) => {
@@ -85,8 +86,8 @@ export function registerAdministrationActions(reg) {
         acts.filter(isPersuasion).forEach((x, i) => (ctx.state.admin.answers ??= []).push({ ...debateAct(a.actor.country, x.params.questionKey, x), vetoSettled: true, id: `${a.id}.p${i}` }))
         acts = acts.filter(x => !isPersuasion(x)); if (!acts.length) return }
       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
-        if (!acts.length) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
-        d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },
+        if (!acts.length && !(a.params.draft && a.params.saved?.acts?.length)) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
+        d.proposal = { ...(acts.length ? { act: acts[0] } : {}), ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts), ...(a.params.saved?.acts?.length ? { saved: structuredClone(a.params.saved) } : {}) } : {}), turn: ctx.state.meta.turn } } },
     affectedCells: () => [] })
   // overruleDecision {questionKey}: the Government sets aside an answer or a law that the vote adopted at the end of last turn, before it takes effect (designer 2026-12-28).
   reg.register({ id: 'overruleDecision', module: 'administration', class: 'event', early: true, gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
