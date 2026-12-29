@@ -56,3 +56,6 @@ export function provincesOfPlace(map, place, { values = {}, armies = [] } = {}) 
   if (kind === 'nation') return all(p => (values[p] === id ? id : null))
   if (kind === 'good') return all(p => (values[p] >= 1 ? id : null))
   return {} }
+
+/** Whether news end a run of `turns` turns: only an endless run, and not the one of a player who only watches the world (`watching`). */
+export const newsEndRun = (turns, watching) => turns === Infinity && !watching

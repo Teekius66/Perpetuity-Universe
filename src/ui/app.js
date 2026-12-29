@@ -24,6 +24,7 @@ import { forceHint } from './sayPanel.js'
 import { dockContent } from './views/dock.js'
 import { orderText } from '../client/termWords.js'
 import { namer } from '../client/negotiationScreen.js'
+import { newsEndRun } from '../client/messages.js'
 
 const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
@@ -75,12 +76,12 @@ export const isObserver = name => name?.trim().toLowerCase() === 'observer'
 /** Run N: the page stays usable (look, pan, switch views; orders are locked), shows each turn as it arrives and can be stopped. */
 async function runMany(n) {
   const stop = h('button', { id: 'run-stop', onclick: () => app.client.stop() }, 'Stop'), locked = ['run5', 'runN', 'end', 'country'].map($); let rep, done = 0
-  const watching = n === Infinity && isObserver(app.pkg.countries.countries[app.me()]?.name)                 // the observer's endless run: no news ends it, only the Stop button
+  const pausing = newsEndRun(n, isObserver(app.pkg.countries.countries[app.me()]?.name))                 // a run of 1 to 100 turns and the observer's endless run go on whatever the news; Stop always works
   const progress = () => { $('status').textContent = `resolving turn ${done + 1} of ${n === Infinity ? '∞' : n}…` }
   locked.forEach(e => { e.disabled = true }); $('status').after(stop); progress()
   try { await app.client.runTurns(n, { onTurn: async (report, turn) => { rep = report; done++
-    const urgent = X.collect(app, report, turn)
-    if ((await X.diploNews(app, turn) || urgent) && !watching) return true
+    const urgent = X.collect(app, report, turn), news = await X.diploNews(app, turn)
+    if (pausing && (news || urgent)) return true
     if (done < n) { progress(); await renderAll({ quiet: true }) } } }) } finally { stop.remove(); locked.forEach(e => { e.disabled = false }) }
   return rep }
 const runAhead = () => { if ((navigator.hardwareConcurrency ?? 0) >= 4) app.client.setRunAhead(app.ui.runN) }      // the second worker needs a core to spare

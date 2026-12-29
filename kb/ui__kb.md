@@ -39,7 +39,7 @@ Shell = { TopBar, ScopePicker, OrdersTray, CommitmentsLedger, MessageFeed, Docke
 TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced vs committed),
            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
-// ∞ is the position after 100: turns run until Stop. Any multi-turn run stops on an urgent message, diplomacy news and a war declared on the player included.
+// ∞ is the position after 100: turns run until Stop. Only this endless run stops on an urgent message, diplomacy news and a war declared on the player included (2026-12-29).
 // Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
 // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
 ```
@@ -53,7 +53,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
   - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
   - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
 - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
-- **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). Running stops early at the first turn that produces a message requiring attention (new existential Question, war declared on you, refused order) and says so. **(proposed early-stop)**
+- **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). **A run of 1 to 100 turns is never paused by a message** (designer, 2026-12-29): it goes on to its last turn or to Stop, and the messages wait in the feed. Only the ∞ run ends at the first turn with a message requiring attention (war declared on you, refused order, new terms); for a Country named "observer" not even that.
 - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
 - **End Turn Preflight**: pressing End Turn first shows advisory warnings from
   `preview` (Actions); they never block. Warnings: **projected Ledger shortfall**
@@ -161,6 +161,7 @@ This replaces the earlier movement control. An adjacent target is a single move;
 ### Occupation and Siege Display (2026-11-10, confirmed)
 Derived from War's `control_state`, `siege_readout` and `occupation_readout` (`war__kb.md`) — no new state; read-only, no occupation rule changes.
 - **Map**: the occupation hatch above; a **siege ring** around the fortress triangle showing `siege_progress` against the capture threshold; the Military lens adds supply-cut marks.
+- **Army in a hostile province** (designer, 2026-12-29): its card and its tooltip on the map show **Siege progress** (0-100% of a capture) and **Siege speed** a turn, of all armies of its Country there, with the turns left. The figures are those of a siege beginning or going on this turn, also when the army is about to march on (War, Siege forecast); the line says so, and it says when enemy armies have to be beaten first or the garrison is cut off.
 - **Province card while besieged**: siege progress vs. capture threshold, besieger strength, garrison vs. maximum, both sides' Supply, an Assault action with its expected effect. Each figure links to what drives it.
 - **Province card once occupied**: controller, occupation garrison required (derived) vs. present, martial-law Control cost, and per occupied cell Grievance: Occupation or liberator sympathy and the uprising threshold. A **two-ways-to-hold** line shows the garrison requirement met by troops or by Control (interchangeable, War).
 - Visibility follows the stamp rule: foreign sieges show only what Observation/Espionage reveals.
@@ -586,6 +587,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
 59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
+61. **A table keeps the sorting the player chose (2026-12-29)**, and its page, when a row is clicked, the turn changes or the tab is left and opened again; the default holds only until the first click on a heading. The heading sorted by carries an arrow. Tables with the same columns side by side are sorted each on its own. Every column of Diplomacy > Relations sorts by a click.
 
 ## Cross-references
 - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).

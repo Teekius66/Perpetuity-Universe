@@ -1,6 +1,6 @@
 // ui/views/world.js — World workspace: Countries | Relations (ties, opinions with their reasons, how others see your rule) | Treaties | Negotiations (talks and Peace Conferences) | War.
 import { onMap } from '../../modules/countries/lifecycle.js'
-import { h, svg, card, tabs, table, bar, badge, tierTone, rose } from '../dom.js'
+import { h, svg, card, tabs, table, sorting, bar, badge, tierTone, rose } from '../dom.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { openTalks, warWith, peaceTitle } from './negotiation.js'
 import { openActs } from './foreignActs.js'
@@ -26,12 +26,14 @@ function relationsCard(app, me, others, states, mirror, N) {
   const open = (app.ui.openRelations ??= new Set()), body = h('tbody'), cbs = id => mirror.cbsAgainstMe.find(x => x.holder === id)?.cbs ?? []
   const details = async id => { const o = await app.q('opinionBreakdown', { observer: id, country: me }), against = cbs(id)
     return [h('h4', null, `Why ${N(id)} thinks so of you`), opinionDetails(o), h('b', null, 'Its causes for war against you'), against.length ? against.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}`, c.recognised === false ? ' \u00b7 others do not recognise it' : '')) : h('p', { class: 'muted' }, 'none')] }
+  const tie = r => TIER[r.tier] ?? r.tier?.toLowerCase() ?? 'Neutral', head = [['name', 'Country'], ['state', 'Relations', r => STATE[states[r.id]]?.[0] ?? ''], ['tie', 'tie', tie], ['mine', 'what you think of them', r => r.reputationOfThem], ['theirs', 'what they think of you', r => r.reputationOfMe], ['cbs', 'causes for war against you', r => cbs(r.id).length], ['power', 'share of world power']]
+  const S = sorting('relations', head.map(([key, label, sort]) => ({ key, label, sort })), 'power')
   const draw = async () => { const rows = []
-    for (const r of [...others].sort((x, y) => y.power - x.power)) { const on = open.has(r.id)
-      rows.push(h('tr', { class: `click ${on ? 'sel' : ''}`, 'data-relation': r.id, 'aria-expanded': String(on), onclick: async () => { on ? open.delete(r.id) : open.add(r.id); await select('country', r.id); await draw() } }, h('td', null, `${on ? '\u25be' : '\u25b8'} ${r.name}`), h('td', null, stateBadge(states[r.id])), h('td', null, TIER[r.tier] ?? r.tier?.toLowerCase() ?? 'Neutral'), h('td', null, belief(r.reputationOfThem)), h('td', null, belief(r.reputationOfMe)), h('td', null, cbs(r.id).length ? badge(`${cbs(r.id).length}`, 'warn') : '\u2014'), h('td', null, share(Math.round(r.power * 100)))))
+    for (const r of S.rows(others)) { const on = open.has(r.id)
+      rows.push(h('tr', { class: `click ${on ? 'sel' : ''}`, 'data-relation': r.id, 'aria-expanded': String(on), onclick: async () => { on ? open.delete(r.id) : open.add(r.id); await select('country', r.id); await draw() } }, h('td', null, `${on ? '\u25be' : '\u25b8'} ${r.name}`), h('td', null, stateBadge(states[r.id])), h('td', null, tie(r)), h('td', null, belief(r.reputationOfThem)), h('td', null, belief(r.reputationOfMe)), h('td', null, cbs(r.id).length ? badge(`${cbs(r.id).length}`, 'warn') : '\u2014'), h('td', null, share(Math.round(r.power * 100)))))
       if (on) rows.push(h('tr', { class: 'relation-more' }, h('td', { colspan: 7 }, await details(r.id)))) }
     body.replaceChildren(...rows) }
-  draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Country', 'Relations', 'tie', 'what you think of them', 'what they think of you', 'causes for war against you', 'share of world power'].map(t => h('th', null, t)))), body))) }
+  draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, S.heads(draw))), body))) }
 
 export { STATE }
 
@@ -72,7 +74,7 @@ function negotiationsCard(all, me, N, wars, peace) {
   return card(`${peace ? 'Peace Conferences' : 'Negotiations'} (${open.length} open)`, go,
     table([{ key: 'with', label: 'with', render: n => N(other(n)) }, { key: 'state', label: 'state', render: n => badge({ open: 'open', concluded: 'agreed', withdrawn: 'broken off' }[n.state] ?? n.state, n.state === 'open' ? 'ok' : n.state === 'concluded' ? 'muted' : 'warn') }, { key: 'terms', label: 'on the table', render: terms },
       { key: 'signed', label: 'signed by', render: n => (n.state === 'open' ? [n.accepted[side(n)] ? 'you' : null, n.accepted[them(n)] ? N(other(n)) : null].filter(Boolean).join(', ') || 'nobody' : '') },
-      { key: 'meter', label: 'how ready they are (100% = they sign)', render: n => (n.state === 'open' ? (n.terms.length || n.kind === 'peace' ? share(n.approval[them(n)]) : '\u2014') : ended(n)) }, { key: 'x', label: '', render: n => (n.state === 'open' ? h('button', { onclick: () => openTalks({ id: n.id }) }, 'Open') : '') }], ng, { empty: peace ? (wars.length ? 'No Peace Conference has been opened.' : 'You are at peace.') : 'No negotiations.' })) }
+      { key: 'meter', label: 'how ready they are (100% = they sign)', render: n => (n.state === 'open' ? (n.terms.length || n.kind === 'peace' ? share(n.approval[them(n)]) : '\u2014') : ended(n)) }, { key: 'x', label: '', render: n => (n.state === 'open' ? h('button', { onclick: () => openTalks({ id: n.id }) }, 'Open') : '') }], ng, { id: peace ? 'talks:peace' : 'talks', empty: peace ? (wars.length ? 'No Peace Conference has been opened.' : 'You are at peace.') : 'No negotiations.' })) }
 const actsButton = () => h('button', { id: 'open-acts', onclick: () => openActs() }, 'Unilateral act\u2026')
 export async function render(app) {
   const u = app.ui, tab = u.tab.Diplomacy ?? 'Countries', me = app.me(), N = namer(app.client.state), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Diplomacy = t; await renderAll() }))

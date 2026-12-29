@@ -7,6 +7,7 @@ import { goodsFilters, goodsFiltersShown, qty } from './goods.js'
 import { tradeMapCard, tradeShown } from './trade.js'
 import { talkButton, warWith } from './negotiation.js'
 import { openActs } from './foreignActs.js'
+import { siegeLines } from '../maptip.js'
 import { belief } from './world.js'
 import { treatyText, CAUSE } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
@@ -14,7 +15,7 @@ import { namer } from '../../client/negotiationScreen.js'
 function tradeSection(t) {
   const pct = x => (x === null ? '\u2014' : x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`), money = x => (x > 0 && x < 0.05 ? '<0.1' : fmt(x, 1)), num = (key, label, f) => ({ key, label, num: true, render: r => f(r[key]) })
   const rows = (list, sold, share) => table([{ key: 'good', label: 'good' }, num('qty', 'amount', qty), num('ours', 'your tariff', pct), num('theirs', 'their tariff', pct), ...(sold ? [num('sold', 'from sales', money)] : [num('value', 'paid for it', money)]),
-    { key: 'gain', label: 'from tariffs', num: true, render: r => h('span', { title: r.localGain > 0 ? `${money(r.localGain)} of it goes to your people with a local court` : null }, money(r.gain)) }, num('share', share, pct)], list, { sortKey: 'value', page: 12 })
+    { key: 'gain', label: 'from tariffs', num: true, render: r => h('span', { title: r.localGain > 0 ? `${money(r.localGain)} of it goes to your people with a local court` : null }, money(r.gain)) }, num('share', share, pct)], list, { id: sold ? 'trade-with:out' : 'trade-with:in', sortKey: 'value', page: 12 })
   const kind = (title, list, sold, share, none) => [h('h4', null, title), list.length ? h('div', { class: 'scroll-x trade-with' }, rows(list, sold, share)) : h('p', { class: 'muted' }, none)]
   return h('details', { class: 'trade-with-country', open: true }, h('summary', null, h('b', null, 'Trade between your countries')), !t.recorded ? h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.') : [
     kv({ 'Your people earned from sales': money(t.totals.sold), 'Tariffs brought you': money(t.totals.tariffs), 'Your people paid for their goods': money(t.totals.spent) }),
@@ -57,6 +58,6 @@ export async function dockContent(app, sel) {
       trade ? tradeSection(trade) : null,
       h('div', { class: 'row' }, talkButton(sel.id), h('button', { onclick: () => openActs(sel.id) }, 'Unilateral act\u2026'), warWith(sel.id) ? null : h('button', { class: 'no', onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
-    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
+    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege)) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }
   return card('Details', h('p', { class: 'muted' }, 'nothing selected')) }

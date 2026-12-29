@@ -138,5 +138,5 @@ function needs(d, good, by) {
     { key: 'badlyOff', label: 'people under half of the need', num: true, render: r => n0(r.badlyOff) }]
   return h('div', null,
     d.needs.length ? h('p', { class: 'muted' }, `People spent ${qty(T.used)}${T.need ? ` of the ${qty(T.need)} needed` : ''}. Decent: at least 95% of the need is met. Short: at least half. Below half it is starvation for a subsistence need, a severe shortage for the others.`) : null,
-    d.needs.map(n => card(`${TIER[n.tier] ?? n.tier} need: ${n.any.join(' or ')}`, table(cols.filter(c => (c.key !== 'other' || n.any.length > 1) && (c.key !== 'granted' || n.rows.some(r => r.granted > 0))), n.rows, { empty: 'Nothing recorded here.' }))),
+    d.needs.map(n => card(`${TIER[n.tier] ?? n.tier} need: ${n.any.join(' or ')}`, table(cols.filter(c => (c.key !== 'other' || n.any.length > 1) && (c.key !== 'granted' || n.rows.some(r => r.granted > 0))), n.rows, { id: `need:${n.tier}:${n.any}`, empty: 'Nothing recorded here.' }))),
     d.armies.length ? card('Armies', table([{ key: 'region', label: 'supplied from Region' }, { key: 'qty', label: 'asked for', num: true, render: r => qty(r.qty) }, { key: 'got', label: 'received', num: true, render: r => qty(r.got) }], d.armies, { sortKey: 'qty' })) : null) }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
+import { siegeForecast } from '../src/modules/war/readouts.js'
 import { stepAllowed, findPath } from '../src/modules/war/graph.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); c.ruleset.tuning['mig.rate'] = { value: 0, status: 'test' }; return c }      // migration off: these tests assert exact stocks and casualties
@@ -39,6 +40,16 @@ test('battle: the larger, better-supplied army wins; casualties come out of orig
   assert.ok(Object.values(c.state.polity.cells).some(x => (x.warHarm ?? 0) > 0), 'war harm accrues on origin cells')
   assert.ok(c.state.polity.cells[a.cell.key].population <= popBefore)
   const survivors = armiesOf(c, 'kerinia').filter(x => x.id === ak.id); assert.ok(survivors.length === 0 || survivors[0].units.some(id => c.state.war.units[id].cohesion < 0.9), 'loser destroyed or shaken (it lost cohesion)')
+})
+test('siege forecast: null outside hostile land; with every army of the Country it is what the siege gains in a turn, also for an army that is leaving', async () => {
+  const c = await boot(); await war(c); await field(c, V, 'p:7,6', 0.9); const av = armiesOf(c, 'vantiria')[0], target = 'p:8,6', at = () => siegeForecast(c.ctx(), c.state.war.armies[av.id])
+  assert.equal(at(), null, 'at home there is nothing to besiege')
+  await c.submit({ actor: V, type: 'orderMove', params: { armyId: av.id, to: target } }); for (let i = 0; i < 14 && !c.state.war.sieges[target]; i++) await c.endTurn()
+  const f = at(), before = c.state.war.sieges[target].progress, need = c.ctx().T('war.siege.capture'); assert.ok(f && f.begun && f.speed > 0, JSON.stringify(f)); assert.equal(f.province, target); assert.equal(f.holder, 'kerinia')
+  assert.ok(Math.abs(f.progress - before / need) < 1e-9); assert.equal(f.turns, Math.max(1, Math.ceil((1 - f.progress) / f.speed - 1e-9))); assert.equal(f.leaving, false)
+  const ctx = c.ctx(), army = ctx.state.war.armies[av.id], state = JSON.stringify(ctx.state.war)
+  assert.equal(siegeForecast(ctx, { ...army, destination: 'p:7,6' }).leaving, true); assert.equal(siegeForecast(ctx, { ...army, destination: 'p:7,6' }).own, f.own, 'the same figures while marching off'); assert.equal(JSON.stringify(ctx.state.war), state, 'reading changes nothing')
+  await c.endTurn(); const gained = ((c.state.war.sieges[target]?.progress ?? need) - before) / need; assert.ok(Math.abs(gained - f.speed) < 0.05, `forecast ${f.speed}, gained ${gained}`)
 })
 test('siege -> occupation -> peace: capture raises security grievance; ratified peace cedes the province and Regions re-derive with totals conserved', async () => {
   const c = await boot(); c.ruleset.tuning['war.siege.turns'] = { value: 2, status: 'placeholder' }; await war(c)

@@ -317,6 +317,7 @@ Code: `src/modules/war/readouts.js` (2026-12-12, tested in `tests/war_readouts.t
 ```js
 derive.war.controlState(p)      = {owner, controller, contested}             // controller via controller(); contested = siege in progress or enemy army present
 derive.war.siegeReadout(p)      = {progress, capture, besiegerStrength, garrison, maxCapacity, defenderSupply, besiegerSupply, supplyCut, assaultAvailable}
+siegeForecast(ctx, army)        = {province, holder, begun, progress, speed, own, turns | null, cutOff, fight, leaving} | null      // 2026-12-29; shares of war.siege.capture; `siegePace` (step.js) is the one formula of the siege step and the forecast
 derive.war.occupationReadout(p) = {garrisonRequired, present, martialLawControlCost, perCell: [{key, occupationGrievance|liberatorSympathy, uprisingThreshold}]}
 ```
 - Read-only; nothing stored. Control passes at `progress ≥ capture` or a successful Assault. Occupation rules are unchanged; the designer asked to be consulted before any revision.

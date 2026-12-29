@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
-import { turnMessages, placeOfOrder, provincesOfPlace } from '../src/client/messages.js'
+import { turnMessages, placeOfOrder, provincesOfPlace, newsEndRun } from '../src/client/messages.js'
 import { TurnReport } from '../src/engine/engine.js'
 import { geometry } from '../src/ui/hexmap.js'
+import { sorting } from '../src/ui/dom.js'
 import { focusOn, limits, toMap, hitAt } from '../src/ui/mapview.js'
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
@@ -47,3 +48,19 @@ test('the map moves to a place: it is in view, and one province is not blown up 
 test('under the cursor: armies at their marker, a fortress on its border, else the province', () => {
   const hexes = [{ x: 4, y: 4 }, { x: 5, y: 4 }], armies = [{ id: 'a', position: 'p:4,4' }, { id: 'b', position: 'p:4,4' }], forts = [['p:4,4', 'p:5,4']], at = (x, y) => hitAt(g, 1, hexes, armies, forts, x, y), [ax, ay] = g.ctr(4, 4), [bx, by] = g.ctr(5, 4)
   assert.deepEqual(at(ax, ay).armies.map(a => a.id), ['a', 'b']); assert.deepEqual(at((ax + bx) / 2, ay).fort, forts[0]); assert.deepEqual(at(bx, by + 5), { province: 'p:5,4' }); assert.equal(at(-500, -500), null) })
+
+test('messages never end a run of 1 to 100 turns; an endless run they do, except for the observer', () => {
+  for (const n of [1, 5, 100]) { assert.equal(newsEndRun(n, false), false); assert.equal(newsEndRun(n, true), false) }
+  assert.equal(newsEndRun(Infinity, false), true); assert.equal(newsEndRun(Infinity, true), false)
+})
+
+test('a table keeps its sorting and page when drawn anew, apart from other tables', () => {
+  const made = globalThis.document, el = () => ({ attrs: {}, on: {}, setAttribute(k, v) { this.attrs[k] = v }, addEventListener(k, f) { this.on[k] = f }, append() {}, classList: { add() {} }, style: {} })
+  globalThis.document = { createElement: el, createTextNode: String }
+  try {
+    const cols = [{ key: 'name', label: 'Name' }, { key: 'n', label: 'N', num: true }], rows = [{ name: 'a', n: 2 }, { name: 'b', n: 3 }, { name: 'c', n: 1 }], order = S => S.rows(rows).map(r => r.name).join('')
+    const first = sorting('test:one', cols, 'n'), heads = first.heads(() => {}); assert.equal(order(first), 'bac', 'the default')
+    const click = e => (e.on.click ?? e.onclick)(); click(heads[0]); assert.equal(order(first), 'cba'); click(heads[0]); assert.equal(order(first), 'abc'); first.page(2)
+    const again = sorting('test:one', cols, 'n'); assert.equal(order(again), 'abc'); assert.equal(again.at, 2); assert.equal(order(sorting('test:two', cols, 'n')), 'bac')
+  } finally { globalThis.document = made }
+})

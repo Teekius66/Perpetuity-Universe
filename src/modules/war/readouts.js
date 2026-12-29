@@ -1,6 +1,7 @@
+import { controller } from './internal.js'
 // war/readouts.js — derived readouts over existing state; nothing is stored (kb war__kb.md: Occupation and siege readouts, confirmed 2026-11-10, no rule change; spec war__spec.md).
 // `occupationReadout` is NOT here: the occupation garrison claim and martial-law cost on occupied cells are not in code (the readout would show costs the game does not charge).
-import { siegeStrength, fortressCount, atWar, armyStrength } from './step.js'
+import { siegeStrength, fortressCount, atWar, armyStrength, besieges, siegePace, enemyArmies } from './step.js'
 import { garrisonStrength, garrisonCapacity } from './forts.js'
 const W = ctx => ctx.state.war, sum = a => a.reduce((s, x) => s + x, 0)
 const armiesAt = (ctx, p) => Object.values(W(ctx).armies).filter(a => a.position === p && armyStrength(ctx, a) > 0).sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -18,6 +19,13 @@ export function siegeReadout(ctx, p) {
   const besiegers = armiesAt(ctx, p).filter(a => a.owner === s.besieger), defenders = armiesAt(ctx, p).filter(a => a.owner !== s.besieger), bSup = supplyOf(ctx, besiegers)
   return { besieger: s.besieger, progress: s.progress, capture: ctx.T('war.siege.capture'), since: s.since, besiegerStrength: sum(besiegers.map(a => siegeStrength(ctx, a))),
     garrison: garrisonStrength(ctx, p) * fortressCount(ctx, p), maxCapacity: garrisonCapacity(ctx, p) * fortressCount(ctx, p), defenderSupply: supplyOf(ctx, defenders), besiegerSupply: bSup, supplyCut: bSup !== null && bSup < 0.5, assaultAvailable: false } }
+/** The siege an army lays, or would lay if it stayed, in the hostile province it stands in; null anywhere else. Shares of what a capture takes: `progress` now, `speed` a turn of all its Country's armies there
+ *  (`own` = this army's part), and `turns` left at that speed (null = never). An estimate from the garrison and supply of today. `fight` = enemy armies there must be beaten first; `begun` = the siege is under way; `leaving` = it has orders to march on. */
+export function siegeForecast(ctx, army) {
+  const p = army.position; if (!besieges(ctx, army)) return null
+  const need = ctx.T('war.siege.capture'), pace = a => siegePace(ctx, a, p), { cutOff, gain } = pace(army), s = W(ctx).sieges[p], progress = Math.min(1, (s?.progress ?? 0) / need)
+  const speed = (gain + sum(armiesAt(ctx, p).filter(a => a.owner === army.owner && a.id !== army.id).map(a => pace(a).gain))) / need
+  return { province: p, holder: controller(ctx, p), begun: Boolean(s), progress, speed, own: gain / need, turns: speed > 1e-6 ? Math.max(1, Math.ceil((1 - progress) / speed - 1e-9)) : null, cutOff, fight: enemyArmies(ctx, army, p).length > 0, leaving: Boolean(army.destination && army.destination !== p) } }
 
 // ---- Occupation garrison (soft, substitutable; kb war__kb.md Occupation garrison, settled 2026-11-02) and the occupation readout. Alpha forms are (spec decision), awaiting OK.
 // Demand = war.garrison.perPop x the province's population x (1 + the occupied cells' mean war-attributable grievance, presence-weighted: `warHarm` stands in for "Grievance: Occupation").

@@ -19,6 +19,7 @@ dl.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0} dl.kv d
 /* Main map: tooltip; Messages: a mark for urgent ones, since the log is opened by the player only */
 #maptip{position:fixed;z-index:20;max-width:280px;pointer-events:none;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:6px 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}#maptip[hidden]{display:none}.tip-part+.tip-part{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 #feedtoggle.urgent{border-color:var(--bad);color:var(--bad);font-weight:600}button.chip{padding:0 8px;border-radius:10px}button.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+th[aria-sort=descending]::after{content:' \25BE'} th[aria-sort=ascending]::after{content:' \25B4'}
 #mapview{height:calc(100vh - 290px);min-height:320px;overflow:hidden;resize:vertical} #mapview canvas{width:100%;height:100%;touch-action:none;cursor:grab} #mapview canvas:active{cursor:grabbing}
 .tm{display:flex;flex-wrap:wrap;gap:2px;min-height:30px} .tm.d1,.tm.d2{margin-top:2px} .tmnode{border:1px solid var(--line);border-radius:3px;padding:2px;min-width:70px;flex-basis:60px} .tmnode.hot{border-color:var(--bad)} .tmlabel{font-size:11px;display:block}
 table.laws td.lawcell{cursor:pointer;text-align:center} td.lawcell.ov{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:600} td.lawcell.mixed{font-style:italic;color:var(--warn)} td.lawcell:hover{outline:1px solid var(--accent)} table.laws td.veto-n{text-align:center}

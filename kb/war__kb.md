@@ -549,6 +549,12 @@ occupation_readout(province) = { occupation garrison required (derived) vs prese
                                  martial-law Control cost, per occupied cell:
                                  Grievance: Occupation or liberator sympathy, uprising threshold }
 ```
+**Siege forecast (designer, 2026-12-29)**, for any army standing in a province held by someone it is at war with:
+```
+siege_forecast(army) = { progress and speed per turn as shares of the capture threshold, the army's own part of the speed,
+                         turns left (none if the garrison holds), begun, garrison cut off, enemy armies to beat first, leaving }
+```
+It uses the rule of Siege State with today's garrison and supply, and assumes that the army stays, whatever its orders. Assaults are not in it.
 Control passes to the besieger when `siege_progress` reaches the capture threshold or an Assault succeeds; occupation then applies as above. Hold-by-troops vs. hold-by-Control is shown as the two interchangeable ways to meet the derived garrison requirement. Occupation **rules** are unchanged; the designer asked to be consulted before any revision of them.
 
 ### Civil-war martial law (settled 2026-11-02)

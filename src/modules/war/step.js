@@ -20,7 +20,7 @@ export const atWar = (ctx, a, b) => W(ctx).wars.some(w => w.active && ((w.a === 
 export const armyStrength = (ctx, army) => sum(army.units.map(id => W(ctx).units[id].n))
 const speedOf = (ctx, army) => Math.min(...army.units.map(id => unitSpeed(ctx, W(ctx).units[id], army)))
 const statsOf = (army, u) => tacticStats(tacticOf(army, detachmentOf(u)))
-const enemyArmies = (ctx, army, p) => Object.values(W(ctx).armies).filter(o => o.owner !== army.owner && o.position === p && atWar(ctx, army.owner, o.owner) && armyStrength(ctx, o) > 0)
+export const enemyArmies = (ctx, army, p) => Object.values(W(ctx).armies).filter(o => o.owner !== army.owner && o.position === p && atWar(ctx, army.owner, o.owner) && armyStrength(ctx, o) > 0)
 
 function moveArmies(ctx) {
   for (const army of Object.values(W(ctx).armies).sort((a, b) => (a.id < b.id ? -1 : 1))) {
@@ -106,6 +106,14 @@ export const siegeStrength = (ctx, army) => sum(army.units.map(id => { const u =
 export const fortressCount = (ctx, p) => 1 + new Set(Object.entries(ctx.state.world.edges).filter(([k, e]) => e.fortress && k.split(/[~|]/).includes(p) && (!e.owner || fortController(e, P(ctx), W(ctx).occupations) === controller(ctx, p))).map(([k, e]) => e.fort ?? k)).size
 /** The defence a besieger must overcome at `p`. */
 const defenceOf = (ctx, p, garrison) => ctx.T('war.siege.defRate') * garrison * fortressCount(ctx, p) * 10
+/** Whether the army lays siege to the province it stands in, enemy armies there aside: land held by someone it is at war with. */
+export const besieges = (ctx, army, p = army.position) => { const ctl = P(ctx)[p] && controller(ctx, p); return Boolean(ctl) && ctl !== army.owner && atWar(ctx, army.owner, ctl) }
+/** What one army does to the siege of `p` in a turn: `gain` = the progress it adds (below 0 the garrison wins ground), out of `war.siege.capture`. */
+export function siegePace(ctx, army, p) {
+  const ctl = controller(ctx, p), garrison = garrisonStrength(ctx, p)
+  const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
+  const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
+  return { garrison, cutOff, def, ratio, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio } }      // ~`turns` turns when the besieger clearly dominates
 /** A hard Fortress edge is reduced from the province in front of it by an army with a detachment on the `siege` tactic. */
 function reduceForts(ctx, army) {
   if (!['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return
@@ -125,13 +133,10 @@ function sieges(ctx) {
   sallies(ctx)
   for (const army of Object.values(W(ctx).armies)) {
     reduceForts(ctx, army)
-    const p = army.position, prov = P(ctx)[p], ctl = prov && controller(ctx, p); if (!prov || ctl === army.owner || !atWar(ctx, army.owner, ctl) || enemyArmies(ctx, army, p).length || W(ctx).occupations[p]?.occupier === army.owner) continue
+    const p = army.position; if (!besieges(ctx, army) || enemyArmies(ctx, army, p).length) continue
+    const prov = P(ctx)[p], ctl = controller(ctx, p)
     const s = (W(ctx).sieges[p] ??= { besieger: army.owner, progress: 0, since: ctx.state.meta.turn })
-    const garrison = garrisonStrength(ctx, p)
-    const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
-    const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army)
-    const ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
-    s.progress += ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio                                      // ~`turns` turns when the besieger clearly dominates
+    const { garrison, def, ratio, gain } = siegePace(ctx, army, p); s.progress += gain
     if (s.assault === army.id) { delete s.assault                                                                    // Assault: spends Siege Corps for a jump in progress
       const engines = army.units.map(id => W(ctx).units[id]).filter(u => ctx.ruleset.pools[u.pool].combat.siege)
       s.progress += ctx.T('war.siege.capture') * tk(ctx, 'war.assault.gain') * Math.min(1, ctx.T('war.siege.rate') * sum(engines.map(u => u.n * ctx.ruleset.pools[u.pool].combat.siege * u.supply)) / (def + 1e-9))

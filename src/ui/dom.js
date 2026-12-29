@@ -24,20 +24,32 @@ export function bar(value, { min = 0, max = 1, tone = 'accent', title, signed = 
 export const badge = (text, tone = 'muted') => h('span', { class: `badge ${tone}` }, text)
 export const tierTone = t => ({ existential: 'bad', structural: 'warn', routine: 'muted', Grievance: 'muted', Rights: 'warn', Sovereignty: 'bad', Existential: 'bad' })[t] ?? 'muted'
 
+/** The sorting and the page the player chose for a table, kept while the page is open (ui__kb, Rule 61): a click on a row or a new turn draws the table anew, but not in another order. `id` names the table. */
+const chosen = new Map()
+export function sorting(id, columns, sortKey = null) {
+  const kept = chosen.get(id) ?? {}, known = columns.some(c => c.key === kept.key), S = { key: known ? kept.key : sortKey, dir: known ? kept.dir : -1, at: kept.at ?? 0 }
+  const keep = () => chosen.set(id, { ...(known || S.picked ? { key: S.key, dir: S.dir } : {}), at: S.at })
+  S.page = at => { S.at = at; keep() }
+  S.rows = rows => { const rs = [...rows]; if (!S.key) return rs
+    const f = columns.find(c => c.key === S.key)?.sort ?? (r => r[S.key]); return rs.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * S.dir }) }
+  /** The heading cells: a click sorts, a second click turns the order round. */
+  S.heads = draw => { const cells = columns.map(c => h('th', { class: c.num ? 'num' : '', onclick: () => { S.dir = S.key === c.key ? -S.dir : -1; S.key = c.key; S.picked = true; keep(); mark(); draw() } }, c.label)), mark = () => cells.forEach((e, i) => { const on = columns[i].key === S.key; e.setAttribute('aria-sort', !on ? 'none' : S.dir < 0 ? 'descending' : 'ascending') }); mark(); return cells }
+  return S }
+
 /** Sortable table: columns [{key,label,render?(row),num?,sort?(row)}]; rows are plain objects; onRow(row) makes rows selectable; onHover(row | null) follows the cursor.
- *  Long tables are drawn `page` rows at a time (sorting still covers every row); `max` cuts the table off instead. */
-export function table(columns, rows, { onRow, onHover, selected, sortKey, empty = 'nothing to show', max, page = 50 } = {}) {
-  let key = sortKey ?? null, dir = -1, at = 0; const body = h('tbody'), head = h('tr')
+ *  Long tables are drawn `page` rows at a time (sorting still covers every row); `max` cuts the table off instead.
+ *  `id` keeps its sorting apart from that of another table with the same columns. */
+export function table(columns, rows, { onRow, onHover, selected, sortKey, empty = 'nothing to show', max, page = 50, id = '' } = {}) {
+  const S = sorting(id || String(columns.map(c => c.key)), columns, sortKey), body = h('tbody')
   const draw = () => { body.replaceChildren()
-    let rs = [...rows]; if (key) { const c = columns.find(c => c.key === key), f = c?.sort ?? (r => r[key]); rs.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir }) }
+    let rs = S.rows(rows)
     if (max) rs = rs.slice(0, max)
     if (!rs.length) body.append(h('tr', null, h('td', { colspan: columns.length, class: 'muted' }, empty)))
-    const total = rs.length, pages = Math.ceil(total / page); at = Math.max(0, Math.min(at, pages - 1)); rs = rs.slice(at * page, (at + 1) * page)
+    const total = rs.length, pages = Math.ceil(total / page), at = Math.max(0, Math.min(S.at, pages - 1)); rs = rs.slice(at * page, (at + 1) * page)
     for (const r of rs) body.append(h('tr', { class: `${onRow ? 'click' : ''} ${selected && selected(r) ? 'sel' : ''}`, onclick: onRow ? () => onRow(r) : null, onmouseenter: onHover ? () => onHover(r) : null, onmouseleave: onHover ? () => onHover(null) : null }, columns.map(c => h('td', { class: c.num ? 'num' : '' }, c.render ? c.render(r) : fmt(r[c.key])))))
-    const turn = (label, d) => h('button', { disabled: at + d < 0 || at + d >= pages, title: `${label} page`, onclick: () => { at += d; draw() } }, label)
+    const turn = (label, d) => h('button', { disabled: at + d < 0 || at + d >= pages, title: `${label} page`, onclick: () => { S.page(at + d); draw() } }, label)
     if (pages > 1) body.append(h('tr', null, h('td', { colspan: columns.length }, turn('Previous', -1), ` page ${at + 1} of ${pages} (${total} rows) `, turn('Next', 1)))) }
-  for (const c of columns) head.append(h('th', { class: c.num ? 'num' : '', onclick: () => { dir = key === c.key ? -dir : -1; key = c.key; draw() } }, c.label))
-  draw(); return h('table', { class: 'grid' }, h('thead', null, head), body) }
+  const head = h('tr', null, S.heads(draw)); draw(); return h('table', { class: 'grid' }, h('thead', null, head), body) }
 export const tabs = (names, active, onChange) => h('div', { class: 'tabs' }, names.map(n => h('button', { class: n === active ? 'tab on' : 'tab', onclick: () => onChange(n) }, n)))
 // Disclosure (ui__kb, Rule 30): a titled card folds; what the player opened or closed survives re-renders (UI-local).
 const folded = new Map()

@@ -5,6 +5,13 @@ import { beliefPct } from '../client/foreignActs.js'
 import { STATE } from './views/world.js'
 const pct = x => `${Math.round((x ?? 0) * 100)}%`, count = x => Math.round(x).toLocaleString('en'), signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`
 
+/** The siege an army lays or would lay (`siegeForecast`), as [label, value] pairs; none outside a hostile province. */
+export function siegeLines(s) {
+  if (!s) return []
+  const share = x => `${x < 0 ? '−' : ''}${+Math.abs(x * 100).toFixed(1)}%`, plus = x => `${x > 0 ? '+' : ''}${share(x)}`
+  return [['Siege progress', share(s.progress)], ['Siege speed', `${plus(s.speed)} a turn${Math.abs(s.speed - s.own) > 1e-6 ? ` (this army ${plus(s.own)})` : ''}, ${s.turns ? `captured in about ${s.turns} ${s.turns === 1 ? 'turn' : 'turns'}` : 'the garrison holds'}`],
+    ...(s.fight ? [['Siege waits', 'enemy armies here must be beaten first']] : s.leaving ? [['Estimate', 'if the army stayed; it has orders to march on']] : !s.begun ? [['Estimate', 'the siege begins this turn']] : []), ...(s.cutOff ? [['Garrison', 'cut off, half its defence']] : [])] }
+
 /** The tooltip of one map: `show(hit, x, y)` at a point of the window, `hide()`. `hit` = `hitAt`'s answer. The figures are asked for at the first hover, so a map nobody points at costs nothing. */
 export function mapTip(app, map, armies, lens) {
   const el = h('div', { id: 'maptip', role: 'tooltip', hidden: true }), me = app.me(), N = namer(app.client.state)
@@ -15,7 +22,7 @@ export function mapTip(app, map, armies, lens) {
   const nation = (id, f) => { if (!id) return h('b', null, 'Unclaimed land'); if (id === me) return [h('b', null, N(id)), ' · your country']
     const [word, tone] = STATE[f.states[id]] ?? ['Neutral', 'muted'], v = f.views[id]
     return [h('b', null, map.countries[id] ? N(id) : 'Rebels'), map.countries[id] ? [' · ', badge(word, tone), v != null ? line('Opinion of you', signed(v)) : null] : null] }
-  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null)
+  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null, siegeLines(a.siege).map(([k, v]) => line(k, v)))
   const fort = ([a, b], f) => { const r = f.forts.find(x => x.edges.some(e => e[0] === a && e[1] === b)); if (!r) return null
     const built = r.builders.filter(x => !r.holders.includes(x))
     return [h('div', null, 'Fortress'), r.holders.map(x => h('div', null, nation(x, f))), built.length ? line('Built by', built.map(N).join(', ')) : null, line('Strength', `${fmt(r.strength, 1)} of ${fmt(r.capacity, 1)}`), r.men ? line('Garrison', `${count(r.men)} men`) : null,
