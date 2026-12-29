@@ -254,7 +254,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
 - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
 - **Polity — the law windows (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; tests `tests/laws.test.js`, `tests/law_windows.test.js`)**
 ```js
-openLaw(id, {good?, scope?})      // one law. id = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' | 'rights:Assembly' | taxes | tariffs | subsidies | priceBands | border | planning | titular | policy | autonomy | mobility | merge
+openLaw(id, {good?, scope?, opposite?})      // one law. `opposite` (matrix and list of Polity > Laws): start with `PANELS[id].opposite(P, V)`, renewed with the target groups until a value is set; `oppositeOf` in lawPanel.js. id = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' | 'rights:Assembly' | taxes | tariffs | subsidies | priceBands | border | planning | titular | policy | autonomy | mobility | merge
 openLaws()                        // the list of all laws. openDraft(type) without `take` goes to LAW_WINDOW[type]; reformRightsDuties to `preset.only` or this list
 ownRequisition(client, {country, scope}) -> {good: 0..1}
 entryFacts(client, {country, kind, keys, scope}) -> {people, groups, prestige, trained, called, indebted, lent, bought, tolls, rich, ..., entries: {id: {weight, now, held, reach, reachNow, own}}}

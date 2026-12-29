@@ -9,7 +9,7 @@ import { checklistDistance } from '../src/modules/polity/convergence.js'
 import { requisitionShares } from '../src/modules/polity/lawEffects.js'
 globalThis.location ??= { search: '' }                       // the views read the address when they load
 const { app } = await import('../src/ui/app.js')
-const { requisitionEntries } = await import('../src/ui/lawPanel.js')
+const { requisitionEntries, oppositeOf } = await import('../src/ui/lawPanel.js')
 const { LAW_IDS, PANELS } = await import('../src/ui/views/measures.js')
 const { LAW_WINDOW } = await import('../src/ui/views/laws.js')
 const { MEASURES, actText } = await import('../src/ui/views/debate.js')
@@ -44,4 +44,12 @@ test('the Oath of loyalty is on or off: older sizes above 0 are on, and off is t
   assert.equal(upgradeAct(law('LoyaltyOath', 0.4)).params.entries[0].value, true); assert.equal(upgradeAct(law('LoyaltyOath', 0)).params.entries[0].value, false); assert.equal(upgradeAct(law('LoyaltyOath', null)).params.entries[0].value, null); assert.equal(upgradeAct(law('Levy', 0.4)).params.entries[0].value, 0.4)
   assert.match(actText(law('LoyaltyOath', true)), /^Oath of loyalty: on for/); assert.match(actText(law('LoyaltyOath', false)), /^Oath of loyalty: off for/)
   const ctx = { ruleset: { rights: {}, duties: { LoyaltyOath: { valueType: 'bool' } } }, derive: { polity: { duty: (k, id, d) => (k === 'a' ? false : k === 'c' ? true : d) } } }; assert.equal(checklistDistance(ctx, 'a', 'b'), 0); assert.equal(checklistDistance(ctx, 'c', 'b'), 1)
+})
+
+test('a law that is there or not opens with the opposite of what the people have; a Veto somebody has goes, else a weak one comes', () => {
+  const F = { people: 100, entries: { A: { held: 0 }, B: { held: 100 }, C: { held: 40 }, 'Veto.war': { held: 0 }, 'Veto.tax': { held: 10 } } }
+  assert.deepEqual(Object.keys(F.entries).map(id => oppositeOf(F, id)), ['add', 'remove', 'add', 'weak', 'remove'])
+  assert.equal(typeof PANELS['rights:LegalImmunity'].opposite, 'function'); const V = {}
+  for (const id of ['rights:Veto', 'duties:Levy']) PANELS[id].opposite({ rules: { ...app.rules, defs: { duties: rules.duties, rights: rules.rights } } }, V)
+  assert.deepEqual(V, {}, 'nothing is chosen for a size or for all kinds of Veto at once')
 })

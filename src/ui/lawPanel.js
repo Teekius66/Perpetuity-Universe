@@ -96,6 +96,9 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
   for (const x of items) V[`${L.mark}.${x.id}`] = x.on }
 
 
+/** The choice that turns an entry round, from `entryFacts`: a Veto somebody has goes, one nobody has comes as a weak one; another entry goes when all have it, else all get it. */
+export const oppositeOf = (F, id) => { const e = F.entries[id]; return id.startsWith('Veto.') ? (e.held > 0 ? 'remove' : 'weak') : e.held >= F.people * 0.999 ? 'remove' : 'add' }
+
 /** The panel of the law `<kind>:<only>`; 'rights:Veto' = every kind of Veto, 'rights:Assembly' = founding and closing the Council and the Assemblies, for the whole Country. */
 export function lawPanel(kind, only) {
   const ids = P => P.rules[kind].filter(id => (only === 'Veto' ? id.startsWith('Veto.') : id === only)), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
@@ -115,7 +118,7 @@ export function lawPanel(kind, only) {
       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
       tell() }
     const tell = () => { told.replaceChildren(...hints(kind, id, F, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
-    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
+    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
   if (only === 'Assembly') return { help: 'Only what you change becomes law.', body: (P, V) => assemblyEntry(P, V), acts: (P, V) => assemblyActs(V) }
   const facts = P => entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope })
   if (only === 'Requisition') return { scoped: true, help: 'Only what you change becomes law.', body: (P, V) => requisitionBody(P, V, facts(P)),
@@ -123,6 +126,8 @@ export function lawPanel(kind, only) {
       const told = goods.every(g => set(V, takeKey(g))) && some(shares(goods, V, {})), own = told ? {} : ownRequisition(app.client, { country: app.me(), scope: P.scope }), next = shares(goods, V, own); if (!some(own) && !some(next)) return []
       return [{ type: 'reformRightsDuties', params: { entries: requisitionEntries(next, P.scope) } }] } }
   return { scoped: true, help: only === 'Veto' ? VETO_HELP : 'Only what you change becomes law.',
+    /** Fills in the opposite of what the chosen people have; nothing for a size, or where the window holds several entries. */
+    opposite: (P, V) => { if (only === 'Veto' || numeric(P.rules, kind, only)) return; const F = facts(P), v = oppositeOf(F, only); if (v === 'add' && LISTS[only]) startTicks(LISTS[only], F, V); V[`${kind}:${only}`] = v },
     body: (P, V) => { const F = facts(P); return h('div', { class: 'law-list' }, ids(P).map(id => entry(P, V, F, id))) },
     acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
