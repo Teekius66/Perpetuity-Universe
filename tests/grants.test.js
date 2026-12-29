@@ -37,8 +37,9 @@ test('a grant refuses broken terms', async () => {
 })
 
 test('a subsidy lowers what people pay by half of itself, and the makers keep the other half', async () => {
-  const play = async rate => { const { c, g } = await demo(); await c.endTurn(); await c.endTurn(); const zone = c.viewCtx().derive.economics.zoneOf(c.viewCtx().derive.countries.capital(me)), price = c.state.economy.lastMarket[zone].Bread.price
-    if (rate) g().subsidies = { Bread: price * rate }; await c.endTurn(); return c.state.economy.lastMarket[zone].Bread }
+  const play = async rate => { const { c, g } = await demo(); await c.endTurn(); await c.endTurn(); const E = () => c.state.economy, made = (z, x) => E().lastTrade.making[z]?.[x]?.made ?? 0, zones = Object.keys(E().lastTrade.zones).filter(z => E().lastTrade.zones[z].owner === me)
+    const [zone, good] = zones.flatMap(z => Object.keys(E().lastTrade.making[z] ?? {}).map(x => [z, x])).sort((a, b) => made(...b) - made(...a))[0], price = E().lastMarket[zone][good].price      // what the Country makes most of
+    if (rate) g().subsidies = { [good]: price * rate }; await c.endTurn(); return E().lastMarket[zone][good] }
   const without = await play(0), half = await play(0.5), full = await play(1)
   assert.equal(without.cut, undefined); assert.ok(full.price < half.price && half.price < without.price); assert.ok(full.cut > 0 && full.price > 0)
   const ctx = { T: () => 0, ruleset: {}, state: { admin: { governments: { A: { subsidies: { Bread: 2 } } } } }, derive: { economics: { priceLevel: () => 0.5 } } }

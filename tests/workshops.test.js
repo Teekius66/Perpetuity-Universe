@@ -18,13 +18,13 @@ test('runsFor: unchanged without workshops, else just enough runs for the wanted
 })
 test('a workshop makes more of a good whose input runs out, as the forecast says; money is spent and refusals have a reason', async () => {
   const [a, b] = await Promise.all([play('elental_balance', 2), play('elental_balance', 2)]), q = { country: 'venz', good: 'Lumber', number: 4 }, first = await b.query('workshopPlan', { ...q, regions: [] })
-  const regions = first.rows.filter(r => r.buildable >= 4).slice(0, 2).map(r => r.region), plan = await b.query('workshopPlan', { ...q, regions }), before = b.state.admin.governments.venz.ledger
+  const regions = first.rows.filter(r => r.buildable >= 4).slice(0, 2).map(r => r.region), plan = await b.query('workshopPlan', { ...q, regions }), ledger = c => c.state.admin.governments.venz.ledger
   assert.ok(plan.extra > 0, 'Timber is short, so the yield counts'); assert.equal(plan.cost, 8 * plan.unit.cost); assert.ok(first.rows.every((r, i, l) => !i || l[i - 1].extra >= r.extra))
   const order = params => ({ actor: gov('venz'), type: 'buildWorkshops', params }), ask = async p => b.query('preview', { order: order(p) })
   assert.equal((await ask({ good: 'Lumber', number: 4, regions })).valid, true)
   for (const p of [{ good: 'Timber', number: 1, regions }, { good: 'Lumber', number: 0, regions }, { good: 'Lumber', number: 1, regions: [] }, { good: 'Lumber', number: 1, regions: ['nowhere'] }, { good: 'Lumber', number: 1000, regions }]) { const v = await ask(p); assert.equal(v.valid, false); assert.ok(v.reasons[0]) }
   await b.submit(order({ good: 'Lumber', number: 4, regions })); await a.endTurn(); await b.endTurn()
-  assert.equal(sum(Object.values(b.state.economy.workshops).map(g => g.Lumber)), 8); near(madeOf(b, 'Lumber') - madeOf(a, 'Lumber'), plan.extra, 'forecast', 1); assert.ok(b.state.admin.governments.venz.ledger < before)
+  assert.equal(sum(Object.values(b.state.economy.workshops).map(g => g.Lumber)), 8); near(madeOf(b, 'Lumber') - madeOf(a, 'Lumber'), plan.extra, 'forecast', 1); assert.ok(ledger(b) < ledger(a), 'the money is gone from the Ledger')
   for (const c of [a, b]) for (const m of Object.values(c.state.economy.lastTrade.making)) for (const x of Object.values(m)) assert.ok(x.made <= x.need * (1 + 1e-6) + 1e-6)
 })
 test('goodsMaking: inputs follow the recipe, and what held a good back is named', async () => {

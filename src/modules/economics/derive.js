@@ -79,13 +79,12 @@ function gravities(ctx, { ids, nbrs, ties }) {
   const { lastOutput, tradeInfra } = ctx.state.economy, raw = ids.map(p => (lastOutput?.[p] ?? P[p].population) * (tradeInfra?.[p] ?? 0)), out = new Float64Array(ids.length)
   for (let i = 0; i < ids.length; i++) { let s = 0; for (const j of nbrs[i]) s += raw[j]; out[i] = raw[i] + 0.5 * s + ties[i] }
   kept.set(P, out); return out }
-/** Border openness between two owners as Economics sees it (kb rev 3): 1 inside a Country; across a border `diplomacy.borderOpenness` (1 when Diplomacy is absent),
- *  counted as 0 (closed) below T('zone.openFloor'); unowned land or water never pulls across an owner boundary. Cached in the gravity cache, so it is reset with it. */
+/** Whether two owners share one market (kb rev 5): a Country with itself; two Countries only where treaties make the border completely transparent (`diplomacy.openBorder`). Everything else is trade between zones. Unowned land or water never pulls across an owner boundary. Cached in the gravity cache, so it is reset with it. */
 const openness = (ctx, a, b) => {
   if (a === b) return 1
   if (!a || !b) return 0
   const c = (ctx._grav ??= {}), k = a < b ? `#open|${a}|${b}` : `#open|${b}|${a}`
-  if (c[k] === undefined) { const o = ctx.derive.diplomacy?.borderOpenness?.(a, b) ?? 1; c[k] = o >= ctx.T('zone.openFloor') ? o : 0 }
+  if (c[k] === undefined) c[k] = ctx.derive.diplomacy?.openBorder?.(a, b) ? 1 : 0
   return c[k] }
 /** What a Country charges on `good` passing from one of its Regions to another (the internal tariff), 0..1; `good` null = the mean over the ruleset goods. */
 export function internalRate(ctx, country, good = null) {

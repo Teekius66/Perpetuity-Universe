@@ -249,7 +249,7 @@
   },
   "Flour": {
    "tier": "semi",
-   "baseValue": 1.2,
+   "baseValue": 3,
    "perishable": true,
    "decayRate": 0.03,
    "recipe": {
@@ -268,7 +268,7 @@
   },
   "Lumber": {
    "tier": "semi",
-   "baseValue": 1.2,
+   "baseValue": 2.5,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -287,7 +287,7 @@
   },
   "Cut Stone": {
    "tier": "semi",
-   "baseValue": 1.6,
+   "baseValue": 2.5,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -306,7 +306,7 @@
   },
   "Steel": {
    "tier": "semi",
-   "baseValue": 5,
+   "baseValue": 14,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -351,7 +351,7 @@
   },
   "Cloth": {
    "tier": "semi",
-   "baseValue": 2.5,
+   "baseValue": 8,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -371,7 +371,7 @@
   },
   "Tanned Leather": {
    "tier": "semi",
-   "baseValue": 1.5,
+   "baseValue": 4,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -390,7 +390,7 @@
   },
   "Preserved Food": {
    "tier": "semi",
-   "baseValue": 2,
+   "baseValue": 6,
    "perishable": true,
    "decayRate": 0.03,
    "recipe": {
@@ -416,7 +416,7 @@
   },
   "Gunpowder": {
    "tier": "semi",
-   "baseValue": 5,
+   "baseValue": 11.5,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -441,7 +441,7 @@
   },
   "Processed Reagents": {
    "tier": "semi",
-   "baseValue": 8,
+   "baseValue": 30,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -460,7 +460,7 @@
   },
   "Paper": {
    "tier": "semi",
-   "baseValue": 2,
+   "baseValue": 3,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -480,7 +480,7 @@
   },
   "Ink": {
    "tier": "semi",
-   "baseValue": 2,
+   "baseValue": 6,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -499,7 +499,7 @@
   },
   "Quills/Printing Colors": {
    "tier": "semi",
-   "baseValue": 2,
+   "baseValue": 6,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -518,7 +518,7 @@
   },
   "Bread": {
    "tier": "light",
-   "baseValue": 1.6,
+   "baseValue": 6,
    "perishable": true,
    "decayRate": 0.03,
    "recipe": {
@@ -537,7 +537,7 @@
   },
   "Garments": {
    "tier": "light",
-   "baseValue": 4,
+   "baseValue": 16,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -557,7 +557,7 @@
   },
   "Furniture/Household Goods": {
    "tier": "light",
-   "baseValue": 5,
+   "baseValue": 10,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -576,7 +576,7 @@
   },
   "Medicine": {
    "tier": "light",
-   "baseValue": 6,
+   "baseValue": 24,
    "perishable": true,
    "decayRate": 0.03,
    "recipe": {
@@ -595,7 +595,7 @@
   },
   "Consumer/Luxury Goods": {
    "tier": "light",
-   "baseValue": 9,
+   "baseValue": 40,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -620,7 +620,7 @@
   },
   "Printed Goods": {
    "tier": "light",
-   "baseValue": 7,
+   "baseValue": 18,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -645,7 +645,7 @@
   },
   "Cold Weapons": {
    "tier": "heavy",
-   "baseValue": 8,
+   "baseValue": 28,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -664,7 +664,7 @@
   },
   "Armor": {
    "tier": "heavy",
-   "baseValue": 20,
+   "baseValue": 64,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -689,7 +689,7 @@
   },
   "Firearms": {
    "tier": "heavy",
-   "baseValue": 15,
+   "baseValue": 51,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -714,7 +714,7 @@
   },
   "Artillery": {
    "tier": "heavy",
-   "baseValue": 60,
+   "baseValue": 158,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -739,7 +739,7 @@
   },
   "Tools & Machinery": {
    "tier": "heavy",
-   "baseValue": 10,
+   "baseValue": 33,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -764,7 +764,7 @@
   },
   "Ships": {
    "tier": "heavy",
-   "baseValue": 90,
+   "baseValue": 114,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -789,7 +789,7 @@
   },
   "Fortifications": {
    "tier": "heavy",
-   "baseValue": 40,
+   "baseValue": 50,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -808,7 +808,7 @@
   },
   "Draft Animals": {
    "tier": "transport",
-   "baseValue": 5,
+   "baseValue": 10,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -828,7 +828,7 @@
   },
   "Carts/Carriages": {
    "tier": "transport",
-   "baseValue": 8,
+   "baseValue": 16.6,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {
@@ -853,7 +853,7 @@
   },
   "Transport Machinery": {
    "tier": "transport",
-   "baseValue": 40,
+   "baseValue": 89,
    "perishable": false,
    "decayRate": 0.03,
    "recipe": {

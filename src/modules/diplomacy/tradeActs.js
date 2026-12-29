@@ -3,6 +3,7 @@
 // optional `goods`) and an optional `duration` (turns); they ratify like any treaty (proposeTreaty -> Negotiation Session terms and AI answers need no change).
 // Economics reads the pair readouts below through `ctx.derive.diplomacy` (tariffRate, tradeAccess) instead of its single per-Country dial alone.
 import { D, isCountry } from './common.js'
+import { borderOpenness } from './border.js'      // border.js reads tariffRate from here: both only at call time
 const clamp01 = x => Math.min(1, Math.max(0, x))
 const turnOf = ctx => ctx.state.meta.turn
 const goodsOf = ctx => Object.keys(ctx.ruleset.goods ?? {})
@@ -26,6 +27,13 @@ export function tariffExemption(ctx, a, b, good = null) {
   return good !== null ? one(good) : meanOver(ctx, one) }
 /** Trade Agreement access between a and b, 0..1: the largest `access` term. */
 export const tradeAccess = (ctx, a, b) => (!a || !b || a === b ? 0 : Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.access > 0).map(t => clamp01(t.access / 100))))
+/** Whether treaties make the border between a and b completely transparent, so that their trade zones may join (economics kb, Trade-Zone Network): full access (100%), every tariff waived by treaty (an exemption of 100% or ceilings of 0% on both sides,
+ *  for every good), no tariff imposed on the partner, nothing banned or embargoed, both border policies fully open. */
+export function openBorder(ctx, a, b) {
+  if (!a || !b || a === b) return a === b
+  const terms = tradeTerms(ctx, a, b); if (!terms.some(t => t.access >= 100)) return false
+  const waived = exemptionOf(terms), mine = ceilingOf(terms, a), theirs = ceilingOf(terms, b)
+  return goodsOf(ctx).every(g => waived(g) >= 1 || (mine(g) === 0 && theirs(g) === 0)) && !impositions(ctx).some(x => (x.imposer === a && x.target === b) || (x.imposer === b && x.target === a)) && borderOpenness(ctx, a, b) >= 1 - 1e-9 }
 const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.reduce((s, g) => s + f(g), 0) / gs.length : f(null) }
 
 /** The agreed ceiling on what `country` charges on `good` crossing its border with `other`, 0..1; null without one. A term's `goodCaps[good]` stands before its `tariffCap`; `of` names the one Country it binds (absent = both). */

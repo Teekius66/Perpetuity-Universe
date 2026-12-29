@@ -7,19 +7,20 @@ const raw = { Grain: 'Agriculture', Livestock: 'Agriculture', 'Fine Horses': 'Ag
   Stone: 'Mining', 'Iron Ore': 'Mining', 'Precious Metal Ore': 'Mining', Coal: 'Mining', Sulfur: 'Mining', Salt: 'Mining',
   Timber: 'Woodcraft', Fish: 'Fishing', 'Magical Reagents': 'Reagent Gathering' }
 const baseRaw = { Grain: 0.6, Livestock: 1, 'Fine Horses': 4, Fish: 0.7, Timber: 0.5, Stone: 0.5, 'Iron Ore': 1, 'Precious Metal Ore': 4, Coal: 0.8, Sulfur: 1.5, Fiber: 0.6, Wool: 0.8, Hides: 0.8, Salt: 1, Herbs: 1.2, 'Magical Reagents': 3 }
+// Base values by tier (designer 2026-12-29; economics__kb, Prices): a semi-processed good costs 5 times the raw goods in it, a light, heavy or transport good 10 times (Draft Animals: 10 times Livestock). Where an input has alternatives the dearest one counts, so no recipe runs at a loss.
 const I = (any, qty) => ({ any: Array.isArray(any) ? any : [any], qty })
-const semi = { Flour: [[I('Grain', 1)], 'Crafting/Industry', 1.2], Lumber: [[I('Timber', 1)], 'Woodcraft', 1.2], 'Cut Stone': [[I('Stone', 1)], 'Crafting/Industry', 1.6],
-  Steel: [[I('Iron Ore', 2), I('Coal', 1)], 'Crafting/Industry', 5], 'Refined Precious Metals': [[I('Precious Metal Ore', 3)], 'Crafting/Industry', 1],
-  Cloth: [[I(['Wool', 'Fiber'], 2)], 'Crafting/Industry', 2.5], 'Tanned Leather': [[I('Hides', 1)], 'Crafting/Industry', 1.5],
-  'Preserved Food': [[I(['Livestock', 'Fish'], 1), I('Salt', 0.2)], 'Crafting/Industry', 2], Gunpowder: [[I('Sulfur', 1), I('Coal', 1)], 'Crafting/Industry', 5],
-  'Processed Reagents': [[I('Magical Reagents', 2)], 'Crafting/Industry', 8], Paper: [[I(['Fiber', 'Timber'], 1)], 'Crafting/Industry', 2], Ink: [[I('Herbs', 1)], 'Crafting/Industry', 2], 'Quills/Printing Colors': [[I('Herbs', 1)], 'Crafting/Industry', 2] }
-const light = { Bread: [[I('Flour', 1)], 'Crafting/Industry', 1.6], Garments: [[I(['Cloth', 'Tanned Leather'], 1)], 'Crafting/Industry', 4], 'Furniture/Household Goods': [[I('Lumber', 2)], 'Crafting/Industry', 5],
-  Medicine: [[I('Herbs', 2)], 'Medicine', 6], 'Consumer/Luxury Goods': [[I('Cloth', 1), I('Refined Precious Metals', 0.2)], 'Crafting/Industry', 9], 'Printed Goods': [[I('Paper', 1), I('Ink', 1)], 'Crafting/Industry', 7] }
-const heavy = { 'Cold Weapons': [[I('Steel', 1)], 'Crafting/Industry', 8], Armor: [[I('Steel', 2), I('Tanned Leather', 1)], 'Crafting/Industry', 20], Firearms: [[I('Steel', 1), I('Gunpowder', 1)], 'Crafting/Industry', 15],
-  Artillery: [[I('Steel', 4), I('Gunpowder', 2)], 'Crafting/Industry', 60], 'Tools & Machinery': [[I('Steel', 1), I('Lumber', 1)], 'Crafting/Industry', 10], Ships: [[I('Lumber', 10), I('Cloth', 4)], 'Builders', 90],
-  Fortifications: [[I('Cut Stone', 10)], 'Builders', 40] }
-const transport = { 'Draft Animals': [[I(['Livestock', 'Fine Horses'], 1)], 'Agriculture', 5], 'Carts/Carriages': [[I('Lumber', 2), I('Tools & Machinery', 0.2)], 'Crafting/Industry', 8],
-  'Transport Machinery': [[I('Steel', 2), I('Tools & Machinery', 1)], 'Crafting/Industry', 40] }
+const semi = { Flour: [[I('Grain', 1)], 'Crafting/Industry', 3], Lumber: [[I('Timber', 1)], 'Woodcraft', 2.5], 'Cut Stone': [[I('Stone', 1)], 'Crafting/Industry', 2.5],
+  Steel: [[I('Iron Ore', 2), I('Coal', 1)], 'Crafting/Industry', 14], 'Refined Precious Metals': [[I('Precious Metal Ore', 3)], 'Crafting/Industry', 1],
+  Cloth: [[I(['Wool', 'Fiber'], 2)], 'Crafting/Industry', 8], 'Tanned Leather': [[I('Hides', 1)], 'Crafting/Industry', 4],
+  'Preserved Food': [[I(['Livestock', 'Fish'], 1), I('Salt', 0.2)], 'Crafting/Industry', 6], Gunpowder: [[I('Sulfur', 1), I('Coal', 1)], 'Crafting/Industry', 11.5],
+  'Processed Reagents': [[I('Magical Reagents', 2)], 'Crafting/Industry', 30], Paper: [[I(['Fiber', 'Timber'], 1)], 'Crafting/Industry', 3], Ink: [[I('Herbs', 1)], 'Crafting/Industry', 6], 'Quills/Printing Colors': [[I('Herbs', 1)], 'Crafting/Industry', 6] }
+const light = { Bread: [[I('Flour', 1)], 'Crafting/Industry', 6], Garments: [[I(['Cloth', 'Tanned Leather'], 1)], 'Crafting/Industry', 16], 'Furniture/Household Goods': [[I('Lumber', 2)], 'Crafting/Industry', 10],
+  Medicine: [[I('Herbs', 2)], 'Medicine', 24], 'Consumer/Luxury Goods': [[I('Cloth', 1), I('Refined Precious Metals', 0.2)], 'Crafting/Industry', 40], 'Printed Goods': [[I('Paper', 1), I('Ink', 1)], 'Crafting/Industry', 18] }
+const heavy = { 'Cold Weapons': [[I('Steel', 1)], 'Crafting/Industry', 28], Armor: [[I('Steel', 2), I('Tanned Leather', 1)], 'Crafting/Industry', 64], Firearms: [[I('Steel', 1), I('Gunpowder', 1)], 'Crafting/Industry', 51],
+  Artillery: [[I('Steel', 4), I('Gunpowder', 2)], 'Crafting/Industry', 158], 'Tools & Machinery': [[I('Steel', 1), I('Lumber', 1)], 'Crafting/Industry', 33], Ships: [[I('Lumber', 10), I('Cloth', 4)], 'Builders', 114],
+  Fortifications: [[I('Cut Stone', 10)], 'Builders', 50] }
+const transport = { 'Draft Animals': [[I(['Livestock', 'Fine Horses'], 1)], 'Agriculture', 10], 'Carts/Carriages': [[I('Lumber', 2), I('Tools & Machinery', 0.2)], 'Crafting/Industry', 16.6],
+  'Transport Machinery': [[I('Steel', 2), I('Tools & Machinery', 1)], 'Crafting/Industry', 89] }
 const goods = {}
 for (const [g, pool] of Object.entries(raw)) goods[g] = { tier: 'raw', baseValue: baseRaw[g], extractPool: pool, perishable: ['Grain', 'Livestock', 'Fish', 'Herbs'].includes(g), decayRate: 0.05 }
 const add = (tbl, tier) => { for (const [g, [inputs, pool, v]] of Object.entries(tbl)) goods[g] = { tier, baseValue: v, perishable: ['Flour', 'Bread', 'Preserved Food', 'Medicine'].includes(g), decayRate: 0.03, recipe: { pool, labourPerRun: 1, inputs, outQty: 1 }, ...(g === 'Transport Machinery' ? { postAlpha: true } : {}) } }

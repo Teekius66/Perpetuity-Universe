@@ -205,7 +205,7 @@ grantsOver(ctx, grantor, axis) = axisGrants(ctx).filter(g => g.grantor === grant
 ownerTradeFactor(ctx, a, b, good, grants = axisGrants(ctx)) = 0 if a ResourceExportBan on `good` or a TradeAccess embargo binds the pair (either direction), else 1;  1 when a === b or either is unowned
 borderOpenness(ctx, a, b) = 1 if a === b or either is unowned;  else mean over Object.keys(ruleset.goods) of ownerTradeFactor(a, b, good)       // ∈ [0,1], symmetric; derive.diplomacy.borderOpenness
 ```
-  Economics' `hubOf` reads it (`economics__spec.md`, Trade-Zone Network): a border below `zone.openFloor` (placeholder 0.1) counts as closed, above it the pull is multiplied by the openness. An embargo or a ban on every good reads 0; a ban on 2 of 4 goods reads 0.5. State tariffs lower it by their rate (`border.js`).
+  A ban on 2 of 4 goods reads 0.5, an embargo or a ban on every good 0; State tariffs lower it by their rate (`border.js`). Since 2026-12-29 it no longer scales the hub pull: Economics' `hubOf` asks `openBorder(a, b)` (`tradeActs.js`) = an active TradeAccess term with access 100 between the two, every good freed from tariffs by treaty on both sides (exemption 100 or ceiling 0), no tariff imposed by an act, and `borderOpenness = 1`.
 - **(code-led, to fold later)** `ownerTradeFactor` duplicates the grant matching of `treaties.tradeFactor`, which is keyed by zone hubs (it reads the hubs' owners); `tests/economics_zones.test.js` asserts the two agree for every good in both directions. Fold `tradeFactor` onto `ownerTradeFactor` the next time `treaties.js` is edited.
 
 ### Sanction / Dependency / Alliance

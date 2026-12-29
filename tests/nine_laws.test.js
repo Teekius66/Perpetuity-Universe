@@ -98,7 +98,7 @@ test('immunity weakens Control and frightens the neighbours; a marriage ban stre
   assert.ok(lawFactors(ctx, noble, 'security')[0].value < 0 && lawFactors(ctx, noble, 'identity_autonomy')[0].value < 0 && lawFactors(ctx, other, 'security')[0].value > 0)
   decree(c, me, [['rights', 'LegalImmunity', false], ['rights', 'MarriageAutonomy', false]]); ctx = c.viewCtx(); assert.ok(Math.abs(controlReach(ctx, other) - 4 / 3) < 1e-9); assert.ok(at(big).involuntary > was.involuntary); assert.ok(lawFactors(ctx, other, 'identity_autonomy')[0].value > 0)
   decree(c, me, [['rights', 'MarriageAutonomy', true], ['duties', 'LoyaltyOath', true]]); assert.ok(Math.abs(at(other).voluntary - Math.min(1, before.voluntary + 0.15)) < 1e-9); assert.equal(at(other).involuntary, before.involuntary)
-  const p = await pair([['duties', 'LoyaltyOath', true]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).luxury > 0.01 && g(p.plain, x).luxury < 0.8); assert.ok(g(p.law, k).luxury > g(p.plain, k).luxury)
+  const p = await pair([['duties', 'LoyaltyOath', true]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).comfort > 0.01 && g(p.plain, x).comfort < 0.8); assert.ok(g(p.law, k).comfort > g(p.plain, k).comfort)
 })
 
 test('freed goods pay no import tariff; the others pay no more than before and the rest is lost', () => {

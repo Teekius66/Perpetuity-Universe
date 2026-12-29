@@ -163,6 +163,7 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
     if pre(hi) > pre(lo) × (1 + T('flow.friction')): q = min(cap, max(0, S[lo] − Dm[lo]) × T('flow.share'), stock(lo)) → move goods lo → hi, update S
   final price(g, z) recomputed once from post-flow balances (no equilibrium solver)
 ```
+- **2026-12-29**: base values by tier in `tools/buildRuleset.mjs`: semi = 5 × and light, heavy, transport = 10 × the raw goods in one unit (the dearest where inputs have alternatives; Draft Animals follow Livestock); Refined Precious Metals stays 1. Test: `tests/economics_prices.test.js`.
 - **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`, in `derive.js`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).
 
 ### Resolution order within Economics (settled 2026-11-03)
@@ -239,14 +240,14 @@ Code: `derive.js` (`gravity`, `openness`, `hubOf`, `zoneOf`, `zones`, `cellZone`
 rawGravity(p) = (economy.lastOutput[p] ?? province.population) × (economy.tradeInfra[p] ?? 0)
 gravity(p)    = rawGravity(p) + 0.5 × Σ neighbours rawGravity + tie(p)          // (code-led) smoothed, deterministic tie-break; cached per ctx in `_grav`, reset around step 3
 pull(from p, to q) = gravity(q) × openness(owner(p), owner(q))
-openness(a, b) = a === b ? 1 : (!a || !b) ? 0 : (o = diplomacy.borderOpenness?.(a, b) ?? 1) >= T('zone.openFloor') ? o : 0      // cached with the gravity cache
+openness(a, b) = a === b ? 1 : (!a || !b) ? 0 : diplomacy.openBorder?.(a, b) ? 1 : 0      // cached with the gravity cache
 hubOf(p)      = hill-climb over ALL neighbours with pull > 0, strongest pull first, ties by id, max 64 steps; moves while pull(best) > gravity(cur) (gravity rises strictly: no cycles)
 zone = provinces with the same hub;  cellZone(key) = zone of the Region province where the cell's Nation has the largest presence
 borderOpenness(A, B) = mean over ruleset goods of ownerTradeFactor(A, B, good)       // 1 unrestricted / same owner / unowned; 0 under embargo or a ResourceExportBan on every good; symmetric
 ownerTradeFactor(A, B, good) = 0 if a ResourceExportBan on `good` or a TradeAccess embargo binds the pair, else 1          // owner-level twin of treaties.tradeFactor (keyed by zone hubs); kept equal by a test
 ```
 - Membership derived at read time, never stored (Rule 7); the slow `tradeInfra` stock damps hub switching.
-- **Implemented 2026-11-15 (kb rev 4)**: zones are **not** bounded by Country borders; a border splits zones only where its openness is below `zone.openFloor` (placeholder 0.1; a half-closed border only scales the pull); unowned land and water never pull across an owner boundary. Single-owner worlds are unchanged. No Diplomacy module loaded means borders count as open. State tariffs lower openness (`diplomacy/border.js`). Post-alpha (not designed): an agreement opening the border for border provinces only. **Slice 3c note (2026-11-24)**: Sea provinces (World Map, 10th terrain) are water and "never pull across an owner boundary"; the rule for pull across Sea (sea lanes) is not defined and stays out of 3c unless the World Map kb defines it (`world_map__kb.md`).
+- **2026-12-29 (kb: bounded by borders)**: zones stay inside one Country unless `diplomacy.openBorder(a, b)` (`diplomacy/tradeActs.js`) says the border is completely transparent; unowned land and water never pull across an owner boundary. No Diplomacy module loaded means borders are closed. `borderOpenness` no longer scales the pull; it still serves lending, dependency and `openBorder`. `zone.openFloor` is only the floor for internal tariffs. Tests: `tests/economics_zones.test.js`.
 - **Consequences to watch**: `zoneEdges` now has fewer cross-Country edges where borders are open, which lowers `tradeDependency` (Diplomacy leverage, overreach closeness) and gives War supply (`economics.draw`) cross-border zones. Existing Diplomacy/War tests that assumed per-Country zones may need updating; not verified.
 - **(spec decision, confirmed 2026-11-15)** `borderOpenness` is the mean of per-good trade factors; `ownerTradeFactor` duplicates the matching in `treaties.tradeFactor` and should be folded onto it the next time `treaties.js` is touched.
 - Tests: `tests/economics_zones.test.js` (open border one zone; single owner unchanged; embargo or all-goods ban splits; partial ban does not split; floor behaviour with 15 goods; unowned does not pull; `zoneEdges`; `borderOpenness` values; `ownerTradeFactor` agrees with `tradeFactor`).
@@ -280,6 +281,17 @@ state.economy.lastTrade = {                                       // written by 
 state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
 ```
 - The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
+
+### Shortages at the border (designer 2026-12-29; details proposed)
+Code: `economics/shortages.js`, `ctx.derive.economics.borderShortages(country)`; tests `tests/economics_shortages.test.js`.
+```
+borderShortages(country) → [{region, tier, item /*index in consumption[tier]*/, any, cells, people, share /*of the Region's people*/, need, missing,
+                             sellers: [{country, zone, good, into? /*the good this input is for*/, price, surplus, export, import}]}]      // most people first
+cell counts when  missing = need − granted − Σ got >= shortage.deprived (0.5) × need  and why is not 'barred' | 'foreign'          // lastConsumption
+sellers: zones of lastTrade.zones that touch the Region under another owner, stock − demand >= 1 (lastMarket), tradeFactor > 0
+         goods = the need's alternatives, then the inputs its own zone ran out of (making[..].held), down the chain;  order: the good itself first, then price × (1 + export + import)
+```
+Empty before the first turn has run. Tuning key `shortage.deprived` (code default 0.5).
 
 ### Estate-Tariffs
 Code: none (target)
