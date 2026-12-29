@@ -206,7 +206,7 @@ function pricePass(ctx) {
   for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) before[z * nG + g] = at(z * nG + g)
   const owners = zones.map(z => P[zs[z][0]]?.owner ?? null), share = ctx.T('flow.share')
   noteTaken(ctx); ctx.scratch.borderFlows = []; ctx.scratch.innerFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
-  for (const [a, b] of D.zoneEdges(ctx)) { const za = S.zi.get(a), zb = S.zi.get(b), through = D.throughputCap(ctx, a, b), rough = friction(ctx, a, b), foreign = owners[za] !== owners[zb], access = foreign ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(owners[za], owners[zb]) ?? 0) : 1
+  for (const [a, b] of D.zoneEdges(ctx)) { const za = S.zi.get(a), zb = S.zi.get(b), through = D.throughputCap(ctx, a, b), rough = D.friction(ctx, a, b), foreign = owners[za] !== owners[zb], access = foreign ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(owners[za], owners[zb]) ?? 0) : 1
     for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
       const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
       if (!(before[h] > before[l] * (1 + rough * access))) continue
@@ -347,7 +347,6 @@ import { stepTeaching } from './teaching.js'
 import { stepNonMaterial } from './nonmaterial.js'
 import { stepDefection } from './defection.js'
 /** Flow friction on a zone edge: the base value, higher the worse the weaker hub's trade infrastructure (0-100). */
-const friction = (ctx, a, b) => ctx.T('flow.friction') * (1 + (ctx.ruleset.tuning?.['flow.infraFriction']?.value ?? 1) * (1 - clamp01(Math.min(ctx.state.economy.tradeInfra[a] ?? 0, ctx.state.economy.tradeInfra[b] ?? 0) / 100)))
 export function step3(ctx) {
   ctx.scratch = {}; ctx._grav = null
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end

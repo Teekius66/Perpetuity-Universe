@@ -122,6 +122,12 @@ Before any side signs an Alliance, Confederation or Cooperation, it weighs again
 
 A common danger or enemy speaks for the treaty, and so does goodwill: gifts can win over a reluctant Country. Benevolent Neutrality asks 60% of the price of a promise to fight. The guaranteed side of a Guarantee pays nothing.
 
+**The price of independence (designer 2026-12-29: harder to get even without any demand; the form and numbers proposed).** A Country puts itself under an overlord in talks only when that is worth its independence:
+- against it: **its independence**, held less dear by a Country much weaker than the overlord, and **its distrust** of the overlord;
+- for it: **shelter** from a stronger neighbour, as far as the overlord is strong enough and near enough to give it (without a common border hardly), **land lost** to an enemy, and goodwill.
+
+A strong overlord alone is no reason. Every power the overlord asks for on top makes it dearer still. Peace terms are weighed as before.
+
 **Upkeep.** Each turn an Alliance costs each side a share of its Government's income (envoys, garrisons, supplies): Benevolent Neutrality 1%, Coalition 2%, Defensive 3%, Guarantee 3% (guarantor only), Standing Offensive 5%. The money leaves the treasury; the ally does not receive it. A Government that cannot pay is thought worse of by its ally.
 
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)
@@ -440,6 +446,7 @@ deniability cost.
 33. **(2026-12-27, designer)** A declaration of war closes all treaty talks and proposals between the Countries it sets against each other.
 34. **(2026-12-27, designer)** Allies of a side hand it obligatory and optional demands; a peace without the obligatory ones is a separate peace (`war__kb.md`).
 35. **(2026-12-28, designer)** Cooperation has a price and an upkeep, and standing reasons for distrust weigh on every opinion (Suspicion; The price of cooperation).
+36. **(2026-12-29, designer)** Dependency is accepted for shelter or in need, not for nothing (The price of cooperation).
 
 **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
 

@@ -15,7 +15,7 @@ export function generate(ctx, a, c, posture, S, W, rd = reads) {
       order: { id: `ai.${a}.${role}.${to}.${turn}`, actor: actor(a), type: 'proposeTreaty', params: { to, kind: 'Alliance', tier, ...(tier === 'Guarantee' ? { guarantor: a } : {}) } } }) }
   // Trade Agreement / Tariff Exemption (Diplomacy tradeActs.js; ai_diplomacy kb rev 2): offered at `ai.dip.trade.level` for `ai.dip.trade.duration` turns unless that much is already in force
   const trade = (to, role, tag, magnitude = 1) => { const level = T(ctx, 'ai.dip.trade.level'), held = role === 'tradeAgreement' ? rd.tradeAccess(ctx, a, to) : rd.exemption(ctx, a, to); if (held * 100 >= level || rd.atWar(ctx, a, to) || rd.wants?.(ctx, a, { to, kind: 'Cooperation' }) === false) return
-    const field = role === 'tradeAgreement' ? 'access' : 'exemption'
+    const field = role === 'tradeAgreement' ? 'access' : 'exemption'; if (rd.worthTrading?.(ctx, a, to, { [field]: level }) === false) return
     out.push({ key: `${role}|${to}|${tag}`, role, tag: tag ? `${role}:${tag}` : role, pool: 'proposals', labour: 1, magnitude, exclusive: `trade|${role}|${to}`,
       order: { id: `ai.${a}.${role}.${to}.${turn}`, actor: actor(a), type: role === 'tradeAgreement' ? 'proposeTradeAgreement' : 'proposeTariffExemption', params: { to, [field]: level, duration: T(ctx, 'ai.dip.trade.duration') } } }) }
   // Improve Relations toward an Ally/Partner "on refresh" (ai_diplomacy kb Rule 8): every `ai.dip.improve.every` turns, `ai.dip.improve.share` of the Ledger as goodwill

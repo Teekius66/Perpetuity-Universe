@@ -140,6 +140,8 @@ const edgesNow = ctx => { const zs = zones(ctx), zi = {}, out = new Map()
   for (const p of Object.keys(zi)) { const z = zi[p]; for (const q of W(ctx).neighbors(p)) { const o = zi[q]; if (!o || o === z) continue
     const k = z < o ? `${z}~${o}` : `${o}~${z}`; if (!out.has(k)) out.set(k, z < o ? [z, o] : [o, z]) } }
   return [...out.values()] }
+/** The price difference goods must overcome to pass between two zones: less with trade infrastructure. */
+export const friction = (ctx, a, b) => ctx.T('flow.friction') * (1 + (ctx.ruleset.tuning?.['flow.infraFriction']?.value ?? 1) * (1 - clamp01(Math.min(ctx.state.economy.tradeInfra[a] ?? 0, ctx.state.economy.tradeInfra[b] ?? 0) / 100)))
 export const throughputCap = (ctx, a, b) => ctx.T('zone.capBase') * Math.min(ctx.state.economy.tradeInfra[a] ?? 0, ctx.state.economy.tradeInfra[b] ?? 0) / 100
 
 // ---- scarcity / prices

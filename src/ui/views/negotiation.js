@@ -4,7 +4,7 @@ import { h, badge, card } from '../dom.js'
 import { app, renderAll } from '../app.js'
 import { geometry, hexPath } from '../hexmap.js'
 import { offerList, changes, count, signed, swap } from '../bundleForm.js'
-import { talksDesk, talkPartners, negotiationOutlook, blankTalks, isBlank, namer } from '../../client/negotiationScreen.js'
+import { talksDesk, talkPartners, negotiationOutlook, awaitsSignature, blankTalks, isBlank, namer } from '../../client/negotiationScreen.js'
 import { termText } from '../../client/termWords.js'
 import { openActs } from './foreignActs.js'
 export { termText }
@@ -38,7 +38,9 @@ function entry() {
   if (ui.take) return (ui.taken ??= { draft: blankTalks(), answers: {}, sent: null, turn })
   let e = drafts.get(keyOf(ui.where)); const queued = e?.sent?.some(id => app.client.orders.some(o => o.id === id))
   if (e?.sent && !queued) { if (e.turn !== turn) e = null; else e.sent = null }                       // resolved by a turn: a new draft; only taken out of the tray: a draft again
-  if (!e) drafts.set(keyOf(ui.where), e = { draft: blankTalks(), answers: {}, sent: null, turn }); return e }
+  if (!e) drafts.set(keyOf(ui.where), e = { draft: blankTalks(), answers: {}, sent: null, turn })
+  const offer = awaitsSignature(app.client.state, app.me(), ui.where); if (offer !== (e.offer ?? null)) { if (offer && isBlank(e.draft)) e.draft.sign = true; else if (!offer && !e.sent) e.draft.sign = false; e.offer = offer }      // they opened the talks and signed: your signature is ticked beforehand, and you may untick it
+  return e }
 const host = () => document.getElementById(ui.take ? 'draft' : 'modal')
 const close = async () => { const el = host(), packed = !!ui.take; ui.where = ui.take = ui.taken = null; el.replaceChildren(); if (!packed) await renderAll() }
 const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
@@ -94,9 +96,11 @@ async function draw() {
     l.refusal ? h('div', { class: 'bf-warn' }, l.refusal.holders.length ? `As things stand their own estates would refuse it (${holdersText(l.refusal.holders)}).` : `As things stand it would fail on their side: ${l.refusal.reason}.`) : null))
   const pairRows = keys => keys.flatMap(([k, label, unit]) => [me, them].filter(c => d.effects.now[c][k] !== d.effects.after[c][k]).map(c => ({ label: `${c === me ? 'You' : N(c)}: ${label}`, now: d.effects.now[c][k], then: d.effects.after[c][k], unit })))
   const pair = d.effects ? pairRows([['openness', 'border openness', '%'], ['economic', 'economic leverage'], ['diplomatic', 'diplomatic leverage'], ['military', 'military leverage'], ['cultural', 'cultural leverage']]) : []
-  const outRows = o => [['production', 'production'], ['income', 'treasury'], ['subsistence', 'needs of life met', '%']].flatMap(([k, label, unit]) => [me, them].map(c => ({ label: `${c === me ? 'You' : N(c)}: ${label}`, now: Math.round(o.without[c][k]), then: Math.round(o.with[c][k]), unit })))
+  const tenth = x => Math.round(x * 10) / 10, cent = x => Math.round(x * 100) / 100, still = o => (outRows(o).some(r => r.now !== r.then) ? null : h('p', { class: 'muted' }, o.without.between.trade > 0 ? 'None of these figures changes in the first turn.' : 'None of these figures changes in the first turn: your countries trade nothing with each other.'))
+  const outRows = o => [['production', 'production'], ['income', 'treasury'], ['subsistence', 'needs of life met', '%']].flatMap(([k, label, unit]) => [me, them].map(c => ({ label: `${c === me ? 'You' : N(c)}: ${label}`, now: tenth(o.without[c][k]), then: tenth(o.with[c][k]), unit })))
+    .concat([['trade', 'goods traded between you, in Wealth'], ['tariffs', 'tariffs on that trade, in Wealth']].map(([k, label]) => ({ label, now: cent(o.without.between[k]), then: cent(o.with.between[k]) })))
   const effect = card('What this changes', drafted.length ? drafted : h('p', { class: 'muted' }, 'Tick a term to see what it does.'), d.effects ? h('div', null, h('h4', null, 'If the whole table is agreed'), pair.length ? changes(pair) : h('p', { class: 'muted' }, 'Border openness and leverage between you stay as they are.')) : d.effectsError ? h('p', { class: 'muted' }, `Cannot be estimated: ${d.effectsError}`) : null,
-    d.internal || !d.terms ? null : ui.outlook ? h('div', null, h('h4', null, 'Next turn, without and with the table (estimate)'), changes(outRows(ui.outlook))) : button('Estimate the next turn', async x => { x.target.disabled = true; x.target.textContent = 'calculating\u2026'; await new Promise(r => setTimeout(r, 30))
+    d.internal || !d.terms ? null : ui.outlook ? h('div', null, h('h4', null, 'Next turn, without and with the table (estimate)'), changes(outRows(ui.outlook)), still(ui.outlook)) : button('Estimate the next turn', async x => { x.target.disabled = true; x.target.textContent = 'calculating\u2026'; await new Promise(r => setTimeout(r, 30))
       try { ui.outlook = negotiationOutlook(app.client, { country: me, where: ui.where, draft: dr }); await draw() } catch (err) { x.target.textContent = `cannot be estimated: ${err.message}` } }))
   const LEV = { economic: 'Economic', diplomatic: 'Diplomatic', military: 'Military', cultural: 'Cultural' }
   const factors = d.factors ? card('Your leverage over them', Object.entries(d.factors).map(([k, list]) => { const el = h('details', { class: 'bf-fold' }, h('summary', null, `${LEV[k]}${d.effects ? `: ${count(d.effects.now[me][k])}` : ''}`), list.length ? list.map(f => h('div', { class: 'neg-term' }, h('span', null, f.label), h('span', null, signed(f.value)))) : h('p', { class: 'muted' }, 'nothing counts here')); return el })) : null

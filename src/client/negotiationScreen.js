@@ -10,6 +10,7 @@ import { zoneEdges, throughputCap } from '../modules/economics/derive.js'
 import { effectivePref } from '../modules/polity/cellstate.js'
 import { runTurn, summarize } from './turnJob.js'
 import { readouts } from './readouts.js'
+import { diplomacyReadouts } from './readoutsDiplomacy.js'
 import { offers, valuesOf, goodsRows, reopen } from './termCatalog.js'
 import { DEED } from './termWords.js'
 import { termFacts, cedeFacts } from './termFacts.js'
@@ -21,6 +22,11 @@ export const namer = state => id => state.countries[id]?.name ?? state.world.pro
 /** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `remove`: your terms to take off; `optional`: their optional terms you accept (null = as on the table). */
 export const blankTalks = () => ({ items: [], take: [], give: [], support: [], klass: 'obligatory', remove: [], optional: [], sign: false })
 export const isBlank = d => !d.items.length && !d.take.length && !d.give.length && !d.support.length && !d.remove.length && !d.sign && !d.optional.length
+
+/** The table another Country opened and signed and `me` has not: its session and terms as one key, so that signing can be ticked beforehand, once for each state of the table. null when there is nothing of the kind (talks only, never a Peace Conference). */
+export function awaitsSignature(state, me, where) {
+  const n = where.with && Object.values(state.diplomacy.negotiations ?? {}).find(x => x.state === 'open' && !isPeace(x) && x.a === where.with && x.b === me)
+  return n && tableOf(n).length && n.accepted.a && !n.accepted.b ? `${n.id}|${tableOf(n).map(t => t.id).join()}` : null }
 
 /** The draft as `sendTerms` params, and which draft line every put came from: {params, from: [uid | 'take' | 'give']}. */
 export function bundleOf(draft, list, where, me, them, peace, asks = []) {
@@ -119,11 +125,11 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
     beaten: { me: mustSign(ctx, base, me), them: mustSign(ctx, base, them) }, sign: { blocked: !!signGate.blocked, holders: signGate.holders ?? [] }, order, changes, blocks, factors: internal ? null : factors(ctx, me, them), effects, effectsError: error,
     leave: base.id ? { mark: !internal && strongerParty(ctx, me, them) === me ? negKey(ctx, 'neg.withdrawMark') : 0, opinion: internal ? null : r2(reputation(ctx, them, me)) } : null } }
 
-/** One simulated turn with and without the drafted table (both with no orders of the player). Slow: a whole turn twice. */
+/** One simulated turn with and without the drafted table (both with no orders of the player): figures of both sides, and what they trade with each other (`between`: worth of the goods, tariffs paid to either Government). Slow: a whole turn twice. */
 export function negotiationOutlook(client, { country: me, where, draft }) {
   const ctx0 = client.viewCtx(), v = bundleSession(ctx0, me, where).n, them = otherOf(v, me), { params } = bundleOf(draft, offers(ctx0, v, me), where, me, them, isPeace(v), asksOf(ctx0, v, me)), deps = { modules: client.modules, registry: client.registry }; layBundle(ctx0, v, me, params)
   const play = terms => { const ctx = client.ctx(); if (terms) install(ctx, v); if (v.id) ctx.state.diplomacy.negotiations[v.id].state = 'withdrawn'
     const { state } = runTurn({ state: ctx.state, ruleset: client.ruleset, orders: [] }, deps), figures = summarize(state, client.ruleset, deps).countries
-    const rows = readouts.countries(client, makeCtx(state, client.ruleset, { ...deps, start: state }), { country: me })
-    return Object.fromEntries([v.a, v.b].map(c => [c, { production: rows.find(r => r.id === c)?.income ?? 0, income: figures[c]?.ledger ?? 0, subsistence: Math.round(100 * (figures[c]?.subsistence ?? 0)) }])) }
+    const after = makeCtx(state, client.ruleset, { ...deps, start: state }), rows = readouts.countries(client, after, { country: me }), alive = [me, them].every(c => state.countries[c]), mine = alive && diplomacyReadouts.tradeWith(client, after, { country: me, other: them }), theirs = alive && diplomacyReadouts.tradeWith(client, after, { country: them, other: me })
+    return { between: { trade: mine ? mine.totals.sold + mine.totals.spent : 0, tariffs: mine ? mine.totals.tariffs + theirs.totals.tariffs : 0 }, ...Object.fromEntries([v.a, v.b].map(c => [c, { production: rows.find(r => r.id === c)?.income ?? 0, income: figures[c]?.ledger ?? 0, subsistence: Math.round(100 * (figures[c]?.subsistence ?? 0)) }])) } }
   return { without: play(false), with: play(true) } }

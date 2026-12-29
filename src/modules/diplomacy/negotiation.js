@@ -97,7 +97,7 @@ const dealOf = (n, me, named) => tableOf(n).filter(t => classOf(t) === 'obligato
  *  Peace session: the side's `peace_evaluation` of the OBLIGATORY terms of both stacks (optional terms are accepted one by one and do not move it). */
 export function satisfaction(ctx, n, country) {
   const other = otherOf(n, country)
-  if (isInternal(n)) return ctx.derive.war.internalSatisfaction(n.war, country, internalTerms(tableOf(n)))
+  if (isInternal(n)) { const v = ctx.derive.war.internalSatisfaction(n.war, country, internalTerms(tableOf(n))); return country === n.b && n.terms.b.length ? Math.max(v, ctx.T('stance.approve')) : v }      // rebels sign a table that holds what they asked for
   if (isPeace(n)) return ctx.derive.war.peaceEvaluation(country, other, peaceTerms(n, obligatory(n), ctx))
   const ps = tableOf(n).map(t => asProposal(n, t)); if (!ps.length) return 0
   const modifier = party => Math.max(0.1, 1 + ctx.T('treaty.rep') * reputation(ctx, party, other))
@@ -115,7 +115,7 @@ export function vetoedByWar(ctx, n, country, terms) {
   if (!ctx.registry || !ctx.module?.('polity')?.gateHolders) return false
   return gate(ctx, { id: `ai-sign-${n.id}`, type: 'acceptTerms', actor: { kind: 'government', country }, params: { id: n.id, terms } }).blocked }
 /** A beaten Country (`war` module, `beaten`) signs whatever lies on the table, the player's own included: it accepts every optional term, cannot leave, and its `war` Veto holders have no say. */
-export const mustSign = (ctx, n, c) => !!n && isPeace(n) && !isInternal(n) && !!ctx.derive.war.beaten?.(c, otherOf(n, c))
+export const mustSign = (ctx, n, c) => !!n && isPeace(n) && (isInternal(n) ? c === n.a && n.terms.b.length > 0 && !!ctx.derive.war.rebelTerms?.(n.war) : !!ctx.derive.war.beaten?.(c, otherOf(n, c)))
 export const hooks = { stronger: (ctx, x, y) => strongerParty(ctx, x, y), vetoed: (ctx, n, country, terms) => vetoedByWar(ctx, n, country, terms) }        // a test can stand in for the Leverage readout and the Veto gate
 
 /** Close a session by a withdrawal of `by` (a choice, or an automatic walk-out). The stronger party leaves a mark. */
@@ -201,6 +201,16 @@ export function resolveNegotiations(ctx) {
     else if (isPeace(n)) for (const s of ['a', 'b']) if (n.signedTurn?.[s] === turn && ctx.state.countries[n[s]]?.isPlayer && !mustSign(ctx, n, n[s])) notePeaceFailed(ctx, n.war, { side: n[s], why: theirs ?? 'unsigned' }) }          // signed this turn, and nothing came of it
   const closed = Object.values(all).filter(x => x.state !== 'open')
   for (const n of closed.slice(0, Math.max(0, closed.length - KEEP_CLOSED))) delete all[n.id] }                                  // insertion order = id order: the oldest go first
+
+/** Step 7, after the sessions are resolved: rebels whose home Country is occupied to the last province call a Peace Conference and put their demands, or their independence, on its table (war__kb Rule 46d). The Government answers for one turn at least; while it holds no land it must accept. */
+export function pressRebels(ctx) {
+  const all = NEG(ctx), turn = ctx.state.meta.turn, walk = ctx.T('stance.approve') - negKey(ctx, 'neg.walkoutGap')
+  for (const w of ctx.state.war.wars) { if (!w.internal || !w.active || w.ended || !isCountry(ctx, w.a)) continue
+    let n = Object.values(all).find(x => x.state === 'open' && isPeace(x) && x.war === w.id); if (n?.terms.b.length) continue
+    const asks = ctx.derive.war.rebelTerms?.(w.id); if (!asks) continue
+    if (!n) { const id = ctx.nextId('ng'); n = all[id] = { id, a: w.a, b: w.b, kind: 'peace', war: w.id, internal: true, state: 'open', opened: turn, terms: { a: [], b: [] }, accepted: { a: false, b: false }, walkout: { a: walk, b: walk }, optIn: {} } }
+    n.terms.a = n.terms.a.filter(t => !asks.some(s => sameTerm(t.spec, { axes: [], ...s })))
+    n.terms.b = asks.map(s => ({ id: ctx.nextId('nt'), by: w.b, spec: pickSpec(s, w.b, true), turn })); n.accepted = { a: false, b: true }; ctx.bump() } }
 
 /** A session as the UI reads it; `viewer` (a party) adds the meter of the other side (exact in alpha, stamp 'live').
  *  `whitePeace` (a Peace Conference only, derived, never stored): no obligatory term and no accepted optional term on the table now (open), or nothing installed (concluded); a withdrawn conference is no peace at all. */

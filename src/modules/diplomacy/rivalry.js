@@ -11,7 +11,8 @@ import { bookFlow } from '../../kernel/books.js'
 export const RIVAL_DEFAULTS = {
   'rival.at': -1, 'rival.waryAt': -0.3, 'rival.cap': 2.4, 'rival.base': 0.15, 'rival.border': 0.35, 'rival.far': 0.3, 'rival.fear': 0.9, 'rival.peer': 0.7, 'rival.claimed': 0.35, 'rival.covet': 0.2, 'rival.kin': 0.3, 'rival.values': 2.5, 'rival.foesFriend': 0.4, 'rival.common': 0.8, 'rival.commonFoe': 0.8,
   'price.base': 0.45, 'price.suspicion': 0.35, 'price.load': 0.3, 'price.quarrel': 0.2, 'price.common': 0.7, 'price.neutrality': 0.6, 'price.light': 0.3, 'price.far': 0.3, 'price.trade': 0.1, 'price.tradeLoad': 0.05,
-  'price.keep.BenevolentNeutrality': 0.01, 'price.keep.Defensive': 0.03, 'price.keep.StandingOffensive': 0.05, 'price.keep.Coalition': 0.02, 'price.keep.Guarantee': 0.03, 'price.unpaid': 0.1 }
+  'price.keep.BenevolentNeutrality': 0.01, 'price.keep.Defensive': 0.03, 'price.keep.StandingOffensive': 0.05, 'price.keep.Coalition': 0.02, 'price.keep.Guarantee': 0.03, 'price.unpaid': 0.1,
+  'price.sovereignty': 1.5, 'price.smallState': 0.5, 'price.shelter': 1.2, 'price.overrun': 1 }
 export const rivalKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? RIVAL_DEFAULTS[k]
 const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']
 
@@ -69,6 +70,12 @@ export const suspicionOf = (ctx, a, b) => ctx.derive?.diplomacy?.suspicion?.(a, 
 export const regard = (ctx, a, b) => reputation(ctx, a, b) - suspicionOf(ctx, a, b)
 
 // ---- the price of cooperation
+/** What a Country weighs before it puts itself under an overlord: its independence, which a Country much weaker than the overlord holds less dear, and its distrust; for it speak a stronger neighbour the overlord could shelter it from (a distant one hardly), and land lost to an enemy. */
+function submissionParts(ctx, party, overlord, K) {
+  const mine = powerOf(ctx, party), theirs = powerOf(ctx, overlord), foes = alive(ctx).filter(c => c !== party && c !== overlord), shelter = c => (powerOf(ctx, c) > 0 ? Math.min(1, theirs / powerOf(ctx, c)) : 1)
+  const land = Object.entries(ctx.state.world?.provinces ?? {}).filter(([, p]) => p.owner === party), lost = land.filter(([p]) => { const o = ctx.state.war.occupations?.[p]?.occupier; return o && o !== party && o !== overlord }).length / (land.length || 1)
+  return { base: -K('sovereignty') * (1 - K('smallState') * (1 - (theirs > 0 ? Math.min(1, mine / theirs) : 1))), suspicion: -K('suspicion') * suspicionOf(ctx, party, overlord), load: 0, quarrels: 0,
+    common: nearness(ctx, party, overlord) * K('shelter') * Math.max(0, ...foes.map(c => fear(ctx, party, c) * shelter(c))) + K('overrun') * lost } }
 const bound = (ctx, c) => treatiesOf(ctx).filter(t => t.kind === 'Alliance' && t.parties.includes(c) && (LADDER.includes(t.tier) || (t.tier === 'Guarantee' && t.parties[0] === c)))
 /** What speaks against (negative) or for binding itself to `other`, beside the plain benefit of the treaty: {base, suspicion, load, quarrels, common}. Non-aggression alone asks `price.neutrality` of it; Cooperation asks less, but each partner more makes the next one dearer. */
 export function commitmentParts(ctx, party, other, p) {
@@ -76,6 +83,7 @@ export function commitmentParts(ctx, party, other, p) {
   const fights = p.kind === 'Confederation' || (p.kind === 'Alliance' && p.tier !== 'BenevolentNeutrality'), share = fights ? 1 : K('neutrality')
   if (p.kind === 'Cooperation') { const partners = new Set(treatiesOf(ctx).filter(t => t.kind === 'Cooperation' && t.parties.includes(party)).flatMap(t => t.parties).filter(c => c !== party && c !== other))
     return { ...none, base: -K('trade'), suspicion: -K('neutrality') * K('suspicion') * suspicionOf(ctx, party, other), load: -K('tradeLoad') * partners.size } }
+  if (p.kind === 'Dependency') return p.overlord === other ? submissionParts(ctx, party, other, K) : none
   if (!fights && p.kind !== 'Alliance') return none
   if (p.tier === 'Guarantee' && p.guarantor !== party) return none                                                 // it is protected and promises nothing
   const weight = {}; for (const t of bound(ctx, party)) for (const x of t.parties) if (x !== party && x !== other) weight[x] = Math.max(weight[x] ?? 0, fights && t.tier === 'BenevolentNeutrality' ? K('light') : 1)      // a promise not to attack hardly stands in the way of a promise to fight

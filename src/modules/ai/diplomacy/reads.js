@@ -3,6 +3,7 @@
 import { atWar } from '../../war/step.js'
 import { regard, rivalKey } from '../../diplomacy/rivalry.js'
 import { wouldSign, warChain } from '../../diplomacy/treaties.js'
+import { worthTrading } from '../aiTalks.js'
 import { cellsOfCountry } from '../../worldmap/regions.js'
 const zero = { economic: 0, diplomatic: 0, military: 0, cultural: 0 }, sum = a => a.reduce((s, x) => s + x, 0)
 const dip = ctx => ctx.derive?.diplomacy, partiesOf = t => t.parties ?? [t.overlord, t.subject, t.target, ...(t.imposers ?? [])].filter(Boolean)
@@ -25,6 +26,7 @@ export const reads = {
   ledger: (ctx, a) => ctx.state.admin?.governments?.[a]?.ledger ?? 0,
   tradeAccess: (ctx, a, b) => dip(ctx)?.tradeAccess?.(a, b) ?? 0,                         // Trade Agreement access in force, 0..1
   exemption: (ctx, a, b) => dip(ctx)?.tariffExemption?.(a, b) ?? 0,                      // Tariff Exemption in force (all goods), 0..1
+  worthTrading: (ctx, a, b, terms) => worthTrading(ctx, a, b, terms),                    // would the agreement change anything? (kb Rule 20)
   tradeDep: (ctx, a, b) => dip(ctx)?.tradeDependency?.(a, b) ?? 0,
   power: (ctx, c) => dip(ctx)?.power?.(c) ?? 1,
   treaties: (ctx, c) => (dip(ctx)?.treaties?.() ?? []).filter(t => partiesOf(t).includes(c)),

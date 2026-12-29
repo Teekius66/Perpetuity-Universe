@@ -93,6 +93,7 @@ Turn procedure (per non-player Country; the player is read as an ordinary B): `s
 11. **Fog.** Exact reads (`reads.js` is the single swap point for estimates).
 
 12. Treaty talks: `aiTalkOrders` (`src/modules/ai/aiTalks.js`), orders `openNegotiation`, `putTerm`, `withdrawNegotiation`; tuning `ai.talk.cooldown` (code default 4).
+   Trade offers (Rule 20, 2026-12-29): `agreementEffect(ctx, a, b, terms) -> {tariffs, trade}` in `economics/agreement.js`, read from `lastTrade`, `currentFlow`, `lastMarket` and `zoneTrade`, shared across one planning pass; `worthTrading` (also `reads.worthTrading`, used by the candidates) compares it with `ai.trade.minEffect` (1). `offerFor` picks exemption or access at `ai.dip.trade.level`.
 15. Rivals: `aiRivalryOrders` (`ai/aiRivalry.js`, called from `aiRelationsOrders`), orders `imposeTariff`, `imposeSanction`, `denounceTreaty`; tuning `ai.rival.{tariff, turns, embargoAt, liftAt}`. `derivePosture` returns Dominate or Wary toward a rival; `rivalGate` in `config.js` orders its campaigns (Strike, Squeeze, Provoke).
 16. `rd.wants` (`wouldSign`) filters treaty and trade candidates; `aiTalkOrders` sorts partners by `regard`; `aiRelationsOrders` courts where `worthTo(me, c) > 0 ≥ worthTo(c, me)`.
 17. Review: `ai.review.{every, margin, least}` in the same file.

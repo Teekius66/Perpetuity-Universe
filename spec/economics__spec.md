@@ -163,7 +163,7 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
     if pre(hi) > pre(lo) × (1 + T('flow.friction')): q = min(cap, max(0, S[lo] − Dm[lo]) × T('flow.share'), stock(lo)) → move goods lo → hi, update S
   final price(g, z) recomputed once from post-flow balances (no equilibrium solver)
 ```
-- **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).
+- **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`, in `derive.js`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).
 
 ### Resolution order within Economics (settled 2026-11-03)
 Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)

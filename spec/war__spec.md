@@ -334,6 +334,7 @@ Code (confirmed 2026-12-17): `war/naval.js` (`lanesFrom`, `shipsHeld`, `shipsNee
 
 ### Internal armed conflict — sizing and resolution (settled 2026-11-02)
 Code: `internal.js` (`retinueScalar`, `internalPeaceEvaluation`, `resolveInternalPeace`, `concessionValue`)
+Rebels who press for peace (Rule 46d, 2026-12-29): `rebelPeace.js` (`homeLost`, `rebelTerms`), tests `tests/rebel_peace.test.js`; the session side is Diplomacy's `pressRebels`.
 - Retinue is a scalar per cell: max fraction of the cell's own armed pools; no Right → no armed rung (tested). Cells without it can still defect under Administration's leaderless defection.
 - Rebel Peace Conference = the same conference: `proposePeace {war, terms:{concessions: [{kind:'rights'|'duties', id, scope, value}], secede?}}` → `war.peaceResolve` → `resolveInternalPeace`; `internalPeaceEvaluation` = stance with `selfInterest = (0.5 − own/(own+foe)) + war.peace.exh × harm + civil.concession × concessionValue + (independence ? (secede ? civil.secedeValue : −civil.independenceHold) : 0) − recog.hold × #recognizers`, `modifier = 1`; accepted concessions go through `applyLawEntries` (Rights/Duties Events; gating of the accepted entries is an open note); `secede` forms the Country (`formCountry`); recognised rebels' terms are backed by recognizers via `diplomacy.recognizersOf`. **Conference (confirmed by the designer 2026-12-16)**: a peace session with `internal: true`, `a` = parent, `b` = bloc (`diplomacy__spec.md`). War supplies:
 ```js

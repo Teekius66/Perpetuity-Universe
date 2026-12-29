@@ -1,0 +1,39 @@
+// Offers that change nothing are not made, independence has a price, and a table another Country opened and signed only waits for your signature (designer 2026-12-29).
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { agreementEffect } from '../src/modules/economics/agreement.js'
+import { offerFor } from '../src/modules/ai/aiTalks.js'
+import { wouldSign } from '../src/modules/diplomacy/treaties.js'
+import { awaitsSignature } from '../src/client/negotiationScreen.js'
+
+const TUNE = { 'stance.approve': 0, 'treaty.coop': 1, 'treaty.pact': -9, 'treaty.bn': -9, 'treaty.depBenefit': 0.2, 'treaty.rep': 0.5, 'flow.friction': 0.1, 'flow.share': 0.5, 'zone.capBase': 1000 }
+/** Two Countries with one border zone each; A sends `qty` Cloth to B, which takes a tariff of 40%. */
+const mk = ({ qty = 100, power = {}, suspicion = 0, borders = { A: { B: true, C: true }, B: { A: true, C: true }, C: { A: true, B: true } } } = {}) => {
+  const provinces = { a: { owner: 'A' }, b: { owner: 'B' }, c: { owner: 'C' } }
+  const ctx = { T: k => TUNE[k] ?? 0, ruleset: { goods: { Cloth: {} }, tuning: {} }, _eco: null, bump() {},
+    state: { meta: { turn: 9 }, countries: { A: {}, B: {}, C: {} }, world: { provinces }, war: { wars: [], occupations: {}, blocs: {} }, polity: { cells: {} }, admin: { governments: {} },
+      economy: { tradeInfra: { a: 100, b: 100, c: 100 }, lastTrade: { value: qty ? { 'a~b': { Cloth: qty * 2 } } : {} }, currentFlow: qty ? { 'a~b': { Cloth: qty } } : {}, lastMarket: {} }, diplomacy: { treaties: [], proposals: [], leverage: {}, cbs: [], negotiations: {} } } }
+  ctx._eco = { cells: ctx.state.polity.cells, edges: [['a', 'b']] }
+  ctx.derive = { diplomacy: { tariffRate: (x, y, g, role) => (x === 'B' && role === 'import' ? 0.4 : 0), tariffExemption: () => 0, tradeAccess: () => 0, tradeFactor: () => 1, suspicion: () => suspicion, power: c => power[c] ?? 1, landBorders: () => borders, quarrels: () => [], activeCBs: () => [] } }
+  return ctx }
+
+test('a tariff exemption is worth what the traders no longer pay; without trade between the two it is worth nothing', () => {
+  assert.deepEqual(agreementEffect(mk(), 'A', 'B', { exemption: 50 }), { tariffs: 40, trade: 0 })
+  assert.deepEqual(agreementEffect(mk(), 'A', 'B', { exemption: 50, goods: ['Bread'] }), { tariffs: 0, trade: 0 })
+  assert.deepEqual(agreementEffect(mk({ qty: 0 }), 'A', 'B', { exemption: 100, access: 100 }), { tariffs: 0, trade: 0 })
+  assert.deepEqual(agreementEffect(mk(), 'A', 'C', { exemption: 100, access: 100 }), { tariffs: 0, trade: 0 })
+})
+test('an AI Country offers a trade agreement with real terms, and none where it would change nothing', () => {
+  const offer = offerFor(mk(), 'A', 'B'); assert.deepEqual([offer.kind, offer.axes[0].axis, offer.axes[0].terms, offer.duration], ['Cooperation', 'TradeAccess', { exemption: 50 }, 10])
+  assert.equal(offerFor(mk({ qty: 0 }), 'A', 'B'), null); assert.equal(offerFor(mk({ qty: 1 }), 'A', 'B'), null, 'too little to be worth the talk'); assert.equal(offerFor(mk(), 'A', 'C'), null)
+})
+test('Dependency without any demand: refused by a Country that nobody threatens, accepted for shelter from a stronger neighbour, not from a distant or distrusted overlord', () => {
+  const p = { kind: 'Dependency', overlord: 'A', from: 'A', to: 'B', subject: 'B', axes: [] }, signs = o => wouldSign(mk(o), 'B', p)
+  assert.equal(signs({}), false); assert.equal(signs({ power: { A: 10 } }), false, 'a strong overlord alone is no reason')
+  const threat = { A: 10, C: 9 }; assert.equal(signs({ power: threat }), true); assert.equal(signs({ power: threat, suspicion: 2.4 }), false, 'distrust')
+  assert.equal(signs({ power: threat, borders: { B: { C: true }, C: { B: true }, A: {} } }), false, 'too far away to help')
+})
+test('talks another Country opened and signed wait for your signature; your own, unsigned or empty ones and Peace Conferences do not', () => {
+  const n = (o = {}) => ({ id: 'n1', state: 'open', kind: 'treaty', a: 'B', b: 'A', terms: { a: [{ id: 't1' }], b: [] }, accepted: { a: true, b: false }, ...o }), key = o => awaitsSignature({ diplomacy: { negotiations: { n1: n(o) } } }, 'A', { with: 'B' })
+  assert.equal(key(), 'n1|t1'); assert.equal(key({ accepted: { a: true, b: true } }), null); assert.equal(key({ accepted: { a: false, b: false } }), null); assert.equal(key({ terms: { a: [], b: [] } }), null); assert.equal(key({ a: 'A', b: 'B' }), null); assert.equal(key({ kind: 'peace' }), null)
+})

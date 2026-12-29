@@ -51,8 +51,8 @@ function confederationNotes(ctx, spec, me, them, N, add) {
 
 /** What weighs against the treaty for the other side, heaviest first (diplomacy/rivalry.js), and what speaks for it. */
 function weighs(ctx, them, me, spec, N) {
-  const c = commitmentParts(ctx, them, me, spec), against = [['base', 'the promise itself'], ['suspicion', 'its distrust of you'], ['load', spec.kind === 'Cooperation' ? 'the partners it already has' : 'the promises it already keeps'], ['quarrels', 'your quarrels with others']].filter(([k]) => c[k] < -0.05).sort((x, y) => c[x[0]] - c[y[0]]).map(x => x[1])
-  return [...(against.length ? [`For ${N(them)} this weighs against it: ${against.join(', ')}.`] : []), ...(c.common > 0.05 ? ['You face a common danger, which speaks for it.'] : [])] }
+  const c = commitmentParts(ctx, them, me, spec), under = spec.kind === 'Dependency', against = [['base', under ? 'its independence' : 'the promise itself'], ['suspicion', 'its distrust of you'], ['load', spec.kind === 'Cooperation' ? 'the partners it already has' : 'the promises it already keeps'], ['quarrels', 'your quarrels with others']].filter(([k]) => c[k] < -0.05).sort((x, y) => c[x[0]] - c[y[0]]).map(x => x[1])
+  return [...(against.length ? [`For ${N(them)} this weighs against it: ${against.join(', ')}.`] : []), ...(c.common > 0.05 ? [under ? 'Its need of protection speaks for it.' : 'You face a common danger, which speaks for it.'] : [])] }
 
 export function termFacts(ctx, n, spec, by, me, N) {
   const other = otherOf(n, by), them = otherOf(n, me), rows = [], notes = [], add = (label, now, then, unit) => rows.push({ label, now, then, unit }), trade = spec.kind === 'Cooperation' && spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
@@ -75,7 +75,7 @@ export function termFacts(ctx, n, spec, by, me, N) {
       const w = fighting(ctx, them, me); notes.push(spec.tier === 'Defensive' ? 'An attack on one of you is war with both.' : spec.tier === 'Coalition' ? `If one of you attacks ${N(spec.against)}, the other joins.` : 'Every war of one becomes a war of both.', w.length ? `${N(them)} is at war with ${w.map(N).join(', ')} now.` : `${N(them)} is at war with nobody now.`) }
     if (treatyTier(ctx, me, them) && spec.tier !== 'Guarantee') notes.push('It replaces a lower step of your present alliance.')
     for (const c of [me, them]) { const cost = keepOf(ctx, c, { ...spec, parties: [me, them] }), income = turnIncome(ctx, c); if (cost >= 0.5) add(`${side(c)}: treasury income a turn`, Math.round(income), Math.round(income - cost)) } }
-  if (['Alliance', 'Cooperation', 'Confederation'].includes(spec.kind) && !trade?.embargo) notes.push(...weighs(ctx, them, me, spec, N))
+  if ((['Alliance', 'Cooperation', 'Confederation'].includes(spec.kind) && !trade?.embargo) || (spec.kind === 'Dependency' && spec.overlord === me && n.kind !== 'peace')) notes.push(...weighs(ctx, them, me, spec, N))
   if (spec.kind === 'MilitaryAccess') notes.push(`${N(spec.grantor === by ? other : by)} can supply its army through the land of ${N(spec.grantor)}.`)
   if (spec.kind === 'Merger') { const S = spec.senior, L = S === by ? other : by, a = owned(ctx, S), b = owned(ctx, L); add(`Provinces of ${N(S)}`, a.length, a.length + b.length); add(`People of ${N(S)}`, people(a), people(a) + people(b)); notes.push(`${N(L)} ends as a country. Its estates bring their grievances with them.`) }
   if (spec.kind === 'Concession') notes.push('It becomes law when the settlement is signed, and the rebels lay down their arms.')

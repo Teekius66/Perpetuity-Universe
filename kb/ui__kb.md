@@ -332,6 +332,7 @@ Designer: when looking at a cell, a Region or the whole Empire, the player sees 
 
 ### Negotiation Screen (2026-12-25)
 A modal screen for the talks with one Country, or for the Peace Conference of one war. Opened from the Diplomacy workspace, the Country card, the map menu or a debate; it needs no open session, because sending the first terms opens it. **"Put term" and "Accept" exist nowhere else** (designer 2026-12-27).
+- **Estimate the next turn** shows, without and with the table: production, treasury and needs met of both sides, and **what the two trade with each other and the tariffs on it** (2026-12-29). When no figure changes, it says so, and that the two trade nothing if that is why.
 - **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session), and their approval: **0% = they leave the talks, 100% = they sign** (an AI Government signs by itself at 100%).
 - **Choosing the talks** (2026-12-27): the list holds only Countries with open negotiations, and in a second group the wars. New talks are opened from a separate control beside it, or from the Country itself (its card, the map menu).
 - **On the table**: every term, who put it, obligatory or optional (Peace Conference), and how much it moves each side's approval. Your own terms can be taken off or changed; the other side's optional terms can be accepted.
@@ -347,7 +348,7 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
 - **Leverage**: the four categories, never summed; each expands to its five strongest factors.
 - **Terms in plain language**: each kind and axis is written as what it does to whom, never as a kind-and-axis code.
 - **Blocked**: a term that cannot be put, or that your own Veto holders refuse, is red with the reason or their names; **Send is off** until it is gone. A Peace Conference your `war` Veto holders refuse to sign can still be discussed, but not signed.
-- **At the foot**: **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. In a treaty session sending terms signs them; in a Peace Conference signing is a tick of its own. **Leave the talks** shows its cost first.
+- **At the foot**: **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. In a treaty session sending terms signs them; in a Peace Conference signing is a tick of its own. **In talks another Country opened and signed, the tick for your signature is set beforehand** (designer 2026-12-29); you may take it off, and nothing is signed before Send. In a Peace Conference it is never set beforehand. **Leave the talks** shows its cost first.
 
 ### Foreign Action Screen (2026-12-27)
 Its name in the game is **Unilateral act** (designer 2026-12-27). A modal screen for everything your Country does toward another one **without its consent**, opened from the same places. It follows the same steps: tick, set, see the consequences, send once.
