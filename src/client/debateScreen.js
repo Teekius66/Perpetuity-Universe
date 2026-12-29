@@ -32,7 +32,7 @@ export function decisionsDue(client, country) {
 /** Debates answered by one package: the same deadline, but a law under consideration is always decided by itself. */
 const packageOf = (ctx, q) => { const d = ctx.state.polity.debate[q.key]; return d.bill ? q.key : dueOf(ctx, d) }
 /** The topic of a debate in words. */
-export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: an Assembly' : need)
+export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: an Assembly' : need.replaceAll('_', ' '))
 const openOf = (ctx, country) => ctx.derive.polity.topics().filter(q => q.country === country && isOpen(ctx, q))
 
 /** The state of every Question and petition of a Country, for the lists: {key: {addressed, why}}. Addressed = decided, being debated, or handled as routine; also when the package that answers it is accepted and waits for the end of the turn. */

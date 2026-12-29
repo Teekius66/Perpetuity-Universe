@@ -366,8 +366,8 @@ Code: per-rule notes
 - **2026-12-27**: diplomacy rework (Interaction Principles, Negotiation Screen, Foreign Action Screen). The forms, meter and card of 2026-12-01 to 2026-12-08 named in the older Status lines above that concern talks, treaties and sanctions no longer exist.
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
-  - Data Structures > Shell (persistent across workspaces) = 4 / -
-  - Data Structures > Workspace (top-level enum, replaces Screen) = 4 / -
+  - Data Structures > Shell (persistent across workspaces) = 5 / -
+  - Data Structures > Workspace (top-level enum, replaces Screen) = 5 / -
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3 / -
@@ -383,13 +383,15 @@ Code: per-rule notes
   - Data Structures > Allocation Dial (the generic dial widget — settled 2026-11-03) = 1 / -
   - Data Structures > Threshold Meter (fixed-threshold actions) = 1 / -
   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
-  - Data Structures > Analysis Widgets = 5 / -
+  - Data Structures > Analysis Widgets = 6 / -
   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
   - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
-  - Data Structures > Debate Screen (2026-12-26) = 9 / 9
-  - Data Structures > Workspace Specs = 19 / -
-  - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
+  - Data Structures > Debate Screen (2026-12-26) = 10 / 10
+  - Data Structures > Workspace Specs = 20 / -
+  - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Actions (UI-level) = 4 / -
+  - Data Structures > Map Tooltips (2026-12-28) = 1 / 1
+  - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1
   - Rules = 18 / -

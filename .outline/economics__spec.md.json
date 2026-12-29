@@ -1,6 +1,6 @@
 {"file":"spec/economics__spec.md","headings":[
-  {"l":1,"t":"Economics — Specification","s":1,"e":424},
-  {"l":2,"t":"Data Structures","s":5,"e":355},
+  {"l":1,"t":"Economics — Specification","s":1,"e":441},
+  {"l":2,"t":"Data Structures","s":5,"e":371},
   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
@@ -13,10 +13,11 @@
   {"l":3,"t":"Prices (settled shape 2026-11-02)","s":156,"e":167},
   {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":235},
   {"l":3,"t":"Trade-Zone Network","s":236,"e":254},
-  {"l":3,"t":"Trade-Zone Edges","s":255,"e":281},
-  {"l":3,"t":"Estate-Tariffs","s":282,"e":301},
-  {"l":3,"t":"Warehousing (per province)","s":302,"e":348},
-  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":349,"e":355},
-  {"l":2,"t":"Rules","s":356,"e":387},
-  {"l":2,"t":"Status","s":388,"e":424}
+  {"l":3,"t":"Trade-Zone Edges","s":255,"e":283},
+  {"l":3,"t":"Estate-Tariffs","s":284,"e":303},
+  {"l":3,"t":"Workshops","s":304,"e":317},
+  {"l":3,"t":"Warehousing (per province)","s":318,"e":364},
+  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":365,"e":371},
+  {"l":2,"t":"Rules","s":372,"e":403},
+  {"l":2,"t":"Status","s":404,"e":441}
 ]}

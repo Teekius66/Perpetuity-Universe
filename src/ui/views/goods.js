@@ -46,13 +46,13 @@ export function goodFilter(app, ...more) {
     h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value || null }) }, h('option', { value: '', selected: !good }, group ? 'All of them' : 'All goods'), goodOptions(app.rules, list, good))),
     good || group ? h('button', { id: 'goods-all', onclick: () => show({ good: null, group: null }) }, 'All goods') : null, more)) }
 
-/** Shortcuts to the measures that act on the picked good, with it and the ticked Regions chosen already. */
+/** Shortcuts to the measures that act on goods; the picked good and the ticked Regions are chosen already. */
 function measures(app, good, regions) {
-  const off = good ? null : 'Pick a good first', one = regions.length === 1 ? regions[0] : null, made = good && app.rules.made.includes(good)
-  const grant = async () => { const scope = one ? { kind: 'region', region: one } : regions.length ? { kind: 'group', cells: (await Promise.all(regions.map(id => app.q('regionCard', { id })))).flatMap(r => r.cells.map(c => c.key)) } : { kind: 'empire' }; return openDraft('governmentGrant', { good }, { scope }) }
-  const go = (id, label, fn, why = off) => h('button', { id: `goods-${id}`, disabled: !!why, title: why, onclick: fn }, label)
+  const one = regions.length === 1 ? regions[0] : null, made = good && app.rules.made.includes(good)
+  const grant = async () => { const scope = one ? { kind: 'region', region: one } : regions.length ? { kind: 'group', cells: (await Promise.all(regions.map(id => app.q('regionCard', { id })))).flatMap(r => r.cells.map(c => c.key)) } : { kind: 'empire' }; return openDraft('governmentGrant', good ? { good } : {}, { scope }) }
+  const go = (id, label, fn, why = null) => h('button', { id: `goods-${id}`, disabled: !!why, title: why, onclick: fn }, label)
   return h('span', { class: 'row', id: 'goods-measures' }, go('requisition', 'Requisition', () => laws.openLaw('duties:Requisition', { good, scope: one ? { region: one } : {} })), go('subsidies', 'Subsidies', () => laws.openLaw('subsidies', { good })), go('grant', 'Grant goods in kind', grant),
-    go('workshops', 'Build workshops', () => openWorkshops({ good, regions }), off ?? (made ? null : `${good} is a raw good: no workshop makes it`))) }
+    go('workshops', 'Build workshops', () => openWorkshops({ good, regions }), !good || made ? null : `${good} is a raw good: no workshop makes it`)) }
 
 export async function render(app) {
   const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
