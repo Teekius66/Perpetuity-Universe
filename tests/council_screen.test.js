@@ -1,0 +1,30 @@
+// Polity > Council (client/councilScreen.js) and the lines of the message log about laws taken to the Council or an Assembly (client/messages.js). On the demo package.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs/promises'
+import { EngineClient } from '../src/client/engineClient.js'
+import { readPackage } from '../src/data/loaders/readPackage.js'
+import { councilScreen } from '../src/client/councilScreen.js'
+import { turnMessages } from '../src/client/messages.js'
+
+const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), me = 'vantiria', gov = { kind: 'government', country: me }
+const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); const L = c.state.polity.law[me]; for (const id of Object.keys(L.rights)) if (id.startsWith('Veto.')) delete L.rights[id]; c.version = (c.version ?? 0) + 1; c._view = null; return c }
+const tax = (market, scope = { kind: 'empire' }) => ({ actor: gov, type: 'setTaxLaw', params: { scope, market, wealth: market > 0.5 ? market : 0 } }), said = (c, r) => turnMessages(c.state, r.report, c.state.meta.turn, me, a => a.type)
+
+test('a law before the Council: listed with its state, vote, groups and scope, and told in the log', async () => {
+  const c = await boot(); await c.submit(tax(0.95)); const r = await c.endTurn(), S = councilScreen(c, me), row = S.empire.rows[0], m = said(c, r).find(x => x.kind === 'Council')
+  assert.equal(S.empire.exists, true); assert.ok(S.empire.seats > 0); assert.equal(row.law.type, 'setTaxLaw'); assert.equal(row.state, 'debate'); assert.ok(row.share < row.needed); assert.equal(row.scope.kind, 'empire')
+  assert.ok(row.groups.length && row.groups.every(g => g.no > 0 || g.yes > 0)); assert.ok(m.text.startsWith('The Council takes up')); assert.deepEqual([m.tab, m.sub], ['Council', 'Council']); assert.ok(!S.region.rows.some(x => x.law))
+})
+
+test('a law for one Region goes to the list of the Assemblies, and a passed one says so', async () => {
+  const c = await boot(), region = Object.values(c.state.polity.cells).find(x => x.estate === 'nobility' && c.viewCtx().derive.worldmap.regionOwner(x.region) === me).region, L = c.state.polity.law[me]
+  L.rights.CouncilRegional = [{ scope: { kind: 'estateRegion', estate: 'nobility', region }, value: true, declaredTurn: 0 }]; (L.assemblies ??= {}).regions = { [region]: { since: 0 } }; c.version++; c._view = null
+  await c.submit(tax(0.01, { kind: 'region', region })); const r = await c.endTurn(), S = councilScreen(c, me), row = S.region.rows.find(x => x.law); assert.deepEqual(S.region.exists, [region]); assert.deepEqual(row.scope, { kind: 'region', regions: [region] })
+  assert.equal(row.state, 'passed'); assert.ok(said(c, r).some(x => x.kind === 'Assembly' && x.sub === 'Assembly' && x.text.includes('passed your law')))
+})
+
+test('Questions and petitions stand in exactly one of the two lists', async () => {
+  const c = await boot(); for (let i = 0; i < 3; i++) await c.endTurn(); const S = councilScreen(c, me), keys = [...S.empire.rows, ...S.region.rows].map(r => r.key)
+  assert.equal(new Set(keys).size, keys.length); assert.deepEqual([...keys].sort(), c.viewCtx().derive.polity.topics().filter(q => q.country === me).map(q => q.key).sort())
+})

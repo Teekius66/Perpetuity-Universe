@@ -147,7 +147,10 @@ mildVetoes(ctx, ignored, act) -> [cell]        // behaviour.js: the ignored weak
 breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and disobeyMods `unlawful.<turn>`; compliance x (1 - sum of disobeyMods)
 ```
 - Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
-- `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
+- `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x, the matter a law is about. Prestige weight: regional seat 1, national 2.
+- **2026-12-29 (designer)**: `reformRightsDuties.gateDomains` = the domains of every entry, less those `endsVeto` finds only take Vetoes away or weaken them (compared cell by cell); these are its `freeDomains`. Engine: `domainsOfAct`, `freeDomainsOf`; `gate` judges each domain and joins the verdicts (one strong refusal makes `weakOnly` false).
+- `veto.warLenience` 0.12 (**proposed**) x (1 + opinionGov) / 2 is added to the self-interest of a holder of `Veto.retinue` in `mobilize`, `fieldUnits`, `setStandingShare` while its Country has a war (`stanceFns`).
+- `seatWishes`: `{need: 'assembly_seat' | 'council_seat', tier: 'request'}` for every living cell under a body without a seat holder (`SEAT_WISH`), size `assembly.claimGap`.
 - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
 - Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
 - Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4, `veto.force.mild` 0.3 (a factor). The unfairness and disobedience modifiers decay with `opinion.modDecay`.

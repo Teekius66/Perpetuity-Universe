@@ -117,3 +117,4 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 #goods-measures button:disabled{opacity:.45;cursor:not-allowed}
 /* Build workshops */
 #draft .sheet#workshops{width:min(1240px,96vw)}#workshops .neg-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}#workshops th,#workshops td{white-space:normal;vertical-align:top}#workshops .neg-body>div:first-child td:nth-child(3){min-width:120px}
+.badge.council{background:color-mix(in srgb,#2f6fd0 35%,transparent)} .badge.assembly{background:color-mix(in srgb,#8a4fc4 35%,transparent)} a.link.council{color:color-mix(in srgb,#2f6fd0 75%,var(--fg))} a.link.assembly{color:color-mix(in srgb,#8a4fc4 75%,var(--fg))}

@@ -1,6 +1,7 @@
 // polity/behaviour.js — acceptance, entitlement loss, gating hooks, cell action choice, factions.
 import { still, once } from '../../kernel/still.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
+import { domainsOfAct } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { scopeCtx } from '../administration/module.js'
 import { covers } from '../../kernel/scope.js'
@@ -31,16 +32,21 @@ export function gateHolders(ctx, actor, domain) {                      // cells 
   return cellsOfCountry(ctx, country).map(([k]) => k).filter(k => vetoLevel(ctx, k, domain)).sort() }
 export function stanceFns(ctx, type) {
   const t = ctx.registry.get(type)
-  return { selfInterest: (key, a) => { const { cost = 0, relief = 0 } = t.impact?.(ctx, a, key) ?? {}; return acceptance(ctx, key, a, cost) + relief - cost },
+  return { selfInterest: (key, a) => { const { cost = 0, relief = 0 } = t.impact?.(ctx, a, key) ?? {}; return acceptance(ctx, key, a, cost) + relief - cost + warLenience(ctx, key, a) },
            modifier: (key, a) => alignment(ctx, key, t.axisLoads) } }
+/** Calls to arms: what the Military veto (`Veto.retinue`) stops besides laws on retinues. */
+const TO_ARMS = new Set(['mobilize', 'fieldUnits', 'setStandingShare'])
+/** While their Country is at war the holders of a Military veto let calls to arms pass more easily, the more so the better they think of the Government (designer 2026-12-29). */
+const warLenience = (ctx, key, a) => { if (!TO_ARMS.has(a.type)) return 0
+  const country = a.actor?.country ?? countryOf(ctx, key); return (ctx.state.war?.wars ?? []).some(w => w.a === country || w.b === country) && vetoLevel(ctx, key, 'retinue') ? sayKey(ctx, 'veto.warLenience') * clamp01((1 + ctx.derive.polity.opinionGov(key)) / 2) : 0 }
 export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.align') * sum(Object.entries(loads ?? {}).map(([ax, sg]) => Math.sign(sg) * effectivePref(cells(ctx)[key], ax))))
 export function entitlementLoss(ctx, holders, a) {                     // forced through Control: same acceptance function as any loss; no bespoke penalty
   const t = ctx.registry.get(a.type)
   for (const k of holders) imposeLoss(ctx, k, t.impact?.(ctx, a, k)?.cost ?? 0, a) }
 /** Of the ignored holders, those with a weak Veto where no Council or Assembly speaks on the matter: no vote could have overridden them, and being passed over costs much less (designer 2026-12-28). */
 export function mildVetoes(ctx, ignored, a) {
-  const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (!domain || ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, domain)) return []      // a debate on an Issue may have voters without a Council or Assembly
-  return ignored.filter(k => k.includes('|') && vetoLevel(ctx, k, domain) === 'weak') }
+  const domains = domainsOfAct(ctx, a); if (!domains.length || domains.some(x => ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, x))) return []      // a debate on an Issue may have voters without a Council or Assembly
+  return ignored.filter(k => k.includes('|') && domains.some(x => vetoLevel(ctx, k, x) === 'weak') && !domains.some(x => vetoLevel(ctx, k, x) === 'strong')) }
 /** The Government forces its act through a Veto (designer 2026-12-28): huge unfairness for those whose Veto is ignored, less for every other holder of a strong Veto on any matter, a little less still for a weak one; cells without a Veto don't mind.
  *  Several acts of one turn on the same matter count once. Returns the other holders. */
 export function overruleVeto(ctx, ignored, a) {

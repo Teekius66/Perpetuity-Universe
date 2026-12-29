@@ -37,10 +37,10 @@ export function turnMessages(state, report, turn, me, actText) {
     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
   for (const [key, d] of Object.entries(state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== me) continue
-    const what = actText(d.bill.law), now = turn - 1, seats = [d.assemblies].flat().filter(x => x?.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me)
-    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`, place)
-    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, place, true)
-    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, place, true) }
+    const what = actText(d.bill.law), now = turn - 1, list = [d.assemblies ?? d.assembly].flat().filter(Boolean), kind = list[0]?.startsWith('empire') ? 'Council' : 'Assembly', seats = list.filter(x => x.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me), at = { tab: 'Council', sub: kind }
+    if (d.decided?.turn === now && !d.decided.accepted) add(kind, 'Polity', `The ${bodyName(list)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Council`, place, false, at)
+    else if (d.ended === now) add(kind, 'Polity', `Your law found no majority in the ${bodyName(list)} and lapsed: ${what}`, place, true, at)
+    else if (!d.decided && d.bill.turn === now) add(kind, 'Polity', `The ${bodyName(list)} takes up your law and debates it first: ${what}`, place, true, at) }
   for (const x of report.entitlementLosses ?? []) { const cells = (x.holders ?? []).filter(k => held.has(String(k).split('|')[2])); if (cells.length) add('entitlement', 'Polity', `Veto overridden: ${who(cells, N)}`, placeOfCells(cells)) }
   return out }
 /** The first two holders of a Veto by name, and how many more. */

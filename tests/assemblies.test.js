@@ -10,6 +10,8 @@ import { debateGroups, debateScreen, decisionsDue } from '../src/client/debateSc
 import { RIGHT, bodyName } from '../src/client/lawWords.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
+import { demandsOf } from '../src/client/usualDemands.js'
+import { parseCellKey } from '../src/kernel/ids.js'
 import { retargetLaws } from '../src/modules/worldmap/reorg.js'
 
 const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), pkg = await readPackage(readJson, 'scenarios/demo'), rules = await readJson('data/ruleset.json')
@@ -70,9 +72,41 @@ test('a strong Veto blocks; a weak one is overridden by two thirds of the body, 
   law(c).rights.CouncilNational = entry(PEASANTS, true); delete law(c).assemblies; assert.equal(verdict('weak').blocked, true, 'without a Council nobody can override it')
 })
 
-test('a Veto guards itself: its holders judge the law that takes it away; only strong, weak and none are Vetoes', async () => {
-  const c = await noVeto(), off = v => ({ type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id: 'Veto.taxLaw', scope: NOBLES, value: v }] } }), t = c.registry.get('reformRightsDuties')
-  assert.equal(t.gateDomain(c.viewCtx(), { actor: gov, ...off(false) }), 'taxLaw'); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...off('huge') }).ok, false); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...off('weak') }).ok, true)
+const VETO = (value, scope = NOBLES, id = 'Veto.taxLaw') => ({ kind: 'rights', id, scope, value }), reforms = (...entries) => ({ type: 'reformRightsDuties', params: { entries } })
+test('no Veto stops the law that takes a Veto away or weakens it; granting one is still judged; only strong, weak and none are Vetoes', async () => {
+  const c = await noVeto(), t = c.registry.get('reformRightsDuties'), blocked = act => gate(c.viewCtx(), { actor: gov, ...act }).blocked
+  assert.equal(t.gateDomain(c.viewCtx(), { actor: gov, ...reforms(VETO(false)) }), 'taxLaw'); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...reforms(VETO('huge')) }).ok, false); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...reforms(VETO('weak')) }).ok, true)
+  law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c); for (const v of [false, 'weak', null]) { assert.equal(blocked(reforms(VETO(v))), false, String(v)); assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO(v)) }), []) }
+  assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO('strong', PEASANTS)) }), ['taxLaw']); assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO('weak', EMPIRE)) }), ['taxLaw'], 'weaker for some, new for others')
+})
+
+test('taking a Veto away is in force at once with consultative seats, and debated by the seats alone where a seat is obligatory', async () => {
+  const c = await noVeto(); law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c); await c.submit({ actor: gov, ...reforms(VETO(false)) }); const r = (await c.endTurn()).report
+  assert.equal(r.considered.length, 0); assert.equal(r.refused.length, 0); assert.equal(law(c).rights['Veto.taxLaw'][0].value, false)
+  const d = await noVeto(); law(d).rights['Veto.taxLaw'] = [...entry(NOBLES, 'strong'), ...entry(PEASANTS, 'strong')]; for (const e of law(d).rights.CouncilNational) e.binding = true; fresh(d)
+  const [w] = await checkLaws(d, { country: me, acts: [reforms(VETO(false))] }); assert.equal(w.refusers.length, 0); assert.equal(w.assembly.weak.length, 0); assert.ok(w.assembly.need <= 0.5); assert.ok(w.assembly.against.every(k => k.includes('|nobility|')), 'peasants have a Veto but no seat')
+  await d.submit({ actor: gov, ...reforms(VETO(false)) }); assert.equal((await d.endTurn()).report.considered.length, 1); assert.equal(law(d).rights['Veto.taxLaw'][0].value, 'strong')
+})
+
+test('a bundle of laws is judged on every matter it touches', async () => {
+  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); law(c).rights['Veto.market'] = entry(NOBLES, 'weak'); fresh(c)
+  const less = { kind: 'rights', id: 'Retinue', scope: NOBLES, value: 0 }, shut = { kind: 'rights', id: 'MarketAccess', scope: NOBLES, value: false }, t = c.registry.get('reformRightsDuties'), ctx = c.viewCtx()
+  assert.deepEqual(t.gateDomains(ctx, { actor: gov, ...reforms(shut, less) }).sort(), ['market', 'retinue'])
+  const one = gate(ctx, { actor: gov, ...reforms(less) }), both = gate(ctx, { actor: gov, ...reforms(shut, less) }); if (one.blocked) { assert.equal(both.blocked, true); assert.equal(both.weakOnly, false) }
+})
+
+test('in a war the holders of a Military veto refuse calls to arms less often, those who like the Government least of all', async () => {
+  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); fresh(c); assert.equal(RIGHT['Veto.retinue'].name, 'Military veto')
+  const call = { actor: gov, type: 'mobilize', params: { scope: EMPIRE } }, at = () => { fresh(c); const x = c.viewCtx(); return Object.fromEntries(gate(x, call).verdicts.map(v => [v.cell, { s: v.s, liking: x.derive.polity.opinionGov(v.cell) }])) }
+  c.state.war.wars = []; const peace = at(); c.state.war.wars = [{ id: 'w1', a: me, b: 'kerinia', aims: [] }]; const war = at(), keys = Object.keys(peace); assert.ok(keys.length)
+  for (const k of keys) assert.ok(war[k].s >= peace[k].s, k); assert.ok(keys.some(k => war[k].s > peace[k].s))
+})
+
+test('an Assembly nobody sits in gives no Opinion, but its people ask for seats there', async () => {
+  const c = await noVeto(), region = own(c)[0].region; delete law(c).rights.CouncilRegional; delete law(c).assemblies; fresh(c); const found = { actor: gov, type: 'setAssembly', params: { level: 'region', regions: [region], on: true } }, t = c.registry.get('setAssembly')
+  assert.deepEqual(t.axisShift(c.viewCtx(), found), {}); await c.submit(found); await c.endTurn(); const q = () => c.viewCtx().derive.polity.requests().find(x => x.key === `${me}|assembly_seat|request`)
+  assert.ok(q().cells.length && q().cells.every(k => k.endsWith(`|${region}`))); const { usual, further } = demandsOf(c.viewCtx(), q(), () => c.ctx()); assert.equal(usual[0].act.params.entries[0].id, 'CouncilRegional'); assert.equal(further.length, 0)
+  law(c).rights.CouncilRegional = entry({ kind: 'estateRegion', estate: parseCellKey(q().cells[0]).estate, region }, true); fresh(c); assert.equal(q(), undefined, 'somebody sits there now'); assert.deepEqual(t.axisShift(c.viewCtx(), { ...found, params: { ...found.params, on: false } }), { extraction_investment: 1 })
 })
 
 test('a regional seat without an assembly claims one; founding it ends the claim, and laws for that region go there', async () => {

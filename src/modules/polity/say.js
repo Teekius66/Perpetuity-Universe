@@ -10,10 +10,10 @@ import { scopeCtx } from '../administration/module.js'
 export const SEAT = { region: 'CouncilRegional', empire: 'CouncilNational' }, SEATS = Object.values(SEAT)
 export const DOMAINS = ['war', 'treaty', 'taxLaw', 'market', 'skilledLabour', 'administration', 'retinue', 'autonomyTitular']
 /** The domains a need can be answered in: a seat lets its holders put a Question of that need on the agenda only when it covers one of them. Placeholder table (proposed). */
-export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'],
+export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'], assembly_seat: ['administration'], council_seat: ['administration'],
   solidarity: ['administration'], purpose_meaning: ['skilledLabour', 'administration'], faith_cosmology: ['administration', 'autonomyTitular'], security: ['war', 'treaty', 'retinue'], demobilization: ['war', 'administration'], excellence: ['skilledLabour', 'administration'], superiority: ['war', 'treaty'] }
 export const SAY_DEFAULTS = { 'assembly.claim': 0.04, 'assembly.claimGap': 0.2, 'assembly.worth': 0.3, 'assembly.bindingWorth': 0.5, 'assembly.unlawful': 0.5, 'assembly.disobey': 0.25,
-  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4, 'veto.force.mild': 0.3 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one; the share of all that when a weak one is ignored where no Council or Assembly speaks on the matter
+  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4, 'veto.force.mild': 0.3, 'veto.warLenience': 0.12 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one; the share of all that when a weak one is ignored where no Council or Assembly speaks on the matter; how much more willing the holders of a Military veto are to let a call to arms pass while the Country is at war (the call costs them 0.05), at the best Opinion of the Government; half of it at a neutral one
 export const sayKey = (ctx, k) => ctx.ruleset.tuning?.[k]?.value ?? SAY_DEFAULTS[k]
 const ownerOf = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
 
@@ -57,6 +57,16 @@ export const CLAIM = 'regional_assembly'
 export const claimsAssembly = (ctx, key) => ctx.state.polity.cells[key]?.population > 0 && (seatDomains(ctx, key, 'region')?.length ?? 0) > 0 && !hasAssembly(ctx, { kind: 'region', id: parseCellKey(key).region })
 /** One claim per cell that may sit in a regional assembly which does not exist: together they are ONE Request per Country (attitude Claim), key `country|regional_assembly|request`. */
 export const assemblyClaims = ctx => Object.keys(ctx.state.polity.cells).filter(k => claimsAssembly(ctx, k)).map(cell => ({ cell, need: CLAIM, gap: sayKey(ctx, 'assembly.claimGap'), tier: 'request' }))
+
+// ---- the petition for seats (designer 2026-12-29): a Council or an Assembly nobody sits in makes the people it is for ask for seats
+export const SEAT_WISH = { region: 'assembly_seat', empire: 'council_seat' }
+/** One wish per cell under a body without any seat holder: together ONE Request per Country and kind of body, key `country|assembly_seat|request`. Ignoring it costs nothing. */
+export function seatWishes(ctx) {
+  const out = [], alive = Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0), add = (cells, kind) => { if (!cells.some(k => seatDomains(ctx, k, kind)?.length)) for (const cell of cells) out.push({ cell, need: SEAT_WISH[kind], gap: sayKey(ctx, 'assembly.claimGap'), tier: 'request' }) }
+  for (const [country, { assemblies: A }] of Object.entries(ctx.state.polity.law)) { const regions = Object.keys(A?.regions ?? {}); if (!A?.empire && !regions.length) continue
+    const own = alive.filter(k => ownerOf(ctx, k) === country); if (A.empire) add(own, 'empire')
+    for (const r of regions) add(own.filter(k => parseCellKey(k).region === r), 'region') }
+  return out }
 
 // ---- older games and scenarios
 /** The Oath is given or not (designer 2026-12-28): an older one of any size above 0 is a full one. */

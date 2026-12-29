@@ -43,15 +43,17 @@ export async function diploNews(app, turn) {
   return fresh.length > 0 }
 export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
 export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
-const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; read(app, m.ws); await renderAll() }
+const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; if (m.sub) app.ui.tab[m.tab] = m.sub; read(app, m.ws); await renderAll() }
 /** A click on a message shows its place on the map; without one it opens the tab the message belongs to, which also has a button of its own. */
 const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await focusPlace(app, m.place)) await openTab(app, m) }
 const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
+/** Laws taken up by the Council are blue lines, by an Assembly purple ones (designer 2026-12-29). */
+const BODY_TONE = { Council: 'council', Assembly: 'assembly' }
 export function feedList(app, battleCard) {
   const list = feedOf(app), N = namer(app.client.state); if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
   const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
-  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
-    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: 'link', title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
+  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
+    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: `link ${BODY_TONE[m.kind] ?? ''}`, title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
     { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => { m.unread = false; return openTab(app, m) } }, `Open ${m.tab ?? m.ws}`)) }], list) }
 
 // ---- End Turn Preflight: advisory, never blocks

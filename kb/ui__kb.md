@@ -50,6 +50,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
   it draws on; release or renew in place.
 - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
   - **Only the player's own affairs** (designer, 2026-12-28): the feed shows what directly concerns the player's Country and nothing else: its own orders carried out, impossible or refused; battles it fights in or that are fought on its land; its laws; the losses of its people's Vetoes; diplomacy addressed to it. An order refused in another Country is not shown and does not stop a run of turns. After a change of Country the feed is that Country's.
+  - **A law that is debated first** (designer, 2026-12-29) gets a line of its own when the Council or an Assembly takes it up, passes it or lets it lapse: tagged **Council** in blue or **Assembly** in purple. Its button opens that list in Polity, Council.
   - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
   - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
 - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
@@ -68,7 +69,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 ```
 Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
 Map       — lens picker; renderings: map | regions | table | detail
-Polity    — tabs: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government
+Polity    — tabs: Ledgers | Laws | Council | Questions | Estates | Nations | Apparatus | Government
             Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
 Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
 World     — tabs: Countries | Relations | Treaties | Negotiations | War
@@ -412,6 +413,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
   groupings (blocs) with stance, momentum, rung and available actions — never
   presented as persistent entities.
+- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**.
 - *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
@@ -429,7 +431,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
   - "Lay a Levy Duty" on the Mobilization tab opens the window of the levy. The map of the target groups takes clicks wherever it stands: a click chooses the Region.
   - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
   - *Say in government* (designer, 2026-12-28): the Council seat stands first, the Assembly seat below it, each with ticks for its domains and the choice whether its decisions are consultative or obligatory. "Council and Assemblies" founds and closes the Council and, by Region, the Assemblies (Regions with a claim are marked). **Veto** opens every kind of Veto in one window, one entry per domain with Strong / Weak / None (designer, 2026-12-28; it does not unfold). The matrix has one Veto row, whose button and cells open that window.
-  - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates, with the button **Overrule** and what that costs.
+  - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates and in Polity, Council, with the button **Overrule** and what that costs.
   - All of this is listed under **Rights** (designer, 2026-12-28), in the matrix, the list and debates. Founding holds for the Country, whatever the target groups.
   - *A law that the Council or an Assembly takes up* says which one, for how long, and how the vote would fall now. A tick imposes it by Control. The consequences are then those of the turn in which it is in force.
   - *Consequences next turn*, of the whole bunch and worked out by the real turn: per Estate and in all, burden (taxes and goods taken), grievance, Opinion, output and Wealth, each with the part that comes from these laws, and how many people petition, refuse or are ready to take up arms. One button enacts everything.

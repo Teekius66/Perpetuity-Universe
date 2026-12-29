@@ -8,7 +8,7 @@ import { debateScreen, debateGroups, issueStates } from '../src/client/debateScr
 import { DEMAND, USUAL, demandsOf, scopesOf, settles } from '../src/client/usualDemands.js'
 import { persuasionCost } from '../src/modules/administration/actions.js'
 import { voteOn } from '../src/modules/administration/assembly.js'
-import { CLAIM } from '../src/modules/polity/say.js'
+import { CLAIM, SEAT_WISH } from '../src/modules/polity/say.js'
 import { DEMOB } from '../src/modules/polity/demobilize.js'
 
 const me = 'vantiria', gov = { kind: 'government', country: me }
@@ -25,7 +25,7 @@ const talk = (w, amount = 0.3) => ({ type: 'persuade', params: { questionKey: w.
 
 test('every need and every other matter of debate has its own list, made of demands that exist', async () => {
   const needs = Object.keys(JSON.parse(await fs.readFile('data/ruleset.json', 'utf8')).needs)
-  assert.deepEqual(Object.keys(USUAL).sort(), [...needs, CLAIM, DEMOB].sort()); for (const [need, list] of Object.entries(USUAL)) { assert.equal(new Set(list).size, list.length, need); for (const id of list) assert.equal(typeof DEMAND[id], 'function', id) }
+  assert.deepEqual(Object.keys(USUAL).sort(), [...needs, CLAIM, DEMOB, ...Object.values(SEAT_WISH)].sort()); for (const [need, list] of Object.entries(USUAL)) { assert.equal(new Set(list).size, list.length, need); for (const id of list) assert.equal(typeof DEMAND[id], 'function', id) }
   assert.equal(USUAL.identity_autonomy[0], 'ways'); assert.ok(!Object.values(USUAL).flat().includes('council'), 'a Council seat is nowhere a usual demand')
 })
 

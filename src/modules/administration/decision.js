@@ -7,7 +7,7 @@
 import { expiryModifier } from '../polity/step.js'
 import { scopeCtx } from './module.js'
 import { covers } from '../../kernel/scope.js'
-import { gate } from '../../engine/engine.js'
+import { domainsOfAct, freeDomainsOf, gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { addressed, factionOf, countryOf, debateLength } from './step.js'
@@ -77,8 +77,8 @@ export function rightConcession(ctx, a, keys) {
  *  An act of no domain is open to every seat that speaks on anything. */
 export function votersOf(ctx, d, act, about) {
   const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
-  const domain = about ?? ctx.registry.get(act.type).gateDomain?.(ctx, act) ?? null, vetoes = domain ? ctx.module('polity').gateHolders(ctx, act.actor, domain) : []
-  const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const on = sits(ctx, k, asm); return (domain ? on?.includes(domain) : on?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
+  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x))
+  const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const says = sits(ctx, k, asm); return (on.length ? on.some(x => says?.includes(x)) : says?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
   return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
 
 /** Step 6 (before the queue opens new debates, so a freed slot is used at once). Debates of one Country with the same deadline and the same measures are ONE package with ONE vote. Returns the keys decided this turn. */

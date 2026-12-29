@@ -2,7 +2,7 @@
 // A law the Government declares on a domain some seat speaks on is not enacted at once: the competent assembly takes it into consideration. That is a debate like any other (`polity.debate[key]`, decision.js), but called by the
 // Government: the record carries `bill`, its proposal is the law itself, its voters are the seats that speak on the domain and the Veto holders. It ends enacted (vote or Accept), withdrawn, or lapsed.
 import { parseCellKey } from '../../kernel/ids.js'
-import { gate } from '../../engine/engine.js'
+import { domainsOfAct, freeDomainsOf, gate } from '../../engine/engine.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { SEAT, hasAssembly, seatBinding, seatDomains, sits, sayKey } from '../polity/say.js'
 import { parseAssembly } from './queue.js'
@@ -27,19 +27,20 @@ function landOf(a) {
   return out }
 /** The assemblies that take up this law, none when no seat there speaks on its domain. A law for one Region goes to that Region's assembly if it exists; any other to the imperial assembly; without one, to the assemblies of the Regions it touches together. */
 export function assembliesFor(ctx, a) {
-  const country = a.actor?.country, domain = LAWS.has(a.type) ? ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? null : null
-  if (!domain || !ctx.state.polity.law[country]?.assemblies) return []
-  return competent(ctx, country, landOf(a), domain) }
+  const country = a.actor?.country, domains = LAWS.has(a.type) ? domainsOfAct(ctx, a) : [], free = LAWS.has(a.type) ? freeDomainsOf(ctx, a) : []
+  if (!(domains.length || free.length) || !ctx.state.polity.law[country]?.assemblies) return []
+  const land = landOf(a), list = competent(ctx, country, land, domains); if (list.length || !free.length) return list
+  return competent(ctx, country, land, free, true) }      // a Veto is taken away at once, unless some seat there makes decisions on the matter obligatory (designer 2026-12-29)
 /** The bodies that decide on a matter of this land (null = the whole Country); none when no seat there speaks on it. */
-function competent(ctx, country, land, domain) {
+function competent(ctx, country, land, domains, bindingOnly = false) {
   const own = [...(land ?? regionsOf(ctx, country))].filter(id => hasAssembly(ctx, { kind: 'region', id })), empire = hasAssembly(ctx, { kind: 'empire', country })
   const list = land?.size === 1 && own.length ? own.map(r => `region:${r}`) : empire ? [`empire:${country}`] : own.sort().map(r => `region:${r}`)
-  return list.some(asm => { const s = parseAssembly(asm); return cellsOf(ctx, country).some(k => sits(ctx, k, s)?.includes(domain)) }) ? list : [] }
+  return list.some(asm => { const s = parseAssembly(asm); return cellsOf(ctx, country).some(k => sits(ctx, k, s)?.some(d => domains.includes(d)) && (!bindingOnly || seatBinding(ctx, k, s.kind))) }) ? list : [] }
 /** Who votes when an act is put to the competent body: the voters of the debate it answers, else of the Council or Assembly that covers it, whether or not the act is a law (a war or a treaty is not debated, but its support counts against a weak Veto). null = no body speaks on it. */
 export function votersFor(ctx, a, domain) {
   const d = a.answerOf ? ctx.state.polity.debate?.[a.answerOf] : null; if (d?.assembly) return votersOf(ctx, d, a, domain)
   const country = a.actor?.country ?? ctx.derive.worldmap.regionOwner(parseCellKey(a.actor.key).region); if (!ctx.state.polity.law[country]?.assemblies) return null
-  const list = competent(ctx, country, landOf(a), domain); return list.length ? votersOf(ctx, { assembly: list[0], assemblies: list, bill: true }, a, domain) : null }
+  const list = competent(ctx, country, landOf(a), [domain]); return list.length ? votersOf(ctx, { assembly: list[0], assemblies: list, bill: true }, a, domain) : null }
 /** Must the law wait for an assembly? Not when it answers a debate or has been through one, nor when the forecast asks what it will do once in force (`considered`). */
 export const mustConsider = (ctx, a) => (a.actor?.kind !== 'government' || a.answerOf || a.vetoSettled || a.considered || !LAWS.has(a.type) ? [] : assembliesFor(ctx, a))
 /** One Region: 1 turn; several: 3; more than half of the Country's: 5 (the same lengths as a Question's). */
@@ -102,9 +103,10 @@ export function settleBills(ctx, keep) {
 
 export function registerAssemblyActions(reg) {
   const no = m => ({ ok: false, reasons: [m] })
+  const seated = (ctx, a) => cellsOf(ctx, a.actor.country).filter(k => (a.params.level === 'empire' || a.params.regions.includes(parseCellKey(k).region)) && ctx.derive.polity.right(k, SEAT[a.params.level]) === true)      // who has a seat in the bodies named
   // setAssembly {level: 'empire' | 'region', regions?: [Region], on}: founds or closes the assembly of the Country or of some of its Regions.
   reg.register({ id: 'setAssembly', module: 'administration', class: 'event', gateDomain: () => 'administration', defaultVisibility: 'public', costs: () => [], axisLoads: {},
-    axisShift: (ctx, a) => ({ extraction_investment: a.params?.on ? -1 : 1 }),
+    axisShift: (ctx, a) => (seated(ctx, a).length ? { extraction_investment: a.params?.on ? -1 : 1 } : {}),      // a body nobody sits in gives nobody anything (designer 2026-12-29)
     validate: (ctx, a) => { const p = a.params ?? {}, country = a.actor?.country
       if (a.actor?.kind !== 'government') return no('a Government order is required')
       if (!['empire', 'region'].includes(p.level) || typeof p.on !== 'boolean') return no('level (empire or region) and on are required')
@@ -115,7 +117,7 @@ export function registerAssemblyActions(reg) {
     impact: (ctx, a, key) => { const { level, regions = [], on } = a.params, worth = sayKey(ctx, 'assembly.worth'), id = parseCellKey(key).region
       const touched = ctx.derive.polity.right(key, SEAT[level]) === true && (seatDomains(ctx, key, level)?.length ?? 0) > 0 && (level === 'empire' ? !hasAssembly(ctx, { kind: 'empire', country: a.actor.country }) === on : regions.includes(id) && !hasAssembly(ctx, { kind: 'region', id }) === on)
       return { cost: touched && !on ? worth : 0, relief: touched && on ? worth : 0 } },
-    affectedCells: (ctx, a) => cellsOf(ctx, a.actor.country).filter(k => (a.params.level === 'empire' || a.params.regions.includes(parseCellKey(k).region)) && ctx.derive.polity.right(k, SEAT[a.params.level]) === true),
+    affectedCells: seated,
     apply: (ctx, a) => { const { level, regions, on } = a.params, L = (ctx.state.polity.law[a.actor.country] ??= { rights: {}, duties: {} }), A = (L.assemblies ??= {}), since = ctx.state.meta.turn
       if (level === 'empire') { if (on) A.empire = { since }; else delete A.empire }
       else { A.regions ??= {}; for (const r of regions) if (!on) delete A.regions[r]; else A.regions[r] ??= { since } } } }) }

@@ -23,7 +23,15 @@ export const remainingHandlers = { 'polity.converge': runConvergence }       // 
 const DOMAIN = { Taxation: 'taxLaw', Requisition: 'market', MarketAccess: 'market', ForeignTradeAccess: 'market', SkilledLabourPermissions: 'skilledLabour', SkilledLabourDuty: 'skilledLabour',
   Retinue: 'retinue', EstateMobility: 'administration', Demotion: 'administration', Levy: 'administration', LocalJurisdiction: 'administration', CouncilRegional: 'administration', CouncilNational: 'administration',
   TariffExemption: 'taxLaw', MarriageAutonomy: 'administration', LegalImmunity: 'administration', Corvee: 'administration', RoadWork: 'administration', Hospitality: 'administration', LoyaltyOath: 'administration' }
-const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // a Veto guards itself: its holders judge its own removal
+const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // the matter a law is about
+/** Does the entry only take Vetoes away or weaken them? Then no Veto stops it, not even its own; only a body whose decisions are obligatory can (designer 2026-12-29). */
+export function endsVeto(ctx, country, e) {
+  if (e.kind !== 'rights' || !e.id.startsWith('Veto.')) return false
+  if (e.value === false) return true
+  if (e.value === true || e.value === 'strong') return false
+  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? [], after = list.filter(x => JSON.stringify(x.scope) !== at)
+  if (e.value !== null) after.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity })
+  return sc.cellKeys().every(k => lawSize(resolveState(after, k, sc) ?? false) <= lawSize(resolveState(list, k, sc) ?? false)) }
 const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
 
 /** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
@@ -69,6 +77,8 @@ export function registerRemainingActions(reg) {
   // Generic Rights/Duties reform bundle: sets scoped entries (most specific scope wins at read). value === null removes the entry for that scope.
   reg.register({ id: 'reformRightsDuties', module: 'polity', class: 'event', defaultVisibility: 'public', costs: () => [], axisLoads: { conservatism_reformism: -1 },
     gateDomain: (ctx, a) => (a.params.entries ?? []).map(e => domainOf(e.id)).find(Boolean) ?? null,
+    gateDomains: (ctx, a) => [...new Set((a.params.entries ?? []).filter(e => !endsVeto(ctx, a.actor?.country, e)).map(e => domainOf(e.id)).filter(Boolean))],
+    freeDomains: (ctx, a) => [...new Set((a.params.entries ?? []).filter(e => endsVeto(ctx, a.actor?.country, e)).map(e => domainOf(e.id)))],      // matters no Veto counts in
     validate: (ctx, a) => { const es = a.params?.entries; if (!Array.isArray(es) || !es.length) return { ok: false, reasons: ['entries required'] }
       for (const e of es) if (!['rights', 'duties'].includes(e.kind) || !ctx.ruleset[e.kind]?.[e.id]) return { ok: false, reasons: [`unknown ${e.kind}.${e.id}`] }
       for (const e of es) if (e.domains !== undefined && !(SEATS.includes(e.id) && Array.isArray(e.domains) && e.domains.every(d => ctx.ruleset.rights?.[`Veto.${d}`])))

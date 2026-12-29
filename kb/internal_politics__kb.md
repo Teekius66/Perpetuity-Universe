@@ -355,9 +355,12 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
   - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country; a Country that is beaten in a war (every province occupied, no ally left in it) must sign any terms at a Peace Conference, whatever its Veto holders say (`war__kb.md`, Rule 46b). The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
   - **Without a Council or Assembly** that speaks on the domain, a strong and a weak Veto can both be forced through; ignoring a weak one causes much less grievance (designer, 2026-12-28): 30% of the usual for its holders, and, when only weak ones are ignored, for the other holders of a Veto too (**proposed**).
   - A weak Veto that two thirds override has been heard: nobody resents it.
-  - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
+  - **Taking a Veto away** (designer, 2026-12-29; replaces "a Veto guards itself"): no Veto of any kind stops a law that only takes Vetoes away or makes them weak. Only the Council or an Assembly can bar it, and only where some seat there on that domain is **obligatory**; then the body debates the law and its seats alone vote, by simple majority. With consultative seats, or none, the law is in force at once. Granting a Veto, or making one strong, is judged by its holders as before.
+  - **A bundle of laws** is judged on every domain it touches, not only on its first (2026-12-29).
+  - **Military veto** (domain retinue; the name is the designer's, 2026-12-29) covers laws on retinues and calls to arms: mobilizing, fielding units, the share of standing troops. **In time of war** its holders let calls to arms pass more easily (designer, 2026-12-29): the better they think of the Government, the more so (**proposed**). Those who think badly of it may still refuse.
 - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
 - **Claim to an Assembly**: cells with an Assembly seat in a Region without an Assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A Council seat without a Council claims nothing.
+- **A Council or an Assembly nobody sits in** (designer, 2026-12-29): founding or closing it changes nobody's Opinion. Instead the people it is for, the whole Country or that Region, raise a Request for seats in it. Refusing it costs nothing.
 - Older games: the former Council seat stays a Council seat on its domains, and the Council exists.
 
 ### Effects of Rights and Duties (designer, 2026-12-28)
@@ -650,11 +653,12 @@ Request, one per (Country, need) without a live Question on that need:
 | Superiority | becoming a titular Nation; Immunity from courts; a larger Retinue; Freedom from tariffs |
 | Pleasure | no external tariff on the missing goods; Freedom from tariffs; less housing of troops |
 | Claim to an Assembly | the Assembly |
+| Assembly seats, Council seats (a body nobody sits in) | the seat |
 | Demobilization | sending the levy home |
 
 - A demand is made only where it still gives the raisers something: nobody asks for a Right they hold. "Lighter" = half of today's, and never more than anyone else in the same scope bears today.
 - Sending the levy home stays the last usual demand of any issue the army weighs on (see Requests above).
-- **Free choice only after that**: if all the usual demands together would not settle the issue, the raisers also ask for the two other Rights or lighter Duties that would give them most, for example a Council seat. Never for a Veto. The Claim to an Assembly and Demobilization ask for nothing else.
+- **Free choice only after that**: if all the usual demands together would not settle the issue, the raisers also ask for the two other Rights or lighter Duties that would give them most, for example a Council seat. Never for a Veto. The Claim to an Assembly, the Requests for seats and Demobilization ask for nothing else.
 - **Would it settle the issue?** With the demands in force, at least half of the raisers' Weight would come to rest at a grievance their compliance covers (for a Request: at one too small to raise a Request). Laws are judged by what they change in the need; hits that fade by themselves are left out. For material needs the goods the Government holds and the tax they keep count. What the game cannot foresee, such as a subsidy's effect on supply, counts as no help.
 
 ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)

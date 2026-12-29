@@ -218,6 +218,7 @@ The **Council** (whole Country) and the **Assemblies** (one per Region) limit th
 - **What is considered**: a law whose domain at least one seat there speaks on. Laws are Rights and Duties, taxes, requisitions, tariffs, border policy, ruling Nations, the policy toward a Nation, limits on moving between Estates, merging Estates, changes of Regions, founding or closing assemblies. War, treaties, Control and orders to armies are not laws: there a Veto is the only limit (**proposed**).
 - **Which assembly** (**proposed**): a law for one Region goes to that Region's Assembly if it has one, any other law to the Council. Without a Council, the Assemblies it touches decide together.
 - **Length**: 1, 3 or 5 turns, by the Regions it touches, as for a Question. It takes no slot from Questions.
+- **Taking a Veto away** is considered only where a seat there makes decisions on that domain obligatory, and Veto holders without a seat have no vote on it (designer, 2026-12-29; `internal_politics__kb.md`, Council seats, Vetoes and assemblies).
 - **Voters**: the seats that speak on the domain, and its Veto holders. The Petition Right gives no vote on a law.
 - **Outcome**
 

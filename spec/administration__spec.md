@@ -187,6 +187,8 @@ polity.debate['<country>|law|<billId>'] = {since, duration, scope, assembly, ass
 setAssembly {level: 'empire' | 'region', regions?: [Region], on}      // event, domain administration
 ```
 - `mustConsider`: a Government act in `LAWS` that is not an answer, was not through a Veto draft (`vetoSettled`) and is not a forecast (`considered`), when `assembliesFor` is not empty.
+- `assembliesFor`: the bodies competent on `domainsOfAct`; without one, on `freeDomainsOf`, but only with a binding seat on it. `votersOf`: seats on either, Veto holders on the first only (2026-12-29).
+- `setAssembly.axisShift` is empty when nobody has a seat in the bodies named (`affectedCells`), so no Opinion follows (2026-12-29).
 - `bills(ctx)` shapes the records like Questions (tier `law`), so the slate, `proposeAnswer`, `extendDebates` and the Debate Screen read them unchanged. `votersOf` leaves out the Petition Right when `bill` is set.
 - The vote runs in step 6 of the turn in which the law is declared; a passed law executes at the next step 2 as an answer.
 - **2026-12-28, Council and Veto in tandem**

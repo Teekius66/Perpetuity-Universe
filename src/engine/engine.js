@@ -42,8 +42,21 @@ export function runDue(ctx, step) {
 }
 
 // ---- gating (derived, never stored)
+/** The Veto domains an act falls under: `gateDomains` where one act can touch several (a bundle of laws), else its one `gateDomain`. */
+export const domainsOfAct = (ctx, a) => { const t = ctx.registry.get(a.type); return t.gateDomains?.(ctx, a) ?? [t.gateDomain?.(ctx, a)].filter(Boolean) }
+/** The matters of an act on which no Veto counts, only a Council or an Assembly whose decisions are obligatory: taking a Veto away. */
+export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(ctx, a) ?? []
+/** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
 export function gate(ctx, a) {
-  const t = ctx.registry.get(a.type), domain = t.gateDomain?.(ctx, a) ?? null
+  const domains = domainsOfAct(ctx, a)
+  if (domains.length <= 1) return gateOn(ctx, a, domains[0] ?? null)
+  const all = domains.map(d => gateOn(ctx, a, d)), join = f => [...new Set(all.flatMap(g => f(g) ?? []))], strong = join(g => g.strong), weak = join(g => g.weak).filter(k => !strong.includes(k)), foreign = join(g => g.foreign), overridden = join(g => g.overridden)
+  const verdicts = [...new Map(all.flatMap(g => g.verdicts ?? []).sort((x, y) => y.s - x.s).map(v => [v.cell, v])).values()].sort((x, y) => (x.cell < y.cell ? -1 : 1))
+  if (!all.some(g => g.blocked)) return {blocked: false, verdicts, weak, strong, ...(overridden.length ? {overridden} : {})}
+  return {blocked: true, ...(foreign.length ? {foreign} : {weakOnly: !strong.length}), holders: join(g => (g.blocked ? g.holders : null)), verdicts, weak, strong}
+}
+function gateOn(ctx, a, domain) {
+  const t = ctx.registry.get(a.type)
   if (!domain) return {blocked: false}
   const holders = ctx.module('polity').gateHolders(ctx, a.actor, domain).filter(c => !t.gateFilter || t.gateFilter(ctx, a, c)), foreign = ctx.module('diplomacy')?.foreignVetoes?.(ctx, a, domain) ?? []      // DomainVeto grantees (Countries) also hold a Veto
   if (!holders.length && !foreign.length) return {blocked: false}

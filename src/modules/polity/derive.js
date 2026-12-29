@@ -6,7 +6,7 @@ import { value as stackValue } from '../../kernel/modifiers.js'
 import { scopeCtx } from '../administration/module.js'
 import { alignmentParts } from './portrait.js'
 import { demobClaims } from './demobilize.js'
-import { assemblyClaims, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
+import { assemblyClaims, seatWishes, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
 import { requisitionShares, controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
 const cell = (ctx, k) => ctx.state.polity.cells[k]
@@ -132,6 +132,7 @@ export function requests(ctx) {
     const comp = ctx.derive.polity.compliance(k).total
     for (const id of asks) if (c.grievance[id] <= comp) claims.push({ cell: k, need: id, gap: c.grievance[id], tier: 'request' }) }
   claims.push(...assemblyClaims(ctx))                       // a regional seat claims an assembly to sit in (say.js)
+  claims.push(...seatWishes(ctx))                           // an Assembly or a Council nobody sits in (say.js)
   claims.push(...demobClaims(ctx))                          // in peace the levied ask to go home (demobilize.js)
   return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
 /** Everything that can be debated: the Questions, then the Requests, then the laws an assembly has under consideration. */

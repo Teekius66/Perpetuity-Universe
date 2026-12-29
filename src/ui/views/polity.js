@@ -10,9 +10,10 @@ import { grantsCard } from './grants.js'
 import { grievanceDebug } from './debugGrievance.js'
 import { openLaw, openLaws } from './laws.js'
 import { render as apparatus } from './apparatus.js'
+import { councilTab } from './council.js'
 import { bodyName, lawWord } from '../../client/lawWords.js'
 import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
-const TABS = ['Ledgers', 'Laws', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
+const TABS = ['Ledgers', 'Laws', 'Council', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
 export async function render(app, { ests }) {
   const u = app.ui, tab = u.tab.Polity ?? 'Ledgers', rows = ests.filter(e => matchesFilter(e, u.filter)), me = app.me()
   const head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Polity = t; await renderAll() }))
@@ -22,6 +23,7 @@ export async function render(app, { ests }) {
       { key: 'momentum', label: 'momentum', num: true, render: r => r.momentum ?? '\u2014' }, { key: 'rung', label: 'rung', num: true, render: r => r.rung ?? '\u2014' }, { key: 'stamp', label: 'seen', render: r => (r.stamp === 'stale' ? `stale (turn ${r.asOfTurn})` : r.stamp ?? 'live') }, { key: 'population', label: 'pop', num: true }], vis, { onRow: async r => { await select('question', r.key); await renderAll() }, selected: r => u.selected?.id === r.key, empty: 'No live Questions.' }) : h('p', { class: 'muted' }, 'No live Questions: every cell\'s grievance is below its compliance.'), h('p', { class: 'muted' }, q.note)),
       card(`Petitions (${asks.length})`, h('p', { class: 'muted' }, 'People who comply but ask for a better life. A petition may be debated when nothing urgent is open; ignoring or refusing it costs nothing. Everybody may petition: the Petition Right is another matter, it brings Questions to the council sooner.'),
         asks.length ? table([{ key: 'debate', label: '', render: r => (debated.has(r.key) ? h('button', { onclick: () => openDebateScreen(r.key) }, 'open debate') : '') }, state, { key: 'need', label: 'asks for', render: r => topicName(r.need) }, { key: 'cells', label: 'cells', num: true, render: r => r.cells.length, sort: r => r.cells.length }, { key: 'grievance', label: 'grievance', num: true, render: r => bar(r.grievance), sort: r => r.grievance }, { key: 'population', label: 'pop', num: true, render: r => fmt(r.population, 0) }], asks) : h('p', { class: 'muted' }, 'Nobody asks for anything.'))) }
+  if (tab === 'Council') return h('div', null, head, councilTab(app, dueRow))
   if (tab === 'Nations') return h('div', null, head, await nationsTab(app))
   if (tab === 'Ledgers') { const empires = await app.q('empires'), col = (key, label) => ({ key, label, num: true })
     const empireCard = card(`Empire ledger (${empires.length})`, table([{ key: 'name', label: 'Empire' }, col('population', 'population'), col('grievance', 'grievance'), col('compliance', 'compliance'), col('opinion', 'opinion'), col('wealth', 'wealth'), col('strength', 'military strength'), col('regions', 'regions'), col('nations', 'nations'), col('provinces', 'provinces'), col('cells', 'cells')], empires, { sortKey: 'population' }))

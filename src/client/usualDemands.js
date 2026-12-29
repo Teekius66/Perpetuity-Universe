@@ -4,7 +4,7 @@ import { parseCellKey } from '../kernel/ids.js'
 import { covers, resolveEntry } from '../kernel/scope.js'
 import { scopeCtx } from '../modules/administration/module.js'
 import { debateAct, entitlementSize } from '../modules/administration/decision.js'
-import { CLAIM, NEED_DOMAINS, SEAT, claimsAssembly, hasAssembly } from '../modules/polity/say.js'
+import { CLAIM, NEED_DOMAINS, SEAT, SEAT_WISH, claimsAssembly, hasAssembly } from '../modules/polity/say.js'
 import { DEMOB } from '../modules/polity/demobilize.js'
 import { REQUEST_MIN, needFactors } from '../modules/polity/derive.js'
 import { oathGrievance } from '../modules/polity/lawEffects.js'
@@ -26,9 +26,9 @@ export const USUAL = {
   faith_cosmology: ['ways', 'immunity', 'oath'],
   superiority: ['titular', 'immunity', 'retinue', 'tariffFree'],
   pleasure: ['tariff', 'tariffFree', 'quartering'],
-  [CLAIM]: ['assembly'], [DEMOB]: [] }
+  [CLAIM]: ['assembly'], [SEAT_WISH.region]: ['assemblySeat'], [SEAT_WISH.empire]: ['councilSeat'], [DEMOB]: [] }
 /** Matters that ask for one thing only: nothing else is ever asked for. */
-const SINGLE = new Set([CLAIM, DEMOB])
+const SINGLE = new Set([CLAIM, DEMOB, ...Object.values(SEAT_WISH)])
 /** Placeholders: a lighter Duty or tax is this share of today's; how many turns goods are asked for; how much more of a sized Right; how many Nations, goods and further demands are named at most. */
 export const DEMAND_SIZE = { lighter: 0.5, turns: 5, right: 0.25, nations: 3, goods: 2, further: 2 }
 
@@ -93,6 +93,7 @@ export const DEMAND = {
   autonomy: (ctx, q) => checked(ctx, q, byPeople(ctx, q, x => x.nation).map(nation => ({ type: 'answerAutonomy', params: { nation, grant: true } }))),
   titular: (ctx, q) => { const now = ctx.derive.nations.titularOf(q.country), next = byPeople(ctx, q, x => x.nation).find(n => !now.includes(n)); return next ? checked(ctx, q, [{ type: 'setTitularNations', params: { nations: [...now, next] } }]) : [] },
   /** Seats in the Assembly of their Region, and the Assembly itself where there is none: a seat without an Assembly would only be a new grievance. */
+  assemblySeat: grant(SEAT.region, true), councilSeat: grant(SEAT.empire, true),
   assembly: (ctx, q) => { const seats = SINGLE.has(q.need) ? [] : lawFor(ctx, q, scope => law('rights', SEAT.region, scope, true, { domains: NEED_DOMAINS[q.need] }))
     const regions = [...new Set(q.cells.filter(k => (seats.length ? !hasAssembly(ctx, { kind: 'region', id: parseCellKey(k).region }) : claimsAssembly(ctx, k))).map(k => parseCellKey(k).region))].sort()
     return [...seats, ...(regions.length ? checked(ctx, q, [{ type: 'setAssembly', params: { level: 'region', regions, on: true } }]) : [])] },
