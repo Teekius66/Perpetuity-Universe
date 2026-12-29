@@ -82,7 +82,7 @@ async function draw() {
   const me = app.me(), d = debateScreen(app.client, { key: ui.key, country: me }), host = document.getElementById('modal')
   if (!d) return close()
   ui.raisers = new Set(d.issues.map(i => [...i.header.raisers].sort().join()))
-  const map = d.vote?.regions ? await app.q('map') : null
+  const map = await app.q('map')
   const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
@@ -166,9 +166,10 @@ async function draw() {
     v.harm.map(o => h('p', null, badge('hurts another debate', 'warn'), ` ${o.name}`))) : null
 
   const list = v?.voters ?? d.voters
-  const mood = v?.regions ? h('div', { class: 'deb-mood' }, minimap(map, me, new Set(), { width: 330, height: 200, tint: r => v.regions[r] && moodColour(v.regions[r].score),
-    label: r => (v.regions[r] ? `${r}: ${count(v.regions[r].forIt)} people in favour, ${count(v.regions[r].against)} against` : `${r}: nobody lives here`) }),
-    h('p', { class: 'muted' }, 'Green: the people there approve, the greener the more. Red: they are unhappy with these measures. Hover for numbers.')) : d.open ? h('p', { class: 'muted' }, v?.invalid ? v.invalid : 'Add measures to see who likes them.') : null
+  const judged = !!v?.regions, R = d.regions, blank = v?.invalid ?? (d.open ? 'Add measures to see who likes them.' : null)      // the map is always there; without measures to judge it has no colours
+  const mood = h('div', { class: 'deb-mood' }, minimap(map, me, new Set(), { width: 330, height: 200, tint: r => (judged && R[r] ? moodColour(R[r].score) : null),
+    label: r => (!R[r] ? `${r}: nobody lives here` : judged ? `${r}: ${count(R[r].forIt)} people in favour, ${count(R[r].against)} against` : `${r}: ${count(R[r].population)} people`) }),
+    judged ? h('p', { class: 'muted' }, 'Green: the people there approve, the greener the more. Red: they are unhappy with these measures. Hover for numbers.') : blank ? h('p', { class: 'muted' }, blank) : null)
   const vote = card('What the estates think of it', v?.share != null ? h('div', { class: 'deb-tally', title: `${pct(v.share)} in favour, ${v.objected.length ? 'two thirds' : 'half'} is marked` }, h('div', { class: 'deb-yes', style: { width: pct(v.share) } }), h('div', { class: 'deb-mark', style: { left: pct(v.need) } })) : null,
     v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour`, h('span', { class: 'muted' }, `. ${v.objected.length ? 'A weak veto is raised, so two thirds pass it' : 'More than half pass it'}. You can accept it without them${law ? ', but those against will resent it as unfair' : ''}; only a veto stops you, and you can force it through.`)) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody holds a seat, a Petition Right or a Veto here.') : null, mood,
     list.length ? h('details', null, h('summary', null, `Voters (${list.length})`), h('div', { class: 'deb-scroll' }, list.map(c => h('div', { class: 'deb-row' }, h('span', null, who(c.cell)), h('span', { class: 'muted' }, `weight ${c.weight}`), c.yes == null ? null : badge(c.yes ? 'for' : 'against', c.yes ? 'good' : 'bad'))))) : null)

@@ -64,10 +64,11 @@ export function debateScreen(client, { key, country }) {
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
   if (open && !d.bill) { for (const x of S.polity.shelved?.[country] ?? []) carry(x.act, x.turn)
     for (const o of openOf(ctx, country)) { const x = S.polity.debate[o.key]; if (!x.bill && !d.bill && dueOf(ctx, x) < dueOf(ctx, d)) for (const act of actsOf(draftAnswer(client.orders, o.key, country)?.params ?? x.proposal)) carry(act, dueOf(ctx, x)) } }
+  const vote = open && !acts.every(isPersuasion) ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null
   const voters = open && acts.every(isPersuasion) ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(client, ctx, group, country),
-    order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote: open && !acts.every(isPersuasion) ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null, voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+    order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote, regions: vote?.regions ?? quiet(ctx, country), voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
 
 /** What each measure promises beyond what the Government holds, after the measures before it: null or {unit: 'wealth' | good, amount}. Such an act becomes a promise when it runs (economics/promises.js). */
@@ -149,6 +150,17 @@ function approval(ctx, list, keys, feltBy) {
   const top = Math.max(1e-9, ...Object.values(out).map(r => Math.abs(r.score))); for (const r of Object.values(out)) r.score = r2(r.score / top)
   return out }
 
+/** The same map while there is nothing to judge (no measures, or a package that is not valid): the people of every Region, nobody for or against. */
+function quiet(ctx, country) {
+  const out = {}; for (const [k, c] of Object.entries(ctx.state.polity.cells)) if (ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country) (out[c.region] ??= { score: null, population: 0, forIt: 0, against: 0 }).population += c.population
+  return out }
+
+/** What acts give and take together, as ONE number per cell (designer 2026-12-29): {gain: [{cell, size}], pay: [{cell, size}]}, largest first. A cell stands in one list at most; what comes to nothing is left out. */
+export const netEffects = (ctx, acts, keys) => netOf(acts.map(a => entitlementSize(ctx, a, keys)), keys)
+function netOf(sizes, keys) {
+  const all = keys.map(cell => ({ cell, size: r2(sum(sizes.map(s => s.gain[cell] - s.loss[cell]))) })), list = sign => all.filter(x => x.size * sign > 0).map(x => ({ cell: x.cell, size: Math.abs(x.size) })).sort((a, b) => b.size - a.size)
+  return { gain: list(1), pay: list(-1) } }
+
 /** The vote and the effects of the package as the state stands: the same checks as administration/decision.js, so stances and shares are exact today. */
 function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   const all = acts.map(x => debateAct(country, group[0].key, x)), refused = [...new Set(vetoes.flat())]
@@ -159,10 +171,9 @@ function forecast(client, ctx, { group, acts, vetoes, country, weight }) {
   const bound = V.majority ? [] : V.voters.filter(v => !v.yes && debates.some(d => bindsFor(ctx, d, v.cell))).map(v => v.cell)
   const mine = Object.keys(ctx.state.polity.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
   const sizes = list.map(a => entitlementSize(ctx, a, mine))
-  const gainOf = k => sum(sizes.map(s => s.gain[k])), lossOf = k => sum(sizes.map(s => s.loss[k]))
-  const effects = { gain: mine.filter(k => gainOf(k) > 0).map(k => ({ cell: k, size: r2(gainOf(k)) })), pay: mine.filter(k => lossOf(k) > 0).map(k => ({ cell: k, size: r2(lossOf(k)) })) }
+  const effects = netOf(sizes, mine)
   const losers = new Set(effects.pay.map(x => x.cell)), inGroup = new Set(group.map(q => q.key))
   const harm = openOf(ctx, country).filter(o => !inGroup.has(o.key)).map(o => ({ key: o.key, name: o.name, cells: o.cells.filter(k => losers.has(k)) })).filter(o => o.cells.length)
-  const entries = all.map((a, i) => { const s = sizes[list.indexOf(a)]; return !s ? { act: acts[i], sized: false } : { act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: mine.filter(k => s.gain[k] > 0).length, pay: mine.filter(k => s.loss[k] > 0).length } })
+  const entries = all.map((a, i) => { const s = sizes[list.indexOf(a)], net = s && netOf([s], mine); return !s ? { act: acts[i], sized: false } : { act: acts[i], sized: !!ctx.registry.get(acts[i].type).impact, gain: net.gain.length, pay: net.pay.length } })
   return { voters, share: voters.length ? r2(V.share) : null, need: r2(V.need), majority: V.majority, weak: V.passes ? [] : V.weak, objected: V.weak, bound, passes: !refused.length && V.passes, blockedBy: refused.length ? refused : null, effects, entries, harm, regions: approval(ctx, list, mine, k => sum(list.map((a, i) => stance(k, a, ctx, fns[i]) - acceptance(ctx, k, a, 0) * fns[i].modifier(k, a)))) }
 }

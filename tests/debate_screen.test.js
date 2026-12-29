@@ -261,3 +261,19 @@ test('demobilization: a Request in peace without a threat, a wanted measure whil
   assert.equal(threatsTo(ctx, me)[0].why, 'war'); assert.equal(demobClaims(ctx).length, 0, 'at war nobody asks for it out of the blue'); assert.equal(demobWish(ctx, hungry, me).why.threats.length, 1); assert.equal(demobWish(ctx, { ...hungry, need: 'purpose_meaning' }, me), null)
   S.war.wars = []; await w.c.submit({ actor: gov, type: 'demobilize', params: { scope: { kind: 'group', cells: [...new Set(units.map(x => x.originCell))] } } }); await w.c.endTurn(); assert.equal(levyMen(w.c.viewCtx())[me], undefined)
 })
+
+// ---- round 15 (2026-12-29)
+test('gains and burdens are one balance per cell: nobody stands in both lists', async () => {
+  const w = await debating(), key = w.d.keys[0], all = { kind: 'empire' }, law = (kind, id, value) => ({ type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: all, value }] } })
+  const view = async acts => { await w.c.submit(order(w, 'draft', acts)); const v = debateScreen(w.c, { key, country: w.me }).vote; await w.c.clearOrders(); return v }
+  const sizes = e => Object.fromEntries([...e.gain.map(x => [x.cell, x.size]), ...e.pay.map(x => [x.cell, -x.size])])
+  const give = law('rights', 'LocalJurisdiction', true), take = law('duties', 'Corvee', 0.9), [g, t, both] = [await view([give]), await view([take]), await view([give, take])]
+  assert.ok(g.effects.gain.length && t.effects.pay.length)
+  const [G, T, B] = [g, t, both].map(v => sizes(v.effects)); for (const k of new Set([...Object.keys(G), ...Object.keys(T)])) assert.ok(Math.abs((B[k] ?? 0) - (G[k] ?? 0) - (T[k] ?? 0)) < 0.021, k)
+  const gains = new Set(both.effects.gain.map(x => x.cell)); assert.ok(both.effects.pay.every(x => !gains.has(x.cell))); assert.ok([...both.effects.gain, ...both.effects.pay].every(x => x.size > 0))
+  assert.equal(both.entries[0].gain, g.effects.gain.length)
+})
+test('the map of the Regions is there without measures, and says nothing about approval then', async () => {
+  const w = await debating(), key = w.d.keys[0], v = debateScreen(w.c, { key, country: w.me }); assert.equal(v.acts.length, 0); assert.equal(v.vote, null)
+  assert.ok(Object.keys(v.regions).length > 1); for (const r of Object.values(v.regions)) { assert.equal(r.score, null); assert.ok(r.population > 0) }
+})
