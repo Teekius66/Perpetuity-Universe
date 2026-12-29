@@ -55,6 +55,7 @@ function buildTop() {
   $('country').replaceChildren(...cs.map(([id, c]) => h('option', { value: id, selected: id === app.ui.country }, c.name)))
   // the chosen Country is the one the player governs: the AI takes back the former one, and all of them while the player only watches
   $('country').onchange = async () => { app.ui.country = $('country').value; await (isObserver(app.pkg.countries.countries[app.me()]?.name) ? app.client.observe() : app.client.switchPlayer(app.me())); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
+  $('next-problem').onclick = () => X.openNextProblem(app)
   $('end').onclick = () => X.preflightSheet(app, () => run(1))
   const label = () => `Run ${app.ui.runN === Infinity ? '∞' : app.ui.runN}`, r5 = $('run5'); r5.textContent = label(); r5.onclick = () => run(app.ui.runN)
   r5.before(h('input', { type: 'range', id: 'runN', min: 1, max: 101, value: Math.min(app.ui.runN, 101), oninput: e => { app.ui.runN = +e.target.value > 100 ? Infinity : +e.target.value; r5.textContent = label() }, onchange: runAhead }))
@@ -78,7 +79,7 @@ export async function run(n) {
 export const isObserver = name => name?.trim().toLowerCase() === 'observer'
 /** Run N: the page stays usable (look, pan, switch views; orders are locked), shows each turn as it arrives and can be stopped. */
 async function runMany(n) {
-  const stop = h('button', { id: 'run-stop', onclick: () => app.client.stop() }, 'Stop'), locked = ['run5', 'runN', 'end', 'country'].map($); let rep, done = 0
+  const stop = h('button', { id: 'run-stop', onclick: () => app.client.stop() }, 'Stop'), locked = ['run5', 'runN', 'end', 'country', 'next-problem'].map($); let rep, done = 0
   const pausing = newsEndRun(n, isObserver(app.pkg.countries.countries[app.me()]?.name))                 // a run of 1 to 100 turns and the observer's endless run go on whatever the news; Stop always works
   const progress = () => { $('status').textContent = `resolving turn ${done + 1} of ${n === Infinity ? '∞' : n}…` }
   locked.forEach(e => { e.disabled = true }); $('status').after(stop); progress()
@@ -123,8 +124,9 @@ async function renderDock() {
 async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
 
 // ---- Orders tray + Commitments ledger
-async function renderTray() {
-  const orders = await app.q('orders'), t = $('tray'), n = orders.length
+export async function renderTray() {
+  const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
+  np.textContent = todo.length ? `Next problem (${todo.length})` : 'Next problem'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
   let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
   fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))

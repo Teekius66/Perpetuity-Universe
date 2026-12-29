@@ -2,8 +2,17 @@
 // A place is one string: 'province:<id>' | 'region:<id>' | 'regions:<id>,<id>…' | 'country:<id>' | 'nation:<id>' | 'army:<id>' | 'good:<id>'.
 import { namer } from './negotiationScreen.js'
 import { bodyName } from './lawWords.js'
+import { topicName } from './debateScreen.js'
 /** Domains whose acts are foreign affairs: their messages point at the other Country, all others at the people concerned. */
 const FOREIGN = new Set(['war', 'treaty'])
+/** The tabs of the log. Every message belongs to one of them (`group`). */
+export const MESSAGE_GROUPS = ['Map', 'Internal politics', 'Diplomacy']
+/** Orders about armies, forts, building and land: the Map tab. Acts toward other Countries: Diplomacy. All others: Internal politics. */
+const ON_MAP = new Set(['mobilize', 'demobilize', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic',
+  'buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'reorganizeRegions', 'setRegionCapital', 'settle'])
+const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'transferProvinces', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
+  'proposeTradeAgreement', 'proposeTariffExemption', 'vetoJoint', 'proposeTreaty', 'answerProposal', 'imposeSanction', 'denounceTreaty', 'grantFacilitation', 'recognizeBloc', 'ratifyTreaty'])
+export const groupOfOrder = a => (ON_MAP.has(a.type) ? 'Map' : ABROAD.has(a.type) || FOREIGN.has(a.domain) ? 'Diplomacy' : 'Internal politics')
 const isProvince = x => typeof x === 'string' && x.startsWith('p:')
 export const splitPlace = place => { const s = String(place ?? ''), i = s.indexOf(':'); return i < 0 ? [null, null] : [s.slice(0, i), s.slice(i + 1)] }
 const regionsPlace = list => { const rs = [...new Set(list.filter(Boolean))].sort(); return !rs.length ? null : rs.length === 1 ? `region:${rs[0]}` : `regions:${rs.join(',')}` }
@@ -25,14 +34,14 @@ export function placeOfOrder(state, a, me, { domain = null, holders = [] } = {})
   return region ? regionsPlace(String(region).split(',')) : `country:${other ?? me}` }
 
 /** The messages of one turn for `me`: its own orders, battles it fights in or on its land, its laws and the losses of its people. Nothing about the affairs of others.
- *  `report` = the turn report, `state` = the state after the turn, `turn` = its number, `actText(order)` = an order in words. Message: {turn, country, kind, ws, text, urgent, place, battle?}. */
+ *  `report` = the turn report, `state` = the state after the turn, `turn` = its number, `actText(order)` = an order in words. Message: {turn, country, kind, group, ws, text, urgent, place, battle?}; `group` = its tab of the log. */
 export function turnMessages(state, report, turn, me, actText) {
   const out = [], N = namer(state), P = state.world.provinces, regionOf = state.world.regionSnapshot?.assignment ?? {}, held = new Set(Object.entries(regionOf).filter(([p]) => P[p]?.owner === me).map(([, r]) => r))
-  const add = (kind, ws, text, place, urgent = false, more) => out.push({ turn, country: me, kind, ws, text, urgent, place, ...more }), mine = r => r.actor?.kind === 'government' && r.actor.country === me
+  const add = (kind, ws, text, place, urgent = false, more) => out.push({ turn, country: me, kind, group: kind === 'battle' ? 'Map' : 'Internal politics', ws, text, urgent, place, ...more }), mine = r => r.actor?.kind === 'government' && r.actor.country === me
   const here = p => P[p]?.owner === me || state.war.occupations?.[p]?.occupier === me
-  for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }))
-  for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true)
-  for (const r of report.refused) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)}: ${actText(r)}`, placeOfOrder(state, r, me, r), true)
+  for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }), false, { group: groupOfOrder(r) })
+  for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true, { group: groupOfOrder(r) })
+  for (const r of report.refused) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)}: ${actText(r)}`, placeOfOrder(state, r, me, r), true, { group: groupOfOrder(r) })
   for (const b of report.battles ?? []) { const { province, sides } = b.battle, fights = Object.values(sides).includes(me)
     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
@@ -42,6 +51,15 @@ export function turnMessages(state, report, turn, me, actText) {
     else if (d.ended === now) add(kind, 'Polity', `Your law found no majority in the ${bodyName(list)} and lapsed: ${what}`, place, true, at)
     else if (!d.decided && d.bill.turn === now) add(kind, 'Polity', `The ${bodyName(list)} takes up your law and debates it first: ${what}`, place, true, at) }
   for (const x of report.entitlementLosses ?? []) { const cells = (x.holders ?? []).filter(k => held.has(String(k).split('|')[2])); if (cells.length) add('entitlement', 'Polity', `Veto overridden: ${who(cells, N)}`, placeOfCells(cells)) }
+  return out }
+/** The wars and armed rebellions `me` is in, as news: [{key, kind, text, place, other}], one per war, the same key every turn. A war `me` declared itself is left out: the order says so. `other` = the enemy, null for rebels. */
+export function warNews(state, me) {
+  const N = namer(state), wars = state.war?.wars ?? [], out = []
+  for (const w of wars) { if (w.ended || ![w.a, w.b].includes(me)) continue
+    const key = `war:${w.id}`, other = w.a === me ? w.b : w.a, cause = w.chained && wars.find(x => x.id === w.chainedFrom)
+    if (w.internal) { const b = state.war.blocs?.[w.b]; if (w.a === me && b?.status === 'active') out.push({ key, kind: 'rebellion', other: null, place: placeOfCells(b.cells) ?? `country:${me}`, text: `Armed rebellion: ${who(b.cells, N)} ${b.goal === 'independence' ? 'fight for independence' : `rose over ${topicName(b.need)}`}` }) }
+    else if (w.b === me) out.push({ key, kind: 'war', other, place: `country:${other}`, text: !cause ? `${N(other)} declared war on you` : cause.internal ? `${N(other)} joined the war of the rebels against you` : `${N(other)} joined the war against you` })
+    else if (cause) out.push({ key, kind: 'war', other, place: `country:${other}`, text: `You are drawn into a war against ${N(other)}` }) }
   return out }
 /** The first two holders of a Veto by name, and how many more. */
 const who = (holders, N) => { const l = (holders ?? []).map(k => (String(k).includes('|') ? k.split('|').join(' ') : N(k))); return !l.length ? 'a Veto' : l.length > 2 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.join(', ') }
