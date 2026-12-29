@@ -198,6 +198,8 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
 ### Veto Factors Panel (2026-11-10)
 Part of the Event Draft **gating panel**. For each covering Veto holder it lists, next to the stance estimate (self-interest × Preference alignment), the **factors that could keep it from using the Veto in this vote**: the acceptance factors (crisis severity, its own exposure, burden share, visible alternatives), concessions or benefits the Government could add (compensation, a Right granted, which offset an entitlement loss), its Opinion-toward-Government and the Control cost and entitlement loss it would face if the act is forced through; the factors pushing the other way are listed too. Each factor links to its source (Why? entry or stock); factors the player cannot observe show `unknown` under the visibility stamp, never a guess.
 
+**As bars (2026-12-29, designer)**: the factors are shown as one bar per cell, green for those that keep it from using the Veto and red for what is missing (*Laws*, Reasons of a refusal). Shown for those who refuse. Built: the factors of the cell's own stance. Concessions, Opinion and the price of forcing are not in the bar; forcing has its price in the hint of its button.
+
 **Diplomacy lens (2026-12-25)**: native resolution Country. Fill = that Country's opinion (Foreign Standing) of the player. Diagonal stripes = ties with the player: cooperation and alliance (green), sanction or embargo (red), dependency (orange; the direction is named in the tooltip and legend); several ties alternate their colours. The occupation cross-hatch stays distinct.
 
 ### Grid (rendering)
@@ -670,7 +672,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Names of Countries, Nations and Regions are in the file (same day). Proposed: the choice is kept; the Editor and the raw shell are left out.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
-  - Data Structures > Shell (persistent across workspaces) = 8
+  - Data Structures > Shell (persistent across workspaces) = 9
   - Data Structures > Workspace (top-level enum, replaces Screen) = 6
   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
@@ -678,8 +680,8 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Army Orders (click-to-move — 2026-11-10) = 2
   - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 2
   - Data Structures > Battle Report message (2026-11-10) = 2
-  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 4
-  - Data Structures > Veto Factors Panel (2026-11-10) = 1
+  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 5
+  - Data Structures > Veto Factors Panel (2026-11-10) = 2
   - Data Structures > Grid (rendering) = 2
   - Data Structures > Edge Rendering (structural, identical across lenses) = 1
   - Data Structures > Habitability Visual States / Resource Iconography = 1
@@ -691,12 +693,12 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Scope Breakdown (2026-12-27) = 3
   - Data Structures > Negotiation Screen (2026-12-25) = 7
   - Data Structures > Foreign Action Screen (2026-12-27) = 2
-  - Data Structures > Debate Screen (2026-12-26) = 13
-  - Data Structures > Workspace Specs = 22
+  - Data Structures > Debate Screen (2026-12-26) = 14
+  - Data Structures > Workspace Specs = 23
   - Data Structures > Docked Detail Panel (live from owning module) = 2
   - Data Structures > Debug Mode = 2
   - Data Structures > Localization (2026-12-29) = 2
   - Data Structures > Actions (UI-level) = 4
   - Data Structures > Map Tooltips (2026-12-28) = 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1
-  - Rules = 20
+  - Rules = 21

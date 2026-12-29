@@ -1,6 +1,6 @@
 {"file":"kb/world_map__kb.md","headings":[
-  {"l":1,"t":"World Map — Knowledge Base","s":1,"e":237},
-  {"l":2,"t":"Data Structures","s":8,"e":171},
+  {"l":1,"t":"World Map — Knowledge Base","s":1,"e":242},
+  {"l":2,"t":"Data Structures","s":8,"e":176},
   {"l":3,"t":"Grid","s":10,"e":16},
   {"l":3,"t":"Elental scenario map","s":17,"e":38},
   {"l":3,"t":"Balance of power scenario (designer, 2026-12-28)","s":39,"e":49},
@@ -10,11 +10,11 @@
   {"l":3,"t":"Starting population (worldgen anchors, 2026-11-10)","s":86,"e":95},
   {"l":3,"t":"Resource Extraction","s":96,"e":115},
   {"l":3,"t":"Edges (not hex attributes)","s":116,"e":125},
-  {"l":3,"t":"Population dynamics (settled shape 2026-11-02)","s":126,"e":136},
-  {"l":3,"t":"Region (administrative region, 2026-11-09)","s":137,"e":157},
-  {"l":3,"t":"Megaregion (derived, scale-conditional)","s":158,"e":161},
-  {"l":3,"t":"Water provinces and water source (substrate summary)","s":162,"e":171},
-  {"l":2,"t":"Rules","s":172,"e":195},
-  {"l":2,"t":"Cross-references","s":196,"e":206},
-  {"l":2,"t":"Status","s":207,"e":237}
+  {"l":3,"t":"Population dynamics (settled shape 2026-11-02)","s":126,"e":141},
+  {"l":3,"t":"Region (administrative region, 2026-11-09)","s":142,"e":162},
+  {"l":3,"t":"Megaregion (derived, scale-conditional)","s":163,"e":166},
+  {"l":3,"t":"Water provinces and water source (substrate summary)","s":167,"e":176},
+  {"l":2,"t":"Rules","s":177,"e":200},
+  {"l":2,"t":"Cross-references","s":201,"e":211},
+  {"l":2,"t":"Status","s":212,"e":242}
 ]}

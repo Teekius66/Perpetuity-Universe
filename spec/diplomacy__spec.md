@@ -355,7 +355,7 @@ Code: per-rule notes
 - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
   - Data Structures > Casus Belli (CB) = 3 / 2
   - Data Structures > Reputational Leverage = 1 / 1
-  - Data Structures > Suspicion (2026-12-28) = 1 / 1
+  - Data Structures > Suspicion (2026-12-28) = 2 / 2
   - Data Structures > The price of cooperation (2026-12-28) = 2 / 2
   - Data Structures > Great-power backing (derived — replaces "Concert", 2026-11-03) = 1 / 1
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1

@@ -387,7 +387,7 @@ Code: `src/engine/engine.js`, `src/kernel/*` (per-rule notes)
   - Data Structures > Gating (derived, never stored) = 5 / 5
   - Data Structures > Shared pools = 1 / -
   - Data Structures > Decision Log write path = 2 / 2
-  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4 / 4
+  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 5 / 5
   - Data Structures > Determinism and preview = 2 / 2
   - Data Structures > Existing actions by module (class shown) = 6 / 6
   - Rules = 3 / -

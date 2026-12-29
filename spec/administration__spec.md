@@ -300,7 +300,7 @@ Code: per-rule notes
   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 1 / -
   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2 / 2
   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8 / 8
-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 16 / 16
+  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 17 / 17
   - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 4 / 4
   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1 / 1
   - Data Structures > Emergency Powers (settled 2026-11-02) = 1 / 1

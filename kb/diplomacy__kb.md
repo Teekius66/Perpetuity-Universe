@@ -517,7 +517,7 @@ deniability cost.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
   - Data Structures > Casus Belli (CB) = 3
   - Data Structures > Reputational Leverage = 1
-  - Data Structures > Suspicion (2026-12-28) = 1
+  - Data Structures > Suspicion (2026-12-28) = 2
   - Data Structures > The price of cooperation (2026-12-28) = 2
   - Data Structures > Great-power backing (derived — replaces "Concert", 2026-11-03) = 1
   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
