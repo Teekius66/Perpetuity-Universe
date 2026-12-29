@@ -15,6 +15,11 @@ function outcome(m, def, room, more, eff) {
   const per = def.recipe.outQty, wanted = m.need / per, start = m.held === null ? runsFor(wanted, room, more) : Math.min(m.runs, runsFor(wanted, room, more))
   return { runs: start, made: (start + more * Math.min(start, room)) * per * eff } }
 
+/** The two tables of a good's recipe, with stock and balance of every good in them (`balance` = the rows of the query of that name for the same Regions). `made` = how much of the good came from each input; alternatives share the output by what was used of each. */
+export function recipeTables(r, balance) {
+  const at = Object.fromEntries(balance.map(b => [b.id, b])), both = g => ({ stock: at[g]?.stock ?? 0, balance: at[g]?.diff ?? 0 })
+  return { inputs: r.inputs.flatMap(i => { const all = sum(i.goods.map(g => g.used)); return i.goods.map(g => ({ good: g.good, each: i.each, used: g.used, made: all > 0 ? r.made * g.used / all : 0, ...both(g.good) })) }), makes: r.makes.map(m => ({ ...m, ...both(m.good) })) } }
+
 export const makingReadouts = {
   /** For each good that is made from others (or `good` alone): what was made here, from what, into what, and what held its trade zones back; for a raw good its workers and land. */
   goodsMaking(client, ctx, { country, regions, good = null }) {

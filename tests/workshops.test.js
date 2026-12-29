@@ -48,3 +48,9 @@ test('the trade map opens on the Country, not on the whole world', () => {
   const g = geometry({ w: 60, h: 40 }), v = { w: 600, h: 400 }, own = [g.ctr(10, 10), g.ctr(14, 13)], at = empireView(g, v, own), all = empireView(g, v, [])
   assert.ok(at.scale > all.scale); for (const [x, y] of own) assert.ok(Math.abs(x - at.cx) * at.scale <= v.w / 2 && Math.abs(y - at.cy) * at.scale <= v.h / 2)
 })
+
+test('recipeTables: stock and balance of every good, and how much was made of each input', async () => {
+  const { recipeTables } = await import('../src/client/workshopPlan.js'), r = { made: 90, inputs: [{ any: ['Wool', 'Fiber'], each: 2, goods: [{ good: 'Wool', used: 120 }, { good: 'Fiber', used: 60 }] }], makes: [{ good: 'Garments', used: 50, made: 50 }] }
+  const t = recipeTables(r, [{ id: 'Wool', stock: 7, diff: -3 }, { id: 'Garments', stock: 1, diff: 4 }])
+  assert.deepEqual(t.inputs.map(x => [x.good, x.used, x.made, x.stock, x.balance]), [['Wool', 120, 60, 7, -3], ['Fiber', 60, 30, 0, 0]]); assert.deepEqual(t.makes, [{ good: 'Garments', used: 50, made: 50, stock: 1, balance: 4 }])
+})

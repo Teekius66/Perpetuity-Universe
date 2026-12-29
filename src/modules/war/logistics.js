@@ -1,6 +1,7 @@
 // war/logistics.js — how an army's upkeep is acquired (kb: Fielding/Supply, Supply): the Government's stock first, then the market; Vanguard foraging, ammunition.
 import { regionStock, takeRegionStock } from './stock.js'
 import { upkeepMult } from './kinds.js'
+import { noteStock } from '../../kernel/books.js'
 import { detachmentOf } from './positions.js'
 import { estateMod, tk, tierOf, GUNPOWDER_POOLS } from './modifiers.js'
 import { addOpinionMod } from '../polity/cellstate.js'
@@ -18,7 +19,7 @@ function opinionHit(ctx, key, burden, id, source) { const c = ctx.state.polity.c
   addOpinionMod(c, { id: `${id}.${ctx.state.meta.turn}`, value: -ctx.T('req.opinionHit') * clamp01(burden), decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn: ctx.state.meta.turn, source }) }
 /** Takes `q` of a good for an army: what its Government holds in stock first (requisitions, skilled work, purchases), the rest by market draw. Returns the amount got. */
 function acquire(ctx, army, good, q) {
-  const held = ctx.state.admin?.governments?.[army.owner]?.inventory, own = Math.min(q, Math.max(0, held?.[good] ?? 0)); if (own > 0) held[good] -= own
+  const g = ctx.state.admin?.governments?.[army.owner], held = g?.inventory, own = Math.min(q, Math.max(0, held?.[good] ?? 0)); if (own > 0) { held[good] -= own; noteStock(g, good, -own) }
   return own + (q - own > 0 ? ctx.services.economics.draw(army.src, good, q - own) : 0) }
 /** Housing officials and troops: the hosts of the Region where an army of their own Country stands feed it with up to `law.hosting.share` of its needs, out of the Region's stores, and pay for it from their Wealth.
  *  Returns the share of the needs they covered. */

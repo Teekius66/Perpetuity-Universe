@@ -2,6 +2,7 @@
 // `ctx.scratch.law` (Map cell key -> {barred, shut, load, lords, state}) holds only cells such a law touches; without them every hook here leaves the step as it is.
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
+import { noteStock } from '../../kernel/books.js'
 import { fortsOf } from '../war/forts.js'
 import { bonds, passAmounts, regionLoads, taken } from '../polity/standIn.js'
 import { closedPools, dutyDelivered, dutyList, poolOfGood, skilledGoods, workPools, workersOf, lawKey } from '../polity/lawEffects.js'
@@ -30,7 +31,7 @@ export function stateWork(ctx) {
     const z = S.zi.get(D.cellZone(ctx, k)), asked = dutyList(ctx, k, 'SkilledLabourDuty'); let worth = 0
     for (const good of skilled) { if (!(made[good] > 0) || (asked && !asked.has(good))) continue
       const got = S.take(z, S.gi.get(good), made[good] * share); if (!(got > 0)) continue
-      made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; worth += got * goods[good].baseValue }
+      made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; noteStock(g, good, got); worth += got * goods[good].baseValue }
     const rec = ctx.scratch.income?.[k]; if (rec) rec.requisition += worth
     note(ctx, k, 'state', worth) } }
 /** The shares after the holders of local courts have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */

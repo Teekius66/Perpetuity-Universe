@@ -4,6 +4,7 @@ import { leverKey } from '../modules/economics/levers.js'
 import { fieldablePools } from '../modules/war/pools.js'
 import { balanceOf, scarcity, internalRate } from '../modules/economics/derive.js'
 import { orderNeed } from '../modules/economics/orders.js'
+import { stockTrend } from '../kernel/books.js'
 import { openGrants } from '../modules/economics/grants.js'
 import { tradeZones, regionTrade } from './readoutsGoods.js'
 
@@ -115,7 +116,7 @@ export function measureFacts(client, { country, id, keys }) {
   if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => { const m = zone && e.lastMarket?.[zone]?.[x]; return m ? { ...m, ...balanceOf(m), demand: m.demand } : null }), stock: perGood(x => g.inventory?.[x] ?? 0),
     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
-  if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => orderNeed(ctx, country, x)), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }
+  if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => ({ ...orderNeed(ctx, country, x), trend: stockTrend(g, x) })), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }
   if (id === 'grantWealth') return { ledger: g.ledger ?? 0, ...wealthNeed(ctx, keys) }
   if (id === 'forgiveDebts') return debtsOf(ctx, keys)
   return id === 'rights' || id === 'duties' ? { now: lawNow(ctx, id, keys), people: sum(keys.map(k => ctx.state.polity.cells[k].population)), men: id === 'duties' ? leviable(ctx, keys) : null } : {} }

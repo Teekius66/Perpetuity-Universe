@@ -193,6 +193,13 @@ payPromises -> closePromises (promises.js): hands over what was set aside, drops
 governments[c].orders = [{id, good, qty /*per turn*/, turns /*left, null = until cancelled*/, from: {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}, since, bought, spent, last?: {qty, bought, spent}, source?}]
 placePurchaseOrder {good, qty, turns?, from?} · cancelPurchaseOrder {id}          // budget line order:<id>, due = quote(...).cost; closeOrders after closePromises counts the turn
 orderNeed(ctx, country, good, extra) = {stock, promised, grants, incoming, need}   // need = extra + running grants (governments[c].grants, qty × turns) − max(0, stock − promised) − incoming
+obligedOf(g, good) = Σ open promises + Σ running grants (qty × turns)                                  // 150% of it is the top of the UI's amount
+autoOrders(ctx)      // end of stepGrants (step 3); orders with `auto: true`, source 'obligations'
+  counts grants and promises whose `order` is absent or {turns}; not `false`, not {qty}
+  turns = max(turns of the good's grants, 1);  trend = stockFlow.last[good]
+  need = max(0, min(due, open promises − stock) − stock of the capital's zone) + max(0, later grants − max(0, stock − open promises) − turns × trend − incoming of the other orders);  qty = need / turns; need 0 → the order goes
+  cancelPurchaseOrder on an auto order sets order = false on everything owed of the good
+governments[c].stockFlow = {now, last: Record<good, signed units>}   // kernel/books.js noteStock: + requisition, stateWork; − upkeepInKind, war acquire; turned by turnStock at the start of step 3
 ```
 - **Spending list, promises and books (2026-12-27; `budget.js`, `promises.js`, `kernel/books.js`; test `tests/ledger.test.js`)**
 ```js

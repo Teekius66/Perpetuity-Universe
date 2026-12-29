@@ -49,7 +49,7 @@ const VALUES = {
   setTariff: p => (p.good ? { id: 'tariffs', values: { [`${p.border === 'internal' ? 'inner' : 'tariff'}:${p.good}`]: pc(p.rate) } } : null),
   setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
   setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
-  governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
+  governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order === false ? { order: false } : p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
   setAssembly: p => ({ id: 'rights:Assembly', values: p.level === 'empire' ? { 'asm.empire': p.on ? 'on' : 'off' } : Object.fromEntries(p.regions.map(r => [`asm.region:${r}`, p.on ? 'on' : 'off'])) }),

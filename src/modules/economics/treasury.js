@@ -2,6 +2,7 @@
 // trade-infrastructure construction and the borrowing ceiling. All numbers are placeholders.
 import { parseCellKey } from '../../kernel/ids.js'
 import { buyQuote, purchase, tradeKey, BUILDERS } from './trade.js'
+import { noteStock } from '../../kernel/books.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const TREASURY_DEFAULTS = { 'infra.govCostPerLevel': 10, 'infra.builderPerLevel': 1, 'credit.ceilingMultiple': 5, 'credit.ceilingFloor': 500 }
 export const treasuryKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TREASURY_DEFAULTS[k]
@@ -18,7 +19,7 @@ export function upkeepInKind(ctx, country, dial) {
   const capital = capitalOf(ctx, country); if (!capital) return 0
   const can = eaten(ctx), keep = armyNeed(ctx, country); let got = 0
   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
-    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
+    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; noteStock(ctx.state.admin.governments[country], g, -q); got += q * price; if (got >= due - 1e-9) break }
   return got }
 export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? firstOwned(ctx.state.world.provinces, country)
 const firstOwned = (P, country) => { let best; for (const id in P) if (P[id].owner === country && (best === undefined || id < best)) best = id; return best }

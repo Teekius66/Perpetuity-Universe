@@ -1,10 +1,11 @@
 // economics/orders.js — the Government's standing orders for goods (actions__kb, Government spending): so many units of a good every turn, for a number of turns or until cancelled, from the whole Country, some Regions or some cells.
-// governments[c].orders = [{ id, good, qty (per turn), turns (left; null = until cancelled), from, since, bought, spent, last?: {qty, bought, spent}, source? }]
+// governments[c].orders = [{ id, good, qty (per turn), turns (left; null = until cancelled), from, since, bought, spent, last?: {qty, bought, spent}, source?, auto? }]
 //   from = {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}. An order needs no money when it is placed: every turn it is a line of the spending priorities (budget.js, `order:<id>`).
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
 import { stockOf, setStock } from './stocks.js'
 import { owedOn, openPromises } from './promises.js'
+import { stockTrend } from '../../kernel/books.js'
 const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
 const gov = (ctx, c) => ctx.state.admin.governments[c], cells = ctx => ctx.state.polity.cells, stockIn = stockOf
 const ownCells = (ctx, country) => Object.keys(cells(ctx)).filter(k => cells(ctx)[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country).sort()
@@ -39,6 +40,8 @@ export function quote(ctx, country, { good, qty, from }) {
   return { available: sum(sellers.map(s => s.available)), price: bought > 0 ? cost / bought : sellers[0]?.price ?? null, bought, cost } }
 
 export const openOrders = g => g?.orders ?? []
+/** Everything the Government still has to give of a good: open promises and the later turns of running grants. */
+export const obligedOf = (g, good) => sum(openPromises(g).filter(p => p.unit === good).map(owedOn)) + sum((g?.grants ?? []).filter(x => x.good === good).map(x => x.qty * x.turns))
 /** Buys one turn of an order into the inventory with at most `budget`, which the budget takes off the Ledger. Returns the cost. */
 export function buyForOrder(ctx, country, order, budget) {
   const g = gov(ctx, country), { good } = order, { bought, cost, parts } = plan(sellersOf(ctx, country, good, order.from), order.qty, budget)
@@ -63,12 +66,28 @@ export function placeOrder(ctx, country, { good, qty, turns, from = { kind: 'emp
   const g = gov(ctx, country), order = { id: ctx.nextId('po'), good, qty, turns: turns ?? null, from, since: ctx.state.meta.turn, bought: 0, spent: 0, ...(source ? { source } : {}) }
   ;(g.orders ??= []).push(order); return order }
 
-/** Units the open orders have still to buy; an order without an end counts for one turn. */
-export const incoming = (ctx, country, good) => sum(openOrders(gov(ctx, country)).filter(o => o.good === good).map(o => o.qty * (o.turns ?? 1)))
+/** Units the open orders have still to buy; an order without an end counts for one turn. Without the automatic order when `own`. */
+export const incoming = (ctx, country, good, own = false) => sum(openOrders(gov(ctx, country)).filter(o => o.good === good && !(own && o.auto)).map(o => o.qty * (o.turns ?? 1)))
 /** How much of a good to order so that `extra` units can be given on top of what is given away already: { stock, promised, grants, incoming, need }. Open promises take from the stock first but buy what they lack themselves (budget.js). */
 export function orderNeed(ctx, country, good, extra = 0) {
   const g = gov(ctx, country), stock = g.inventory?.[good] ?? 0, promised = sum(openPromises(g).filter(p => p.unit === good).map(owedOn)), grants = sum((g.grants ?? []).filter(x => x.good === good).map(x => x.qty * x.turns)), coming = incoming(ctx, country, good)
   return { stock, promised, grants, incoming: coming, need: Math.max(0, extra + grants - Math.max(0, stock - promised) - coming) } }
+
+/** May the game order goods for this grant or promise by itself? Not when the Government chose no order, or its own amount. */
+const wantsOrder = order => order !== false && !(order?.qty > 0)
+/** The automatic orders (designer 2026-12-29): whoever owes goods over the coming turns buys what the stock, its trend and the Government's own orders will not cover. One order per good, fitted anew every turn to what is still to be given, gone when nothing is missing.
+ *  An open promise buys for itself on the market of the capital (budget.js); the order adds only what that market does not hold. */
+export function autoOrders(ctx) {
+  for (const [country, g] of Object.entries(ctx.state.admin.governments)) {
+    const grants = (g.grants ?? []).filter(x => wantsOrder(x.order)), owed = openPromises(g).filter(p => p.unit !== 'wealth' && wantsOrder(p.params?.order)), old = openOrders(g).filter(o => o.auto), done = new Set()
+    if (!grants.length && !owed.length && !old.length) continue
+    for (const good of new Set([...grants.map(x => x.good), ...owed.map(p => p.unit)])) { const later = grants.filter(x => x.good === good), turns = Math.max(1, ...later.map(x => x.turns)), due = sum(owed.filter(p => p.unit === good).map(owedOn))
+      const stock = g.inventory?.[good] ?? 0, open = sum(openPromises(g).filter(p => p.unit === good).map(owedOn)), capital = ctx.derive.countries?.capital?.(country), near = due > 0 && capital ? sum((D.zones(ctx)[D.zoneOf(ctx, capital)] ?? [capital]).map(p => stockIn(ctx, p, good))) : 0
+      const need = Math.max(0, Math.min(due, open - stock) - near) + Math.max(0, sum(later.map(x => x.qty * x.turns)) - Math.max(0, stock - open) - turns * stockTrend(g, good, true) - incoming(ctx, country, good, true)); if (!(need > EPS)) continue
+      done.add(good); const o = old.find(x => x.good === good); if (o) Object.assign(o, { qty: need / turns, turns }); else placeOrder(ctx, country, { good, qty: need / turns, turns, source: 'obligations' }).auto = true }
+    dropOrders(ctx, country, o => o.auto && !done.has(o.good)) } }
+/** Cancelling an automatic order holds for everything owed of that good today. */
+function noOrderFor(g, good) { for (const x of g.grants ?? []) if (x.good === good) x.order = false; for (const p of openPromises(g)) if (p.unit === good) p.params = { ...p.params, order: false } }
 
 export function registerOrderActions(reg) {
   const no = r => ({ ok: false, reasons: [r] }), govOf = (ctx, a) => (a.actor?.kind === 'government' ? gov(ctx, a.actor.country) ?? null : null)
@@ -83,4 +102,4 @@ export function registerOrderActions(reg) {
     apply: (ctx, a) => { const { good, qty, turns, from } = a.params; placeOrder(ctx, a.actor.country, { good, qty, turns, from }) } })
   reg.register({ id: 'cancelPurchaseOrder', module: 'economics', class: 'dial', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => (openOrders(govOf(ctx, a)).some(o => o.id === a.params?.id) ? { ok: true } : no('no such order')),
-    apply: (ctx, a) => dropOrders(ctx, a.actor.country, o => o.id === a.params.id) }) }
+    apply: (ctx, a) => { const g = gov(ctx, a.actor.country), o = openOrders(g).find(x => x.id === a.params.id); if (o?.auto) noOrderFor(g, o.good); dropOrders(ctx, a.actor.country, x => x.id === a.params.id) } }) }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readPackage } from '../src/data/loaders/readPackage.js'
 import { EngineClient } from '../src/client/engineClient.js'
-import { orderNeed, incoming, sellersOf } from '../src/modules/economics/orders.js'
+import { obligedOf, orderNeed, incoming, sellersOf } from '../src/modules/economics/orders.js'
 
 const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const pkg = await readPackage(readJson, 'scenarios/demo'), ruleset = await readJson('data/ruleset.json')
@@ -41,4 +41,10 @@ test('without money or sellers an order buys what it can and runs on; cancelling
 test('the need for a grant counts stock, promises, running grants and orders once each', async () => {
   const w = await game(), g = w.g(); g.inventory = { [w.good]: 50 }; g.promises = [{ id: 'a', type: 'governmentGrant', params: {}, unit: w.good, total: 30, paid: 10, since: 0 }]; g.grants = [{ id: 'b', good: w.good, qty: 10, turns: 3 }]; g.orders = [{ id: 'c', good: w.good, qty: 5, turns: 4 }]
   assert.deepEqual(orderNeed({ state: w.c.state }, w.me, w.good, 100), { stock: 50, promised: 20, grants: 30, incoming: 20, need: 80 })
+})
+
+test('goods owed: promises and later turns of grants; the order form knows them', async () => {
+  const w = await game(), g = w.g(); assert.equal((await w.sheet({ qty: 1 })).obliged, 0)
+  g.promises = [{ id: 'a', type: 'governmentGrant', params: { good: w.good, scope: { kind: 'empire' } }, unit: w.good, total: 30, paid: 10, since: 0 }]; g.grants = [{ id: 'b', good: w.good, qty: 10, turns: 3, scope: { kind: 'empire' } }]
+  assert.equal(obligedOf(g, w.good), 50); w.c._view = null; assert.equal((await w.sheet({ qty: 1 })).obliged, 50)
 })

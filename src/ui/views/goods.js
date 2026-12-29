@@ -1,6 +1,7 @@
 // ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand | Trade (views/trade.js). Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
 import { h, card, tabs, table, badge, bar, fmt } from '../dom.js'
 import { minimap } from '../minimap.js'
+import { recipeTables } from '../../client/workshopPlan.js'
 import { renderAll, openDraft } from '../app.js'
 import * as laws from './laws.js'
 import { openWorkshops } from './workshops.js'
@@ -61,10 +62,10 @@ export async function render(app) {
   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
   const acts = measures(app, good, d.picked.length < d.regions.length ? d.picked : [])
   if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope, acts), await balance(app, good, show))
-  const [users, need, making] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args)])
+  const [users, need, making, balance] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args), good ? app.q('balance', { country: args.country, regions: args.regions }) : null])
   const by = h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))), filter = goodFilter(app, by, scope, acts)
   if (!d.recorded) return h('div', null, head, filter, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
-  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
+  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show, balance) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
 
 const PALE = [233, 228, 216], GREEN = [46, 139, 87], RED = [192, 57, 43]
 /** Green for more made than spent, red for less; the deeper, the larger. */
@@ -109,12 +110,13 @@ function recipes(d, among, show) {
   return card('How goods are made', table([{ key: 'id', label: 'good' }, { key: 'made', label: 'made', num: true, render: r => qty(r.made) }, { key: 'from', label: 'made from', render: eaten, sort: r => r.made }, { key: 'makes', label: 'used to make', render: r => r.makes.filter(m => m.used > 0).map(m => `${qty(m.used)} for ${m.good}`).join(', '), sort: r => r.makes.reduce((s, m) => s + m.used, 0) }, { key: 'held', label: 'held back by', render: heldBy, sort: r => r.held.reduce((s, x) => s + x.qty, 0) }, { key: 'workshops', label: 'workshops', num: true }], rows, { sortKey: 'made', onRow: r => show({ good: r.id }), empty: 'No good was made from others here last turn.' }),
     h('p', { class: 'muted' }, 'What held a good back is known for whole trade zones: those the Regions shown belong to. Click a good for the details.')) }
 /** One good: what goes into it, what it goes into, and what its output depends on. */
-function recipe(d, good, show) {
+function recipe(d, good, show, balance) {
   const r = d.rows[0]; if (!d.recorded || !r) return null
+  const tables = recipeTables(r, balance), balanceCol = { key: 'balance', label: 'balance', num: true, render: x => colour(x.balance) }
   const line = (label, value, title) => h('tr', { title: title ?? null }, h('td', null, label), h('td', null, value)), full = r.needed > 0 ? Math.min(1, r.madeInZones / r.needed) : 1
   return h('div', null,
-    r.inputs.length ? card(`Goods used to make ${good}`, table([{ key: 'good', label: 'good' }, { key: 'each', label: `for one ${good}`, num: true, render: x => fmt(x.each, 2) }, { key: 'used', label: 'used last turn', num: true, render: x => qty(x.used) }, { key: 'stock', label: 'stock', num: true, render: x => qty(Math.max(0, x.stock)) }], r.inputs.flatMap(i => i.goods.map(g => ({ ...g, each: i.each }))), { sortKey: 'used', onRow: x => show({ good: x.good }) }), r.inputs.some(i => i.any.length > 1) ? h('p', { class: 'muted' }, r.inputs.filter(i => i.any.length > 1).map(i => `Either ${i.any.join(' or ')} will do.`).join(' ')) : null) : null,
-    r.makes.length ? card(`Goods made from ${good}`, table([{ key: 'good', label: 'good' }, { key: 'used', label: `${good} used`, num: true, render: x => qty(x.used) }, { key: 'made', label: 'made of it', num: true, render: x => qty(x.made) }], r.makes, { sortKey: 'used', onRow: x => show({ good: x.good }) })) : null,
+    r.inputs.length ? card(`Goods used to make ${good}`, table([{ key: 'good', label: 'good' }, { key: 'each', label: `for one ${good}`, num: true, render: x => fmt(x.each, 2) }, { key: 'used', label: 'used last turn', num: true, render: x => qty(x.used) }, { key: 'stock', label: 'stock', num: true, render: x => qty(Math.max(0, x.stock)) }, balanceCol, { key: 'made', label: `${good} made of it`, num: true, render: x => qty(x.made) }], tables.inputs, { sortKey: 'used', onRow: x => show({ good: x.good }) }), r.inputs.some(i => i.any.length > 1) ? h('p', { class: 'muted' }, r.inputs.filter(i => i.any.length > 1).map(i => `Either ${i.any.join(' or ')} will do.`).join(' ')) : null) : null,
+    r.makes.length ? card(`Goods made from ${good}`, table([{ key: 'good', label: 'good' }, { key: 'used', label: `${good} used`, num: true, render: x => qty(x.used) }, { key: 'made', label: 'made of it', num: true, render: x => qty(x.made) }, { key: 'stock', label: 'stock', num: true, render: x => qty(x.stock) }, balanceCol], tables.makes, { sortKey: 'used', onRow: x => show({ good: x.good }) })) : null,
     card(`What the output of ${good} depends on`, h('table', { class: 'grid mini' }, h('tbody', null,
       r.land ? null : line('Held back by', heldBy(r)), r.land ? null : line('Need met', `${qty(r.madeInZones)} of ${qty(r.needed)} (${share(full)})`, 'In the trade zones of the Regions shown'),
       line('Workers', `${n0(r.workers)} in ${r.pool}`, r.sharedWith.length ? `The same people also make: ${r.sharedWith.join(', ')}` : null),

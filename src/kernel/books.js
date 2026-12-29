@@ -1,4 +1,4 @@
-// kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back.
+// kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back, except the trend of the Government's stock (`stockFlow`), which the automatic orders for goods go by.
 // state.admin.books = { turn, by: { [country]: { start, end, flows: {label: signed amount}, tax: {market, wealth, due, uncollected: {control, refused, cash}, estate|region|nation: {id: {paid, due, income}}}, lines: {id: {due, paid}} } } }, replaced every turn.
 // A label is an action type (`grantWealth`), a spending line (`buy:Grain`, `debt`) or a source (`tax`, `tariffs`, `loans`); `other` is what no code booked by name.
 const EPS = 1e-9
@@ -20,3 +20,9 @@ export function watchLedgers(ctx, label, fn) {
   const before = Object.entries(govs(ctx)).map(([c, g]) => [c, g.ledger ?? 0, by[c] ? booked(by[c]) : 0]), out = fn()
   for (const [c, was, had] of before) { const g = govs(ctx)[c]; if (g) bookFlow(ctx, c, label, (g.ledger ?? 0) - was - ((by[c] ? booked(by[c]) : 0) - had)) }
   return out }
+
+/** What the Government's stock gains and loses by itself: requisitions and skilled work bring goods in, armies and upkeep take them out. `stockFlow.now` = this turn's, `last` = the turn before. */
+export const noteStock = (g, good, q) => { if (g && Math.abs(q) > EPS) { const now = ((g.stockFlow ??= {}).now ??= {}); now[good] = (now[good] ?? 0) + q } }
+export function turnStock(ctx) { for (const g of Object.values(ctx.state.admin.governments)) if (g.stockFlow) { if (g.stockFlow.now) g.stockFlow = { last: g.stockFlow.now }; else delete g.stockFlow } }
+/** The same per turn, as it is expected to go on. */
+export const stockTrend = (g, good, inTurn = false) => (inTurn ? g?.stockFlow?.last : g?.stockFlow?.now)?.[good] ?? 0

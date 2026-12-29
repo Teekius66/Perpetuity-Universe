@@ -1,6 +1,6 @@
 // client/readoutsLedger.js — the Government ledger (ui__kb): what came in and went out last turn, and the spending priorities. Also the figures of the debug grievance slider. Merged into the query table by EngineClient.
 import { forecastBudget } from '../modules/economics/budget.js'
-import { openOrders, quote, sellersOf, incoming } from '../modules/economics/orders.js'
+import { openOrders, quote, sellersOf, incoming, obligedOf } from '../modules/economics/orders.js'
 import { openPromises, owedOn } from '../modules/economics/promises.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 
@@ -29,7 +29,7 @@ export const ledgerReadouts = {
     const inventory = ctx.state.admin.governments[country].inventory ?? {}, regions = {}, cells = Object.fromEntries(cellsOfScope(ctx, { country }).map(c => [c.key, 0]))
     for (const s of sellersOf(ctx, country, good, { kind: 'empire' })) { const r = (regions[s.region] ??= { available: 0, worth: 0 }); r.available += s.available; r.worth += s.available * s.price }
     for (const s of sellersOf(ctx, country, good, { kind: 'group', cells: Object.keys(cells) })) cells[s.payees[0]] += s.available
-    return { stock: inventory[good] ?? 0, incoming: incoming(ctx, country, good), ledger: ctx.state.admin.governments[country].ledger ?? 0, quote: quote(ctx, country, { good, qty, from }), recorded: !!ctx.state.economy.lastTrade,
+    return { stock: inventory[good] ?? 0, obliged: obligedOf(ctx.state.admin.governments[country], good), incoming: incoming(ctx, country, good), ledger: ctx.state.admin.governments[country].ledger ?? 0, quote: quote(ctx, country, { good, qty, from }), recorded: !!ctx.state.economy.lastTrade,
       regions: [...new Set(Object.keys(cells).map(k => k.split('|')[2]))].sort().map(id => ({ id, available: regions[id]?.available ?? 0, price: regions[id] ? regions[id].worth / regions[id].available : null })),
       cells: Object.entries(cells).map(([key, available]) => ({ key, available })).sort((a, b) => b.available - a.available || (a.key < b.key ? -1 : 1)) } },
   /** For the debug slider: how the scope stands on one need. */

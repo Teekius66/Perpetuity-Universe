@@ -31,6 +31,26 @@ test('Place government order: sized by stock and by everything given in the same
   await two.c.endTurn(); assert.deepEqual(two.g().orders.map(x => [x.good, x.qty, x.turns]), [['Salt', 20, 2]], 'the stock covers the second grant: no order')
 })
 
+test('goods owed over several turns are ordered without being asked, fitted every turn, and the order ends with the obligation', async () => {
+  const { c, g } = await demo({ Bread: 100 }); await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); let [o] = g().orders             // 60 left, 40 x 5 to come: 140 missing over 5 turns
+  assert.deepEqual([o.good, o.auto, o.turns, Math.round(o.qty)], ['Bread', true, 4, 28]); assert.ok(o.bought > 0); const id = o.id
+  for (let i = 0; i < 5; i++) { await c.endTurn(); if (i < 3) assert.equal(g().orders[0].id, id, 'the same order goes on') }
+  assert.equal((g().orders ?? []).length, 0); assert.equal(g().grants.length, 0); assert.equal((g().promises ?? []).length, 0, 'every turn was given')
+})
+test('no order: when the stock covers it, when the Government says so, or when it set its own amount', async () => {
+  const rich = await demo({ Bread: 1000 }); await grant(rich.c, { qty: 40, turns: 6 }); await rich.c.endTurn(); assert.equal((rich.g().orders ?? []).length, 0)
+  const none = await demo({ Bread: 100 }); await grant(none.c, { qty: 40, turns: 6, order: false }); await none.c.endTurn(); assert.equal((none.g().orders ?? []).length, 0)
+  const own = await demo({ Bread: 100 }); await grant(own.c, { qty: 40, turns: 6, order: { qty: 10, turns: 2 } }); await own.c.endTurn(); assert.deepEqual(own.g().orders.map(o => [o.qty, !!o.auto]), [[5, false]])
+})
+test('what comes into the stock by itself counts for the turns to come; what leaves it is ordered too', async () => {
+  const run = async now => { const { c, g } = await demo({ Bread: 100 }); g().stockFlow = { now: { Bread: now } }; await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); return (g().orders ?? []).map(o => Math.round(o.qty)) }
+  assert.deepEqual(await run(28), []); assert.deepEqual(await run(8), [20]); assert.deepEqual(await run(-10), [38])
+})
+test('cancelling the automatic order holds for what is owed now', async () => {
+  const { c, g } = await demo({ Bread: 100 }); await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); await c.submit({ actor: gov, type: 'cancelPurchaseOrder', params: { id: g().orders[0].id } }); await c.endTurn(); assert.equal(g().orders.length, 0)
+  g().inventory.Bread = 100; await grant(c, { qty: 90, turns: 3, scope: { kind: 'estate', estate: 'peasants' } }); await c.endTurn(); assert.equal(g().orders[0]?.auto, true, 'a new obligation orders again')
+})
+
 test('a grant refuses broken terms', async () => {
   const { c } = await demo({ Bread: 100 }), ctx = c.viewCtx(), v = p => c.registry.get('governmentGrant').validate(ctx, { actor: gov, type: 'governmentGrant', params: { good: 'Bread', qty: 1, scope, ...p } }).ok
   assert.deepEqual([{}, { turns: 0 }, { turns: 3, order: { turns: 2 } }, { turns: -1 }, { turns: 1.5 }, { order: { turns: 0 } }, { order: { qty: 0, turns: 1 } }].map(v), [true, true, true, false, false, false, false])

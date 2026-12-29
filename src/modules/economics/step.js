@@ -14,7 +14,7 @@ import { closePromises } from './promises.js'
 import { closeOrders } from './orders.js'
 import { stepGrants } from './grants.js'
 import { GRANT } from './actions.js'
-import { bookTax } from '../../kernel/books.js'
+import { bookTax, noteStock, turnStock } from '../../kernel/books.js'
 import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
@@ -179,7 +179,7 @@ function requisition(ctx) {
         const have = made(k, good), asked = passed.get(k) ?? owes(k), claimed = passed.has(k) ? asked : shares.of(good) * have, delivered = S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(good), asked)      // out of the zone's store: what the Government takes is not on the market
         ctx.scratch.prod[k][good] = have - delivered
         if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * base
-        if (delivered > 0) (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered
+        if (delivered > 0) { (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered; noteStock(g, good, delivered) }
         ctx.polityQueue.requisitionHits.push({ cell: k, country, target: good, claimed, delivered, value: delivered * base, essential, shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
       } } } }
 
@@ -359,7 +359,7 @@ export function step3(ctx) {
   ctx.scratch = {}; ctx._grav = null
   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
-  openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+  turnStock(ctx); openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
   production(ctx); landSplit(ctx); forcedWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); fedFromStock(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
   flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); publicWorks(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
