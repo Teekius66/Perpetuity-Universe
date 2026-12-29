@@ -231,6 +231,7 @@
  "obs.defaultSpread": {"value": 1, "status": "placeholder"},
  "mig.rate": {"value": 0.02, "status": "placeholder"},
  "mig.frontierPull": {"value": 0.1, "status": "placeholder"},
+ "cell.minPeople": {"value": 1, "status": "authored"},
  "settle.frontierMin": {"value": 20, "status": "placeholder"},
  "settle.settledMin": {"value": 500, "status": "placeholder"},
  "settle.cohort": {"value": 0.05, "status": "placeholder"},

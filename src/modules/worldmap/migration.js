@@ -11,6 +11,7 @@ import { watchLedgers } from '../../kernel/books.js'
 import { growthFactor } from './population.js'
 import { runClaim } from './claim.js'
 import { provincesOfRegion } from './regions.js'
+import { leastPeople } from './clearing.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const ceilingOf = p => (p.maxPopulationDensity !== undefined && p.maxArea !== undefined ? p.maxPopulationDensity * p.maxArea : Infinity)
 const nbrs = (ctx, p) => { const g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighborIds(p, g.w, g.h).filter(q => P[q]) }
@@ -62,6 +63,7 @@ export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0, 
   for (const p of ps) { const a = Math.min(amount * w(p) / W, pres[p]?.[nation] ?? 0); if (a > 0) { alloc[p] = a; moved += a } }
   if (!(moved > 1e-9)) return { moved: 0 }
   const frac = Math.min(1, moved / cell.population), to = asg[q]
+  if (to !== cell.region && !st.polity.cells[cellKey(nation, cell.estate, to)] && moved < leastPeople(ctx)) return { moved: 0 }      // less than one person founds no cell (clearing.js): they stay at home
   if (confiscate > 0 && gov) { const cc = clamp01(confiscate) * frac, wl = cell.wealth * cc; cell.wealth -= wl; gov.ledger = (gov.ledger ?? 0) + wl
     for (const [g, v] of Object.entries(cell.hoard ?? {})) { const t = v * cc; cell.hoard[g] -= t; (gov.inventory ??= {})[g] = (gov.inventory[g] ?? 0) + t } }
   if (to !== cell.region) transferCohort(ctx, cell, ensureCell(ctx, cell, to), frac)

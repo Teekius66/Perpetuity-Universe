@@ -2501,6 +2501,10 @@
    "value": 0.1,
    "status": "placeholder"
   },
+  "cell.minPeople": {
+   "value": 1,
+   "status": "authored"
+  },
   "settle.frontierMin": {
    "value": 20,
    "status": "placeholder"

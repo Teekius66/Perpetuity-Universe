@@ -6,6 +6,7 @@ import { applyReorg, retargetLaws, retargetPlans, regionCapitalOf } from './reor
 import { stepPopulation } from './population.js'
 import { stepEpidemics } from './epidemic.js'
 import { stepMigration, applyPendingMoves, demoteSettled } from './migration.js'
+import { clearCells } from './clearing.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 /** Re-key every polity cell when the province -> Region assignment changes (World Map Rule 7): per-cell stocks split/sum by the Nation's presence share over the old Region's provinces. */
 function rekeyCells(ctx, oldAssignment, newAssignment) {
@@ -26,7 +27,8 @@ function rekeyCells(ctx, oldAssignment, newAssignment) {
 }
 /** step 8: ONE end-of-turn pass — natural growth, gradual migration, queued settle / resettle / expel orders, then queued Reorganization Events, then re-derivation of Regions after ownership change;
  *  per-cell stocks split/sum by Nations' population share (World Map Rule 7). Population moves run BEFORE the Region pass so it splits the current stocks. */
-export function step8(ctx) {
+export function step8(ctx) { movePeople(ctx); clearCells(ctx) }      // the clearing comes last: a Region that was split may leave cells with nobody
+function movePeople(ctx) {
   stepPopulation(ctx)                                        // natural growth/decrease first, so the Region pass splits the current stocks
   stepMigration(ctx)                                         // derived pull between Regions and toward unsettled land (World Map: Population dynamics)
   applyPendingMoves(ctx)                                     // queued `settle`, `directResettlement` and `expel` orders, each re-validated

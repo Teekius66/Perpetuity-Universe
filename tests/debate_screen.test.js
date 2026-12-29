@@ -251,7 +251,8 @@ test('sideOf: grievances decide who is better off, then opinion, then wealth', (
 test('demobilization: a Request in peace without a threat, a wanted measure while the army weighs on people in need, and it ends when the levy is home', async () => {
   const w = await debating(), S = w.c.state, me = w.me, fresh = () => { w.c.version++; w.c._view = null; return w.c.viewCtx() }
   const home = Object.values(S.polity.cells).filter(c => c.estate === 'peasants' && w.c.viewCtx().derive.worldmap.regionOwner(c.region) === me).sort((a, b) => b.population - a.population)[0], n = Math.ceil(home.population * 0.1), pool = fieldablePools(w.c.viewCtx())[0]
-  S.war.wars = []; S.diplomacy.cbs = []; S.diplomacy.leverage = {}; home.labour[pool] = 2 * n; home.labourCommitted[pool] = n
+  S.war.wars = []; S.diplomacy.cbs = []; S.diplomacy.leverage = {}; for (const c in S.countries) if (c !== me) S.countries[c].titularNations = []      // settlers may give a neighbour a claim to its kin
+  home.labour[pool] = 2 * n; home.labourCommitted[pool] = n
   const at = w.c.viewCtx().derive.worldmap.regionProvinces(home.region)[0], u = S.war.units.t1 = { id: 't1', army: 'ta', originCell: home.key, pool, n, mustered: n, armorInvested: 0, kind: 'levy', cohesion: 0.7, supply: 1, wounded: [] }, units = [u]
   S.war.armies.ta = { id: 'ta', owner: me, units: ['t1'], position: at, prev: at, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
   let ctx = fresh(); assert.deepEqual(threatsTo(ctx, me), []); assert.ok(levyMen(ctx)[me][u.originCell] >= u.n); assert.ok(demobClaims(ctx).some(q => q.cell === u.originCell))
