@@ -10,7 +10,8 @@ import { makeCtx } from '../src/engine/engine.js'
 import { settledAct, actionRecord } from '../src/modules/polity/portrait.js'
 import { checklistDistance } from '../src/modules/polity/convergence.js'
 import { threatsTo } from '../src/modules/polity/demobilize.js'
-import { kinAbroad } from '../src/modules/diplomacy/readouts.js'
+import { kinAbroad, leverage } from '../src/modules/diplomacy/readouts.js'
+import { readouts } from '../src/client/readouts.js'
 import { openStocks, closeStocks, stockOf, setStock } from '../src/modules/economics/stocks.js'
 const readJson = async p => JSON.parse(readFileSync(new URL('../' + p, import.meta.url)))
 const game = async (scenario = 'demo') => { const c = new EngineClient(); await c.init(await readPackage(readJson, `scenarios/${scenario}`), await readJson('data/ruleset.json')); return c }
@@ -77,4 +78,11 @@ test('kin abroad, laws told and the action record agree with a plain count', asy
     const before = actionRecord(ctx, id); ctx._records = null; assert.deepEqual(actionRecord(ctx, id), before) }
   const keys = Object.keys(state.polity.cells).slice(0, 12), far = (a, b, enough) => checklistDistance(ctx, a, b, enough)
   for (const a of keys) for (const b of keys) for (const eps of [0, 0.5, 2]) assert.equal(far(a, b, eps) > eps, far(a, b) > eps)
+})
+test('the rows of Countries are kept until the state changes, and are the same as counted pair by pair', async () => {
+  const c = await game('alpha'); await c.endTurn()
+  const view = c.viewCtx(), rows = readouts.countries(c, view); assert.equal(readouts.countries(c, view), rows); assert.ok(!view._eco)
+  const r2 = x => Math.round(x * 100) / 100, plain = c.ctx(), ids = rows.map(r => r.id)
+  for (const r of rows) for (const k of ['economic', 'diplomatic', 'cultural']) { const all = ids.filter(o => o !== r.id).map(o => leverage(plain, r.id, o)[k]); assert.equal(r[k], r2(all.reduce((s, x) => s + x, 0) / all.length), `${r.id} ${k}`) }
+  await c.endTurn(); assert.notEqual(readouts.countries(c, c.viewCtx()), rows)
 })

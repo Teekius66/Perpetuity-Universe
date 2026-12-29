@@ -7,6 +7,8 @@ import { beliefPct, AXES } from './foreignActs.js'
 import { DEED, SUSPICION, isNeutrality } from './termWords.js'
 import { goodsReadouts, demandByRegion, pickRegions } from './readoutsGoods.js'
 import { parseCellKey } from '../kernel/ids.js'
+import { still } from '../kernel/still.js'
+import { steady } from '../modules/economics/derive.js'
 import { tradeBetween, wealthIncome } from '../modules/economics/agreement.js'
 import { regard, rivalKey, suspicionParts } from '../modules/diplomacy/rivalry.js'
 /** The state of affairs between two Countries, the first that applies (ui__kb, Workspace Specs, Countries); null = nothing. */
@@ -36,7 +38,7 @@ export const diplomacyReadouts = {
     const into = routes.filter(r => r.from === other && r.to === country).map(r => ({ good: r.good, qty: r.qty, value: r.value, ours: r.import.rate + mineLocal(r) / (r.value || 1), theirs: r.export.rate + Math.max(0, r.local.paid - mineLocal(r)) / (r.value || 1), gain: r.import.paid + mineLocal(r), localGain: mineLocal(r), share: part(r.qty, total(need, r.good)) })).sort(byValue)
     const sum = (l, k) => l.reduce((s, r) => s + r[k], 0); return { recorded, out, in: into, totals: { sold: sum(out, 'sold'), spent: sum(into, 'value'), tariffs: sum(out, 'gain') + sum(into, 'gain') } } },
   /** What the people of `country` sold to (`out`) and bought from (`in`) every other Country last turn, in Wealth, and their `income`. */
-  partnerTrade(client, ctx, { country }) { return { recorded: !!ctx.state.economy.lastTrade, income: wealthIncome(ctx, country), by: Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && isCountry(ctx, c)).map(c => [c, tradeBetween(ctx, country, c)])) } },
+  partnerTrade(client, ctx, { country }) { return still(ctx, () => steady(ctx, () => ({ recorded: !!ctx.state.economy.lastTrade, income: wealthIncome(ctx, country), by: Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && isCountry(ctx, c)).map(c => [c, tradeBetween(ctx, country, c)])) }))) },
   /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, -100% to 100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
   opinionBreakdown(client, ctx, { observer, country }) {
     const st = ctx.state.diplomacy.leverage[`${observer}>${country}`] ?? { baseline: 0, mods: [] }, bonus = allianceBonus(ctx, observer, country), D = ctx.state.diplomacy, some = l => l.filter(r => Math.abs(r.value) > 5e-4)

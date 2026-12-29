@@ -17,7 +17,7 @@ import { opinion } from '../modules/countries/standing.js'
 import { parseCellKey } from '../kernel/ids.js'
 import { scopeCtx } from '../modules/administration/module.js'
 import { effectivePref } from '../modules/polity/cellstate.js'
-import { zones, zoneEdges, throughputCap, extract } from '../modules/economics/derive.js'
+import { zones, zoneEdges, throughputCap, extract, steady } from '../modules/economics/derive.js'
 import { regard as reputation } from '../modules/diplomacy/rivalry.js'      // what the player sees as an opinion: the conduct less the standing suspicion
 import { activeCBs, leverage, greatPowerBacked, treatyTier, power } from '../modules/diplomacy/readouts.js'
 import { convergenceCandidates } from '../modules/polity/convergence.js'
@@ -68,6 +68,17 @@ function fortRows(ctx, of = () => true) {
     return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
       type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
       men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
+/** The rows of `countries`. Every pair of Countries reads the trade network, so it is worked out once (`steady`), and the rows are kept as long as the read-only ctx they came from:
+ *  the Details panel asks for them on every redraw while a Country is selected, on every screen. */
+const rowsOf = new WeakMap()
+function countryRows(ctx) {
+  const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
+  const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
+  return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
+    const cells = cellsOf(ctx, id), people = sum(cells.map(c => c.population)), by = {}, titular = ctx.state.countries[id].titularNations ?? []; for (const c of cells) by[c.nation] = (by[c.nation] ?? 0) + c.population
+    const nations = [...new Set([...titular, ...Object.keys(by)])].map(nation => ({ nation, share: (by[nation] ?? 0) / (people || 1), titular: titular.includes(nation) })).filter(n => n.titular || n.share > 0.1).sort((a, b) => b.titular - a.titular || b.share - a.share)
+    return { id, name: ctx.state.countries[id].name, nations, population: Math.round(people), strength: strengthOf(ctx, id),
+      income: Math.round(sum(provincesOf(ctx, id).map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), ...Object.fromEntries(['economic', 'diplomatic', 'military', 'cultural'].map(k => [k, Ls.length ? r2(sum(Ls.map(L => L[k])) / Ls.length) : null])) } }) }
 export const readouts = {
   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
   estates(client, ctx, { country }) {
@@ -224,14 +235,7 @@ export const readouts = {
       return { region, levy: men(levy), potential, mobilized: levy.length > 0, on: use(levy.length ? levy : would) } })
     return { armies, types, regions, standing: { men: men(standing), cost: use(standing) }, total: { men: men(all), strength: str(all), consumption: use(all) } } },
   /** Every living Country. Its four Leverages are absolute: the mean over all other Countries (ui__kb, Rule 45), never "yours over them". */
-  countries(client, ctx) {
-    const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
-    const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
-    return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
-      const cells = cellsOf(ctx, id), people = sum(cells.map(c => c.population)), by = {}, titular = ctx.state.countries[id].titularNations ?? []; for (const c of cells) by[c.nation] = (by[c.nation] ?? 0) + c.population
-      const nations = [...new Set([...titular, ...Object.keys(by)])].map(nation => ({ nation, share: (by[nation] ?? 0) / (people || 1), titular: titular.includes(nation) })).filter(n => n.titular || n.share > 0.1).sort((a, b) => b.titular - a.titular || b.share - a.share)
-      return { id, name: ctx.state.countries[id].name, nations, population: Math.round(people), strength: strengthOf(ctx, id),
-        income: Math.round(sum(provincesOf(ctx, id).map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), ...Object.fromEntries(['economic', 'diplomatic', 'military', 'cultural'].map(k => [k, Ls.length ? r2(sum(Ls.map(L => L[k])) / Ls.length) : null])) } }) },
+  countries(client, ctx) { let rows = rowsOf.get(ctx); if (!rows) rowsOf.set(ctx, rows = steady(ctx, () => countryRows(ctx))); return rows },
   /** One row per living Country: the Region ledger's figures for a whole Empire, plus its counts, Wealth and military strength (ui__kb, Rule 47). */
   empires(client, ctx) {
     const W = ctx.state.war

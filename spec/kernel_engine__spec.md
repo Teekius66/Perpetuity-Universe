@@ -173,6 +173,7 @@ Code: `kernel/derive.js`, `kernel/clone.js`, `kernel/scope.js`, `engine.js`, `mo
 - **Owners.** `provincesOfCountry` / `landOfCountry` (`worldmap/regions.js`) list a Country's provinces; the lists are compared with the owners on every call, so a province that changes hands in the middle of a step is seen at once.
 - **End Turn warnings are made ahead.** After the prepared turn the worker posts `{id, warnings}` (`preflight` of `engine/preview.js`, a dry run); `Precompute.warnings(request)` hands them over for exactly these orders, null = the page works them out itself (no worker, a failure, another viewer).
 - `grantFor` adds an allocation result up once; do not edit a result after `resolveAllocation`.
+- **Readouts over every pair of Countries** (2026-12-29, round 21). `countries` and `partnerTrade` (`client/readouts.js`, `readoutsDiplomacy.js`) run in `steady` / `still`, so the trade network is read once and not once per pair; the rows of `countries` are kept per read-only ctx (`rowsOf`), because the Details panel asks for them on every redraw while a Country is selected. A new readout that calls `leverage`, `tradeDependency` or `tradeBetween` for many pairs must do the same, and a ctx handed to `readouts.countries` may not be edited afterwards.
 
 ## Status
 - Primitives (Scope, ModifierStack, ThresholdMeter, Stance, GameState root): tests in `tests/kernel.test.js`; scope tie-break (Estate vs Nation at equal specificity → latest declared) is now tested, so open item (b) below is effectively settled by code, pending your OK.
