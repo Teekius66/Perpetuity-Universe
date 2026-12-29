@@ -63,8 +63,9 @@ export function debateScreen(client, { key, country }) {
   if (!q) return null
   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
   const group = open ? openOf(ctx, country).filter(o => packageOf(ctx, o) === packageOf(ctx, q)) : [q]
-  const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
-  const last = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => last?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
+  const stored = d?.proposal ?? (open ? group.map(o => S.polity.debate[o.key].proposal).find(Boolean) : null)      // a debate that joined the package later shares it
+  const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(stored)
+  const last = order?.params ?? stored, vetoes = acts.map((x, i) => last?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
   const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }

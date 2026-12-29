@@ -55,7 +55,7 @@ const SCREENS = {
 const openScreen = async ([name, arg]) => { for (const id of ['draft', 'modal']) document.getElementById(id).replaceChildren(); return SCREENS[name](arg) }
 /** The button of a message: its screen over the page as it is, else (it has none, or the talks are over) the tab it belongs to. */
 const openSource = async (app, m) => { m.unread = false; if (!m.screen || !await openScreen(m.screen)) await openTab(app, m) }
-/** "Next problem" in the top bar: opens the screen of the most urgent problem not looked at yet, and starts over after the last. */
+/** "Session" in the top bar: opens the screen of the most urgent problem not looked at yet, and starts over after the last. */
 export const problems = app => (app.me() ? problemsOf(app.client, app.me()) : [])
 const shown = new Set()
 export async function openNextProblem(app) { const p = nextProblem(problems(app), shown); if (p) await openScreen(p.screen) }

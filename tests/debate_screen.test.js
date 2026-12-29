@@ -325,3 +325,15 @@ test('a draft that was never saved with the button leaves the debate undecided; 
 test('Discard drops the saved draft too', async () => {
   const w = await debating(), key = w.d.keys[0]; await w.c.submit(savedAs(w, [BREAD])); await w.c.endTurn(); await w.c.submit(order(w, 'draft', [])); await w.c.endTurn(); assert.equal(w.c.state.polity.debate[key].proposal, undefined)
 })
+
+// ---- round 21 (2026-12-29): one package answers every debate with its deadline
+import { problemsOf } from '../src/client/problems.js'
+test('one package takes all its debates out of the queue, also one that joins the deadline after the save, and is accepted for all of them', async () => {
+  const w = await debating(), D = () => w.c.state.polity.debate, me = w.me, queue = () => problemsOf(w.c, me).filter(p => p.screen[0] === 'debate'), press = () => { for (const x of Object.values(w.c.state.polity.cells)) if (x.estate === 'peasants' && w.c.viewCtx().derive.worldmap.regionOwner(x.region) === me) x.grievance = { subsistence: 0.95, fairness: 0.9 }; w.c.version++; w.c._view = null }
+  press(); const first = w.d.keys[0], late = `${me}|fairness`; assert.ok(queue().length); await w.c.submit(savedAs(w, [BREAD])); assert.equal(queue().length, 0); await w.c.endTurn(); press()
+  D()[late] = { ...structuredClone(D()[first]) }; delete D()[late].proposal; w.c.version++; w.c._view = null
+  const g = debateGroups(w.c, me).find(x => x.issues.some(i => i.key === late)); assert.deepEqual(g.issues.map(i => i.key).sort(), [first, late].sort()); assert.equal(queue().length, 0)
+  const d = debateScreen(w.c, { key: late, country: me }); assert.deepEqual(d.acts, [BREAD]); assert.equal(d.saved.same, true)
+  const end = D()[first].since + D()[first].duration; while (w.c.state.meta.turn < end) { press(); await w.c.endTurn() }
+  assert.ok(D()[first].decided.accepted); assert.ok(D()[late].decided.accepted)
+})

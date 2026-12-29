@@ -131,7 +131,7 @@ async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.u
 // ---- Orders tray + Commitments ledger
 export async function renderTray() {
   const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
-  np.textContent = todo.length ? `Next problem (${todo.length})` : 'Next problem'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
+  np.textContent = todo.length ? `Session (${todo.length})` : 'Session'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
   let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
   fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))

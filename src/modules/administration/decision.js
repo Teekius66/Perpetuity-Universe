@@ -125,6 +125,9 @@ export function dueDrafts(ctx) {
   for (const [key, d] of due) { const q = byKey[key]; if (!q || extendedNow(ctx, q)) continue
     const country = countryOf(ctx, q), { acts, vetoes = [] } = d.proposal.saved, id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(acts)}`
     if (!packages.has(id)) packages.set(id, { country, acts, vetoes, keys: [] }); packages.get(id).keys.push(key) }
+  for (const p of packages.values()) { const ends = ctx.state.polity.debate[p.keys[0]]      // a debate that joined the deadline after the last save, with no proposal of its own, belongs to the package
+    for (const [key, d] of Object.entries(ctx.state.polity.debate)) { const q = byKey[key]
+      if (q && !d.proposal && d.assembly && !d.bill && !d.decided && !d.expired && d.since + debateLength(ctx, d) === ends.since + debateLength(ctx, ends) && countryOf(ctx, q) === p.country && !extendedNow(ctx, q) && addressed(ctx, q, ctx.state.admin?.governments?.[p.country])) p.keys.push(key) } }
   return [...packages.values()].map(({ country, acts, vetoes, keys }, i) => ({ id: `draft.${turn}.${i}`, actor: { kind: 'government', country }, type: 'proposeAnswer', visibility: 'public', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true, due: true } })) }
 
 /** Module hook, called by the engine before an action is applied: a Rights/Duties act taken by the Government while a Question of its Country is being debated counts as a concession

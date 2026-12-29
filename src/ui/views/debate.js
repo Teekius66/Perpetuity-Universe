@@ -80,6 +80,9 @@ export const actText = a => orderText({ actor: { country: app.me() }, ...a }, na
 /** Region colour on the approval map: neutral to green for approval, neutral to red against. */
 export const moodColour = score => { const [r, g, b] = score >= 0 ? [40, 140, 70] : [190, 40, 30], k = 0.15 + 0.85 * Math.min(1, Math.abs(score)), mix = (a, z) => Math.round(a + (z - a) * k); return `rgb(${mix(201, r)},${mix(196, g)},${mix(184, b)})` }
 
+/** The proposed measures that are not in the package yet; of two for the same tax, law or good in the same scope only the first, as the package holds one. */
+const notYet = (proposed, held, subject) => proposed.filter((a, i) => !held.some(b => same(a, b)) && proposed.findIndex(b => same(subject(a), subject(b))) === i)
+
 async function draw() {
   const me = app.me(), d = debateScreen(app.client, { key: ui.key, country: me }), host = document.getElementById('modal')
   if (!d) return close()
@@ -123,9 +126,9 @@ async function draw() {
 
   const wish = s => h('div', { class: `deb-measure ${has(s.act) ? 'deb-mine' : 'deb-auto'}` }, h('span', null, s.rank && !s.further ? h('b', null, `${s.rank}. `) : null, actText(s.act), h('span', { class: 'muted' }, ` (for ${s.needs.map(needText).join(', ')})`), s.why ? h('div', { class: 'muted' }, levyWhy(s.why)) : null),
     has(s.act) ? button('Endorsed ✓', () => set(d.acts.filter(a => !same(a, s.act))), { class: 'good', title: 'Click again to take it out of the package', 'aria-pressed': 'true' }) : button('Endorse', () => add(s.act), { 'aria-pressed': 'false' }))
-  const more = d.suggested.filter(s => s.further)
-  const wanted = d.suggested.length ? card(law ? 'Wanted by those against it' : 'Wanted by the estates', law || more.length === d.suggested.length ? null : h('p', { class: 'muted' }, 'What people usually ask for over these issues. 1 is the most usual demand.'), d.suggested.filter(s => !s.further).map(wish),
-    more.length ? [h('p', { class: 'muted deb-further' }, more.length < d.suggested.length ? 'The usual demands together would not settle this, so they also ask for:' : 'There is nothing usual left to grant them, so they ask for:'), more.map(wish)] : null) : null
+  const more = d.suggested.filter(s => s.further), missing = notYet(d.suggested.map(s => s.act), d.acts, subject)
+  const wanted = d.suggested.length ? card(law ? 'Wanted by those against it' : 'Wanted by the estates', law || more.length === d.suggested.length ? null : h('p', { class: 'muted' }, 'What people usually ask for over these issues. 1 is the most usual demand.'), h('div', { class: 'row' }, button('Select all proposed', () => addAll(missing), { id: 'debate-all', disabled: !missing.length })), d.suggested.filter(s => !s.further).map(wish),
+    more.map(wish)) : null
 
   const types = app.client.registry.types
   const atWar = app.client.state.war.wars.some(w => w.active && !w.ended && [w.a, w.b].includes(me)), screens = { 'screen:talks': () => openTalks({}, { take: addAll }), 'screen:acts': () => openActs(null, { take: addAll }), 'screen:peace': () => openTalks({ peace: true }, { take: addAll }) }

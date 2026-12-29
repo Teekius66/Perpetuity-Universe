@@ -113,7 +113,7 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 .trade-with table { width: 100%; }
 /* One window per law */
 .law-name{cursor:pointer}.law-name:hover{text-decoration:underline}.law-group h4{margin:8px 0 2px}.law-share{white-space:nowrap}.law-share .bf-slide input[type=range]{width:110px}.law-share .bf-num{width:62px}.law-all{margin:6px 0}
-.deb-persuasion{border-top:4px solid var(--accent);border-bottom:4px solid var(--accent);margin-top:12px;padding:4px 0 6px}.deb-persuasion h4{margin:4px 0}.deb-persuasion .deb-measure{border-width:3px;border-left-width:8px}.deb-further{margin:10px 0 2px}
+.deb-persuasion{border-top:4px solid var(--accent);border-bottom:4px solid var(--accent);margin-top:12px;padding:4px 0 6px}.deb-persuasion h4{margin:4px 0}.deb-persuasion .deb-measure{border-width:3px;border-left-width:8px}
 #goods-measures button:disabled{opacity:.45;cursor:not-allowed}
 /* Build workshops */
 #draft .sheet#workshops{width:min(1240px,96vw)}#workshops .neg-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}#workshops th,#workshops td{white-space:normal;vertical-align:top}#workshops .neg-body>div:first-child td:nth-child(3){min-width:120px}
