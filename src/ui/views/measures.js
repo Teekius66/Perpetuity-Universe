@@ -6,6 +6,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import { estateParts } from '../../kernel/scope.js'
 import { measureFacts, subsidyEffect } from '../../client/measureFacts.js'
 import { lawPanel } from '../lawPanel.js'
+import { RIGHT, DUTY, RIGHT_GROUPS, lawWord } from '../../client/lawWords.js'
 import { DIMS, targetScope } from '../../client/measureEdit.js'
 
 const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
@@ -151,7 +152,6 @@ export const PANELS = {
     body: (P, V) => grid(['Good', 'Price in the capital', 'Limits now', 'Floor', 'Ceiling', 'What it does'], P.goods.map(g => { const b = P.facts.now[g], step = { step: P.facts.price[g] > 0 ? +(P.facts.price[g] / 20).toPrecision(1) : 'any' }
       return goodRow(P, g, P.facts.price[g] === null ? '—' : price(P.facts.price[g]), b ? `${b.floor ?? 'none'} to ${b.ceiling ?? 'none'}` : 'none', field(V, `floor:${g}`, step), field(V, `ceiling:${g}`, step), hint(...bandNote(P.facts, g))) })),
     acts: (P, V) => P.goods.filter(g => given(V, `floor:${g}`) || given(V, `ceiling:${g}`)).map(good => { const n = k => (given(V, `${k}:${good}`) ? Number(V[`${k}:${good}`]) : P.facts.now[good]?.[k] ?? null); return { type: 'setPriceBand', params: { good, floor: n('floor'), ceiling: n('ceiling') } } }) },
-  requisition: { title: 'Requisition', ...lawPanel('duties', 'Requisition') },
   grantGoods: { title: 'Grant goods in kind', scoped: true, help: 'Goods from the Government’s stock, shared among the chosen people by population and used before anything they buy. You may promise more than you hold: the rest is bought for them as soon as there is money and goods, and the people resent it until it is paid.',
     body: (P, V) => [grantTerms(P, V), ...[...P.facts.needs].sort((a, b) => (b.missing > 0) - (a.missing > 0)).map(r => h('div', { class: 'deb-need', 'data-need': r.goods.join('|') }, h('h4', null, r.goods.join(' or ')), h('p', null, lackText(r)),
       r.goods.map(g => { const have = P.facts.stock[g]; return h('div', { class: 'deb-row' }, h('span', null, g, h('span', { class: 'muted' }, ` (in stock: ${num(have)})`)), slider(V, `grant:${g}`, { max: Math.max(have, Math.ceil(r.toAll ?? 0), 100), step: 'any', unit: '', box: true, held: have, note: v => grantNote(P, V, g, v ?? 0) })) }))), runningGrants(P)],
@@ -168,9 +168,15 @@ export const PANELS = {
       return !f.records ? h('p', { class: 'deb-ok' }, `0 debt. ${NO_HELP}`) : h('div', null, h('p', { id: 'debt-total' }, h('b', null, `${num(f.total)} owed`), f.arrears > 0 ? `, ${num(f.arrears)} of it overdue` : '', `: ${rate(f.toCreditors, 'creditors')}, ${rate(f.toDebtors, 'debtors')}.`),
         debtTable('Creditors, who lose it', f.creditors, 'Creditor'), debtTable('Debtors, who are freed', f.debtors, 'Debtor')) },
     acts: P => (P.facts.records ? [{ type: 'forgiveDebts', params: { scope: P.scope } }] : []) },
-  rights: { title: 'Rights', ...lawPanel('rights') },
-  duties: { title: 'Duties', ...lawPanel('duties') },
 }
+/** The Rights and Duties, a panel for each: 'rights:<id>' by the group they are listed under, 'duties:<id>'. All Vetoes share one, and so do the Council and the Assemblies. */
+export const LAW_IDS = { rights: Object.fromEntries(RIGHT_GROUPS.map((g, i) => [g, [...Object.keys(RIGHT).filter(id => !id.startsWith('Veto.') && RIGHT[id].group === g).sort((a, b) => (b === 'CouncilNational') - (a === 'CouncilNational')).map(id => `rights:${id}`), ...(i === 0 ? ['rights:Veto', 'rights:Assembly'] : [])]])),
+  duties: Object.keys(DUTY).filter(id => id !== 'Taxation').map(id => `duties:${id}`) }
+const GROUP_TITLE = { 'rights:Veto': 'Veto', 'rights:Assembly': 'Council and Assemblies' }
+for (const id of [...Object.values(LAW_IDS.rights).flat(), ...LAW_IDS.duties]) { const [kind, key] = id.split(':'), w = lawWord(kind, key); PANELS[id] = { title: GROUP_TITLE[id] ?? w.name, doc: GROUP_TITLE[id] ? null : w.doc, ...lawPanel(kind, key) } }
+/** Whether the game has this law: a game started with older rules may lack one. */
+export const inRules = id => { const [kind, key] = id.split(':'); return !key || !!GROUP_TITLE[id] || app.rules[kind].includes(key) }
+PANELS.requisition = PANELS['duties:Requisition']
 
 /** Opens the sheet of one measure over the Debate Screen; `add(acts)` puts its measures into the package. `edit` = {values, index}: the measure of the package that is being changed. */
 export async function openPanel(id, d, E, add, edit = null) {

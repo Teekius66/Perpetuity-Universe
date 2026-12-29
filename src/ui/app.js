@@ -16,7 +16,7 @@ import * as economyView from './views/economy.js'
 import * as militaryView from './views/military.js'
 import * as worldView from './views/world.js'
 import { pick, TIPS } from './pickers.js'
-import { openLaws, LAW_CHAPTER } from './views/laws.js'
+import { openLaw, openLaws, LAW_WINDOW } from './views/laws.js'
 import { actText } from './views/debate.js'
 import { formHints } from '../client/formHints.js'
 import * as X from './extras.js'
@@ -128,7 +128,7 @@ async function renderTray() {
   if (app.ui.trayOpen) {
     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
     for (const o of orders) { const pv = await app.q('preview', { order: o })
-      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', LAW_CHAPTER[o.type] ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
+      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', o.type in LAW_WINDOW ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
         pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'), ' ',
         h('button', { class: 'x', onclick: async () => { await app.client.removeOrder(o.id); await renderTray() } }, '✕'))) }
     if (orders.length) body.append(h('button', { onclick: async () => { await app.client.clearOrders(); await renderTray() } }, 'Clear all')) }
@@ -178,7 +178,7 @@ async function draftOptions() {
 
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
-  if (!take && LAW_CHAPTER[type]) return openLaws(LAW_CHAPTER[type], { only: preset.only ?? null })      // laws are made in one window
+  if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))

@@ -31,7 +31,7 @@
    "grant": {"CouncilNational":["nobility"],"Veto.taxLaw":{"nobility":"strong"},"Veto.retinue":{"nobility":"strong"},"Veto.market":{"nobility":"weak"},"LocalJurisdiction":["nobility"]},
    "deny": {"MovementAutonomy":["peasants"]},
    "retinue": {"nobility":0.5},
-   "duties": {"Corvee":{"peasants":0.25},"Levy":{"nobility":1,"peasants":0.4,"burghers":0.2},"RoadWork":{"peasants":0.1},"LoyaltyOath":{"nobility":0.5}},
+   "duties": {"Corvee":{"peasants":0.25},"Levy":{"nobility":1,"peasants":0.4,"burghers":0.2},"RoadWork":{"peasants":0.1},"LoyaltyOath":{"nobility":true}},
    "tax": {"market":0.05,"wealth":0}
   },
   "manorial": {
@@ -49,7 +49,7 @@
    "grant": {"CouncilNational":["clergy"],"Veto.taxLaw":{"clergy":"strong"},"Veto.war":{"clergy":"weak"},"LocalJurisdiction":["clergy"],"LegalImmunity":["clergy"]},
    "deny": {"MarriageAutonomy":["peasants"]},
    "retinue": {"nobility":0.3},
-   "duties": {"Corvee":{"peasants":0.15},"Levy":{"nobility":0.8,"peasants":0.5},"LoyaltyOath":{"peasants":0.5,"nobility":0.5}},
+   "duties": {"Corvee":{"peasants":0.15},"Levy":{"nobility":0.8,"peasants":0.5},"LoyaltyOath":{"peasants":true,"nobility":true}},
    "tax": {"market":0.06,"wealth":0}
   },
   "merchant": {

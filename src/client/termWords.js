@@ -36,7 +36,7 @@ const AXIS = {
   LaborMigrationBan: (S, H) => `no workers may move between ${S} and ${H}`,
   DomainVeto: (S, H, t) => `${H} may veto the laws of ${S}${t.domains?.length ? ` on ${listed(t.domains.map(d => DOMAINS[d] ?? d), 6)}` : ''}` }
 export const axisText = (g, S, H) => AXIS[g.axis]?.(S, H, g.terms ?? {}) ?? `${S}: ${g.axis}`
-const value = e => (e.value === null ? 'as in the general law' : e.value === true ? 'granted' : e.value === false ? 'withdrawn' : typeof e.value === 'number' ? (e.kind === 'duties' && e.value <= 1 ? `${Math.round(e.value * 100)}%` : String(e.value)) : JSON.stringify(e.value))
+const value = e => (e.value === null ? 'as in the general law' : e.kind === 'duties' && typeof e.value === 'boolean' ? (e.value ? 'on' : 'off') : e.value === true ? 'granted' : e.value === false ? 'withdrawn' : typeof e.value === 'number' ? (e.kind === 'duties' && e.value <= 1 ? `${Math.round(e.value * 100)}%` : String(e.value)) : JSON.stringify(e.value))
 
 /** A term as a sentence about who does what. `by` put the term, `other` is the other side. */
 export function termText(spec, by, other, N) {

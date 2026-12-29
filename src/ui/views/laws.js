@@ -1,14 +1,13 @@
-// ui/views/laws.js — the law window (ui__kb, Laws and Interaction Principles): every law of the Country in one place. Choose the people, change as many laws as you like, see each one checked and what the whole bunch does next turn, enact once.
-import { h, badge } from '../dom.js'
+// ui/views/laws.js — the law windows (ui__kb, Laws and Interaction Principles): one window for each law of the Country. Choose the people it is for, set it, see it checked and what it does next turn, enact. `openLaws` is the list of all laws, each opening its own window.
+import { h } from '../dom.js'
 import { app, renderAll } from '../app.js'
 import { slider } from '../bundleForm.js'
-import { lawPanel } from '../lawPanel.js'
 import { forceHint } from '../sayPanel.js'
-import { PANELS, whoCard, blankEditor } from './measures.js'
+import { PANELS, LAW_IDS, inRules, whoCard, blankEditor } from './measures.js'
 import { actText } from './debate.js'
 import { measureFacts } from '../../client/measureFacts.js'
 import { realmFacts, checkLaws, lawOrders, lawEffect, subjectOf, LawForecast } from '../../client/lawBook.js'
-import { POLICY, bodyName, lawWord } from '../../client/lawWords.js'
+import { POLICY, RIGHT_GROUPS, bodyName, lawWord } from '../../client/lawWords.js'
 
 const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 const given = (V, k) => V[k] !== undefined && V[k] !== ''
@@ -21,49 +20,61 @@ function setting(V, key, f, now, note) {
 const choices = (V, key, now, options) => h('div', { class: 'bf-options' }, options.map(o => h('label', null, h('input', { type: 'radio', name: `law.${key}`, value: o.v, checked: (V[key] ?? now) === o.v, onchange: () => { if (o.v === now) delete V[key]; else V[key] = o.v } }), ` ${o.l}`, h('span', { class: 'muted' }, ` ${o.doc}`))))
 const field = (label, ...kids) => h('div', { class: 'bf-field' }, h('div', { class: 'bf-label' }, label), h('div', null, kids))
 
+const nationLine = (n, ...kids) => h('div', { class: 'law-entry', 'data-nation': n.nation }, h('b', null, n.nation), h('span', { class: 'muted' }, ` ${num(n.people)} people, ${pct(n.share)} of the country`), kids)
+
 /** The laws without a panel in the Debate Screen; same contract as `PANELS`, with `P.realm` = `realmFacts`. */
 const OWN = {
-  border: { title: 'Border and central planning', help: 'For the whole country. These two work at once.',
-    body: ({ realm: R }, V) => [field('Open border', setting(V, 'open', { label: 'Open border', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.openness * 100), v => [`At ${v}%, trade, loans and movement with other countries run at ${v}% of what they could be; at 0% nothing crosses.`, R.trade ? `Last turn you bought goods for ${num(R.trade.in)} abroad and sold for ${num(R.trade.out)}.` : 'Trade is known after the first turn.'])),
-      field('Central planning', setting(V, 'plan', { label: 'Central planning', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.posture * 100), (v, on) => [`At ${v}%, ${v ? `${v}% of the choice of what to make follows the plan: food, clothing and fuel first, luxuries last` : 'people make what sells best'}.`, h('span', { class: v > 0 ? 'deb-lack' : 'muted' }, `Planning wastes work: output is ${pct(R.waste * v / 100)} lower than without it${on ? ` (now ${pct(R.waste * R.posture)})` : ''}.`)]))],
-    acts: (P, V) => [...(given(V, 'open') ? [{ type: 'setBorderPolicy', params: { openness: Number(V.open) / 100 } }] : []), ...(given(V, 'plan') ? [{ type: 'setPlanningPosture', params: { posture: Number(V.plan) / 100 } }] : [])] },
-  nations: { title: 'Nations', help: 'Which nations the country belongs to, and how you treat each of them.',
-    body: ({ realm: R }, V) => R.nations.map(n => h('div', { class: 'law-entry', 'data-nation': n.nation }, h('b', null, n.nation), h('span', { class: 'muted' }, ` ${num(n.people)} people, ${pct(n.share)} of the country`),
-      n.demand ? field('Demand for autonomy', choices(V, `auto:${n.nation}`, 'later', [{ v: 'later', l: 'Answer later', doc: 'No answer counts as a refusal after a few turns.' }, { v: 'yes', l: 'Grant', doc: 'They get a strong veto over national autonomy, and are content.' }, { v: 'no', l: 'Refuse', doc: 'Their rebels turn toward independence.' }])) : null,
-      field('Ruling nation', h('label', null, h('input', { type: 'checkbox', checked: V[`rule:${n.nation}`] ?? n.titular, onchange: e => { if (e.target.checked === n.titular) delete V[`rule:${n.nation}`]; else V[`rule:${n.nation}`] = e.target.checked } }), ' The country is theirs'), hint(n.titular ? 'Losing this hurts their standing and their view of you.' : 'Gaining this raises their Prestige and their view of you.')),
-      field('Policy', choices(V, `policy:${n.nation}`, n.policy, POLICY.map(o => (o.v === 'accommodate' ? { ...o, doc: `${o.doc.replace('some', num(R.impact.coordination))}` } : o)))))),
-    acts: ({ realm: R }, V) => { const rule = R.nations.filter(n => V[`rule:${n.nation}`] ?? n.titular).map(n => n.nation), out = R.nations.some(n => V[`rule:${n.nation}`] !== undefined) ? [{ type: 'setTitularNations', params: { nations: rule } }] : []
-      for (const n of R.nations) { if (V[`policy:${n.nation}`]) out.push({ type: 'setAssimilationPolicy', params: { nation: n.nation, policy: V[`policy:${n.nation}`] } }); const a = V[`auto:${n.nation}`]; if (a && a !== 'later') out.push({ type: 'answerAutonomy', params: { nation: n.nation, grant: a === 'yes' } }) }
-      return out } },
-  estates: { title: 'Estates', help: 'Between which estates people may move, and merging estates that no longer differ.',
+  border: { title: 'Open border', help: 'For the whole country. It works at once.',
+    body: ({ realm: R }, V) => field('Open border', setting(V, 'open', { label: 'Open border', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.openness * 100), v => [`At ${v}%, trade, loans and movement with other countries run at ${v}% of what they could be; at 0% nothing crosses.`, R.trade ? `Last turn you bought goods for ${num(R.trade.in)} abroad and sold for ${num(R.trade.out)}.` : 'Trade is known after the first turn.'])),
+    acts: (P, V) => (given(V, 'open') ? [{ type: 'setBorderPolicy', params: { openness: Number(V.open) / 100 } }] : []) },
+  planning: { title: 'Central planning', help: 'For the whole country. It works at once.',
+    body: ({ realm: R }, V) => field('Central planning', setting(V, 'plan', { label: 'Central planning', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.posture * 100), (v, on) => [`At ${v}%, ${v ? `${v}% of the choice of what to make follows the plan: food, clothing and fuel first, luxuries last` : 'people make what sells best'}.`, h('span', { class: v > 0 ? 'deb-lack' : 'muted' }, `Planning wastes work: output is ${pct(R.waste * v / 100)} lower than without it${on ? ` (now ${pct(R.waste * R.posture)})` : ''}.`)])),
+    acts: (P, V) => (given(V, 'plan') ? [{ type: 'setPlanningPosture', params: { posture: Number(V.plan) / 100 } }] : []) },
+  titular: { title: 'Ruling nations', help: 'Which nations the country belongs to.',
+    body: ({ realm: R }, V) => R.nations.map(n => nationLine(n, h('label', null, h('input', { type: 'checkbox', checked: V[`rule:${n.nation}`] ?? n.titular, onchange: e => { if (e.target.checked === n.titular) delete V[`rule:${n.nation}`]; else V[`rule:${n.nation}`] = e.target.checked } }), ' The country is theirs'), hint(n.titular ? 'Losing this hurts their standing and their view of you.' : 'Gaining this raises their Prestige and their view of you.'))),
+    acts: ({ realm: R }, V) => (R.nations.some(n => V[`rule:${n.nation}`] !== undefined) ? [{ type: 'setTitularNations', params: { nations: R.nations.filter(n => V[`rule:${n.nation}`] ?? n.titular).map(n => n.nation) } }] : []) },
+  policy: { title: 'Policy toward a Nation', help: 'How you treat each nation of the country.',
+    body: ({ realm: R }, V) => R.nations.map(n => nationLine(n, choices(V, `policy:${n.nation}`, n.policy, POLICY.map(o => (o.v === 'accommodate' ? { ...o, doc: `${o.doc.replace('some', num(R.impact.coordination))}` } : o))))),
+    acts: ({ realm: R }, V) => R.nations.filter(n => V[`policy:${n.nation}`]).map(n => ({ type: 'setAssimilationPolicy', params: { nation: n.nation, policy: V[`policy:${n.nation}`] } })) },
+  autonomy: { title: 'Answer a demand for autonomy', help: 'No answer counts as a refusal after a few turns.',
+    body: ({ realm: R }, V) => { const asking = R.nations.filter(n => n.demand); return asking.length ? asking.map(n => nationLine(n, choices(V, `auto:${n.nation}`, 'later', [{ v: 'later', l: 'Answer later', doc: 'They go on waiting.' }, { v: 'yes', l: 'Grant', doc: 'They get a strong veto over national autonomy, and are content.' }, { v: 'no', l: 'Refuse', doc: 'Their rebels turn toward independence.' }]))) : h('p', { class: 'muted' }, 'No nation demands autonomy now.') },
+    acts: ({ realm: R }, V) => R.nations.filter(n => ['yes', 'no'].includes(V[`auto:${n.nation}`])).map(n => ({ type: 'answerAutonomy', params: { nation: n.nation, grant: V[`auto:${n.nation}`] === 'yes' } })) },
+  mobility: { title: 'Limits on moving between estates', help: 'Between which estates people may move.',
     body: ({ realm: R }, V) => [h('p', { class: 'muted' }, 'People may move when the step up in Prestige is not above the limit. How many do so is the Right “Moving between estates”.'),
       R.gaps.length ? h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, ['From', 'To', 'Step in Prestige', 'Limit'].map(x => h('th', null, x)))), h('tbody', null, R.gaps.map(g => h('tr', null, h('td', null, g.from), h('td', null, g.to), h('td', { class: 'num' }, num(g.rise)),
-        h('td', null, setting(V, `gap:${g.from}>${g.to}`, { label: `${g.from} to ${g.to}`, min: -10, max: Math.max(10, Math.ceil(Math.abs(g.rise)) + 2), step: 0.5 }, g.now, (v, on) => [g.now === null && !on ? 'No limit is set: nobody may move.' : g.rise > v ? `On average the step is above this limit: most may not move.` : g.mobility > 0 ? `Open: about ${num(g.people * g.mobility * R.mobilityShare)} of ${num(g.people)} people a turn.` : h('span', { class: 'deb-lack' }, 'Open, but these people lack the Right to move between estates.')])))))) ) : h('p', { class: 'muted' }, 'You have one estate only.'),
-      field('Merge equal estates', h('label', null, h('input', { type: 'checkbox', checked: !!V.merge, disabled: !R.pairs.length, onchange: e => { if (e.target.checked) V.merge = '1'; else delete V.merge } }), R.pairs.length ? ` Merge ${R.pairs.length} pairs` : ' Merge them'), hint(R.pairs.length ? 'Estates of one nation and region with the same Rights and Duties become one. This can not be undone.' : 'Not possible now: no two estates have the same Rights and Duties.'), R.pairs.length ? h('div', { class: 'deb-scroll' }, R.pairs.map(p => h('div', { class: 'muted' }, p.map(k => k.split('|').join(' · ')).join(' with ')))) : null)],
-    acts: ({ realm: R }, V) => [...R.gaps.filter(g => given(V, `gap:${g.from}>${g.to}`)).map(g => ({ type: 'setMobilityGap', params: { from: g.from, to: g.to, gap: Number(V[`gap:${g.from}>${g.to}`]) } })), ...(V.merge ? [{ type: 'declareConvergence', params: { scope: null } }] : [])] },
+        h('td', null, setting(V, `gap:${g.from}>${g.to}`, { label: `${g.from} to ${g.to}`, min: -10, max: Math.max(10, Math.ceil(Math.abs(g.rise)) + 2), step: 0.5 }, g.now, (v, on) => [g.now === null && !on ? 'No limit is set: nobody may move.' : g.rise > v ? `On average the step is above this limit: most may not move.` : g.mobility > 0 ? `Open: about ${num(g.people * g.mobility * R.mobilityShare)} of ${num(g.people)} people a turn.` : h('span', { class: 'deb-lack' }, 'Open, but these people lack the Right to move between estates.')])))))) ) : h('p', { class: 'muted' }, 'You have one estate only.')],
+    acts: ({ realm: R }, V) => R.gaps.filter(g => given(V, `gap:${g.from}>${g.to}`)).map(g => ({ type: 'setMobilityGap', params: { from: g.from, to: g.to, gap: Number(V[`gap:${g.from}>${g.to}`]) } })) },
+  merge: { title: 'Merge equal estates', help: 'Estates that no longer differ become one.',
+    body: ({ realm: R }, V) => [field('Merge equal estates', h('label', null, h('input', { type: 'checkbox', checked: !!V.merge, disabled: !R.pairs.length, onchange: e => { if (e.target.checked) V.merge = '1'; else delete V.merge } }), R.pairs.length ? ` Merge ${R.pairs.length} pairs` : ' Merge them'), hint(R.pairs.length ? 'Estates of one nation and region with the same Rights and Duties become one. This can not be undone.' : 'Not possible now: no two estates have the same Rights and Duties.'), R.pairs.length ? h('div', { class: 'deb-scroll' }, R.pairs.map(p => h('div', { class: 'muted' }, p.map(k => k.split('|').join(' · ')).join(' with ')))) : null)],
+    acts: (P, V) => (V.merge ? [{ type: 'declareConvergence', params: { scope: null } }] : []) },
 }
-const CHAPTERS = [...['rights', 'duties', 'taxes'].map(id => [id, PANELS]), ...['nations', 'estates', 'border'].map(id => [id, OWN]), ...['tariffs', 'subsidies', 'priceBands'].map(id => [id, PANELS])]
-/** The chapter of the window where a law is made. */
-export const LAW_CHAPTER = { reformRightsDuties: 'rights', setAssembly: 'rights', setTaxLaw: 'taxes', setTariff: 'tariffs', setSubsidy: 'subsidies', setPriceBand: 'priceBands', setBorderPolicy: 'border', setPlanningPosture: 'border', setTitularNations: 'nations', setAssimilationPolicy: 'nations', answerAutonomy: 'nations', setMobilityGap: 'estates', declareConvergence: 'estates' }
+const lawOf = id => PANELS[id] ?? OWN[id]
+/** Every law with a window of its own, in the groups of the list. */
+const LAW_LIST = [...RIGHT_GROUPS.map(g => [g, LAW_IDS.rights[g]]), ['Duties', LAW_IDS.duties], ['Taxes and trade', ['taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning']], ['Nations', ['titular', 'policy', 'autonomy']], ['Estates', ['mobility', 'merge']]]
+/** The window in which an act is made; the Rights and Duties have one each (`openLaws` lists them). */
+export const LAW_WINDOW = { reformRightsDuties: null, setAssembly: 'rights:Assembly', setTaxLaw: 'taxes', setTariff: 'tariffs', setSubsidy: 'subsidies', setPriceBand: 'priceBands', setBorderPolicy: 'border', setPlanningPosture: 'planning', setTitularNations: 'titular', setAssimilationPolicy: 'policy', answerAutonomy: 'autonomy', setMobilityGap: 'mobility', declareConvergence: 'merge' }
 
 const ui = { forecast: null, client: null, run: 0 }
-/** Opens the window. `only` = 'rights:<id>' | 'duties:<id>': a window with this one law and its target groups; 'rights:Veto' = every kind of Veto. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
-export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null, only = null } = {}) {
-  const [oneKind, oneId] = only?.split(':') ?? [], shown = only ? [[oneKind, { [oneKind]: { title: lawWord(oneKind, oneId).name, ...lawPanel(oneKind, oneId) } }]] : CHAPTERS, sets = Object.fromEntries(shown); if (only) chapter = oneKind
-  const me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, open = new Set([chapter]), forced = new Set()
-  if (only) for (const k of ['nation', 'estate', 'region']) E.open.add(k)
-  for (const k of ['nation', 'estate', 'region']) if (scope?.[k]) E.pick[k].add(scope[k])
-  let V = {}, kept = [], bodies = {}, seen = '', checks = []
+/** The list of all laws; each one opens its own window. */
+export function openLaws() {
+  const host = document.getElementById('draft'); ui.run++; ui.forecast?.stop()
+  host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id) }, lawOf(id).title))))),
+    h('div', { class: 'row neg-foot' }, h('button', { class: 'no', onclick: () => host.replaceChildren() }, 'Cancel')))) }
+/** Opens the window of one law. `id` = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' (every kind of Veto) | 'rights:Assembly' (the Council and the Assemblies) | a law of the whole Country ('taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning', 'titular', 'policy', 'autonomy', 'mobility', 'merge').
+ *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
+export async function openLaw(id, { good = null, scope = app.ui.filter } = {}) {
+  const law = lawOf(id), me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, forced = new Set(), relevant = new Set(good ? [good] : [])
+  for (const k of ['nation', 'estate', 'region']) { E.open.add(k); if (scope?.[k]) E.pick[k].add(scope[k]) }
+  let V = {}, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
-  const who = await whoCard(d, E, () => redraw(true)), realm = realmFacts(app.client, { country: me })
-  const params = id => { const keys = who.keys(); return { rules: app.rules, relevant: new Set(), drafted: {}, refresh: () => draw(id), scope: who.scope(), keys, realm, goods: [...app.rules.goods], facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
-  const draw = id => { const def = sets[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
-  const redraw = scopedOnly => { for (const [id, set] of shown) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
+  const who = law.scoped ? await whoCard(d, E, () => redraw()) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
+  const params = () => { const keys = who?.keys() ?? []; return { rules: app.rules, relevant, drafted: {}, refresh: () => redraw(), scope: who?.scope(), keys, realm, goods: [...app.rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
+  const redraw = () => { const P = params(); body.replaceChildren(h('p', { class: 'muted' }, law.help), ...[who && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : law.body(P, V)].flat().filter(Boolean)); collect() }
 
-  /** The laws chosen now; a chapter that is not complete says why. */
-  const chosen = () => { const problems = [], live = shown.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
-    try { const P = params(id); return set[id].scoped && !P.keys.length ? [] : set[id].acts(P, V) } catch (e) { problems.push(e.message); return [] } })
+  /** The laws chosen now; a law that is not complete says why. */
+  const chosen = () => { const problems = []; let live = []
+    if (Object.keys(V).length) try { const P = params(); live = who && !P.keys.length ? [] : law.acts(P, V) } catch (e) { problems.push(e.message) }
     const now = new Set(live.map(subjectOf)); return { acts: [...kept.filter(a => !now.has(subjectOf(a))), ...live], problems, live } }
   const list = h('div', { id: 'law-list' }), result = h('div', { id: 'law-effect' }), foot = h('div', { class: 'row neg-foot' })
   let timer = null
@@ -84,10 +95,10 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
       h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: it is in force at once, and those against it resent it as unfair')) }
   const show = ({ acts, problems, live }) => {
     const bad = checks.filter(c => !c.ok).length + problems.length
-    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, only === 'rights:Veto' ? 'Nothing is changed yet. Choose the target groups and the vetoes they get or lose.' : only ? 'Nothing is changed yet. Choose the target groups and move the slider.' : 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
+    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, who ? 'Nothing is changed yet. Choose the target groups and set the law for them.' : 'Nothing is changed yet.')]),
       ...acts.map((a, i) => { const c = checks[i], s = subjectOf(a); return h('div', { class: `deb-measure ${c.ok ? 'bf-on' : 'bf-bad'}` }, h('span', null, actText(a), h('span', { class: 'muted' }, c.assembly && !c.imposed && !c.refusers.length ? ` (to the ${bodyName(c.assembly.assemblies)})` : c.dial ? ' (at once)' : ' (at the end of the turn)'), c.why ? h('div', { class: 'bf-why' }, `Not possible: ${c.why}`) : null,
         c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : c.imposed ? [`. You force it through: ${c.mild.length === c.refusers.length ? 'some' : 'huge'} grievance for these ${num(souls(c.refusers))} people${c.mild.length && c.mild.length < c.refusers.length ? ' (much less for the weak vetoes)' : ''}${c.others.length ? `, less for ${num(souls(c.others))} others who hold a veto` : ''}. `, h('button', { onclick: () => { forced.delete(s); collect() } }, 'Don’t force it')] : ['. ', h('button', { class: 'third law-through', title: forceHint(c.refusers.length, c.mild.length), onclick: () => { forced.add(s); collect() } }, 'Force through veto')]) : null, c.overridden?.length && !c.assembly ? h('div', { class: 'muted' }, `Two thirds of the vote override the weak veto of ${names(c.overridden)}.`) : null, c.assembly && !c.refusers.length ? inAssembly(c, s) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
-      live.length ? h('button', { title: 'Keeps these laws in the list and clears the choices, so that you can set other laws for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
+      live.length && who ? h('button', { title: 'Keeps this in the list and clears the choices, so that you can set the same law for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
     foot.replaceChildren(h('button', { class: 'yes', id: 'law-enact', disabled: !acts.length || !!bad, onclick: () => enact(acts) }, acts.length > 1 ? `Enact ${acts.length} laws` : 'Enact'), h('button', { class: 'no', onclick: close }, 'Cancel'), h('span', { class: 'bf-why' }, bad ? `${bad} of the chosen laws can not pass. Change it, take it out or force it through.` : ''))
     if (!acts.length || bad) { ui.forecast.stop(); return result.replaceChildren(acts.length ? h('p', { class: 'muted' }, 'The consequences are shown once every law can pass.') : '') }
     const mark = seen; effect(ui.forecast.get(me, lawOrders(me, acts, checks), f => { if (run === ui.run && mark === seen) effect(f) })) }
@@ -109,7 +120,6 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
     if (queued) app.ui.trayOpen = true
     await renderAll() }
 
-  const chapters = shown.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return only ? bodies[id] : h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
-  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, only ? lawWord(oneKind, oneId).name : 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
+  const left = h('div', { class: 'bf-left' }, who?.el, body), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet', 'data-law-window': id }, h('h3', null, law.title), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
   for (const e of ['input', 'change', 'click']) left.addEventListener(e, collect)
-  host.replaceChildren(sheet); redraw(); if (focus) left.querySelector(`[data-law="${focus}"]`)?.closest('details')?.setAttribute('open', ''), left.querySelector(`[data-law="${focus}"]`)?.scrollIntoView({ block: 'center' }) }
+  host.replaceChildren(sheet); redraw() }

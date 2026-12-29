@@ -22,7 +22,7 @@ function decree(c, me, laws) { const L = c.state.polity.law[me]; for (const [kin
 async function pair(laws, turns = 1, warm = 1) { const a = await demo(warm), b = await demo(warm); decree(b.c, b.me, laws); for (let i = 0; i < turns; i++) { await a.c.endTurn(); await b.c.endTurn() } return { plain: a.c, law: b.c, me: a.me, keys: ownCells(a.c.viewCtx(), a.me).filter(k => b.c.state.polity.cells[k]) } }
 
 test('silence and the ordinary state play the same turn', async () => {
-  const { plain, law } = await pair([['rights', 'ForeignTradeAccess', true], ['rights', 'SkilledLabourPermissions', 'all'], ['rights', 'MarriageAutonomy', true], ['rights', 'LegalImmunity', false], ['rights', 'TariffExemption', false], ['duties', 'Corvee', 0], ['duties', 'Hospitality', 0], ['duties', 'LoyaltyOath', 0], ['duties', 'SkilledLabourDuty', 0]], 2)
+  const { plain, law } = await pair([['rights', 'ForeignTradeAccess', true], ['rights', 'SkilledLabourPermissions', 'all'], ['rights', 'MarriageAutonomy', true], ['rights', 'LegalImmunity', false], ['rights', 'TariffExemption', false], ['duties', 'Corvee', 0], ['duties', 'Hospitality', 0], ['duties', 'LoyaltyOath', false], ['duties', 'SkilledLabourDuty', 0]], 2)
   const seen = c => JSON.stringify(Object.fromEntries(Object.entries(c.state.polity.cells).map(([k, x]) => [k, [x.population, x.wealth, x.labour, x.grievance]]))); assert.equal(seen(law), seen(plain))
 })
 
@@ -97,8 +97,8 @@ test('immunity weakens Control and frightens the neighbours; a marriage ban stre
   decree(c, me, [['rights', 'LegalImmunity', true, { kind: 'estate', estate: 'nobility' }]]); let ctx = c.viewCtx(); assert.ok(Math.abs(courtReach(ctx, noble) - 0.7) < 1e-9); assert.equal(courtReach(ctx, other), 1); assert.ok(at(noble).involuntary <= 0.7)
   assert.ok(lawFactors(ctx, noble, 'security')[0].value < 0 && lawFactors(ctx, noble, 'identity_autonomy')[0].value < 0 && lawFactors(ctx, other, 'security')[0].value > 0)
   decree(c, me, [['rights', 'LegalImmunity', false], ['rights', 'MarriageAutonomy', false]]); ctx = c.viewCtx(); assert.ok(Math.abs(controlReach(ctx, other) - 4 / 3) < 1e-9); assert.ok(at(big).involuntary > was.involuntary); assert.ok(lawFactors(ctx, other, 'identity_autonomy')[0].value > 0)
-  decree(c, me, [['rights', 'MarriageAutonomy', true], ['duties', 'LoyaltyOath', 1]]); assert.ok(Math.abs(at(other).voluntary - Math.min(1, before.voluntary + 0.15)) < 1e-9); assert.equal(at(other).involuntary, before.involuntary)
-  const p = await pair([['duties', 'LoyaltyOath', 1]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).luxury > 0.01 && g(p.plain, x).luxury < 0.8); assert.ok(g(p.law, k).luxury > g(p.plain, k).luxury)
+  decree(c, me, [['rights', 'MarriageAutonomy', true], ['duties', 'LoyaltyOath', true]]); assert.ok(Math.abs(at(other).voluntary - Math.min(1, before.voluntary + 0.15)) < 1e-9); assert.equal(at(other).involuntary, before.involuntary)
+  const p = await pair([['duties', 'LoyaltyOath', true]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).luxury > 0.01 && g(p.plain, x).luxury < 0.8); assert.ok(g(p.law, k).luxury > g(p.plain, k).luxury)
 })
 
 test('freed goods pay no import tariff; the others pay no more than before and the rest is lost', () => {

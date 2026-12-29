@@ -123,12 +123,12 @@ export function offers(ctx, n, me, N = x => x) {
 /** What a Government can offer to its rebels: every Right they lack, every Duty they bear, and secession. */
 function internalOffers(ctx, n) {
   const bloc = ctx.state.war.blocs?.[ctx.state.war.wars.find(w => w.id === n.war)?.b], key = bloc && Object.values(ctx.state.polity.cells).find(c => c.flags?.rebel === bloc.id)?.key
-  const entry = (kind, id, def) => { const cur = key && (kind === 'rights' ? ctx.derive.polity.right(key, id) : ctx.derive.polity.duty(key, id, 0)), type = def.valueType, rate = kind === 'duties', now = typeof cur === 'number' ? cur : 0
-    if (type === 'bitmask' || (type === 'bool' && cur === true) || (type === 'veto' && [true, 'strong'].includes(cur)) || (type === 'scopeList' && cur) || (rate && !(now > 0))) return null
+  const entry = (kind, id, def) => { const cur = key && (kind === 'rights' ? ctx.derive.polity.right(key, id) : ctx.derive.polity.duty(key, id, 0)), type = def.valueType, sworn = kind === 'duties' && type === 'bool', rate = kind === 'duties' && !sworn, now = typeof cur === 'number' ? cur : 0
+    if (type === 'bitmask' || (sworn ? cur !== true : type === 'bool' && cur === true) || (type === 'veto' && [true, 'strong'].includes(cur)) || (type === 'scopeList' && cur) || (rate && !(now > 0))) return null
     const top = rate ? now * 100 : Math.max(1, now + 1)
-    return { id: `${kind}:${id}`, group: rate ? 'Lighter duties' : 'New rights', name: LAW[id] ?? id, doc: rate ? `They bear ${+(now * 100).toFixed(1)}% now.` : typeof cur === 'number' ? `It stands at ${cur} now.` : 'They do not have it now.',
+    return { id: `${kind}:${id}`, group: kind === 'duties' ? 'Lighter duties' : 'New rights', name: LAW[id] ?? id, doc: sworn ? 'They are bound by it now; it would be lifted.' : rate ? `They bear ${+(now * 100).toFixed(1)}% now.` : typeof cur === 'number' ? `It stands at ${cur} now.` : 'They do not have it now.',
       fields: () => (type === 'bool' || type === 'veto' || type === 'scopeList' ? [] : [{ name: 'value', label: 'New value', type: 'number', min: rate ? 0 : now, max: +top.toFixed(2), step: rate ? 1 : 0.1, def: rate ? 0 : top, unit: rate ? '%' : '' }]),
-      build: v => ({ kind: 'Concession', entry: { kind, id, value: type === 'veto' ? 'strong' : type === 'bool' || type === 'scopeList' ? true : rate ? v.value / 100 : v.value } }),
+      build: v => ({ kind: 'Concession', entry: { kind, id, value: sworn ? false : type === 'veto' ? 'strong' : type === 'bool' || type === 'scopeList' ? true : rate ? v.value / 100 : v.value } }),
       read: s => (s.kind === 'Concession' && s.entry?.kind === kind && s.entry.id === id ? (typeof s.entry.value === 'number' ? { value: rate ? s.entry.value * 100 : s.entry.value } : {}) : null) } }
   return [...Object.entries(ctx.ruleset.rights ?? {}).map(([id, d]) => entry('rights', id, d)), ...Object.entries(ctx.ruleset.duties ?? {}).map(([id, d]) => entry('duties', id, d))].filter(Boolean)
     .concat({ id: 'secession', group: 'Secession', name: 'Let them leave', doc: 'The rebels found their own country on the land they hold.', fields: () => [], build: () => ({ kind: 'Secession' }), read: s => (s.kind === 'Secession' ? {} : null) }) }

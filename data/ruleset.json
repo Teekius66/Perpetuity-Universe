@@ -1448,7 +1448,7 @@
    "prestigeWeight": 0.5
   },
   "LoyaltyOath": {
-   "valueType": "amount",
+   "valueType": "bool",
    "prestigeWeight": 0.5
   },
   "Demotion": {

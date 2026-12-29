@@ -1,9 +1,9 @@
-// ui/sayPanel.js — the parts of the Rights panel on who has a say (ui__kb, Laws: Say in government): the domains of a seat, the Council and the Assemblies, and the Vetoes, which open in a window of their own.
+// ui/sayPanel.js — the parts of the Rights panel on who has a say (ui__kb, Laws: Say in government): the domains of a seat, the Council and the Assemblies, and the words about Vetoes.
 // Values: `dom.<seat>.<domain>` = false for a domain the seat does not speak on; `bind.<seat>` = true when its decisions are obligatory; `asm.empire` / `asm.region:<Region>` = 'on' | 'off', absent = don't change.
 import { h } from './dom.js'
 import { app } from './app.js'
 import { sayFacts } from '../client/lawBook.js'
-import { DOMAIN, VETO_LEVEL } from '../client/lawWords.js'
+import { DOMAIN } from '../client/lawWords.js'
 
 export const SEAT_IDS = ['CouncilNational', 'CouncilRegional']
 const count = x => Math.round(x).toLocaleString('en'), changed = el => el.dispatchEvent(new Event('change', { bubbles: true }))
@@ -42,13 +42,3 @@ export function assemblyActs(V) {
 export const VETO_HELP = 'Strong: they can block any decision, yours or that of the other estates. Weak: they can block it unless two thirds of the Council or Assembly are in favour. You can force a decision through a veto: those you ignore will resent it hugely, the other holders of a veto less. Where no Council or Assembly speaks on the matter, ignoring a weak veto costs much less.'
 /** The price of forcing a decision through, as the hint of its button; `mild` of the `all` ignored holders have a weak veto that no Council or Assembly could override. */
 export const forceHint = (all, mild) => (mild && mild === all ? 'They obey. Their veto is weak and no Council or Assembly speaks on this, so they and the other holders of a veto will resent it only a little' : `They obey, but those whose veto you ignore will resent it hugely${mild ? ' (those with a weak veto much less)' : ''}, and the other holders of a veto less`)
-/** One line for all Vetoes, with a button that opens them in a window of their own. `entry(id)` builds an entry of the panel; the choices count at once, the window only closes. */
-export function vetoLine(P, V, F, ids, entry) {
-  const line = h('div', { 'data-law': 'vetoes' }), chosen = () => ids.filter(id => V[`rights:${id}`] !== undefined), held = ids.filter(id => F.entries[id].held > 0)
-  const say = held.map(id => `${DOMAIN[id.slice(5)] ?? id.slice(5)} (${[...new Set(F.entries[id].values)].map(v => VETO_LEVEL[v]).filter(Boolean).join(' and ')})`).join(', ')
-  const open = () => { const win = h('dialog', { class: 'veto-win', id: 'veto-window' }), shut = () => { win.close(); win.remove(); draw() }
-    win.append(h('h3', null, 'Veto'), h('p', { class: 'muted' }, VETO_HELP), h('div', { class: 'law-list' }, ids.map(entry)), h('div', { class: 'row neg-foot' }, h('button', { class: 'yes', onclick: shut }, 'Done')))
-    win.addEventListener('cancel', e => { e.preventDefault(); shut() }); line.append(win); win.showModal() }
-  const draw = () => { const n = chosen().length; line.className = n ? 'law-entry bf-own' : 'law-entry'
-    line.replaceChildren(h('div', { class: 'law-line' }, h('div', null, h('b', null, 'Veto'), h('span', { class: 'muted' }, ` now: ${say || 'none'}`), n ? h('div', { class: 'muted' }, `Changed here: ${chosen().map(id => DOMAIN[id.slice(5)] ?? id.slice(5)).join(', ')}`) : null), h('button', { class: 'veto-open', onclick: open }, 'Open'))) }
-  draw(); return line }

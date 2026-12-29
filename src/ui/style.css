@@ -110,3 +110,5 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 .trade-with-country { margin: 10px 0; }
 .trade-with table.grid th, .trade-with table.grid td { white-space: normal; padding: 3px 3px; font-size: 11.5px; line-height: 1.2; vertical-align: bottom; }
 .trade-with table { width: 100%; }
+/* One window per law */
+.law-name{cursor:pointer}.law-name:hover{text-decoration:underline}.law-group h4{margin:8px 0 2px}.law-share{white-space:nowrap}.law-share .bf-slide input[type=range]{width:110px}.law-share .bf-num{width:62px}.law-all{margin:6px 0}

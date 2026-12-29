@@ -17,7 +17,7 @@ const diffValue = (a, b) => {                                                   
 export function checklistDistance(ctx, keyA, keyB) {
   let d = 0
   for (const id of Object.keys(ctx.ruleset.rights ?? {})) d += diffValue(ctx.derive.polity.right(keyA, id), ctx.derive.polity.right(keyB, id))
-  for (const id of Object.keys(ctx.ruleset.duties ?? {})) d += diffValue(ctx.derive.polity.duty(keyA, id), ctx.derive.polity.duty(keyB, id))
+  for (const id of Object.keys(ctx.ruleset.duties ?? {})) { const none = ctx.ruleset.duties[id].valueType === 'bool' ? false : undefined; d += diffValue(ctx.derive.polity.duty(keyA, id, none), ctx.derive.polity.duty(keyB, id, none)) }
   const seats = k => ctx.derive.polity.seatsMark?.(k)
   if (seats(keyA) !== seats(keyB)) d += 1
   const freed = k => { const g = freedGoods(ctx, k); return g instanceof Set ? [...g].sort().join() : g }

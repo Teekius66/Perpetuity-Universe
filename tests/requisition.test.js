@@ -38,7 +38,7 @@ test('the list is checked: known goods, at least one', () => {
 
 test('the law window knows what the chosen goods are worth and what is in stock', async () => {
   const { c, me, stock } = await game([entry(0.4, ['Grain'])]), f = entryFacts(c, { country: me, kind: 'duties', keys: ownCells(c.viewCtx(), me) }), list = f.takenGoods
-  assert.equal(list.length, Object.keys(rules.goods).length); assert.ok(list.some(x => x.left > 0 && x.made > 0)); const g = list.find(x => x.id === 'Grain'); assert.equal(g.held, stock.Grain ?? 0); assert.equal(g.on, true); assert.equal(list.find(x => x.id !== 'Grain').on, false)
+  assert.equal(list.length, Object.keys(rules.goods).length); assert.ok(list.some(x => x.left > 0 && x.made > 0)); const g = list.find(x => x.id === 'Grain'); assert.equal(g.held, stock.Grain ?? 0); assert.equal(g.mine, 0.4); assert.equal(list.find(x => x.id !== 'Grain').mine, 0)
 })
 
 test('requisitions of several laws add up for each good, never above all of it', () => {
@@ -52,7 +52,7 @@ test('two laws take the sum of their shares, and the window tells what the other
   const region = parseCellKey(ownCells((await game(null)).c.viewCtx(), (await game(null)).me)[0]).region, scope = { kind: 'region', region }, plain = await game(null), stock = async l => { const g = await game(l); return (g.stock.Grain ?? 0) - (plain.stock.Grain ?? 0) }
   const both = await stock([entry(0.2, ['Grain']), entry(0.1, ['Grain'], scope)]), wide = await stock([entry(0.2, ['Grain'])]), narrow = await stock([entry(0.1, ['Grain'], scope)]); assert.ok(narrow > 0); assert.ok(Math.abs(both - wide - narrow) < 1e-6 * both, `${both} is not ${wide} + ${narrow}`)
   const { c, me } = await game([entry(0.2, ['Grain']), entry(0.1, ['Grain'], scope)]), keys = ownCells(c.viewCtx(), me).filter(k => parseCellKey(k).region === region), F = entryFacts(c, { country: me, kind: 'duties', keys, scope }), g = F.takenGoods.find(x => x.id === 'Grain')
-  assert.ok(Math.abs(g.share - 0.2) < 1e-9); assert.equal(F.entries.Requisition.mine, 0.1); assert.ok(Math.abs(F.entries.Requisition.now - 0.3) < 1e-9); assert.equal(F.entries.Requisition.reach, 1)
+  assert.ok(Math.abs(g.share - 0.2) < 1e-9); assert.equal(g.mine, 0.1); assert.ok(Math.abs(F.entries.Requisition.now - 0.3) < 1e-9); assert.equal(F.entries.Requisition.reach, 1)
 })
 
 test('a court passes on the sum: Corvee x the combined share of the others', async () => {

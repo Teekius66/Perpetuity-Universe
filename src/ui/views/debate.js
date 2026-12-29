@@ -12,8 +12,9 @@ import { PackageForecast, forecastLength, sideOf, peopleOf } from '../../client/
 import { shortages } from '../../client/measureFacts.js'
 import { editOf } from '../../client/measureEdit.js'
 import { parseCellKey } from '../../kernel/ids.js'
-import { PANELS, openPanel, whoCard, blankEditor } from './measures.js'
+import { PANELS, LAW_IDS, inRules, openPanel, whoCard, blankEditor } from './measures.js'
 import { DEMOB } from '../../modules/polity/demobilize.js'
+import { lawsNamed } from '../../modules/administration/assembly.js'
 import { CLAIM } from '../../modules/polity/say.js'
 import { minimap } from '../minimap.js'
 
@@ -31,7 +32,7 @@ export const MEASURES = {
     'Works and labour': ['buildWarehouse', 'constructTradeInfra', 'fundIncentive'],
     Treasury: ['mint', 'borrow'] },
   'Law and estates': {
-    'Rights and Duties': ['rights', 'duties'],
+    'Rights and Duties': { ...LAW_IDS.rights, Duties: LAW_IDS.duties },
     Estates: ['setMobilityGap', 'structuralReform'],
     Nations: ['setTitularNations', 'setAssimilationPolicy', 'answerAutonomy'],
     Settlement: ['directResettlement', 'expel'] },
@@ -42,7 +43,12 @@ export const MEASURES = {
 const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
 /** What a sized Duty names: the few it asks for, or the few it leaves out. */
 const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : e.id === 'Requisition' ? app.rules.goods : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
-const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return e.id === 'Requisition' && e.value === null ? `${name}: lifted for ${who}` : typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
+const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return e.id === 'Requisition' && e.value === null ? `${name}: lifted for ${who}` : typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : e.kind === 'duties' && typeof e.value === 'boolean' ? `${name}: ${e.value ? 'on' : 'off'} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
+/** Laws in words. The shares of one Requisition for the same people make one sentence. */
+const entriesText = list => { const said = new Set(), out = []
+  for (const e of list) { const alike = e.id === 'Requisition' && e.value !== null ? list.filter(x => x.id === e.id && x.value !== null && same(x.scope, e.scope)) : [e]; if (said.has(e)) continue; for (const x of alike) said.add(x)
+    out.push(alike.length < 2 ? entryText(e) : `${lawWord(e.kind, e.id).name}: ${alike.map(x => `${pct(x.value)}${dutyListText(x).replace(/,$/, '') || ' of all goods'}`).join('; ')}, for ${scopeText(e.scope)}`) }
+  return out.join('; ') }
 const peopleIn = keys => keys.reduce((s, k) => s + (app.client.state.polity.cells[k]?.population ?? 0), 0)
 const needText = n => n.replaceAll('_', ' ')
 /** Why the levy should go home, in numbers. */
@@ -56,7 +62,7 @@ const SAY = {
   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
   setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
-export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? entriesText(a.params.entries)
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
     : a.type === 'setTariff' ? `${a.params.border === 'internal' ? 'Internal' : 'External'} tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
@@ -82,7 +88,7 @@ async function draw() {
   const law = d.law, set = async acts => { await send(acts, law ? 'vote' : 'draft'); await draw() }      // any change turns an accepted package back into a draft; a law stays before its body
   const has = act => d.acts.some(a => same(a, act))
   // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
-  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, a.params.entries.map(e => [e.kind, e.id, e.scope])]
+  const subject = a => (a.type === 'setTaxLaw' ? [a.type, a.params.scope] : a.type === 'reformRightsDuties' ? [a.type, lawsNamed(a.params.entries)]
     : a.params.good ? [a.type, a.params.good, a.params.scope] : a.params.scope ? [a.type, a.params.scope] : a)
   const addAll = acts => set([...d.acts.filter(a => !acts.some(b => same(subject(a), subject(b)))), ...acts]), add = act => addAll([act])
   // a measure the player endorsed is green; one an AI Government put there by itself is orange
@@ -113,8 +119,9 @@ async function draw() {
     const who = FORMS[id].scoped ? await whoCard(d, ui.editor) : null
     return openDraft(id, {}, { ...(who ? { scope: who.scope, top: who.el } : {}), answerOf: d.keys[0], take: order => add({ type: order.type, params: order.params }) }) }
   const fold = (id, title, cls, ...body) => h('details', { class: cls, open: ui.open.has(id), ontoggle: e => { if (e.target.open) ui.open.add(id); else ui.open.delete(id) } }, h('summary', null, title), ...body)
-  const row = list => h('div', { class: 'row deb-compose' }, list.filter(t => (screens[t] && (t !== 'screen:peace' || atWar)) || PANELS[t] || (FORMS[t] && types.has(t))).map(t => button((SCREENS[t] ?? PANELS[t] ?? FORMS[t]).title, () => openMeasure(t), { 'data-measure': t })))
-  const measures = d.open ? card('Measures', h('p', { class: 'muted' }, 'Open a group and pick a measure to set its details.'), Object.entries(MEASURES).map(([group, x]) => fold(group, group, 'deb-group', Array.isArray(x) ? row(x) : Object.entries(x).map(([name, list]) => fold(`${group}/${name}`, name, 'deb-subgroup', row(list)))))) : null
+  const row = list => h('div', { class: 'row deb-compose' }, list.filter(t => (screens[t] && (t !== 'screen:peace' || atWar)) || (PANELS[t] && inRules(t)) || (FORMS[t] && types.has(t))).map(t => button((SCREENS[t] ?? PANELS[t] ?? FORMS[t]).title, () => openMeasure(t), { 'data-measure': t })))
+  const folds = (id, title, x, cls = 'deb-subgroup') => fold(id, title, cls, Array.isArray(x) ? row(x) : Object.entries(x).map(([name, y]) => folds(`${id}/${name}`, name, y)))
+  const measures = d.open ? card('Measures', h('p', { class: 'muted' }, 'Open a group and pick a measure to set its details.'), Object.entries(MEASURES).map(([group, x]) => folds(group, group, x, 'deb-group'))) : null
 
   // what happens without a decision, and whom the measures leave out: fixed above the scrolling part
   const blocked = d.vetoes.some(v => v.length), weak = v?.weak ?? [], foreign = d.vetoes.flat().some(k => !k.includes('|')), missed = d.acts.length ? d.issues.filter(i => !i.addressed) : []

@@ -59,9 +59,12 @@ export const claimsAssembly = (ctx, key) => ctx.state.polity.cells[key]?.populat
 export const assemblyClaims = ctx => Object.keys(ctx.state.polity.cells).filter(k => claimsAssembly(ctx, k)).map(cell => ({ cell, need: CLAIM, gap: sayKey(ctx, 'assembly.claimGap'), tier: 'request' }))
 
 // ---- older games and scenarios
+/** The Oath is given or not (designer 2026-12-28): an older one of any size above 0 is a full one. */
+const sworn = v => (typeof v === 'number' ? v > 0 : v)
 /** The Right `Council` of older data becomes the national seat, with an imperial assembly to sit in. Changes the law in place. */
 export function upgradeLaw(law, armyGoods = null) {
   mergeRequisitions(law, armyGoods)
+  for (const e of law?.duties?.LoyaltyOath ?? []) e.value = sworn(e.value)
   const old = law?.rights?.Council; if (!old) return law
   law.rights[SEAT.empire] ??= old; delete law.rights.Council
   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
@@ -76,12 +79,14 @@ function mergeRequisitions(law, armyGoods) {
   for (const { scope, shares, since } of by.values()) for (const value of new Set(Object.values(shares))) if (value > 0) (D.Requisition ??= []).push({ scope, value, goods: Object.keys(shares).filter(g => shares[g] === value), declaredTurn: since }) }
 /** The order `placeRequisition` of older saves as the law that replaced it; every other act is returned as it is. It set one good, so what `law` (the law of its Country) takes of other goods in the same scope is written again beside it. */
 export function upgradeAct(a, law = null) {
+  if (a?.type === 'reformRightsDuties' && a.params?.entries?.some(e => e.id === 'LoyaltyOath' && typeof e.value === 'number')) return { ...a, params: { ...a.params, entries: a.params.entries.map(e => (e.id === 'LoyaltyOath' ? { ...e, value: sworn(e.value) } : e)) } }
   if (a?.type !== 'placeRequisition') return a
   const { good, amount, scope = { kind: 'empire' } } = a.params, at = JSON.stringify(scope), entry = { kind: 'duties', id: 'Requisition', scope }
   const entries = (law?.duties?.Requisition ?? []).filter(e => JSON.stringify(e.scope) === at && e.goods).map(e => ({ ...entry, value: e.value, goods: e.goods.filter(g => g !== good) })).filter(e => e.goods.length); if (amount > 0) entries.push({ ...entry, value: Math.min(1, amount), goods: [good] })
   return { ...a, type: 'reformRightsDuties', params: { entries: entries.length ? entries : [{ ...entry, value: null }] } } }
 /** Also puts the Council seat before the Assembly seat, and sets the simple majority where two thirds were asked for (designer 2026-12-28). */
 export function upgradeRules(ruleset) {
+  if (ruleset?.duties?.LoyaltyOath) ruleset.duties.LoyaltyOath.valueType = 'bool'
   const R = ruleset?.rights, old = R?.Council, bar = ruleset?.tuning?.['decision.majority']
   if (bar?.value > 0.6) bar.value = 0.5
   if (!old && !R?.[SEAT.region]) return ruleset

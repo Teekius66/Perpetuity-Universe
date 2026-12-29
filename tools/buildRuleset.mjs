@@ -63,7 +63,7 @@ R('CouncilNational', 'bool', false, 2); R('CouncilRegional', 'bool', false, 1); 
 R('LocalJurisdiction', 'scopeList', false, 1); R('Petition', 'bool', true, 0.2); R('Retinue', 'scalar', 0, 0.5); R('MarriageAutonomy', 'bool', true); R('MovementAutonomy', 'bool', true)
 R('LegalImmunity', 'bool', false, 1); R('SkilledLabourPermissions', 'bitmask', 'all'); R('MarketAccess', 'bool', true); R('ForeignTradeAccess', 'bool', true); R('Minting', 'bool', false, 0.5)
 R('Lending', 'bool', true); R('TradeInfraConstruction', 'bool', true); R('Settlement', 'bool', true); R('TariffExemption', 'bool', false, 0.3); R('EstateMobility', 'scalar', 0, 0)
-const duties = {}; for (const d of ['Taxation', 'Levy', 'SkilledLabourDuty', 'Requisition', 'Corvee', 'RoadWork', 'Hospitality', 'LoyaltyOath', 'Demotion']) duties[d] = { valueType: d === 'Taxation' ? 'rate' : 'amount', prestigeWeight: 0.5 }
+const duties = {}; for (const d of ['Taxation', 'Levy', 'SkilledLabourDuty', 'Requisition', 'Corvee', 'RoadWork', 'Hospitality', 'LoyaltyOath', 'Demotion']) duties[d] = { valueType: d === 'Taxation' ? 'rate' : d === 'LoyaltyOath' ? 'bool' : 'amount', prestigeWeight: 0.5 }
 const axes = {}; for (const a of ['CultureLanguageSovereignty', 'MilitaryCap', 'ForeignPolicy', 'TradeAccess', 'Fortification', 'ResourceExportBan', 'LaborMigrationBan', 'DomainVeto']) axes[a] = { symmetricAllowed: true }
 for (const a of ['Succession', 'CommonRuler']) axes[a] = { symmetricAllowed: true, postAlpha: true }
 

@@ -12,9 +12,11 @@ import { debateLength, durationOf } from './step.js'
 /** The Government acts that make or change law. Running the state (Control, grants, armies) and foreign policy are not law: the assembly has no vote on them. */
 export const LAWS = new Set(['reformRightsDuties', 'setTaxLaw', 'setTariff', 'setBorderPolicy', 'setTitularNations', 'setAssimilationPolicy', 'setMobilityGap', 'declareConvergence', 'reorganizeRegions', 'transferProvinces', 'setAssembly'])
 export const LAW_TIER = 'law'
+/** The laws of a bundle, each [kind, id, scope] once: several shares of one Requisition are one law. */
+export const lawsNamed = entries => [...new Set(entries.map(e => JSON.stringify([e.kind, e.id, e.scope])))].map(x => JSON.parse(x))
 /** What a law is about: two laws with the same subject replace each other. */
 export function lawSubject(a) { const p = a.params ?? {}
-  return JSON.stringify([a.type, p.entries ? p.entries.map(e => [e.kind, e.id, e.scope]) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : a.type === 'setTariff' ? [p.border ?? 'external', p.good ?? null] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
+  return JSON.stringify([a.type, p.entries ? lawsNamed(p.entries) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : a.type === 'setTariff' ? [p.border ?? 'external', p.good ?? null] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
 
 const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
 const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)

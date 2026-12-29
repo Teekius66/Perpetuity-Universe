@@ -374,7 +374,7 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
 | Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not somebody holds a local court there. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
 | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
-| Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
+| Loyalty oath (on or off; designer, 2026-12-28) | 15 points more voluntary compliance | every new grievance is 5% larger |
 
 - **Fear and ambition (2026-12-28, proposed)**: a scenario may let the Levy and Hospitality make people feel less safe, and closed trades hurt their Excellence, each in proportion to its size. Off unless a scenario switches it on.
 - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
@@ -447,7 +447,7 @@ extraction identically.
 | Purchase on market | money | none | tariffs partially claw back as tax |
 
 ### Requisition Duty (settled 2026-11-01)
-**One Requisition (designer, 2026-12-28)**: one Duty, one share (0 to 100%), of the goods the player ticks (no list = all goods). It takes goods by force, in war and in peace, into the Government's stock, for any purpose: armies, grants, sale. It is not only for the army.
+**One Requisition (designer, 2026-12-28)**: one Duty, with **a share (0 to 100%) for each good** (designer, 2026-12-28; before, one share for all chosen goods). It takes goods by force, in war and in peace, into the Government's stock, for any purpose: armies, grants, sale. It is not only for the army.
 - It takes from what the cells made this turn, as far as Control reaches. What workshops used up the same turn is gone and can not be taken. A good is counted once: in the stock or on the market.
 - Armies eat from their Government's stock before they buy, in war and in peace, whatever way the goods came into it (**proposed**).
 - **Requisitions add up** (designer, 2026-12-28), unlike the other Duties: for each good the shares of all laws that cover the cell are summed, up to all of it. 20% of Grain for the Country and 10% for one Region take 30% there. A narrower law can add to a wider one but not spare anybody from it: for that the wider law is changed.
@@ -777,7 +777,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
 21. Factions are issue-scoped, derived, never persisted, and active (they escalate on their own); lifetime = their Question's.
 22. Questions exist independent of Administration's active slate; the slate is the Government's attention only.
 23. The Government has material needs only; unmet upkeep degrades C/C/O proportionally (cut order set by the player's standing spending priority) and never spawns Questions.
-24. A Requisition Duty may be scoped to a cell, Estate, Nation, Region or Empire; absent it the Government competes under ordinary market rules. Requisition resolves pre-cascade, in war and in peace, into the Government's stock; one share for the goods it names, and the shares of several laws add up to at most all of a good.
+24. A Requisition Duty may be scoped to a cell, Estate, Nation, Region or Empire; absent it the Government competes under ordinary market rules. Requisition resolves pre-cascade, in war and in peace, into the Government's stock; a share for each good, and the shares of several laws add up to at most all of a good.
 25. Cell preference = baseline + decaying modifier over the Portrait axes; propaganda capability is pool-gated (Culture/Print/Teaching for Estates and other actors; Administration's Coordination for the Government); preferences can be reversed.
 26. Portrait drives AI behaviour; for a player Country only the observable action record exists.
 27. Bloc formation costs Coordination spent by the relevant Nation×Estate cells, never by the Government; cheaper for small concentrated groups.
