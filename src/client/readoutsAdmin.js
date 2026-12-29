@@ -11,6 +11,6 @@ export const adminReadouts = {
     const s = ctx.derive.administration.slate(country)
     return { ...s, turn: ctx.state.meta.turn, heldShare: r2(extensionShare(ctx, country)), controlSupply: r2(ctx.derive.administration.controlSupply(country)), coordinationSupply: r2(ctx.derive.administration.coordinationSupply(country)), observationSupply: r2(ctx.derive.administration.observationSupply(country)),
       extensions: extensions(ctx, country).map(c => ({ id: c.id, questionKey: c.params.questionKey, turns: extensionTurns(ctx, c.params.questionKey) })),
-      colonization: ctx.state.commitments.filter(c => c.type === 'freeColonization' && c.actor.kind === 'government' && c.actor.country === country).map(c => ({ id: c.id, incentive: c.params.incentive })),
+      colonization: ctx.state.commitments.filter(c => ['freeColonization', 'colonizeProvince'].includes(c.type) && c.actor.kind === 'government' && c.actor.country === country).map(c => ({ id: c.id, incentive: c.params.incentive, ...(c.params.province ? { province: c.params.province } : {}) })),
       emergency: ctx.derive.administration.emergency?.(country) ?? { active: false } } },
 }

@@ -2,8 +2,8 @@
 // kb World Map: Region, Population dynamics; spec: world_map__spec.md.
 import { covers } from '../../kernel/scope.js'
 import { planTransfer, applyReorg } from './reorg.js'
-import { planForcedMove, scopeFor, queueMove, settleProposal, settleUtility, checkSettle } from './migration.js'
-import { registerClaimActions } from './claim.js'
+import { planForcedMove, scopeFor, queueMove, settleProposal, settleUtility, checkSettle, checkColonize } from './migration.js'
+import { registerClaimActions, planClaim } from './claim.js'
 
 // Forced moves (direct resettlement = 'resettle', Expulsion = 'expel'): Event Drafts with a dry-run preview (`validate` = planForcedMove), gated by the Veto holders of domain administration (the ruleset has no movement
 // domain), queued and applied once at step 8 (module.js). `impact` = the covered cells' entitlement loss (Expulsion: maximal; resettlement: the share moved, where the Movement autonomy Right is held).
@@ -46,8 +46,16 @@ export function registerWorldmapActions(reg) {
     validate: (ctx, a) => (a.actor.kind === 'government' && a.params?.incentive > 0 ? { ok: true } : { ok: false, reasons: ['a Government order with incentive > 0 is required'] }),
     apply: (ctx, a) => { ctx.state.commitments.push({ id: a.id, actor: a.actor, type: 'freeColonization', claims: [], since: ctx.state.meta.turn, renew: true, params: { incentive: a.params.incentive } }) },
     affectedCells: () => [] })
+  // One province (designer 2026-12-29): the same pull and payment for a province the Government names, much stronger, from its whole Region; unowned land is claimed first. A second order for the same province replaces the first. It ends by itself (`endColonization`).
+  reg.register({ id: 'colonizeProvince', module: 'worldmap', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+    validate: (ctx, a) => (a.actor.kind === 'government' && a.params?.incentive > 0 ? checkColonize(ctx, a.actor.country, a.params.province, planClaim) : { ok: false, reasons: ['a Government order with incentive > 0 is required'] }),
+    apply: (ctx, a) => { const { province, incentive } = a.params, p = ctx.state.world.provinces[province]
+      if (!p.owner) queueMove(ctx, { kind: 'claim', country: a.actor.country, province })
+      ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'colonizeProvince' && c.actor.country === a.actor.country && c.params.province === province))
+      ctx.state.commitments.push({ id: a.id, actor: a.actor, type: 'colonizeProvince', claims: [], since: ctx.state.meta.turn, renew: true, params: { province, incentive, settled: !!p.owner && p.habitability === 'Settled' } }) },
+    affectedCells: () => [] })
   reg.register({ id: 'liftFreeColonization', module: 'worldmap', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
-    validate: (ctx, a) => (ctx.state.commitments.some(c => c.id === a.params?.id && c.type === 'freeColonization' && c.actor.country === a.actor.country) ? { ok: true } : { ok: false, reasons: ['no such commitment of yours'] }),
+    validate: (ctx, a) => (ctx.state.commitments.some(c => c.id === a.params?.id && ['freeColonization', 'colonizeProvince'].includes(c.type) && c.actor.country === a.actor.country) ? { ok: true } : { ok: false, reasons: ['no such commitment of yours'] }),
     apply: (ctx, a) => { ctx.state.commitments = ctx.state.commitments.filter(c => c.id !== a.params.id) } })
   // Cell action (settlement route 2, kb): a crowded cell sends a cohort to an unsettled province of its own Country, paying from its Wealth; permitted unless the Settlement Right is false.
   reg.register({ id: 'settle', module: 'worldmap', class: 'event', cellAvailability: 'permitted', minRung: 1, defaultVisibility: 'public', costs: () => [], axisLoads: {},

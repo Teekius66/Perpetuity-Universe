@@ -5,7 +5,7 @@ import { buyQuote, capacityOf, tradeKey, BUILDERS } from '../modules/economics/t
 import { treasuryKey, borrowRoom } from '../modules/economics/treasury.js'
 import { METAL } from '../modules/economics/actions.js'
 import { reformKey } from '../modules/polity/reforms.js'
-import { planForcedMove } from '../modules/worldmap/migration.js'
+import { planForcedMove, colonizeForecast } from '../modules/worldmap/migration.js'
 import { persuasionCost, liveQuestion } from '../modules/administration/actions.js'
 import { TKp } from '../modules/nations/policy.js'
 import { goodsFacts } from './measureFacts.js'
@@ -37,6 +37,11 @@ const moveHints = kind => (ctx, country, v, scope, g) => { if (!v.province || !s
     bad(`Those forced to go lose up to ${num(ctx.T('force.opinionHit') * +v.share)} Opinion of the Government${kind === 'resettle' ? ', unless they have no right to move freely' : ''}.`)] }
 
 const HINTS = {
+  colonizeProvince: (ctx, country, v, _, g) => { const p = ctx.state.world.provinces[v.province]; if (!p || !(+v.incentive > 0)) return []
+    const room = Math.max(0, p.maxPopulationDensity * p.maxArea - p.population), now = { text: `${v.province}, ${p.terrain}: ${num(p.population)} people, room for ${num(room)} more.` }
+    if (!p.owner) return [now, cost(ctx.T('claim.cost'), g.ledger ?? 0), { text: 'It is claimed this turn; the settlers come from the next turn on.' }]
+    const f = colonizeForecast(ctx, country, v.province, +v.incentive), need = ctx.T('settle.settledMin')
+    return [now, { text: `About ${num(f.settlers)} settlers next turn, for ${num(f.cost)} coin.` }, p.habitability === 'Settled' ? null : { text: `It is Settled from ${num(need)} people on.` }, f.cost > (g.ledger ?? 0) ? bad('The Ledger can not pay all of them.') : null, f.settlers < 1 ? bad('Nobody around it would come.') : null] },
   governmentBuy: (ctx, country, v, _, g) => { if (!v.province || !v.good) return []
     const m = market(ctx, country, v), sale = m.last?.stock ?? null
     return [{ text: `Price there: ${num(m.price)} a unit. ${sale === null ? '' : `${num(sale)} for sale at the last count, ${num(m.last.demand)} wanted. `}You hold ${num(g.inventory?.[v.good] ?? 0)}.` }, cost(+v.qty * m.price, g.ledger ?? 0),

@@ -43,7 +43,8 @@ export async function diploNews(app, turn) {
   if (first) return false
   post(app, [...new Map(fresh.map(f => [f[2], f])).values()].map(([, ws, text, other, tab, more]) => ({ turn, country: me, kind: 'diplomacy', group: 'Diplomacy', ws, tab, text, urgent: true, place: `country:${other}`, ...more })))
   return fresh.length > 0 }
-export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
+/** The badge of a workspace tab. The Map has none: its messages are counted in the log alone (designer 2026-12-29). */
+export const badgeCount = (app, ws) => (ws === 'Map' ? [] : feedOf(app)).filter(m => m.unread && m.ws === ws).length
 export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
 const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; if (m.sub) app.ui.tab[m.tab] = m.sub; read(app, m.ws); await renderAll() }
 /** Screens that open over the page one is on, the map included: `screen` of a message or a problem = [name, argument]. Each says whether it could open. */
@@ -64,15 +65,18 @@ const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await
 const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
 /** Laws taken up by the Council are blue lines, by an Assembly purple ones (designer 2026-12-29). */
 const BODY_TONE = { Council: 'council', Assembly: 'assembly' }
+/** The log in the bottom bar: a bold title that is no button, and a button per tab. A click opens the log on that tab; a click on the open one closes it. */
+export function feedTabs(app) {
+  const all = feedOf(app), at = app.ui.feedOpen ? app.ui.feedTab : null
+  return [h('b', { class: 'feed-title' }, 'Messages:'), ...MESSAGE_GROUPS.map(g => { const fresh = all.filter(m => m.group === g && m.unread)
+    return h('button', { class: `tab${g === at ? ' on' : ''}${fresh.some(m => m.urgent) ? ' urgent' : ''}`, 'data-feed': g, 'aria-expanded': String(g === at), onclick: () => { app.ui.feedOpen = g !== at; app.ui.feedTab = g; return renderTray() } }, fresh.length ? `${g} (${fresh.length})` : g) })] }
 export function feedList(app, battleCard) {
-  const all = feedOf(app), N = namer(app.client.state), at = app.ui.feedTab ??= MESSAGE_GROUPS[0], list = all.filter(m => m.group === at)
-  const head = h('div', { class: 'row feed-head' }, h('b', null, 'Messages:'), h('div', { class: 'tabs' }, MESSAGE_GROUPS.map(g => { const fresh = all.filter(m => m.group === g && m.unread)
-    return h('button', { class: `tab${g === at ? ' on' : ''}${fresh.some(m => m.urgent) ? ' urgent' : ''}`, onclick: () => { app.ui.feedTab = g; return renderTray() } }, fresh.length ? `${g} (${fresh.length})` : g) })))
-  if (!list.length) return h('div', null, head, h('p', { class: 'muted' }, 'No messages yet.'))
+  const at = app.ui.feedTab, N = namer(app.client.state), list = feedOf(app).filter(m => m.group === at)
+  if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
   const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
-  return h('div', null, head, table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
+  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
     { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: `link ${BODY_TONE[m.kind] ?? ''}`, title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
-    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => openSource(app, m) }, `Open ${m.tab ?? m.ws}`)) }], list, { id: `feed:${at}` })) }
+    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => openSource(app, m) }, `Open ${m.tab ?? m.ws}`)) }], list, { id: `feed:${at}` }) }
 
 // ---- End Turn Preflight: advisory, never blocks
 export async function preflightSheet(app, go) {

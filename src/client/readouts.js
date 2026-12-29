@@ -148,7 +148,7 @@ export const readouts = {
   commitments(client, ctx, { country }) {
     const out = [], W = ctx.state.war
     for (const a of Object.values(W.armies).filter(x => x.owner === country)) out.push({ kind: 'army', id: a.id, text: `army ${a.id} @ ${a.position}`, men: Math.round(sum(a.units.map(u => W.units[u].n))) })
-    for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
+    for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: c.type === 'colonizeProvince' ? `Colonize ${c.params.province}: ${c.params.incentive} coin per settler` : `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
     return out },
   provinceCard(client, ctx, { id }) {
     const p = ctx.state.world.provinces[id], reg = ctx.state.world.regionSnapshot.assignment[id], wh = ctx.state.economy.warehouses[id], W = ctx.state.war

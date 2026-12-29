@@ -1,7 +1,7 @@
 // ui/app.js — the game shell: TopBar, ScopePicker, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
 // Reads ONLY through EngineClient queries; holds UI-local state only (UI Rule 4). Plain ES modules, no bundler.
 import { openBattleReport } from './battleReport.js'
-import { bordersTouch } from '../modules/war/forts.js'
+import { fortMap } from './fortMap.js'
 import { readPackage } from '../data/loaders/readPackage.js'
 import { EngineClient } from '../client/engineClient.js'
 import { loadPackage } from '../editor/bundle.js'
@@ -36,7 +36,7 @@ import { countryAsked } from '../client/startCountry.js'
 const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
 export const WORKSPACES = { Map: mapView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
-const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates' }      // standing commitments the ledger can release, and the form that does it
+const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates', colonizeProvince: 'liftFreeColonization' }      // standing commitments the ledger can release, and the form that does it
 export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, back: [], fwd: [], runN: 5 }, rules: null }
 app.q = (name, args = {}) => app.client.query(name, args)
 app.me = () => app.ui.country
@@ -141,8 +141,8 @@ export async function renderTray() {
   const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
   np.textContent = todo.length ? `Session (${todo.length})` : 'Session'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
-  let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
-  fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))
+  let ft = $('feedtabs'); if (!ft) { ft = h('span', { id: 'feedtabs', class: 'row' }); $('ledgertoggle').after(ft) }
+  ft.replaceChildren(...X.feedTabs(app))
   const body = h('div', { class: 'trayBody' })
   if (app.ui.trayOpen) {
     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
@@ -156,30 +156,12 @@ export async function renderTray() {
   t.querySelector('#trayBody')?.replaceChildren(body, led, app.ui.feedOpen ? X.feedList(app, battleCard) : '') }
 
 // ---- Event Draft sheet: choose fields -> Preview (validate + gating verdict) -> Queue
-/** Borders of one continuous fortress: the rose toggles a border of the chosen province; change the province to carry on along the line. */
-function wall(vals, o, on) {
-  const hexAdjacent = (a, b) => { const [x, y] = a.slice(2).split(',').map(Number), odd = y & 1; return [[odd - 1, -1], [odd, -1], [-1, 0], [1, 0], [odd - 1, 1], [odd, 1]].some(([dx, dy]) => b === `p:${x + dx},${y + dy}`) }
-  const same = (e, a, b) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a), box = h('div')
-  const draw = () => { const edges = vals.edges ?? [], a = String(vals.a), taken = to => edges.some(e => same(e, a, to))
-    box.replaceChildren(rose(vals, o, to => { vals.edges = taken(to) ? edges.filter(e => !same(e, a, to)) : [...edges, [a, to]]; draw() },
-      to => taken(to), to => !taken(to) && edges.length > 0 && !edges.some(e => bordersTouch(e, [a, to], hexAdjacent))),
-    h('div', { class: 'row' }, edges.length ? edges.map(e => h('span', { class: 'chip' }, `${e[0]} / ${e[1]}`)) : h('span', { class: 'muted' }, 'No border picked.'),
-      edges.length ? h('button', { onclick: ev => { ev.preventDefault(); vals.edges = []; draw() } }, 'Clear') : null)) }
-  draw(); return box }
 /** A share: a slider and an exact field in per cent; the value kept is the fraction. */
 function share(fd, vals, on) {
   const top = (fd.max ?? 1) * 100, low = (fd.min ?? 0) * 100, now = () => +((vals[fd.name] ?? 0) * 100).toFixed(2)
   const range = h('input', { type: 'range', min: low, max: top, step: 1, value: now(), oninput: e => { exact.value = e.target.value; on(String(e.target.value / 100)) } })
   const exact = h('input', { type: 'number', name: fd.name, min: low, max: top, step: 1, value: now(), onchange: e => { range.value = e.target.value; on(e.target.value === '' ? '' : String(e.target.value / 100)) } })
   return h('span', { class: 'fld-slide' }, range, exact, ' %') }
-// The six borders of a province as a compass rose (odd-r hexes); the pick is the neighbouring province.
-function rose(vals, o, on, chosen = to => vals.b === to, blocked = () => false) {
-  const [x, y] = String(vals.a).slice(2).split(',').map(Number), odd = y & 1
-  const sides = [['NW', odd - 1, -1], ['NE', odd, -1], ['W', -1, 0], ['E', 1, 0], ['SW', odd - 1, 1], ['SE', odd, 1]], land = new Set(o.provinces.map(p => p.v))
-  const box = h('div', { class: 'rose' }), draw = () => box.replaceChildren(...sides.map(([name, dx, dy]) => { const to = `p:${x + dx},${y + dy}`
-    return h('button', { class: chosen(to) ? 'primary' : '', disabled: !land.has(to) || blocked(to), title: land.has(to) ? `Fortify the ${name} border (toward ${to})` : 'No land border on this side', onclick: e => { e.preventDefault(); on(to); draw() } }, name) }))
-  if (!land.has(vals.b) || !sides.some(([, dx, dy]) => vals.b === `p:${x + dx},${y + dy}`)) { vals.b = '' }
-  draw(); return box }
 async function draftOptions() {
   const me = app.me(), [est, gov, mil, rules, world, laws, slate] = await Promise.all([app.q('estates', { country: me }), app.q('govCard', { country: me }), app.q('military', { country: me }), app.q('rules'), app.q('world', { country: me }), app.q('laws', { country: me }), app.q('slate', { country: me })])
   const sc = app.scope(), sel = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null
@@ -191,9 +173,9 @@ async function draftOptions() {
     countries: world.others.map(o => ({ v: o.id, l: o.name })), atWarWith: app.client.state.war.wars.filter(w => !w.ended && [w.a, w.b].includes(app.me())).map(w => (w.a === app.me() ? w.b : w.a)),
     propaganda: gov.propaganda.map(p => ({ v: p.id, l: `${p.id} (${p.amount})` })),
     govDebts: (gov.debts ?? []).map(d => ({ v: d.creditor, l: `${d.creditor} · owed ${d.principal}${d.arrears ? ` (arrears ${d.arrears})` : ''}${d.foreign ? ' · foreign: gives its Country a Restitution CB' : ''}` })),
-    colonization: slate.colonization.map(c => ({ v: c.id, l: `${c.id} (incentive ${c.incentive})` })), extensions: slate.extensions.map(e => ({ v: e.id, l: `${e.id} → ${slate.questions.find(q => q.key === e.questionKey)?.name ?? e.questionKey} (+${e.turns} turns)` })),
+    colonization: slate.colonization.map(c => ({ v: c.id, l: c.province ? `${c.province} (incentive ${c.incentive})` : `${c.id} (incentive ${c.incentive})` })), extensions: slate.extensions.map(e => ({ v: e.id, l: `${e.id} → ${slate.questions.find(q => q.key === e.questionKey)?.name ?? e.questionKey} (+${e.turns} turns)` })),
     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
-    selectedProvince: sel } }
+    selectedProvince: sel, map: world2 } }
 
 /** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
 const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
@@ -206,7 +188,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
   if (!take && type === 'disbandArmy' && preset.armyId) return openDisband(preset.armyId)
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
-  const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+  const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...(type === 'buildFortress' ? { a: preset.province ?? o.selectedProvince } : {}), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
   const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
   if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
@@ -214,8 +196,8 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
   const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o, vals).map(x => pick(x, o, vals)).filter(Boolean).map(field))
   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
-    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
-    const input = fd.type === 'wall' ? wall(vals, o) : fd.type === 'rose' ? rose(vals, o, v => on(fd.name, v)) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
+    const on = (k, v) => { vals[k] = v; if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
+    const input = fd.type === 'wall' ? fortMap(o.map, vals, o.me, namer(app.client.state), () => { advise(); preview() }) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')

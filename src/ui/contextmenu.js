@@ -32,7 +32,10 @@ export function openContextMenu({ id, province, region, x, y }) {
     const { plans } = await app.q('plans', { country: me }); let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++
     await app.client.submit({ actor: { kind: 'government', country: me }, type: 'setBattlePlan', params: { planId: `bp.${me}.${n}`, objective, target, setting: 'balanced' } })
     app.ui.workspace = 'Military'; app.ui.tab.Military = 'Plans'; await renderAll() }) }, label)
-  const quick = [h('button', { id: 'ctx-merge', onclick: run(() => openMerge(id)) }, 'Merge armies here…'),
+  const held = own && app.client.state.commitments.find(c => c.type === 'colonizeProvince' && c.actor.country === me && c.params.province === id)
+  const settlers = held ? h('button', { id: 'ctx-colonize', onclick: run(() => openDraft('liftFreeColonization', { id: held.id })) }, 'Stop colonizing this province…')
+    : h('button', { id: 'ctx-colonize', disabled: foreign || province.terrain === 'Sea', title: foreign ? 'It belongs to another country' : province.terrain === 'Sea' ? 'People can not settle on water' : null, onclick: run(() => openDraft('colonizeProvince', { province: id })) }, 'Colonize this province…')
+  const quick = [settlers, h('button', { id: 'ctx-merge', onclick: run(() => openMerge(id)) }, 'Merge armies here…'),
     own && region ? h('button', { id: 'ctx-transfer', onclick: run(() => startPaint(region)) }, `Transfer provinces into ${region}…`) : null,
     own && region ? plan(`Battle plan: defend ${region}`, 'defend', { regions: [region] }) : null,
     own ? plan('Battle plan: defend the whole country', 'defend_country', null) : null,

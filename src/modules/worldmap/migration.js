@@ -75,6 +75,26 @@ export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0, 
 export function colonizeIncentive(ctx, country) {
   const g = ctx.state.admin?.governments?.[country]; if (!g || !(g.ledger > 0)) return 0
   return ctx.state.commitments.filter(c => c.type === 'freeColonization' && c.actor.kind === 'government' && c.actor.country === country).reduce((s, c) => s + (c.params.incentive ?? 0), 0) }
+/** The provinces a Government wants colonized (commitment `colonizeProvince`, designer 2026-12-29): {province: incentive}, added to the general incentive. Only land the Government owns, and only while its ledger is not empty. */
+export function colonizeTargets(ctx) {
+  const out = {}, P = ctx.state.world.provinces
+  for (const c of ctx.state.commitments ?? []) { if (c.type !== 'colonizeProvince' || c.actor.kind !== 'government') continue
+    const q = c.params.province, me = c.actor.country; if (P[q]?.owner === me && ctx.state.admin?.governments?.[me]?.ledger > 0) out[q] = (out[q] ?? 0) + c.params.incentive }
+  return out }
+/** What a settler arriving in `q` is paid: the general incentive in unsettled land, and the one set on the province itself. */
+const incentiveAt = (ctx, q, unsettled, targets) => (unsettled ? colonizeIncentive(ctx, ctx.state.world.provinces[q].owner) : 0) + (targets[q] ?? 0)
+/** Whether `country` can have `province` colonized: its own land with room for people, or unowned land it can claim (`claim` true: the order claims it first). */
+export function checkColonize(ctx, country, province, planClaim) {
+  const p = ctx.state.world.provinces[province], no = r => ({ ok: false, reasons: [r] })
+  if (!p || !canSettle(ctx, province)) return no('people can not settle there')
+  if (!p.owner) { const r = planClaim(ctx, country, province); return r.ok ? { ok: true, claim: true } : no(r.reasons[0]) }
+  if (p.owner !== country) return no('the province belongs to another Country')
+  if (!(ceilingOf(p) - p.population > 1)) return no('no room in the province')
+  return { ok: true, claim: false } }
+/** step 8, last: a colonization is over when its province has become Settled (one that was Settled when it began: when it is full), or belongs to someone else. */
+export function endColonization(ctx) {
+  const P = ctx.state.world.provinces, over = c => { const p = P[c.params.province]; return !p || p.owner !== c.actor.country || (c.params.settled ? !(ceilingOf(p) - p.population > 1) : p.habitability === 'Settled') }
+  if ((ctx.state.commitments ?? []).some(c => c.type === 'colonizeProvince')) ctx.state.commitments = ctx.state.commitments.filter(c => c.type !== 'colonizeProvince' || !over(c)) }
 /** Pay `amount` from the Government's ledger to the Nation's cells in the arrival Region, by population; false (nothing taken) when no cell can receive it. */
 function payArrivals(ctx, g, region, nation, amount) {
   const cs = Object.values(ctx.state.polity.cells).filter(c => c.region === region && c.nation === nation), tot = sum(cs.map(c => c.population)); if (!(tot > 0)) return false
@@ -86,7 +106,8 @@ function payArrivals(ctx, g, region, nation, amount) {
  *  A LaborMigrationBan between different owners blocks the pair. Computed from the state at the start of the pass, applied in sorted order; arrivals in unsettled provinces are paid the incentive
  *  from the Government's ledger (to the arriving Nation's cells there). Returns the flows that happened. */
 export const stepMigration = ctx => withDebtIndex(ctx, () => migrate(ctx))
-function migrate(ctx) {
+/** The flows of a pass as they would be before the caps: [{nation, from, to, amount, frontier}]. `targets` = `colonizeTargets`; people come to such a province from its whole Region, not only from the provinces beside it. `only` = flows into that province alone. */
+function flowsOf(ctx, targets, only = null) {
   const rate = ctx.T('mig.rate'); if (!(rate > 0)) return []
   const st = ctx.state, P = st.world.provinces, asg = st.world.regionSnapshot.assignment, pres = st.nations.presence ?? {}
   const byRegion = {}; for (const c of Object.values(st.polity.cells)) (byRegion[c.region] ??= []).push(c)
@@ -95,15 +116,27 @@ function migrate(ctx) {
     return tot > 0 ? sum(use.map(c => growthFactor(c) * c.population)) / tot : 0 })())
   const free = (r, n) => (memo[`a|${r}|${n}`] ??= (() => { const cs = cellsOf(r, n), tot = sum(cs.map(c => c.population))
     return tot > 0 ? sum(cs.filter(c => ctx.derive.polity?.right?.(c.key, 'MovementAutonomy') !== false).map(c => c.population)) / tot : 1 })())
-  const inc = o => (memo[`i|${o}`] ??= colonizeIncentive(ctx, o))
+  const inc = o => (memo[`i|${o}`] ??= colonizeIncentive(ctx, o)), wanted = Object.keys(targets).sort()
   const flows = []
   for (const p of Object.keys(pres).sort()) { const rp = asg[p]; if (!rp || !P[p]) continue
     for (const nation of Object.keys(pres[p]).sort()) { const here = pres[p][nation]; if (!(here > 0)) continue
-      for (const q of nbrs(ctx, p)) { const rq = asg[q]; if (!rq || !canSettle(ctx, q)) continue
+      const near = nbrs(ctx, p), far = wanted.length ? wanted.filter(q => q !== p && asg[q] === rp && !near.includes(q)) : []
+      for (const q of far.length ? [...near, ...far] : near) { const rq = asg[q]; if (!rq || (only && q !== only) || !canSettle(ctx, q)) continue
         if (P[p].owner !== P[q].owner && ctx.derive.diplomacy?.laborMigrationBanned?.(P[p].owner, P[q].owner)) continue
         const frontier = P[q].habitability !== 'Settled'
-        const pull = sat(rq, nation) + (frontier ? ctx.T('mig.frontierPull') + ctx.T('colonize.pullK') * inc(P[q].owner) : 0) - sat(rp, nation), amount = here * rate * pull * free(rp, nation)
+        const pull = sat(rq, nation) + (frontier ? ctx.T('mig.frontierPull') + ctx.T('colonize.pullK') * inc(P[q].owner) : 0) + (targets[q] ? ctx.T('colonize.pullK') * targets[q] : 0) - sat(rp, nation), amount = here * rate * pull * free(rp, nation)
         if (amount > 1e-9) flows.push({ nation, from: p, to: q, amount, frontier }) } } }
+  return flows }
+/** How many settlers `q` would draw next turn with `incentive` set on it, and what they are paid: {settlers, cost}. An estimate: growth and other moves of the turn are not in it. */
+export function colonizeForecast(ctx, country, q, incentive) {
+  const p = ctx.state.world.provinces[q]; if (p?.owner !== country || !(ctx.T('mig.rate') > 0)) return { settlers: 0, cost: 0 }
+  const targets = { ...colonizeTargets(ctx), [q]: incentive }, settlers = Math.max(0, Math.min(ceilingOf(p) - p.population, sum(flowsOf(ctx, targets, q).map(f => f.amount))))
+  return { settlers, cost: settlers * incentiveAt(ctx, q, p.habitability !== 'Settled', targets) * ctx.T('colonize.costPerSettler') } }
+function migrate(ctx) {
+  if (!(ctx.T('mig.rate') > 0)) return []
+  const st = ctx.state, P = st.world.provinces, asg = st.world.regionSnapshot.assignment, pres = st.nations.presence ?? {}, targets = colonizeTargets(ctx), flows = flowsOf(ctx, targets)
+  const byRegion = {}; for (const c of Object.values(st.polity.cells)) (byRegion[c.region] ??= []).push(c)
+  const cellsOf = (r, n) => (byRegion[r] ?? []).filter(c => c.nation === n)
   const byOrigin = {}; for (const f of flows) (byOrigin[`${f.from}|${f.nation}`] ??= []).push(f)
   for (const fs of Object.values(byOrigin)) { const tot = sum(fs.map(f => f.amount)), have = pres[fs[0].from][fs[0].nation]; if (tot > have) for (const f of fs) f.amount *= have / tot }      // a province never gives more than it has
   const done = []
@@ -113,8 +146,8 @@ function migrate(ctx) {
     const cs = cellsOf(rp, f.nation).filter(c => c.population > 0).sort((a, b) => (a.key < b.key ? -1 : 1)), tot = sum(cs.map(c => c.population)); let moved = 0
     for (const c of cs) moved += moveCohort(ctx, c, a0 * c.population / tot, f.to, { take: { [f.from]: 1 }, quiet: true }).moved
     if (moved > 0) done.push({ ...f, amount: moved }) }
-  for (const f of done) { if (!f.frontier) continue                                                                                    // the standing commitment pays each settler who arrived in unsettled land
-    const owner = P[f.to].owner, g = st.admin?.governments?.[owner], incentive = colonizeIncentive(ctx, owner); if (!g || !(incentive > 0)) continue
+  for (const f of done) { if (!f.frontier && !targets[f.to]) continue                                                                                    // the standing commitment pays each settler who arrived in unsettled land
+    const owner = P[f.to].owner, g = st.admin?.governments?.[owner], incentive = incentiveAt(ctx, f.to, f.frontier, targets); if (!g || !(incentive > 0)) continue
     const pay = Math.min(g.ledger, f.amount * incentive * ctx.T('colonize.costPerSettler')); if (pay > 0) payArrivals(ctx, g, asg[f.to], f.nation, pay) }
   if (done.length) ctx.bump?.()
   return done }
@@ -124,7 +157,8 @@ export function settleProposal(ctx, key) {
   const c = ctx.state.polity.cells[key]; if (!c || !(c.population > 0) || ctx.derive.polity.right(key, 'Settlement') === false) return null
   const country = cellCountry(ctx, key), P = ctx.state.world.provinces, cand = new Set(), ok = q => P[q]?.owner === country && openForSettling(ctx, q)
   for (const p of regionProvinces(ctx, c.region)) { if (ok(p)) cand.add(p); for (const q of nbrs(ctx, p)) if (ok(q)) cand.add(q) }
-  const pick = [...cand].sort((a, b) => ((P[a].habitability === 'Wasteland') - (P[b].habitability === 'Wasteland')) || (a < b ? -1 : 1))[0]      // Frontier before Wasteland
+  const wanted = cand.size > 1 ? colonizeTargets(ctx) : {}
+  const pick = [...cand].sort((a, b) => (!wanted[a] - !wanted[b]) || ((P[a].habitability === 'Wasteland') - (P[b].habitability === 'Wasteland')) || (a < b ? -1 : 1))[0]      // land the Government wants colonized first, then Frontier before Wasteland
   return pick ? { province: pick, amount: c.population * ctx.T('settle.cohort') } : null }
 export function settleUtility(ctx, key, p) {
   const c = ctx.state.polity.cells[key], P = ctx.state.world.provinces, ps = regionProvinces(ctx, c.region).filter(x => P[x].habitability !== 'Wasteland')
@@ -167,9 +201,9 @@ function runSettle(ctx, m) {
   const c = ctx.state.polity.cells[m.cell]; if (!c || !checkSettle(ctx, m.cell, m).ok) return null
   const amount = Math.min(m.amount, c.population), cost = Math.min(c.wealth, ctx.T('settle.costPerCap') * amount); c.wealth -= cost
   const unsettled = ctx.state.world.provinces[m.province].habitability !== 'Settled'      // read before the move: the arrival may settle it
-  const r = moveCohort(ctx, c, amount, m.province); if (!(r.moved > 0)) { c.wealth += cost; return null }
+  const targets = colonizeTargets(ctx), r = moveCohort(ctx, c, amount, m.province); if (!(r.moved > 0)) { c.wealth += cost; return null }
   // a standing free-colonization commitment of the owner pays each settler who arrives in unsettled land, also by a cell's own `settle` (kb World Map rev 8, proposed 2026-12-19)
-  const owner = ctx.state.world.provinces[m.province].owner, g = ctx.state.admin?.governments?.[owner], incentive = unsettled ? colonizeIncentive(ctx, owner) : 0; let paid = 0
+  const owner = ctx.state.world.provinces[m.province].owner, g = ctx.state.admin?.governments?.[owner], incentive = incentiveAt(ctx, m.province, unsettled, targets); let paid = 0
   if (g && incentive > 0) { paid = Math.min(g.ledger, r.moved * incentive * ctx.T('colonize.costPerSettler')); if (!(paid > 0) || !payArrivals(ctx, g, ctx.state.world.regionSnapshot.assignment[m.province], c.nation, paid)) paid = 0 }
   return { kind: 'settle', cell: m.cell, province: m.province, moved: r.moved, cost, paid } }
 

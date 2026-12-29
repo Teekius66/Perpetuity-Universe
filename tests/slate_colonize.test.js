@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { makeCtx } from '../src/engine/engine.js'
-import { stepMigration, colonizeIncentive } from '../src/modules/worldmap/migration.js'
+import { stepMigration, colonizeIncentive, colonizeTargets, colonizeForecast, endColonization } from '../src/modules/worldmap/migration.js'
 import { registerWorldmapActions } from '../src/modules/worldmap/actions.js'
 import { updateMomentum } from '../src/modules/polity/step.js'
 import { tuning, ruleset, modules, registry, makeState } from './fixtures.js'
@@ -79,3 +79,23 @@ test('slate readout: an open debate that the slate no longer lists reads as deba
   const r = ctx.derive.administration.slate('A'); assert.equal(r.questions.find(x => x.key === fk(q)).status, 'debate'); assert.ok(!r.unaddressed.includes(fk(q)))
   s.polity.debate = {}; ctx.bump(); assert.ok(ctx.derive.administration.slate('A').unaddressed.includes(fk(q)))
 })
+
+// ------------------------------------------------------------------ colonize one province (designer 2026-12-29)
+const colonize = (ctx, incentive, id = 'q1', province = 'p:3,0') => registry.get('colonizeProvince').apply(ctx, order(id, 'colonizeProvince', { province, incentive }))
+test('colonize a province: the whole Region sends settlers, each is paid by the Government; the forecast says the same; people and books stay whole', () => {
+  const s = frontier(), ctx = mkCtx(s), people = Object.values(s.world.provinces).reduce((t, p) => t + p.population, 0), money = s.admin.governments.A.ledger + cell(s, 'v').wealth + cell(s, 'k').wealth
+  const f = colonizeForecast(ctx, 'A', 'p:3,0', 2); colonize(ctx, 2); const done = stepMigration(ctx)
+  assert.deepEqual([...new Set(done.map(x => x.from))].sort(), ['p:0,0', 'p:1,0', 'p:2,0']); assert.ok(done.every(x => x.to === 'p:3,0'))
+  close(s.world.provinces['p:3,0'].population, 63); close(f.settlers, 63); close(f.cost, 126)      // three provinces x 500 x 0.02 x (0.1 + 2)
+  close(Object.values(s.world.provinces).reduce((t, p) => t + p.population, 0), people); close(s.admin.governments.A.ledger + cell(s, 'v').wealth + cell(s, 'k').wealth, money); assert.ok(s.admin.governments.A.ledger >= 0) })
+test('colonize a province: only the named one is paid for, a second order replaces the first, the lift ends it, and without money it rests', () => {
+  const s = frontier(), ctx = mkCtx(s); colonize(ctx, 2); colonize(ctx, 3, 'q2'); assert.deepEqual(colonizeTargets(ctx), { 'p:3,0': 3 }); close(colonizeIncentive(ctx, 'A'), 0)
+  s.admin.governments.A.ledger = 0; assert.deepEqual(colonizeTargets(ctx), {}); s.admin.governments.A.ledger = 100
+  const lift = registry.get('liftFreeColonization'), o = order('y', 'liftFreeColonization', { id: 'q2' }); assert.deepEqual(lift.validate(ctx, o), { ok: true }); lift.apply(ctx, o); assert.deepEqual(colonizeTargets(ctx), {}) })
+test('colonize a province: refused on foreign land, where nobody can settle and without room; it ends when the province is Settled, a Settled one when it is full or lost', () => {
+  const s = frontier(), ctx = mkCtx(s), P = s.world.provinces, ask = (province, incentive = 2) => registry.get('colonizeProvince').validate(ctx, order('x', 'colonizeProvince', { province, incentive })), held = () => s.commitments.filter(c => c.type === 'colonizeProvince').map(c => c.params.province)
+  assert.equal(ask('p:3,0').ok, true); assert.equal(ask('p:3,0', 0).ok, false); assert.equal(ask('nowhere').ok, false)
+  P['p:3,0'].owner = 'B'; assert.match(ask('p:3,0').reasons[0], /another Country/); P['p:3,0'].owner = null; s.admin.governments.A.ledger = 0; assert.match(ask('p:3,0').reasons[0], /Ledger|border/); s.admin.governments.A.ledger = 100; P['p:3,0'].owner = 'A'
+  Object.assign(P['p:0,0'], { maxPopulationDensity: 1, maxArea: 600 }); assert.equal(ask('p:0,0').ok, true); P['p:0,0'].maxArea = 500; assert.match(ask('p:0,0').reasons[0], /no room/); P['p:0,0'].maxArea = 600
+  colonize(ctx, 2); colonize(ctx, 2, 'q2', 'p:0,0'); endColonization(ctx); assert.deepEqual(held(), ['p:3,0', 'p:0,0'])
+  P['p:3,0'].habitability = 'Settled'; endColonization(ctx); assert.deepEqual(held(), ['p:0,0']); P['p:0,0'].population = 600; endColonization(ctx); assert.deepEqual(held(), []) })
