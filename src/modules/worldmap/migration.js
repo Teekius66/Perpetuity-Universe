@@ -39,7 +39,7 @@ function promote(ctx, q) {
 /** The cell `nation|estate|region`, created when missing: zero stocks, preferences and labour profile copied from `like`, so migrants keep their Nation and Estate. */
 function ensureCell(ctx, like, region) {
   const key = cellKey(like.nation, like.estate, region), cells = ctx.state.polity.cells
-  if (!cells[key]) ctx._byCountry = null
+  if (!cells[key]) { ctx._byCountry = null; ctx._byNation = null }
   return (cells[key] ??= { key, nation: like.nation, estate: like.estate, region, population: 0, wealth: 0, labour: {}, labourCommitted: {}, grievance: {},
     satisfaction: structuredClone(like.satisfaction ?? { subsistence: 1, comfort: 1, luxury: 1 }), target: {}, delivered: {}, opinionGovMods: [], prestigeMods: [], fairnessMods: [], cash: 0,
     pref: { ...(like.pref ?? {}) }, defiance: {}, hoard: {}, hoardFrac: 0, laborProfile: { ...(like.laborProfile ?? {}) }, prefMods: {}, flags: {} }) }
@@ -52,7 +52,7 @@ function shiftPresence(ctx, nation, alloc, q, moved) {
 /** THE move primitive. Moves up to `amount` people of the cell's Nation into province `q`: capped by the cell's population and the room at `q` (density ceiling), taken from `take` ({prov: weight})
  *  or from the cell's Region by the Nation's presence (never from `q`). Another Region receives its Estate cell's share through transferCohort. `confiscate` first hands that share of the moving
  *  cohort's wealth and hoard goods to `gov` (ledger / inventory). Returns {moved, from, to}; moved 0 = nothing happened. */
-export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0, gov = null } = {}) {
+export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0, gov = null, quiet = false } = {}) {
   const st = ctx.state, P = st.world.provinces, asg = st.world.regionSnapshot.assignment, pres = (st.nations.presence ??= {}), nation = cell.nation, dest = P[q]
   if (!dest || !canReceive(ctx, q)) return { moved: 0 }
   amount = Math.min(amount, cell.population, ceilingOf(dest) - dest.population); if (!(amount > 1e-9)) return { moved: 0 }
@@ -65,7 +65,7 @@ export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0, 
   if (confiscate > 0 && gov) { const cc = clamp01(confiscate) * frac, wl = cell.wealth * cc; cell.wealth -= wl; gov.ledger = (gov.ledger ?? 0) + wl
     for (const [g, v] of Object.entries(cell.hoard ?? {})) { const t = v * cc; cell.hoard[g] -= t; (gov.inventory ??= {})[g] = (gov.inventory[g] ?? 0) + t } }
   if (to !== cell.region) transferCohort(ctx, cell, ensureCell(ctx, cell, to), frac)
-  shiftPresence(ctx, nation, alloc, q, moved); promote(ctx, q); ctx.bump?.()
+  shiftPresence(ctx, nation, alloc, q, moved); promote(ctx, q); if (!quiet) ctx.bump?.()      // `quiet`: the caller moves many and bumps once
   return { moved, from: cell.region, to } }
 
 // ---------------------------------------------------------------- free colonization (Government standing commitment; kb 2026-11-19)
@@ -109,7 +109,7 @@ function migrate(ctx) {
     const rp = asg[f.from], rq = asg[f.to], have = pres[f.from]?.[f.nation] ?? 0, a0 = Math.min(f.amount, have, ceilingOf(P[f.to]) - P[f.to].population); if (!(a0 > 1e-9)) continue
     if (rp === rq) { shiftPresence(ctx, f.nation, { [f.from]: a0 }, f.to, a0); promote(ctx, f.to); done.push({ ...f, amount: a0 }); continue }      // one Region: the cells stay whole, only the provinces change
     const cs = cellsOf(rp, f.nation).filter(c => c.population > 0).sort((a, b) => (a.key < b.key ? -1 : 1)), tot = sum(cs.map(c => c.population)); let moved = 0
-    for (const c of cs) moved += moveCohort(ctx, c, a0 * c.population / tot, f.to, { take: { [f.from]: 1 } }).moved
+    for (const c of cs) moved += moveCohort(ctx, c, a0 * c.population / tot, f.to, { take: { [f.from]: 1 }, quiet: true }).moved
     if (moved > 0) done.push({ ...f, amount: moved }) }
   for (const f of done) { if (!f.frontier) continue                                                                                    // the standing commitment pays each settler who arrived in unsettled land
     const owner = P[f.to].owner, g = st.admin?.governments?.[owner], incentive = colonizeIncentive(ctx, owner); if (!g || !(incentive > 0)) continue

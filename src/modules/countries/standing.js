@@ -47,8 +47,9 @@ export const sympathy = (ctx, nation, country) =>
 export function foreignStanding(ctx, key, country, pub = publicPortrait(ctx, country), sy = null) {      // `pub` and `sy`: the Country's record and each Nation's Sympathy, when the caller has them for many cells
   const c = ctx.state.polity.cells[key]; if (!c) return 0
   const aw = ctx.derive.polity.awareness(key)
-  const obs = Object.fromEntries(Object.entries(pub).map(([ax, o]) => [ax, aw * o])), prefs = Object.fromEntries(Object.keys(obs).map(ax => [ax, prefOf(c, ax)]))
-  return (sy ? sy(c.nation) : sympathy(ctx, c.nation, country)) + TK(ctx, 'standing.align') * alignment(ctx, prefs, obs) }
+  const gain = ctx.T('opinion.alignGain'); let like = 0                // `alignment` of the cell's preferences with what it sees, without building either
+  for (const ax in pub) { const o = aw * pub[ax], m = 1 - Math.abs(prefOf(c, ax) - o); like += Math.abs(o) * (m > 0 ? gain * m : m) }
+  return (sy ? sy(c.nation) : sympathy(ctx, c.nation, country)) + TK(ctx, 'standing.align') * like }
 /** Weight-aggregate of a Country's cells' Foreign Standing toward another Country (Weight = polity `weight`, so the most powerful cells dominate); 0 for a Country without cells. */
 export function governmentStanding(ctx, a, b) {
   let w = 0, s = 0; const pub = publicPortrait(ctx, b), known = new Map(), sy = n => { let v = known.get(n); if (v === undefined) known.set(n, v = sympathy(ctx, n, b)); return v }

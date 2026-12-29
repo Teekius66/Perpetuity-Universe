@@ -9,7 +9,8 @@ import { parseCellKey } from './ids.js'
 
 /** ctx must provide: country (Id), cellKeys():CellKey[] (cells of ctx.country), cellCountry(CellKey):Id */
 // A converged cell carries a combined Estate label 'a+b' (Internal Politics, Convergence); scopes naming either part cover it.
-export const estateParts = e => e.split('+')
+const parts = new Map()
+export const estateParts = e => { let l = parts.get(e); if (!l) parts.set(e, l = Object.freeze(e.split('+'))); return l }      // the same few labels all the time; do not edit the list
 export const mergedEstateLabel = (a, b) => [...new Set([...estateParts(a), ...estateParts(b)])].sort().join('+')
 export function covers(scope, key, ctx) {
   const c = parseCellKey(key)
@@ -41,10 +42,9 @@ export const specificity = scope => SPECIFICITY[scope.kind]
 export const resolveState = (entries, key, ctx) => resolveEntry(entries, key, ctx)?.value
 /** The winning entry itself (for entries that carry more than a value, e.g. the domains of a Council law). */
 export function resolveEntry(entries, key, ctx) {
-  if (!entries.length) return undefined
-  const hits = entries.filter(e => covers(e.scope, key, ctx))
-  if (!hits.length) return undefined
-  if (hits.length === 1) return hits[0]
+  let one, hits = null                                                   // most lookups meet no covering entry, or one
+  for (const e of entries) if (covers(e.scope, key, ctx)) { if (one === undefined) one = e; else (hits ??= [one]).push(e) }
+  if (!hits) return one
   const later = (a, b) => (b.declaredTurn - a.declaredTurn) || ((b.seq ?? 0) - (a.seq ?? 0))
   const flag = hits.filter(h => h.precedence).sort((a, b) => (specificity(a.scope) - specificity(b.scope)) || later(a, b))[0]
   const dir = flag?.precedence === 'unitarism' ? -1 : 1

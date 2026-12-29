@@ -13,7 +13,7 @@ export function provincesOfRegion(ctx, region) {
     for (const l of map.values()) l.sort()
     x = ctx._regIdx = { asg, map } }
   return x.map.get(region)?.slice() ?? [] }
-export const dropRegionIndex = ctx => { ctx._regIdx = null; ctx._byCountry = null }
+export const dropRegionIndex = ctx => { ctx._regIdx = null; ctx._byCountry = null; ctx._byNation = null }
 /** The Country's cells as [key, cell] in state order. Grouped once per derive epoch, like `regionOwner`; dropped by `ctx.bump()` and when a cell is added. Do not mutate the list. */
 export function cellsOfCountry(ctx, country) {
   const cells = ctx.state.polity.cells, owner = c => ctx.derive.worldmap.regionOwner(c.region)
@@ -23,6 +23,15 @@ export function cellsOfCountry(ctx, country) {
     for (const e of Object.entries(cells)) { const o = owner(e[1]); let l = map.get(o); if (!l) map.set(o, l = []); l.push(e) }
     x = ctx._byCountry = { cells, map } }
   return x.map.get(country) ?? [] }
+/** The cells of one Nation in one Region, in state order. Grouped like `cellsOfCountry` and dropped with it. Do not mutate the list. */
+export function cellsOfNationIn(ctx, nation, region) {
+  const cells = ctx.state.polity.cells
+  if (!ctx.bump) return Object.values(cells).filter(c => c.nation === nation && c.region === region)
+  let x = ctx._byNation
+  if (!x || x.cells !== cells) { const map = new Map()
+    for (const k in cells) { const c = cells[k]; let m = map.get(c.region); if (!m) map.set(c.region, m = new Map()); const l = m.get(c.nation); if (l) l.push(c); else m.set(c.nation, [c]) }
+    x = ctx._byNation = { cells, map } }
+  return x.map.get(region)?.get(nation) ?? [] }
 /** Who owns what, read off the provinces themselves: {ids (sorted), by: owner -> ids (sorted), inOrder: owner -> [id, province] in state order}. Kept per provinces object and compared with the owners on every call,
  *  so a province that changes hands in the middle of a step is seen at once. Do not mutate the lists. */
 const known = new WeakMap()

@@ -20,7 +20,8 @@ export function upkeepInKind(ctx, country, dial) {
   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
     const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
   return got }
-export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
+export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? firstOwned(ctx.state.world.provinces, country)
+const firstOwned = (P, country) => { let best; for (const id in P) if (P[id].owner === country && (best === undefined || id < best)) best = id; return best }
 
 // ---- the spending dial as buyer: an item `buy:<good>` spends its grant on the capital zone's market; what finds no seller returns to the Ledger
 export function dialPurchases(ctx, country, rows) {

@@ -22,7 +22,7 @@ export function emergencyFactors(ctx, country) {
   return { magnitude: m, control: 1 + m, coordination: 1 - Math.min(1, m * TK(ctx, 'emergency.coordK')), observation: 1 - Math.min(1, m * TK(ctx, 'emergency.obsK')) } }
 const countryCells = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k => ownerOf(ctx, k) === country).sort()
 /** The needs the powers answer: the declaration's own list, else every need with a live Question in the Country (sorted). */
-export const addressesOf = (ctx, c) => c.params.addresses ?? [...new Set(ctx.derive.polity.questions().filter(q => ownerOf(ctx, q.cell) === c.actor.country).map(q => q.need))].sort()
+export const addressesOf = (ctx, c) => c.params.addresses ?? [...new Set(ctx.derive.polity.claimsOf(c.actor.country).map(q => q.need))].sort()
 /** The act the acceptance function is asked about, for one turn of one declaration. */
 export const emergencyAct = (ctx, c, id) => ({ id, type: EMERGENCY, actor: c.actor, params: { magnitude: c.params.magnitude, addresses: addressesOf(ctx, c) } })
 

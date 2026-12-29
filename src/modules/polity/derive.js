@@ -14,10 +14,17 @@ const countryOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).re
 
 export function right(ctx, key, id) {                              // silence = allowed (silentDefault)
   return rightIn(ctx, countryOf(ctx, key), key, id) }
+/** What a list of law entries says to a cell, `say(entries, key, scope ctx)`, kept per list while no land changes hands: a law that changes gets a new list, or is followed by a full `bump`. */
+function told(ctx, entries, key, country, say) {
+  if (!ctx.bump) return say(entries, key, scopeCtx(ctx, country))                  // hand-built ctx
+  let x = ctx._told; if (!x || x.land !== ctx.landEpoch) x = ctx._told = { land: ctx.landEpoch, by: new Map() }
+  let m = x.by.get(entries); if (!m) x.by.set(entries, m = new Map())
+  let v = m.get(key); if (v === undefined && !m.has(key)) m.set(key, v = say(entries, key, scopeCtx(ctx, country)))
+  return v }
 const rightIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.rights?.[id]
-  return (entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined) ?? ctx.ruleset.rights?.[id]?.silentDefault }
-const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; if (id === 'Requisition') return entries?.length ? requisitionShares(entries, key, scopeCtx(ctx, country))?.size : undefined      // requisitions add up: the largest share of any good
-  return entries?.length ? resolveState(entries, key, scopeCtx(ctx, country)) : undefined }
+  return (entries?.length ? told(ctx, entries, key, country, resolveState) : undefined) ?? ctx.ruleset.rights?.[id]?.silentDefault }
+const dutyIn = (ctx, country, key, id) => { const entries = ctx.state.polity.law[country]?.duties?.[id]; if (id === 'Requisition') return entries?.length ? told(ctx, entries, key, country, requisitionShares)?.size : undefined      // requisitions add up: the largest share of any good
+  return entries?.length ? told(ctx, entries, key, country, resolveState) : undefined }
 export const duty = (ctx, key, id, dflt) => dutyIn(ctx, countryOf(ctx, key), key, id) ?? dflt
 export const marketAccess = (ctx, key) => right(ctx, key, 'MarketAccess') !== false
 export const canLend = (ctx, key) => right(ctx, key, 'Lending') !== false
@@ -27,9 +34,12 @@ const urbanizationOf = (ctx, region) => { const P = ctx.state.world?.provinces; 
   return pop > 0 ? sum(ps.map(p => (P[p].urbanization ?? 0) * P[p].population)) / pop : 0 }
 const LEARNED = ['Teaching', 'Culture', 'Bureaucrats', 'Diplomacy', 'Trade/Commerce'], vetoes = new WeakMap()      // rights table -> the ids of its Vetoes
 const vetoIds = ruleset => { const R = ruleset.rights; if (!R) return []; let v = vetoes.get(R); if (!v) vetoes.set(R, v = Object.keys(R).filter(id => id.startsWith('Veto.'))); return v }
-export const awareness = (ctx, key) => { const c = cell(ctx, key), tot = sum(Object.values(c.labour)) || 1
+/** How many kinds of political Rights the cell holds: Council seat / Petition / any Veto. By law alone, so it stays good while no law and no land changes. */
+export const rightsHeld = (ctx, key) => { const R = ctx.derive?.polity?.right
+  return !R ? 0 : (holdsSeat(ctx, key) ? 1 : 0) + (R(key, 'Petition') === true ? 1 : 0) + (vetoIds(ctx.ruleset).some(id => !!R(key, id)) ? 1 : 0) }
+export const awareness = (ctx, key) => { const c = cell(ctx, key); let tot = 0; for (const p in c.labour) tot += c.labour[p]; tot ||= 1
   let share = 0; for (const p of LEARNED) share += (c.labour[p] ?? 0) / tot
-  const R = ctx.derive?.polity?.right, held = !R ? 0 : (holdsSeat(ctx, key) ? 1 : 0) + (R(key, 'Petition') === true ? 1 : 0) + (vetoIds(ctx.ruleset).some(id => !!R(key, id)) ? 1 : 0)      // political Rights held: Council seat / Petition / any Veto
+  const held = ctx.derive?.polity?.rightsHeld?.(key) ?? rightsHeld(ctx, key)
   return clamp01((ctx.ruleset.tuning?.['aware.rights']?.value ?? 0.03) * held + ctx.T('aware.base') + ctx.T('aware.k') * share + (ctx.ruleset.tuning?.['aware.print']?.value ?? 0.1) * (c.satisfaction?.luxury ?? 0) + (ctx.ruleset.tuning?.['aware.urban']?.value ?? 0) * (ctx.derive.polity?.urbanization?.(c.region) ?? urbanizationOf(ctx, c.region))) }   // printed goods are a luxury-tier good
 /** kb Pressure(Country): Σ severity × Population × Weight over the Country's cells; severity = the sum of the grievance buckets (proposed). `mean` is that severity averaged by Population × Weight. */
 export function pressure(ctx, country) {
@@ -37,10 +47,13 @@ export function pressure(ctx, country) {
   for (const [k, c] of cellsOfCountry(ctx, country)) {
     const w = c.population * ctx.derive.polity.weight(k); base += w; total += w * sum(Object.values(c.grievance ?? {})) }
   return { total, mean: base > 0 ? total / base : 0 } }
-export const prestige = (ctx, key) => { const c = cell(ctx, key), R = ctx.ruleset.rights ?? {}, Du = ctx.ruleset.duties ?? {}
+/** The Prestige the laws give the cell; like `rightsHeld` it changes only with a law or with the land. */
+export const lawPrestige = (ctx, key) => { const R = ctx.ruleset.rights ?? {}, Du = ctx.ruleset.duties ?? {}
   const country = countryOf(ctx, key)
   let p = 0; for (const id of Object.keys(R)) { const v = rightIn(ctx, country, key, id); p += (R[id].prestigeWeight ?? 0) * (typeof v === 'object' ? (v ? 1 : 0) : lawSize(v)) }
   for (const id of Object.keys(Du)) { const v = dutyIn(ctx, country, key, id); const burden = typeof v === 'number' ? v : v && typeof v === 'object' ? sum(Object.values(v)) : v ? 1 : 0; p -= (Du[id].prestigeWeight ?? 0) * burden }
+  return p }
+export const prestige = (ctx, key) => { const c = cell(ctx, key), p = ctx.derive.polity.lawPrestige?.(key) ?? lawPrestige(ctx, key)
   return p + (c.prestigeMods ? stackValue({ baseline: 0, mods: c.prestigeMods }) : 0) }
 export const weight = (ctx, key) => cell(ctx, key).population * Math.max(ctx.T('eps.prestige'), ctx.derive.polity.prestige(key))
 export function fairnessGap(ctx, key) {                            // >0: under-rewarded relative to standing
@@ -83,16 +96,21 @@ export function compliance(ctx, key) {
   const grant = ctx.derive.administration.controlGrant(key) * controlReach(ctx, key), inv = (1 - Math.exp(-grant / (ctx.T('compliance.controlPerCapita') * Math.max(1, c.population)))) * courtReach(ctx, key)
   const obey = c.disobeyMods?.length ? 1 - clamp01(sum(c.disobeyMods.map(m => m.value))) : 1      // the Government set aside a decision that bound it (behaviour.js, breakLaw)
   return { voluntary: vol * obey, involuntary: inv * obey, total: Math.min(1, vol + inv) * obey } }
-export function questions(ctx) {                                   // recomputed every read; independent of the Government slate
-  const out = []
-  for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const comp = ctx.derive.polity.compliance(k).total
-    for (const [id, n] of Object.entries(ctx.ruleset.needs)) { const g = c.grievance?.[id] ?? 0; if (g > comp) { const gap = g - comp
+export const questions = ctx => claimsIn(ctx, Object.entries(ctx.state.polity.cells))      // recomputed every read; independent of the Government slate
+/** The same for the cells of one Country, in the same order: for a reader that asks about one Country only. */
+export const claimsOf = (ctx, country) => claimsIn(ctx, cellsOfCountry(ctx, country))
+function claimsIn(ctx, cells) {
+  const out = [], needs = Object.entries(ctx.ruleset.needs)
+  for (const [k, c] of cells) { const comp = ctx.derive.polity.compliance(k).total
+    for (const [id, n] of needs) { const g = c.grievance?.[id] ?? 0; if (g > comp) { const gap = g - comp
       out.push({ key: `${k}|${id}`, cell: k, need: id, gap, tier: n.class === 'existential' && gap > ctx.T('tier.existential') ? 'existential' : gap > ctx.T('tier.structural') ? 'structural' : 'routine' }) } } }
   return out }
 /** The Questions the Government sees (kb Grouping / Faction computation): ONE per (Country, issue), raised by the faction of all the Country's cells with a live claim on that issue (`questions`), which may be one cell.
  *  `cells` is ordered by contribution = gap x Weight (x the Petition multiplier); the name is the issue and the three biggest contributors. Derived, never stored. */
 const TIER_RANK = { existential: 0, structural: 1, routine: 2, request: 3 }
 export const factionQuestions = ctx => factionsOf(ctx, ctx.derive.polity.questions(), (country, need) => `${country}|${need}`)
+/** `factionQuestions` of one Country. */
+export const questionsOf = (ctx, country) => factionsOf(ctx, ctx.derive.polity.claimsOf(country), (c, need) => `${c}|${need}`)
 function factionsOf(ctx, claims, keyOf) {
   const by = new Map()
   for (const q of claims) { const country = countryOf(ctx, q.cell), key = keyOf(country, q.need)
@@ -118,6 +136,8 @@ export function requests(ctx) {
   return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
 /** Everything that can be debated: the Questions, then the Requests, then the laws an assembly has under consideration. */
 export const topics = ctx => [...ctx.derive.polity.factionQuestions(), ...ctx.derive.polity.requests(), ...(ctx.derive.administration?.bills?.() ?? [])]
+/** One topic by its key (undefined = not live). A key tells what it belongs to, so a Question is found without working out every Request. */
+export const topic = (ctx, key) => (key ? ctx.derive.polity.questionsOf(key.split('|')[0]).find(q => q.key === key) : undefined) ?? (key?.endsWith('|request') ? ctx.derive.polity.requests().find(q => q.key === key) : undefined) ?? (ctx.derive.administration?.bills?.() ?? []).find(q => q.key === key)
 export const cellLabel = k => k.split('|').join(' ')
 export const factionName = (need, cells) => `${need.replaceAll('_', ' ')}: ${cells.slice(0, 3).map(cellLabel).join(', ')}${cells.length > 3 ? ` +${cells.length - 3} more` : ''}`
-export const politySvc = { factionQuestions, requests, topics, duty, seatsMark, right, marketAccess, canLend, awareness, urbanization: urbanizationOf, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }
+export const politySvc = { rightsHeld, lawPrestige, claimsOf, questionsOf, factionQuestions, requests, topics, topic, duty, seatsMark, right, marketAccess, canLend, awareness, urbanization: urbanizationOf, prestige, weight, fairnessGap, fairnessTotals, opinionGov, opinionParts, needFactors, compliance, questions, pressure }

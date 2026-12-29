@@ -9,7 +9,7 @@ import { registerEmergencyActions } from './emergency.js'
 import { registerObservationActions } from './observation.js'
 import { registerAssemblyActions } from './assembly.js'
 const no = m => ({ ok: false, reasons: [m] })
-export const liveQuestion = (ctx, key) => ctx.derive.polity.topics().find(x => x.key === key)
+export const liveQuestion = (ctx, key) => (ctx.derive.polity.topic ? ctx.derive.polity.topic(key) : ctx.derive.polity.topics().find(x => x.key === key))
 /** What Question-time Persuasion costs the Ledger: persuade.costK × amount × the population of the faction that raised the Question / persuade.popUnit. */
 export function persuasionCost(ctx, q, amount) {
   return ctx.T('persuade.costK') * amount * factionOf(ctx, q).cells.reduce((s, k) => s + (ctx.state.polity.cells[k]?.population ?? 0), 0) / ctx.T('persuade.popUnit') }

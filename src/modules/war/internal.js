@@ -10,6 +10,7 @@ import { regionStock, takeRegionStock } from './stock.js'
 import { stance, approves } from '../../kernel/stance.js'
 import { applyLawEntries, lawImpact } from '../polity/remaining.js'
 import { cellsOfCountry } from '../worldmap/regions.js'
+import { once } from '../../kernel/still.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const W = ctx => ctx.state.war, cells = ctx => ctx.state.polity.cells
 
@@ -168,12 +169,16 @@ export function resolveInternalPeace(ctx, w, terms) {
   enactInternalPeace(ctx, w, terms) }
 
 // ---- the armed rung as a cell action
+/** Cell -> its needs at the armed rung, in state order; gathered once while all cells choose their acts. */
+const armedNeeds = ctx => once(ctx, 'war.armedNeeds', () => { const out = new Map(), rung = ctx.state.polity.rung ?? {}
+  for (const k in rung) if (rung[k] >= 4) { const cut = k.lastIndexOf('|'), cell = k.slice(0, cut), l = out.get(cell); if (l) l.push(k.slice(cut + 1)); else out.set(cell, [k.slice(cut + 1)]) }
+  return out })
 export function registerInternalActions(reg) {
   reg.register({ id: 'armedRevolt', module: 'war', class: 'commitment', cellAvailability: 'permitted', minRung: 0, defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: 1 },
     // availability: `granted` in kind (needs the scalar Retinue Right > 0 and men to field) — checked here because the registry's `granted` gate is boolean-only
     propose: (ctx, key) => { const c = cells(ctx)[key]; if (!c || c.flags?.martialLaw) return null
       if (c.flags?.rebel && W(ctx).blocs?.[c.flags.rebel]?.status === 'active') return { continuing: true, need: W(ctx).blocs[c.flags.rebel].need }
-      const need = Object.keys(ctx.state.polity.rung ?? {}).filter(k => k.startsWith(key + '|') && ctx.state.polity.rung[k] >= 4).map(k => k.split('|')[3]).sort((a, b) => (c.grievance?.[b] ?? 0) - (c.grievance?.[a] ?? 0))[0]
+      const need = [...(armedNeeds(ctx).get(key) ?? [])].sort((a, b) => (c.grievance?.[b] ?? 0) - (c.grievance?.[a] ?? 0))[0]
       return need && retinueComposition(ctx, c).men >= ctx.T('civil.minMen') ? { need } : null },
     utility: (ctx, key, p) => { if (p.continuing) return 10; const c = cells(ctx)[key], inv = ctx.derive.polity.compliance(key).involuntary
       return ctx.T('civil.revolt') * (c.grievance?.[p.need] ?? 0) * (1 - inv) - ctx.T('defy.risk') * inv },

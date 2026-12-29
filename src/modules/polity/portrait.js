@@ -14,13 +14,18 @@ const loadsOf = (ctx, e) => e.loads ?? ctx.registry?.types?.get(e.action_type)?.
 /** What a Country's Government has visibly done, per Portrait axis: the PUBLIC Government acts in the Decision Log, signed by their loads, fading with age (a standing law is not renewed).
  *  Cell acts are not the Government's record; covert acts are invisible; entries without loads are skipped. Not stored. */
 export function actionRecord(ctx, country) {
-  const turn = ctx.state.meta.turn, keep = 1 - ctx.T('opinion.modDecay'), out = {}
-  for (const e of ctx.state.polity.log ?? []) {
-    if (e.visibility !== 'public' || e.actor?.kind !== 'government' || e.actor.country !== country) continue
+  return { ...recordsOf(ctx).get(country) } }
+/** Country -> its record. The log only grows during a turn, so the sums are carried on from the entries already read; a log that was replaced or cut, or another turn, starts over. */
+function recordsOf(ctx) {
+  const turn = ctx.state.meta.turn, log = ctx.state.polity.log ?? [], keep = 1 - ctx.T('opinion.modDecay')
+  let x = ctx._records; if (!x || !ctx.bump || x.log !== log || x.turn !== turn || x.keep !== keep || x.n > log.length || x.last !== log[x.n - 1]) x = ctx._records = { log, turn, keep, n: 0, last: undefined, by: new Map() }
+  for (; x.n < log.length; x.n++) { const e = log[x.n]
+    if (e.visibility !== 'public' || e.actor?.kind !== 'government') continue
     const loads = loadsOf(ctx, e); if (!loads) continue
-    const w = keep ** Math.max(0, turn - e.turn)
-    for (const [ax, l] of Object.entries(loads)) if (l) out[ax] = (out[ax] ?? 0) + Math.sign(l) * w }
-  return out }
+    const w = keep ** Math.max(0, turn - e.turn), c = e.actor.country; let out = x.by.get(c); if (!out) x.by.set(c, out = {})
+    for (const ax in loads) if (loads[ax]) out[ax] = (out[ax] ?? 0) + Math.sign(loads[ax]) * w }
+  x.last = log[x.n - 1]
+  return x.by }
 /** The Portrait a cell perceives: the action record scaled by the cell's awareness and squashed into (-1,+1). */
 export function observedPortrait(ctx, key) {
   const aw = ctx.derive.polity.awareness(key), rec = ctx.derive.polity.actionRecord(countryOf(ctx, key))
@@ -74,4 +79,6 @@ export function judgePortrait(ctx) {
     const d = r.mean - e.sat0; if (Math.abs(d) < min) continue
     const size = base * (sMin + (1 - sMin) * (e.stakes ?? r.share)) * Math.min(1, Math.abs(d) / full) * Math.sign(d)
     for (const [ax, l] of Object.entries(loads)) if (l) reinforcePortrait(ctx, e.actor.country, ax, Math.sign(l) * size) } }
+/** A log entry `judgePortrait` will not write to any more: judged, or of an earlier turn and never stamped. */
+export const settledAct = (e, state) => !!e.judged || (e.sat0 === undefined && e.turn < state.meta.turn)
 export const portraitDerive = { actionRecord, observedPortrait, alignment, portrait }

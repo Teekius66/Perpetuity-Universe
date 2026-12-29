@@ -9,8 +9,12 @@ const goodsOf = ctx => Object.keys(ctx.ruleset.goods ?? {})
 const covers = (list, good) => !list || good === null || list.includes(good)
 const impositions = ctx => (D(ctx).tariffActs ?? []).filter(x => x.until == null || x.until > turnOf(ctx))
 /** The live Cooperation treaties between two Countries that carry TradeAccess terms. */
-const tradeTerms = (ctx, a, b) => (D(ctx).treaties ?? []).filter(t => t.status === 'active' && t.kind === 'Cooperation' && (t.expires == null || t.expires > turnOf(ctx)) && t.parties?.includes(a) && t.parties?.includes(b))
-  .flatMap(t => (t.axes ?? []).filter(g => g.axis === 'TradeAccess' && !g.terms?.embargo).map(g => g.terms ?? {}))
+function tradeTerms(ctx, a, b) {
+  let out = NONE; const turn = turnOf(ctx)
+  for (const t of D(ctx).treaties ?? []) { if (t.kind !== 'Cooperation' || t.status !== 'active' || !(t.expires == null || t.expires > turn) || !t.parties?.includes(a) || !t.parties.includes(b)) continue
+    for (const g of t.axes ?? []) if (g.axis === 'TradeAccess' && !g.terms?.embargo) { if (out === NONE) out = []; out.push(g.terms ?? {}) } }
+  return out }
+const NONE = Object.freeze([])      // most pairs have no such terms
 
 // The pair's terms are listed once per question, not once per good: the mean over the goods asks for every one of them.
 const exemptionOf = terms => { const list = terms.filter(t => t.exemption > 0); return !list.length ? () => 0 : g => Math.max(0, ...list.filter(t => covers(t.goods, g)).map(t => clamp01(t.exemption / 100))) }
@@ -39,6 +43,10 @@ export function tariffRate(ctx, country, other, good = null, role = 'import') {
   if (!country || !other || country === other) return 0
   const dial = ctx.state.economy?.tariffs?.[country] ?? 0, own = ctx.state.economy?.goodTariffs?.[country], terms = tradeTerms(ctx, country, other), waived = exemptionOf(terms), ceiling = ceilingOf(terms, country)
   const acts = role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other) : []
+  if (!own && !terms.length && !acts.length) {                                    // the plain dial, the same for every good
+    const r = Math.min(clamp01(dial + 0) * 1, 1); if (good !== null) return r
+    const n = goodsOf(ctx).length; if (!n) return r
+    let s = 0; for (let i = 0; i < n; i++) s += r; return s / n }                  // summed like the mean over the goods, to the last digit
   const rate = g => clamp01((own?.[g] ?? dial) + acts.reduce((s, x) => s + (x.rates?.[g] ?? (covers(x.goods, g) ? x.rate : 0)), 0)) * (1 - waived(g))
   const one = g => Math.min(rate(g), ceiling(g) ?? 1)
   return good !== null ? one(good) : meanOver(ctx, one) }
@@ -47,7 +55,7 @@ export function tariffRate(ctx, country, other, good = null, role = 'import') {
 export function expireTradeActs(ctx) {
   const turn = turnOf(ctx)
   if (D(ctx).tariffActs) D(ctx).tariffActs = D(ctx).tariffActs.filter(x => x.until == null || x.until > turn)
-  for (const t of D(ctx).treaties ?? []) if (t.status === 'active' && t.expires != null && t.expires <= turn) { t.status = 'ended'; t.endedBy = 'expiry'; t.endedTurn = turn; ctx.bump() } }
+  for (const t of D(ctx).treaties ?? []) if (t.status === 'active' && t.expires != null && t.expires <= turn) { t.status = 'ended'; t.endedBy = 'expiry'; t.endedTurn = turn; ctx.bump(true) } }
 
 const durationOk = d => d === undefined || d === null || (Number.isInteger(d) && d >= 1)
 const goodsListOk = (ctx, goods) => goods === undefined || goods === null || (Array.isArray(goods) && goods.length > 0 && goods.every(g => ctx.ruleset.goods?.[g]))
@@ -65,7 +73,7 @@ export function registerTradeActions(reg) {
     apply: (ctx, a) => { const p = a.params, turn = turnOf(ctx), rates = Object.fromEntries(Object.entries(p.rates ?? {}).map(([g, r]) => [g, -r / 100])), list = (D(ctx).tariffActs ??= [])
       D(ctx).tariffActs = list.filter(x => !(x.imposer === a.actor.country && x.target === p.target))          // one act per (imposer, target): a new one replaces the old; 0 lifts it
       if (p.tariff < 0 || Object.values(rates).some(r => r > 0)) D(ctx).tariffActs.push({ id: ctx.nextId('ta'), imposer: a.actor.country, target: p.target, rate: -p.tariff / 100, goods: p.goods ?? null, ...(p.rates ? { rates } : {}), since: turn, until: p.duration ? turn + p.duration : null })
-      ctx.bump() } })
+      ctx.bump(true) } })
   // The two agreements are proposeTreaty with kind Cooperation; the wrappers only build its params so the catalogue (and the AI) have named actions.
   const agreement = (id, term, field) => { const build = a => { const p = a.params ?? {}; return { ...a, type: 'proposeTreaty', params: { to: p.to, kind: 'Cooperation', axes: [{ axis: 'TradeAccess', terms: { [field]: p[field], ...(term === 'exemption' && p.goods ? { goods: p.goods } : {}) } }], ...(p.duration ? { duration: p.duration } : {}) } } }
     reg.register({ ...base, id,

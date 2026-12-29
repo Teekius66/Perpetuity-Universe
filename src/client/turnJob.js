@@ -7,8 +7,9 @@ import { steady } from '../modules/economics/derive.js'
 import { cloneState } from '../kernel/clone.js'
 
 /** Planning only reads the state, so it runs on the state itself, not on a copy, and the economy lookups (hubs, zones, cells by Region) hold while it runs.
+ *  `ctx._plan` marks such a ctx: nothing of its state changes for as long as it lives.
  *  The autopilot marks the player's Country as AI-run, so it gets the Countries as a copy. */
-const planned = (ctx, plan) => cloneState(steady(ctx, () => plan(ctx)))      // the orders may name parts of the state: they leave as copies
+const planned = (ctx, plan) => { ctx._plan = new Map(); return cloneState(steady(ctx, () => plan(ctx))) }      // the orders may name parts of the state: they leave as copies
 export const makeDeps = () => ({ modules: createModules(), registry: createRegistry() })
 /** AI orders depend only on the start-of-turn state (never on the player's queue), so they can be computed once and reused. */
 export const planAi = (state, ruleset, { modules, registry }) => planned(makeCtx(state, ruleset, { modules, registry, start: state }), aiOrders)

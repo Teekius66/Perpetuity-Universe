@@ -22,7 +22,7 @@ export function landBorders(ctx) {
     for (const n of near(id)) { const b = P[n]?.owner; if (b && b !== a) { (out[a] ??= {})[b] = true; (out[b] ??= {})[a] = true } } }
   return out }
 // While the proposals of a turn are signed one after another (`ctx._sign`, set by treaties.js), nobody's armies, land or ideals change, but every signature voids the memo: these are read once.
-const once = (ctx, k, f) => { const m = ctx._sign; if (!m) return f(); if (!m.has(k)) m.set(k, f()); return m.get(k) }
+const once = (ctx, k, f) => { const m = ctx._sign ?? ctx._plan; if (!m) return f(); if (!m.has(k)) m.set(k, f()); return m.get(k) }
 const borders = ctx => once(ctx, 'borders', () => ctx.derive?.diplomacy?.landBorders?.() ?? landBorders(ctx))
 const powerOf = (ctx, c) => once(ctx, `power|${c}`, () => ctx.derive?.diplomacy?.power?.(c) ?? power(ctx, c))
 const worldPower = ctx => once(ctx, 'world', () => { const ids = alive(ctx); return { n: ids.length, all: ids.reduce((s, c) => s + powerOf(ctx, c), 0) || 1 } })
@@ -37,7 +37,8 @@ const quarrels = (ctx, c) => new Set([...ctx.state.war.wars.filter(w => !w.ended
   ...treatiesOf(ctx).filter(t => t.kind === 'Sanction' && (t.target === c || t.imposers.includes(c))).flatMap(t => (t.target === c ? t.imposers : [t.target]))].filter(x => x !== c))
 const quarrelsOf = (ctx, c) => ctx.derive?.diplomacy?.quarrels?.(c) ?? [...quarrels(ctx, c)]
 export const quarrelList = (ctx, c) => [...quarrels(ctx, c)].sort()
-const friends = (ctx, c) => treatiesOf(ctx).filter(t => (t.kind === 'Alliance' || t.kind === 'Confederation') && t.parties.includes(c)).flatMap(t => t.parties).filter(x => x !== c)
+const friends = (ctx, c) => { const k = `friends|${c}`, plan = ctx._plan; let l = plan?.get(k); if (!l) { l = friendsNow(ctx, c); plan?.set(k, l) } return l }
+const friendsNow = (ctx, c) => treatiesOf(ctx).filter(t => (t.kind === 'Alliance' || t.kind === 'Confederation') && t.parties.includes(c)).flatMap(t => t.parties).filter(x => x !== c)
 
 /** What brings the two together: 0..1 the same stronger neighbour to fear, and whether they have a foe in common. */
 export function commonCause(ctx, a, b) {

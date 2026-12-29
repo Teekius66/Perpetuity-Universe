@@ -164,9 +164,10 @@ export function produceCCOByRegion(ctx, region) {
 
 // ---- contribution (supplies Fairness)
 /** Share of a Country's cells that hold a live war (security) Question. */
-export const warQuestionShare = (ctx, country) => { const keys = Object.keys(ctx.state.polity.cells).filter(k => W(ctx).regionOwner(parseCellKey(k).region) === country)
+export const warQuestionShare = (ctx, country) => { const keys = cellsOfCountry(ctx, country).map(([k]) => k)
   if (!keys.length) return 0
-  const asking = new Set((ctx.derive.polity?.questions?.() ?? []).filter(q => q.need === 'security').map(q => q.cell))
+  const asking = new Set((      // all Countries' questions, read once: step 5 asks this while it raises the grievances cell by cell, so `claimsOf` would see some of them already raised
+    ctx.derive.polity?.questions?.() ?? []).filter(q => q.need === 'security').map(q => q.cell))
   return keys.filter(k => asking.has(k)).length / keys.length }
 /** Non-market contribution of the armed pools: committed military labour x how live the war Questions are. */
 function militaryRelief(ctx, key, c) {

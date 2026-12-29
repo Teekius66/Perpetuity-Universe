@@ -5,19 +5,20 @@
 import { mergeCells as mergeRegionCells } from '../worldmap/regions.js'
 import { mergedEstateLabel, estateParts } from '../../kernel/scope.js'
 import { cellKey, parseCellKey } from '../../kernel/ids.js'
+import { once } from '../../kernel/still.js'
 import { dutyList, freedGoods } from './lawEffects.js'
 import { cellsOf, cellsOfNationRegion, RECORDS, EXTENSIVE } from './cellstate.js'
 
 const diffValue = (a, b) => {                                                       // per-entry distance in [0,1]
-  if (a === undefined && b === undefined) return 0
+  if (a === b && a === a) return 0
   if (typeof a === 'number' && typeof b === 'number') return Math.min(1, Math.abs(a - b))
   if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a)) { const ks = new Set([...Object.keys(a), ...Object.keys(b)]); let d = 0; for (const k of ks) d += diffValue(a[k], b[k]); return Math.min(1, d / (ks.size || 1)) }
   return JSON.stringify(a) === JSON.stringify(b) ? 0 : 1 }
 /** Distance between two same-Country cells: sum over every Right and Duty id of the per-entry distance (silent value where no law speaks). */
-export function checklistDistance(ctx, keyA, keyB) {
+export function checklistDistance(ctx, keyA, keyB, enough = Infinity) {      // `enough`: a caller that only asks whether the distance is above it gets the sum so far as soon as it is (it never shrinks)
   let d = 0
-  for (const id of Object.keys(ctx.ruleset.rights ?? {})) d += diffValue(ctx.derive.polity.right(keyA, id), ctx.derive.polity.right(keyB, id))
-  for (const id of Object.keys(ctx.ruleset.duties ?? {})) { const none = ctx.ruleset.duties[id].valueType === 'bool' ? false : undefined; d += diffValue(ctx.derive.polity.duty(keyA, id, none), ctx.derive.polity.duty(keyB, id, none)) }
+  for (const id in ctx.ruleset.rights ?? {}) { d += diffValue(ctx.derive.polity.right(keyA, id), ctx.derive.polity.right(keyB, id)); if (d > enough) return d }
+  for (const id in ctx.ruleset.duties ?? {}) { const none = ctx.ruleset.duties[id].valueType === 'bool' ? false : undefined; d += diffValue(ctx.derive.polity.duty(keyA, id, none), ctx.derive.polity.duty(keyB, id, none)); if (d > enough) return d }
   const seats = k => ctx.derive.polity.seatsMark?.(k)
   if (seats(keyA) !== seats(keyB)) d += 1
   const freed = k => { const g = freedGoods(ctx, k); return g instanceof Set ? [...g].sort().join() : g }
@@ -26,11 +27,12 @@ export function checklistDistance(ctx, keyA, keyB) {
   for (const id of ['SkilledLabourDuty', 'Corvee']) if (ctx.ruleset.duties?.[id] && named(keyA, id) !== named(keyB, id)) d += 1
   return d }
 /** Derived candidate pairs (never stored): same Nation + Region, distinct cells, distance <= eps. */
-export function convergenceCandidates(ctx) {
-  const seen = new Set(), out = []
+export const convergenceCandidates = ctx => once(ctx, 'polity.converging', () => candidates(ctx))      // while the cells choose their acts: once for all of them
+function candidates(ctx) {
+  const seen = new Set(), out = [], eps = ctx.T('conv.eps')
   for (const key of Object.keys(cellsOf(ctx)).sort()) { const c = cellsOf(ctx)[key], g = `${c.nation}|${c.region}`; if (seen.has(g)) continue; seen.add(g)
-    const cells = cellsOfNationRegion(ctx, c.nation, c.region).sort((x, y) => (x.key < y.key ? -1 : 1))
-    for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (checklistDistance(ctx, cells[i].key, cells[j].key) <= ctx.T('conv.eps')) out.push([cells[i].key, cells[j].key]) }
+    const cells = [...cellsOfNationRegion(ctx, c.nation, c.region)].sort((x, y) => (x.key < y.key ? -1 : 1))
+    for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) if (checklistDistance(ctx, cells[i].key, cells[j].key, eps) <= eps) out.push([cells[i].key, cells[j].key]) }
   return out }
 
 const scaled = (mods, f) => (mods ?? []).map(m => ({ ...m, value: m.value * f }))
@@ -58,7 +60,7 @@ export function mergeConverged(ctx, keyA, keyB) {
 export function divergeCell(ctx, key) {
   const P = ctx.state.polity.cells, c = P[key]; if (!c?.flags?.converged || !c.flags.parts?.length) return null
   const probe = e => cellKey(c.nation, e, c.region), parts = c.flags.parts, base = probe(parts[0].estate)
-  const apart = parts.slice(1).some(p => checklistDistance(ctx, base, probe(p.estate)) > ctx.T('conv.eps')); if (!apart) return null
+  const apart = parts.slice(1).some(p => checklistDistance(ctx, base, probe(p.estate), ctx.T('conv.eps')) > ctx.T('conv.eps')); if (!apart) return null
   delete P[key]; const keys = []
   for (const p of parts) { const nk = probe(p.estate), n = structuredClone(c); n.key = nk; n.estate = p.estate
     for (const k of EXTENSIVE) n[k] = c[k] * p.share

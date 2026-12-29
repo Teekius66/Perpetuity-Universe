@@ -1,5 +1,5 @@
 // diplomacy/readouts.js — derived, never stored: Reputational Leverage, Leverage Categories, power ranking, great-power backing, CBs, closeness.
-import { cellsOfCountry, landOfCountry } from '../worldmap/regions.js'
+import { cellsOfCountry } from '../worldmap/regions.js'
 import { tick, value as stackValue } from '../../kernel/modifiers.js'
 import { D, TIERS, rank, NON_AGGRESSION, treatiesOf, pairKey, partiesOf, countryIds, sum, clamp01 } from './common.js'
 import { parseCellKey } from '../../kernel/ids.js'
@@ -47,9 +47,15 @@ function grantsNow(ctx) {
 export const grantsOver = (ctx, grantor, axis) => axisGrants(ctx).filter(g => g.grantor === grantor && g.axis === axis)
 
 // ---- power / great-power backing ("Concert" is a metaphor: no body; a Sanction/Coalition is backed when its imposers hold enough of the strongest Countries' weight)
-export const armyMen = (ctx, owner) => sum(Object.values(W(ctx).armies).filter(a => a.owner === owner).map(a => sum(a.units.map(id => W(ctx).units[id]?.n ?? 0))))
+export const armyMen = (ctx, owner) => (ctx.derive?.diplomacy?.menUnderArms?.() ?? menUnderArms(ctx)).get(owner) ?? 0
+/** Country -> its men under arms, every army read once. */
+export function menUnderArms(ctx) {
+  const { armies, units } = W(ctx), out = new Map()
+  for (const id in armies) { const a = armies[id]; let men = 0; for (const u of a.units) men += units[u]?.n ?? 0; out.set(a.owner, (out.get(a.owner) ?? 0) + men) }
+  return out }
+export const worldPeople = ctx => { let s = 0; for (const k in ctx.state.polity.cells) s += ctx.state.polity.cells[k].population; return s }
 export function power(ctx, country) {
-  const ids = countryIds(ctx), men = sum(ids.map(c => armyMen(ctx, c))) || 1, pop = sum(Object.values(ctx.state.polity.cells).map(c => c.population)) || 1
+  const ids = countryIds(ctx), men = sum(ids.map(c => armyMen(ctx, c))) || 1, pop = (ctx.derive?.diplomacy?.worldPeople?.() ?? worldPeople(ctx)) || 1
   const mine = sum(cellsOfCountry(ctx, country).map(([, c]) => c.population))
   return ctx.T('gp.milWeight') * armyMen(ctx, country) / men + (1 - ctx.T('gp.milWeight')) * mine / pop }
 export const greatPowerBacked = (ctx, imposers) => { const all = sum(countryIds(ctx).map(c => power(ctx, c))) || 1; return sum(imposers.map(c => power(ctx, c))) / all >= ctx.T('gp.share') }
@@ -85,15 +91,30 @@ export const CB_DEFAULTS = { 'cb.militaristic.ruthlessness': 0.3 }
 // Existential CBs are event-based (Great-War-chain trigger, coalition action backed by the great powers): granted through grantCB.
 export function activeCBs(ctx, holder, target) {
   const out = [], P = ctx.state.world.provinces
-  if (Object.entries(W(ctx).occupations).some(([p, o]) => o.occupier === target && P[p]?.owner === holder)) out.push({ tier: 'Sovereignty', reason: 'occupied-territory', class: 'state' })       // persists while the fact holds, no timer
+  let seized = false; const occ = W(ctx).occupations; for (const p in occ) if (occ[p].occupier === target && P[p]?.owner === holder) { seized = true; break }
+  if (seized) out.push({ tier: 'Sovereignty', reason: 'occupied-territory', class: 'state' })       // persists while the fact holds, no timer
   for (const t of treatiesOf(ctx)) if (t.breach && t.breach.by === target && partiesOf(t).includes(holder) && !t.breach.remedied) out.push({ tier: t.breach.tier ?? 'Rights', reason: 'unremedied-breach', class: 'state', treaty: t.id })
   for (const cb of D(ctx).cbs) if (cb.holder === holder && cb.target === target && cb.mods.reduce((s, m) => s + m.value, 0) > ctx.T('eps.cb')) out.push({ tier: cb.tier, reason: cb.reason, class: 'event', id: cb.id, recognised: externallyRecognised(ctx, cb) })
   if (D(ctx).claims.some(c => c.holder === holder && c.target === target && P[c.province]?.owner === target)) out.push({ tier: 'Rights', reason: 'claim', class: 'structural' })                    // long-lasting claims (RelationState.claims)
   const nations = ctx.state.countries[holder]?.titularNations ?? []
-  if (nations.length && landOfCountry(ctx, target).some(([p, pr]) => pr.population > 0 && sum(nations.map(n => ctx.derive.worldmap.presence(p, n))) / pr.population >= ctx.T('cb.nationalism.share'))) out.push({ tier: 'Rights', reason: 'nationalism', class: 'structural' })   // titular/kin Nation presence in foreign provinces
+  if (nations.length && (ctx.derive.diplomacy?.kinAbroad?.(holder) ?? kinAbroad(ctx, holder)).has(target)) out.push({ tier: 'Rights', reason: 'nationalism', class: 'structural' })   // titular/kin Nation presence in foreign provinces
   if (militaristic(ctx, holder)) out.push({ tier: 'Rights', reason: 'militaristic-disposition', class: 'structural' })
   const oppressed = oppressedNations(ctx, target)          // Oppression-of-a-Nation: state-based, while the suppression lasts
   if (holder !== target && oppressed.length) out.push({ tier: oppressed.some(n => nations.includes(n)) ? 'Sovereignty' : 'Rights', reason: 'oppression', class: 'state' })
+  return out }
+/** The Countries with a province where the titular Nations of `holder` are numerous enough to be claimed (a Set, `holder` itself included). */
+export function kinAbroad(ctx, holder) {
+  const nations = ctx.state.countries[holder]?.titularNations ?? [], out = new Set(); if (!nations.length) return out
+  const P = ctx.state.world.provinces, presence = ctx.state.nations?.presence, share = ctx.T('cb.nationalism.share')
+  const homes = presence && share > 0 ? ctx.derive.diplomacy?.homesOf?.() : null, places = homes ? nations.length === 1 ? homes.get(nations[0]) ?? [] : new Set(nations.flatMap(n => homes.get(n) ?? [])) : Object.keys(P)      // only where some of them live
+  for (const p of places) { const pr = P[p]; if (!pr || !(pr.population > 0) || out.has(pr.owner)) continue
+    let s = 0; if (presence) { const here = presence[p]; if (here) for (const n of nations) s += here[n] ?? 0 } else for (const n of nations) s += ctx.derive.worldmap.presence(p, n)
+    if (s / pr.population >= share) out.add(pr.owner) }
+  return out }
+/** Nation -> the provinces where it has people. */
+export function homesOf(ctx) {
+  const out = new Map(), presence = ctx.state.nations.presence
+  for (const p in presence) { const here = presence[p]; for (const n in here) if (here[n] > 0) { const l = out.get(n); if (l) l.push(p); else out.set(n, [p]) } }
   return out }
 export const bestCBRank = (ctx, holder, target) => Math.max(0, ...activeCBs(ctx, holder, target).map(c => rank(c.tier)))
 /** CB external recognition (independent of tier): an active Sanction with `stripsCB` against the holder removes it. */

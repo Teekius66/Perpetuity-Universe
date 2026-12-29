@@ -2,6 +2,7 @@
 import { parseCellKey } from '../../kernel/ids.js'
 import { grantCB, tradeDependency, greatPowerBacked, treatyTier, addReputation } from './readouts.js'
 import { tariffRate } from './tradeActs.js'
+import { steady } from '../economics/derive.js'
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 export const RELATIONS_DEFAULTS = { 'relations.costPerPoint': 500, 'relations.cap': 0.3, 'relations.decay': 0.1, 'tariffAsym.margin': 0.05, 'tariffAsym.opinion': 0.01,
   'kin.grievance': 0.3, 'rep.coalitionReject': 0.1 }
@@ -14,7 +15,8 @@ export function addGoodwill(ctx, holder, about, delta) { const g = (D(ctx).goodw
 export function decayGoodwill(ctx) { const g = D(ctx).goodwill ?? {}; for (const k of Object.keys(g)) { g[k] *= 1 - relKey(ctx, 'relations.decay'); if (Math.abs(g[k]) < 1e-4) delete g[k] } }
 
 // ---- tariff asymmetry: the disadvantaged side holds a Grievance CB while it lasts (state-based: rewritten each turn)
-export function tariffAsymmetry(ctx) {
+export const tariffAsymmetry = ctx => steady(ctx, () => findAsymmetry(ctx))      // only casus belli and goodwill change here: the trade network is read once
+function findAsymmetry(ctx) {
   D(ctx).cbs = D(ctx).cbs.filter(c => c.reason !== 'tariff-asymmetry')
   for (const a of countries(ctx)) for (const b of countries(ctx)) {
     const t = (x, y) => tariffRate(ctx, x, y)                                                    // what x charges on y's goods (dial + Impose Tariff, less Exemptions)

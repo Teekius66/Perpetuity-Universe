@@ -15,7 +15,7 @@ export const countryOf = (ctx, q) => q.country ?? ctx.derive.worldmap.regionOwne
 export const questionKeyOf = (ctx, q) => (q.country ? q.key : `${countryOf(ctx, q)}|${q.need}`)
 /** The faction that raised a Question (kb 2026-11-22): the cells of the Country that hold a live claim on the same issue, and the Regions they sit in. */
 export function factionOf(ctx, q) {
-  const owner = countryOf(ctx, q), key = questionKeyOf(ctx, q), found = q.cells ? q : ctx.derive.polity.topics().find(x => x.key === key)
+  const owner = countryOf(ctx, q), key = questionKeyOf(ctx, q), found = q.cells ? q : ctx.derive.polity.topic ? ctx.derive.polity.topic(key) : ctx.derive.polity.topics().find(x => x.key === key)
   const list = [...(found?.cells ?? [q.cell])].sort(); return { owner, cells: list, regions: new Set(list.map(k => parseCellKey(k).region)) } }
 /** The scope of a Question is the scope of its faction (designer 2026-11-22): all its cells in one Region = 'region'; cells from more than half of the Country's Regions = 'empire' (country-wide); otherwise 'multi'. */
 export function questionScope(ctx, q) {

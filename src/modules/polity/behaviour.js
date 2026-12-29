@@ -18,7 +18,7 @@ export function cellRung(ctx, key) {
 export function crisisSeverity(ctx, addresses, country) {            // read from live Question state, never stored as a global
   if (!addresses.length) return 0                                       // most acts answer no need: the Questions are not looked at
   const w = id => (ctx.ruleset.needs[id]?.class === 'existential' ? 1 : 0.5)
-  return Math.max(0, ...ctx.derive.polity.questions().filter(q => addresses.includes(q.need) && countryOf(ctx, q.cell) === country).map(q => clamp01(q.gap) * w(q.need))) }
+  return Math.max(0, ...(ctx.derive.polity.claimsOf ? ctx.derive.polity.claimsOf(country) : ctx.derive.polity.questions().filter(q => countryOf(ctx, q.cell) === country)).filter(q => addresses.includes(q.need)).map(q => clamp01(q.gap) * w(q.need))) }
 export function acceptance(ctx, key, a, cost) {
   const country = countryOf(ctx, key), addr = a.params?.addresses ?? [], c = cells(ctx)[key]
   const { impact } = ctx.registry.get(a.type), costs = cellsOfCountry(ctx, country).map(([k]) => impact?.(ctx, a, k)?.cost ?? 0), mean = sum(costs) / (costs.length || 1)

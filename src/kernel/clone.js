@@ -6,11 +6,12 @@ export function cloneState(o) {
   const out = {}
   for (const k in o) { const v = o[k]; out[k] = v !== null && typeof v === 'object' ? cloneState(v) : v }
   return out }
-/** The copy a turn works on, or that a screen reads. The modules' `shared` names the records (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes: they are taken over as they are, not copied. */
+/** The copy a turn works on, or that a screen reads. `settled` names lists of records (`polity.log`) with a test for the entries nothing will change any more: those are taken over too, in a new list. The modules' `shared` names the records (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes: they are taken over as they are, not copied. */
 export function cloneForTurn(state, modules) {
   const kept = {}; for (const path of modules.flatMap(m => m.shared ?? [])) { const [part, key] = path.split('.'); (kept[part] ??= new Set()).add(key) }
+  const settled = {}; for (const m of modules) for (const [path, test] of Object.entries(m.settled ?? {})) { const [part, key] = path.split('.'); (settled[part] ??= {})[key] = test }
   const out = {}
-  for (const part in state) { const v = state[part], keep = v !== null && typeof v === 'object' ? kept[part] : undefined
-    if (!keep) { out[part] = cloneState(v); continue }
-    const copy = out[part] = {}; for (const k in v) copy[k] = keep.has(k) ? v[k] : cloneState(v[k]) }
+  for (const part in state) { const v = state[part], keep = v !== null && typeof v === 'object' ? kept[part] : undefined, closed = v !== null && typeof v === 'object' ? settled[part] : undefined
+    if (!keep && !closed) { out[part] = cloneState(v); continue }
+    const copy = out[part] = {}; for (const k in v) copy[k] = keep?.has(k) ? v[k] : closed?.[k] && Array.isArray(v[k]) ? v[k].map(e => (closed[k](e, state) ? e : cloneState(e))) : cloneState(v[k]) }
   return out }

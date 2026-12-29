@@ -7,7 +7,7 @@ const TK = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? STATEHOOD_DEFAULTS[k]
 export function statehood(ctx, nation, country) {
   const { size, concentration } = sizeAndConcentration(ctx, nation, country)
   const sympathy = ctx.derive.countries.sympathy(nation, country)
-  const questions = ctx.derive.polity.questions().filter(q => {
+  const questions = (ctx.derive.polity.claimsOf ? ctx.derive.polity.claimsOf(country) : ctx.derive.polity.questions()).filter(q => {
     const cell = ctx.state.polity.cells[q.cell]
     return q.key.split('|').pop() === 'identity_autonomy' && cell?.nation === nation && ctx.derive.worldmap.regionOwner(cell.region) === country
   }).map(q => q.key).sort()

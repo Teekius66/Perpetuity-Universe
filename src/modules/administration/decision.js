@@ -121,7 +121,8 @@ export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted 
  *  for every such debate whose faction gains from it (kb internal politics, Question handling: "a Right granted during a debate counts"). */
 export function onAct(ctx, a, t) {
   if (a.actor?.kind !== 'government' || !t.impact || NOT_ANSWERS.has(a.type)) return
-  const P = ctx.state.polity, g = ctx.state.admin?.governments?.[a.actor.country]
-  for (const q of ctx.derive.polity.factionQuestions()) { const d = P.debate?.[q.key]
+  const P = ctx.state.polity, g = ctx.state.admin?.governments?.[a.actor.country], mine = `${a.actor.country}|`
+  if (!Object.entries(P.debate ?? {}).some(([key, d]) => key.startsWith(mine) && !d.decided && !d.expired)) return      // nothing is being debated there: the Questions need not be worked out
+  for (const q of ctx.derive.polity.questionsOf(a.actor.country)) { const d = P.debate?.[q.key]
     if (!d || d.decided || d.expired || countryOf(ctx, q) !== a.actor.country || !addressed(ctx, q, g)) continue
     const c = rightConcession(ctx, a, factionOf(ctx, q).cells); if (c > 0) d.conceded = (d.conceded ?? 0) + c } }

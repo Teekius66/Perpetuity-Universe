@@ -157,10 +157,17 @@ Code: `kernel/still.js`, `engine.js` (`makeCtx`), `worldmap/regions.js`, `tools/
 - Economy step: raw output enters the warehouses with a running total per province (the exact sum only near capacity); cells per zone and recipes per tier and pool are listed once before processing.
 - Steady passes also group the Nation presence table (`countries/standing.js`) and provinces by owner (`diplomacy/readouts.js` `activeCBs`) once.
 
-### Turn speed (2026-12-27, no change of results)
-Code: `kernel/derive.js`, `kernel/clone.js`, `engine.js`, `modules/index.js` (`KEEPS_LAND`), `worldmap/regions.js`, `client/precompute.js`, `client/turnJob.js`; tests `tests/turn_speed.test.js`
+### Turn speed (2026-12-27, extended 2026-12-29, no change of results)
+Code: `kernel/derive.js`, `kernel/clone.js`, `kernel/scope.js`, `engine.js`, `modules/index.js` (`KEEPS_LAND`), `worldmap/regions.js`, `client/precompute.js`, `client/turnJob.js`; tests `tests/turn_speed.test.js`
 - **Lifetimes of a cached readout.** A module lists its derives in `land` (who owns what, Regions, presence: kept over `ctx.bump(true)`) or `fixed` (the shape of the map: kept for the whole ctx); every other derive is void after any bump. `ctx.epoch` and `ctx.landEpoch` count the two kinds of bump.
 - **Acts that keep the land.** `KEEPS_LAND` lists the acts whose `apply` changes no owner, Region, presence or list of cells; the engine follows them with `bump(true)`. An act not listed voids everything, so a new act is safe without an entry.
+- **Acts that keep everything.** `KEEPS_ALL` (`modules/index.js`) lists the acts that write only what no readout reads (`aiMemo`); no bump follows them. Add an act only if that holds for every field it writes.
+- **Planning.** While orders are planned the state does not change; `ctx._plan` (a Map, set by `client/turnJob.js`) marks such a ctx, and a readout may keep a value there for the whole planning. It does not exist while a turn is resolved.
+- **Laws.** What a list of law entries says to a cell is kept per list until land changes hands (`told`, `polity/derive.js`). A law act must put a new list in place or be followed by a full bump, so it must not be in `KEEPS_LAND`.
+- **One Country, one topic.** A reader that asks about one Country uses `polity.claimsOf(country)` / `questionsOf(country)`, one that has a key uses `topic(key)`, instead of filtering `questions` / `factionQuestions` / `topics` of the whole world. Same entries, same order.
+- **The action record** (`polity/portrait.js`) is carried on from the log entries already read. The log may only be appended to during a turn, or replaced whole.
+- **Settled entries.** A module's `settled` names lists of records with a test (`polity.log`: judged, or older and never stamped). `cloneForTurn` takes the entries that pass over uncopied, so nothing may write to them later.
+- **Moving people.** A caller that moves many groups in one go passes `quiet` to `moveCohort` and bumps once at the end.
 - **Shared records.** A module's `shared` lists state paths (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes. `cloneForTurn` takes them over uncopied. Never edit one in place before the step that replaces it.
 - **Planning reads the state itself**, not a copy; its orders leave as copies. A readout or a `validate` must not write to the state.
 - **Owners.** `provincesOfCountry` / `landOfCountry` (`worldmap/regions.js`) list a Country's provinces; the lists are compared with the owners on every call, so a province that changes hands in the middle of a step is seen at once.

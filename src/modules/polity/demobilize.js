@@ -15,18 +15,19 @@ export function levyMen(ctx) {
   return out }
 
 /** The Countries the estates of `country` feel threatened by: [{country, why: 'war' | 'claim' | 'hostile'}]. War includes rebels; a claim is a CB held against us; hostile = either side thinks badly enough of the other. Treaty partners bound to peace are no threat. */
-export function threatsTo(ctx, country) {
+export function threatsTo(ctx, country, any = false) {      // `any`: stop at the first one found
   const out = [], at = new Set(), dip = ctx.derive.diplomacy
   for (const w of ctx.state.war?.wars ?? []) if (!w.ended && (w.a === country || w.b === country)) { const x = w.a === country ? w.b : w.a; if (!at.has(x)) { at.add(x); out.push({ country: x, why: 'war' }) } }
-  if (!dip?.reputation) return out
+  if (!dip?.reputation || (any && out.length)) return out
   for (const x of Object.keys(ctx.state.countries)) { if (x === country || at.has(x) || dip.warForbidden?.(x, country)) continue
-    if (dip.bestCBRank(x, country) > 0) out.push({ country: x, why: 'claim' }); else if (Math.min(dip.reputation(x, country), dip.reputation(country, x)) <= T(ctx, 'demob.threat')) out.push({ country: x, why: 'hostile' }) }
+    if (dip.bestCBRank(x, country) > 0) out.push({ country: x, why: 'claim' }); else if (Math.min(dip.reputation(x, country), dip.reputation(country, x)) <= T(ctx, 'demob.threat')) out.push({ country: x, why: 'hostile' })
+    if (any && out.length) return out }
   return out }
 
 /** The claims behind the Request of peace: one per group with enough of its people under arms; `gap` = that share. */
 export function demobClaims(ctx) {
   const out = []
-  for (const [country, men] of Object.entries(levyMen(ctx))) { if (!ctx.state.countries[country] || threatsTo(ctx, country).length) continue
+  for (const [country, men] of Object.entries(levyMen(ctx))) { if (!ctx.state.countries[country] || threatsTo(ctx, country, true).length) continue
     for (const [cell, n] of Object.entries(men)) { const c = ctx.state.polity.cells[cell], gap = Math.min(1, n / Math.max(1, c.population))
       if (gap >= T(ctx, 'demob.min') && ctx.derive.worldmap.regionOwner(c.region) === country) out.push({ cell, need: DEMOB, gap, tier: 'request' }) } }
   return out }

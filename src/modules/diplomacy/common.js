@@ -6,7 +6,10 @@ export const NON_AGGRESSION = ['BenevolentNeutrality', 'Defensive', 'StandingOff
 export const KINDS = ['Sanction', 'Dependency', 'Alliance', 'Confederation', 'Cooperation', 'Merger', 'MilitaryAccess', 'Demand']      // MilitaryAccess (2026-12-13): `grantor` lets the other party's supply pass through; Merger (2026-11-29): executes once, leaves a record with status 'executed' (merger.js)
 export const D = ctx => ctx.state.diplomacy
 export const countryIds = ctx => Object.keys(ctx.state.countries)
-export const treatiesOf = ctx => D(ctx).treaties.filter(t => t.status === 'active')
+/** The treaties in force. Do not edit the list: while the AI plans (`ctx._plan`) it is made once. */
+export function treatiesOf(ctx) {
+  const plan = ctx._plan; let l = plan?.get('treaties'); if (l) return l
+  l = D(ctx).treaties.filter(t => t.status === 'active'); plan?.set('treaties', l); return l }
 export const pairKey = (observer, subject) => `${observer}>${subject}`
 /** A coalition action is an action by a member of a Coalition treaty that falls under its goal (`against`). */
 export const inCoalitionAgainst = (ctx, actor, target) => treatiesOf(ctx).some(t => t.kind === 'Alliance' && t.tier === 'Coalition' && t.against === target && t.parties.includes(actor))
