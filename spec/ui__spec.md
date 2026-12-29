@@ -322,6 +322,7 @@ translator(map, estates) -> (english) => text;  languageName(typed) -> name | nu
 ```
 - **No screen calls a translation function.** Screens write English; a `MutationObserver` translates text nodes and the attributes in `TEXT_ATTRIBUTES` before they are painted, and keeps the English behind each, so a change of language needs no redraw. In English nothing is observed. Left alone: `pre`, `textarea`, and anything inside `translate="no"`. An `option` without a `value` gets its English text as `value`.
 - **Finding texts**: "Generate localization" reads the game's own files from `src/ui/app.js` along the imports; a small tokenizer finds strings and templates, and the place each stands in (argument, field, comparison) tells a text from an id. There is no list to keep up: **a new screen needs nothing**, as long as its texts are literals. A text put together by `replace` or from pieces of words is not found. `src/ui` and `src/client` give all texts, the rules (`src/modules`, `engine`, `kernel`) only sentences.
+- **Names** (`names: …` sections): `namesOf(packages, regions)` over the open package and the folders in `SCENARIOS` (**a new scenario folder goes on that list**; the test compares it with `scenarios/`), ids of the ruleset, the `en([...])` lists of `data/schemas`, and the states the rules write (`status`, `stance`, `outcome`, `state`, `phase`, `tactic`). Cut labels are listed as they are cut (`cutIdeals`, 8 letters of a Country's id).
 - **Translating**: whole text; else the pattern that leaves the fewest letters English, its values translated in turn; else sentences, lists, a known beginning. 'MarketAccess' and 'market access' are one key. Results are kept.
 - **File**: UTF-8; `#` starts a note; in a key `=` is `\=`, a leading `#` is `\#`; a line break is `\n`. An update keeps lines, notes, order and line ends, and adds new keys to their section.
 - **serve.py** takes `PUT /localization/<name>.txt` from this computer only (address, Host and Origin are checked) and writes `localization/languages.json`, the list for servers that show no folders. Where PUT fails the file is downloaded.
@@ -423,7 +424,7 @@ Code: per-rule notes
   - Data Structures > Workspace Specs = 22 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
-  - Data Structures > Localization (2026-12-29) = 1 / 1
+  - Data Structures > Localization (2026-12-29) = 2 / 2
   - Data Structures > Actions (UI-level) = 4 / -
   - Data Structures > Map Tooltips (2026-12-28) = 2 / 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1

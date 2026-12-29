@@ -118,9 +118,26 @@ export async function gatherTexts(read, { ruleset = {}, names = {} } = {}) {
   await visit(START)
   const paths = [...files.keys()].sort()
   for (const p of paths) if (SCREENS.test(p) && !SKIP.has(p)) put(p, textsOf(files.get(p)))
+  put('names: fields of orders', [...(files.get('src/ui/forms.js') ?? '').matchAll(/\b([a-z]\w+): (?:\+|list\()?v\./g)].map(m => m[1]))      // '… is required'
+  // small words that the data and the rules hold and the screens show as they are: kinds in the schemas, states of things
+  put('names: kinds', ['true', 'false', ...[...(await read('src/data/schemas/index.js')).matchAll(/\ben\(\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => plain(x[1])))])
+  put('names: states', [...new Set(paths.filter(p => RULES.test(p)).flatMap(p => [...files.get(p).matchAll(/\b(?:status|stance|outcome|state|phase|tactic)(?::| =| ===) '([^']+)'/g)].map(m => plain(m[1]))))].sort())
   for (const k of RULE_NAMES) put(`names: ${k}`, Object.keys(ruleset[k] ?? {}).map(plain))
   put('names: kinds of goods and work', [...Object.values(ruleset.goods ?? {}).map(x => x.tier), ...Object.values(ruleset.pools ?? {}).map(x => x.kind)].filter(Boolean))
   for (const [k, list] of Object.entries(names)) put(`names: ${k}`, [...list].map(plain))
   for (const p of paths) if (RULES.test(p)) put(p, textsOf(files.get(p)).filter(t => /\p{L}\S* \S*\p{L}/u.test(t)))
   return out }
+/** The scenarios of the game: their folders in scenarios/. */
+export const SCENARIOS = ['demo', 'alpha', 'elental', 'elental_balance']
+/** Labels too narrow for a whole id show its beginning (`ui/dom.js` radar, `ui/views/world.js` egograph). */
+const cut = (id, n) => (id.length > n ? [id.slice(0, n)] : [])
+export const cutIdeals = axes => axes.flatMap(a => cut(a.split('_')[0], 7))
+/**
+ * The proper names in scenario packages ({manifest, countries, nations, polity}): {title: names}. An id is listed where the screens show it and it is not the name itself in small letters.
+ * Regions have numbers for names ('r12'), the same in every scenario; `regions` = more of them.
+ */
+export function namesOf(packages, regions = []) {
+  const named = list => list.flatMap(([id, x]) => [x.name, ...(id === x.name?.toLowerCase() ? [] : [id])]).filter(Boolean), of = f => packages.flatMap(p => Object.entries(f(p) ?? {})), countries = of(p => p.countries.countries)
+  const numbers = [...packages.flatMap(p => Object.keys(p.polity.cells ?? {}).map(k => k.split('|')[2])), ...regions].map(r => +/^r(\d+)$/.exec(r)?.[1]).filter(Boolean), last = numbers.reduce((a, b) => Math.max(a, b), 0)
+  return { scenarios: packages.map(p => p.manifest.name), Countries: named(countries), Nations: named(of(p => p.nations.nations)), 'short names of Countries': countries.flatMap(([id]) => cut(id, 8)), Regions: Array.from({ length: last }, (_, i) => `r${i + 1}`) } }
 const plain = id => id.replace(/_/g, ' ')

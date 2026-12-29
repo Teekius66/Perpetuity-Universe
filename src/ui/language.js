@@ -1,7 +1,7 @@
 // ui/language.js — the language of the interface (ui__kb, Localization): the selector in the top bar, "Generate localization", and the translation of the page.
 // The screens are written in English and never ask for a language. Whatever they put on the page is translated right after, before it is painted.
 import { ENGLISH, languageFile, languageName, readLanguage, translator, updateLanguage } from '../client/localization.js'
-import { gatherTexts, TEXT_ATTRIBUTES } from '../client/uiTexts.js'
+import { cutIdeals, gatherTexts, namesOf, SCENARIOS, TEXT_ATTRIBUTES } from '../client/uiTexts.js'
 import { PORTRAIT_AXES } from '../client/readouts.js'
 import { RITUALS } from '../modules/economics/ritual.js'
 import { h } from './dom.js'
@@ -45,6 +45,8 @@ async function languages() {
   let list = names(await readText('localization/').catch(() => null))
   if (!list.length) list = await readText('localization/languages.json').then(t => (t ? JSON.parse(t) : [])).catch(() => [])
   return [...new Set(list)].filter(n => n !== ENGLISH).sort((a, b) => a.localeCompare(b)) }
+/** The names in every scenario; one that is not there is passed over. */
+const scenarios = async () => (await Promise.all(SCENARIOS.map(async s => { const docs = await Promise.all(['manifest', 'countries', 'nations', 'polity'].map(async d => [d, await readText(`scenarios/${s}/${d}.json`)])); return docs.every(([, t]) => t != null) ? Object.fromEntries(docs.map(([d, t]) => [d, JSON.parse(t)])) : null }))).filter(Boolean)
 /** Puts the file into the game's folder; false when the server cannot write (only serve.py can). */
 const save = async (name, text) => { try { return (await fetch(encodeURI(languageFile(name)), { method: 'PUT', body: text })).ok } catch { return false } }
 function download(name, text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), download: `${name}.txt` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000) }
@@ -71,7 +73,7 @@ export async function startLanguage(app) {
     b.title = now === ENGLISH ? 'Choose or type a language first: English needs no file' : 'Creates the file of this language, or adds the texts it lacks. What is localized already stays.' }
   $('generate-localization').onclick = async () => { const name = app.ui.language, b = $('generate-localization'); b.disabled = true; say('Collecting the texts of the interface…')
     try {
-      const names = { estates: estates(), ideals: PORTRAIT_AXES, rituals: Object.keys(RITUALS), 'words of the rules': ['routine', 'consulted', 'debated', 'ignored', 'hard', 'soft'] }, sections = await gatherTexts(async path => { const t = await readText(path); if (t == null) throw new Error(`${path}: 404`); return t }, { ruleset: app.client.ruleset, names })
+      const names = { estates: estates(), ideals: PORTRAIT_AXES, 'short names of ideals': cutIdeals(PORTRAIT_AXES), ...namesOf([app.pkg, ...await scenarios()], Object.values(app.client.state.world.regionSnapshot?.assignment ?? {})), rituals: Object.keys(RITUALS), 'words of the rules': ['routine', 'consulted', 'debated', 'ignored', 'hard', 'soft'] }, sections = await gatherTexts(async path => { const t = await readText(path); if (t == null) throw new Error(`${path}: 404`); return t }, { ruleset: app.client.ruleset, names })
       const r = updateLanguage(await readText(languageFile(name)), sections, name), saved = await save(name, r.text)
       if (!saved) download(name, r.text)
       if (!list.some(n => same(n, name))) list = [...list, name]

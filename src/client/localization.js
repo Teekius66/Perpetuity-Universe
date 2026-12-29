@@ -55,7 +55,7 @@ function valuesIn(text, parts, known) {
     for (let x = text.indexOf(inner[i], at); x >= 0 && x + inner[i].length <= end; x = text.indexOf(inner[i], x + 1)) go(x + inner[i].length, i + 1, [...out, text.slice(at, x)]) }
   go(first.length, 0, []); return best }
 /** What parts a list or a remark from the rest: a text nobody knows as a whole is taken apart at the first of them it holds. The words among them are translated too. */
-const PARTINGS = [/(\n)/, /(; )/, /( · )/, /( )(?=\()/, /(, )/, /(: )/, /( → )/, /( \/ )/, /(\|)/, /( or )/, /( and )/], SENTENCE = /(?<=[.!?…]) +(?=[\p{Lu}\d])/u
+const PARTINGS = [/(\n)/, /(; )/, /( · )/, /( )(?=\()/, /(, )/, /(: )/, /( → )/, /( \/ )/, /(\|)/, /( or )/, /( and )/, /(=)/, /(")/, /(~)/], SENTENCE = /(?<=[.!?…]) +(?=[\p{Lu}\d])/u
 /** Signs and figures around a text: '(…)', '12 …', '… 40%'. */
 const EDGES = /^([^\p{L}{]*)([\s\S]*?)([^\p{L}]*)$/u
 const letters = s => s.match(/\p{L}/gu)?.length ?? 0
@@ -92,7 +92,7 @@ export function translator(language, estates = []) {
   const list = (s, depth) => { const sign = PARTINGS.find(x => x.test(s)); return sign ? joined(s.split(sign).map((x, i) => (i % 2 ? (LETTER.test(x) ? { to: ` ${known(x.trim()) ?? x.trim()} `, lost: 0 } : { to: x, lost: 0 }) : part(x, depth + 1)))) : null }
   /** A group of people (Nation, Estate, Region), or a known beginning and a name: 'refused by Venz'. */
   const named = (s, depth) => { const words = s.split(' '); if (words.length < 2 || words.length > 5) return null
-    if (words.some(x => people.has(x))) return joined(words.flatMap((x, i) => [{ to: i ? ' ' : '', lost: 0 }, people.has(x) && known(x) !== undefined ? { to: known(x), lost: 0 } : same(x)]))
+    if (words.some(x => people.has(x))) return joined(words.flatMap((x, i) => [{ to: i ? ' ' : '', lost: 0 }, known(x) !== undefined ? { to: known(x), lost: 0 } : same(x)]))
     for (let n = words.length - 1; n > 0; n--) { const start = words.slice(0, n).join(' '); if (LETTER.test(start) && isKnown(start)) return around(`${known(start)} `, part(words.slice(n).join(' '), depth + 1), '') }
     return null }
   const look = (s, depth) => { const k = known(s); if (k !== undefined) return { to: k, lost: 0 }

@@ -547,9 +547,9 @@ LanguageFile = localization/<name>.txt   // one line per text: <key>=<localizati
 ```
 - **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
 - **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
-- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
+- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates, and the proper names below). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
 - **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
-- **Names of a scenario** (Countries, Nations, Regions, characters) are not listed (proposed). A line added by hand for one of them works too.
+- **Names are listed too** (designer, 2026-12-29): Countries, Nations, Regions and scenarios of every scenario of the game and of the one that is open, their ids where a screen shows the id, short labels, and the words of the data (land, water, states). The same name or Region number (`r12`) in two scenarios is one line.
 - The game never translates by itself: a text the file does not have is shown in English.
 - **Saving**: the game writes the file into its own folder when it is run with `serve.py`, on the same computer. On any other server (GitHub Pages) the browser downloads the file, and it has to be put into `localization/` by hand.
 - Only the game screens (`index.html`) are localized; the Editor and the raw shell are not (proposed).
@@ -660,7 +660,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-27 — designer input (Debate Screen rev 4)**: prognosis for the next turn, estates' opinion first and on a mini-map, expandable groups, numbers to go by in every measure, Requests. Built.
 - **2026-12-27 — designer input, round 5 (Workspace Specs, Rule 53a)**: Mirror merged into Relations as rows that open, opinion from −100% to 100%, War tab in Diplomacy. Built. Proposed: the weights of the balance of power.
 - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
-- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Proposed: the choice is kept; scenario names, the Editor and the raw shell are left out.
+- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Names of Countries, Nations and Regions are in the file (same day). Proposed: the choice is kept; the Editor and the raw shell are left out.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
   - Data Structures > Shell (persistent across workspaces) = 8
@@ -688,7 +688,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Workspace Specs = 22
   - Data Structures > Docked Detail Panel (live from owning module) = 2
   - Data Structures > Debug Mode = 2
-  - Data Structures > Localization (2026-12-29) = 1
+  - Data Structures > Localization (2026-12-29) = 2
   - Data Structures > Actions (UI-level) = 4
   - Data Structures > Map Tooltips (2026-12-28) = 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1

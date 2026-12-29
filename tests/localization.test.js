@@ -1,8 +1,8 @@
 // Localization (ui__kb): the texts found in the code, the language file, and the translation of what the screens show.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { textsOf, textsOfPage, importsOf, gatherTexts } from '../src/client/uiTexts.js'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { textsOf, textsOfPage, importsOf, gatherTexts, namesOf, SCENARIOS } from '../src/client/uiTexts.js'
 import { languageName, readLanguage, updateLanguage, translator } from '../src/client/localization.js'
 const file = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
 
@@ -20,6 +20,15 @@ test('the list of the whole interface: every text once, patterns instead of valu
   assert.equal(all.size, keys.length)
   for (const k of ['End Turn', 'Generate localization', 'Economy', 'Battle at {1}: {2} won against {3}', 'Not possible: {1} ({2})', 'Messages:', 'Military levy', 'Preserved Food', 'peasants', 'not your army']) assert.ok(all.has(k), k)
   for (const k of ['muted', 'warn', 'setTaxLaw', 'vantiria', 'Orders (0)']) assert.ok(!all.has(k), k) })
+
+test('names are listed too: Countries, Nations and Regions of every scenario, and the words of the data', async () => {
+  const root = new URL('../scenarios/', import.meta.url); assert.deepEqual([...SCENARIOS].sort(), readdirSync(root).filter(d => existsSync(new URL(`${d}/countries.json`, root))).sort(), 'every scenario is read')
+  const names = namesOf(SCENARIOS.map(s => Object.fromEntries(['manifest', 'countries', 'nations', 'polity'].map(d => [d, JSON.parse(file(`scenarios/${s}/${d}.json`))]))), ['r120'])
+  for (const [k, list] of Object.entries({ Countries: ['Empire of Vantiria', 'vantiria', 'Venz'], Nations: ['Vantirians', 'dorn', 'Venzs'], Regions: ['r1', 'r120'], scenarios: ['Elental: Balance of power'] })) for (const x of list) assert.ok(names[k].includes(x), x)
+  assert.ok(!names.Countries.includes('venz'), 'an id that is the name in small letters is the same text'); assert.ok(!names.Regions.includes('r121'))
+  const all = new Set((await gatherTexts(async p => file(p), { names })).flatMap(s => s.keys)); for (const k of ['Venz', 'r7', 'Settled', 'coastal', 'river adjacent', 'true', 'armyId']) assert.ok(all.has(k), k)
+  const t = translator(new Map([['Venzs', 'Венцы'], ['peasants', 'сяляне'], ['r7', 'Палессе'], ['Veto.market', 'Вета'], ['weak', 'слабае'], ['Assembly of {1}', 'Сход: {1}']]), ['peasants'])
+  assert.equal(t('venzs peasants r7'), 'венцы сяляне Палессе'); assert.equal(t('venzs|peasants|r7'), 'венцы|сяляне|Палессе'); assert.equal(t('Assembly of r7'), 'Сход: Палессе'); assert.equal(t('Veto.market="weak"'), 'Вета="слабае"') })
 
 test('a language file is made, read back and brought up to date without losing anything', () => {
   const tricky = ['a = b', '# note', 'two\nlines', 'back\\slash', '{1} of {2}'], first = updateLanguage(null, [{ section: 'one', keys: tricky }], 'Test')
