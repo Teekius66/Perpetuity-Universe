@@ -1,6 +1,6 @@
 // economics/agreement.js — what a trade agreement between two Countries would change, in Wealth a turn, read from last turn's market (economics kb, Trade-Zone Network; ai_diplomacy kb, Rule 20). Derived only.
 import { once } from '../../kernel/still.js'
-import { friction, throughputCap, zoneEdges } from './derive.js'
+import { balanceOf, friction, throughputCap, zoneEdges } from './derive.js'
 import { rateOn, zoneTrade } from './trade.js'
 const pairOf = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), clamp01 = x => Math.min(1, Math.max(0, x))
 const kept = (ctx, key, make) => { const m = ctx._plan; if (!m) return once(ctx, key, make); if (!m.has(key)) m.set(key, make()); return m.get(key) }
@@ -35,7 +35,7 @@ export function agreementEffect(ctx, a, b, terms = {}) {
     for (const good of Object.keys(M?.[y] ?? {})) {
       const up = M[y][good].price <= (M[z]?.[good]?.price ?? 0), lo = up ? M[y][good] : M[z]?.[good], hi = up ? M[z]?.[good] : M[y][good]; if (!lo || !hi || !(hi.price > lo.price * (1 + rough * (1 - open))) || hi.price > lo.price * (1 + rough * (1 - held))) continue      // a wider gap moves goods without the agreement; what stays put then is held back by something else
       const [from, to] = (up ? [y, z] : [z, y]).map(p => ctx.state.world.provinces[p].owner), cap = through * (D?.tradeFactor?.(y, z, good) ?? 1) * pass(from, to, good)
-      trade += Math.min(cap, Math.max(0, lo.stock - lo.demand) * ctx.T('flow.share')) * lo.price } }
+      trade += Math.min(cap, balanceOf(lo).spare * ctx.T('flow.share')) * lo.price } }
   return { tariffs, trade } }
 /** The same as one number. */
 export const agreementWorth = (ctx, a, b, terms) => { const e = agreementEffect(ctx, a, b, terms); return e.tariffs + e.trade }

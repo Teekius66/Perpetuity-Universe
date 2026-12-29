@@ -9,7 +9,7 @@ State and conventions:
 state.economy = { warehouses: Record<provId, {capacity: number|null /*null = unlimited, JSON-safe*/, stock: Record<good, number>}>,
                   tradeInfra: Record<provId, number>, obligations: Obligation[], coinage: {supply, ratio0, lastVolume, issuers?: Record<CountryId, {fineness, face, seigniorage}>},   // issuers: written by `mint` (2026-11-29)
                   land: Record<provId, {holder: CellKey, share: number}[]>, lastOutput: Record<provId, number> /*@cache*/,
-                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
+                  lastMarket: Record<zone, Record<good, {stock, demand /*people and armies*/, price, used?, asked? /*workshops, this turn*/}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
                   lastConsumption: Record<CellKey, …> /*@cache, Consumption Tiers*/, lastTrade: {zones, supply, used, army} /*@cache, Trade-Zone Edges*/ }
 state.admin.governments[country].poolUnmet: Record<pool, number>          // written by ledgerUpdate every turn (replaced, never accumulated); read by produceCCO
 state.admin.governments[country].borrowRequest?: number                   // (2026-11-29) this turn's Borrow demand, written by `borrow`, cleared by creditClearing
@@ -158,10 +158,12 @@ Code: `step.js` (`pricePass`), `derive.js` (`scarcity`, `priceLevel`)
 ```js
 price(g, z) = baseValue(g) × scarcity(S[z][g], Dm[z][g]) × priceLevel          // derived at resolution, nothing stored (lastMarket is a re-derivable cache)
 scarcity(S, D) = clamp((D + T('scar.eps')) / (S + T('scar.eps')), T('scar.min'), T('scar.max')) ^ T('scar.elasticity')
-pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) + military demand; pre = base × scarcity × level
+pricePass: S = zone stock + used;  Dm = cells' tier needs (best alternative by stock) + military demand + asked; pre = base × scarcity × level
+  asked = recipe inputs asked for by derived demand at the start of production (ctx.scratch.asked);  used = lastTrade.used summed over the zone's Regions;  both × price.workshops (1; 0 = as before 2026-12-29)
   for each zone edge, each good: cap = throughputCap(a,b) × (diplomacy.tradeFactor(a,b,g) ?? 1);  [lo, hi] by pre price
     if pre(hi) > pre(lo) × (1 + T('flow.friction')): q = min(cap, max(0, S[lo] − Dm[lo]) × T('flow.share'), stock(lo)) → move goods lo → hi, update S
   final price(g, z) recomputed once from post-flow balances (no equilibrium solver)
+balanceOf(lastMarket record) → {supply: stock + used, demand: demand + asked, spare, lack}      // price bands, agreementEffect, borderShortages, subsidy facts
 ```
 - **2026-12-29**: base values by tier in `tools/buildRuleset.mjs`: semi = 5 × and light, heavy, transport = 10 × the raw goods in one unit (the dearest where inputs have alternatives; Draft Animals follow Livestock); Refined Precious Metals stays 1. Test: `tests/economics_prices.test.js`.
 - **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`, in `derive.js`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).

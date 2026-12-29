@@ -10,6 +10,7 @@
  "scar.min": {"value": 0.25, "status": "placeholder"},
  "scar.max": {"value": 4, "status": "placeholder"},
  "scar.elasticity": {"value": 0.8, "status": "placeholder"},
+ "price.workshops": {"value": 1, "status": "placeholder"},
  "flow.share": {"value": 0.5, "status": "placeholder"},
  "flow.friction": {"value": 0.05, "status": "placeholder"},
  "zone.capBase": {"value": 100, "status": "placeholder"},

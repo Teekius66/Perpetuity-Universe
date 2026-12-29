@@ -2,6 +2,7 @@
 import { once } from '../../kernel/still.js'
 import { parseCellKey } from '../../kernel/ids.js'
 import { rateOn } from './trade.js'
+import { balanceOf } from './derive.js'
 const sum = a => a.reduce((s, x) => s + x, 0), W = ctx => ctx.derive.worldmap
 export const shortageKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? { 'shortage.deprived': 0.5 }[k]
 
@@ -14,7 +15,7 @@ function ranOut(ctx, zone, good, out = []) {
 /** For each border Region of a Country and each need that some of its cells miss by `shortage.deprived` (half) or more, if a foreign trade zone that touches the Region has some of the good left over:
  *  {region, tier, item, any, cells, people, share (of the Region's people), need, missing, sellers: [{country, zone, good, into?, price, surplus, export, import}]}, the most people first.
  *  Most made goods are made to order, so few zones have any left over: a seller of what the Region's own zone ran out of while making the good counts too, with `into` = the good it is for (Grain for Bread).
- *  `missing` = what those cells lack of it; `surplus` = stock beyond that zone's own demand; `export`/`import` = the tariffs that stand between (theirs, one's own); sellers of the good itself first, then the cheapest, tariffs included.
+ *  `missing` = what those cells lack of it; `surplus` = what that zone holds beyond its own demand, its workshops' included; `export`/`import` = the tariffs that stand between (theirs, one's own); sellers of the good itself first, then the cheapest, tariffs included.
  *  Cells that are kept from the market or from foreign goods by law are left out: no tariff helps them. */
 export function borderShortages(ctx, country) {
   return once(ctx, `economics.borderShortages.${country}`, () => {
@@ -34,7 +35,7 @@ export function borderShortages(ctx, country) {
     const out = []
     for (const r of lack.values()) { const sellers = []
       const wanted = new Map(r.any.map(g => [g, null])); for (const k of r.cells) for (const g of r.any) for (const x of ranOut(ctx, E.lastTrade.home?.[k], g)) if (!wanted.has(x)) wanted.set(x, g)
-      for (const s of next.get(r.region).values()) for (const [good, into] of wanted) { const m = M[s.zone][good], surplus = m ? m.stock - m.demand : 0; if (!(surplus >= 1) || (D?.tradeFactor?.(s.zone, home, good) ?? 1) <= 0) continue
+      for (const s of next.get(r.region).values()) for (const [good, into] of wanted) { const m = M[s.zone][good], surplus = m ? balanceOf(m).spare : 0; if (!(surplus >= 1) || (D?.tradeFactor?.(s.zone, home, good) ?? 1) <= 0) continue
         sellers.push({ ...s, good, ...(into ? { into } : {}), price: m.price, surplus, export: rateOn(ctx, s.country, country, good, 'export'), import: rateOn(ctx, country, s.country, good, 'import') }) }
       if (sellers.length) { const full = s => s.price * (1 + s.export + s.import); sellers.sort((a, b) => !!a.into - !!b.into || full(a) - full(b) || (a.country < b.country ? -1 : 1)); out.push({ ...r, share: r.people / (people[r.region] || 1), sellers }) } }
     return out.sort((a, b) => b.people - a.people || (a.region < b.region ? -1 : 1)) }) }

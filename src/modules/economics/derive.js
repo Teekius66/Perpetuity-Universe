@@ -145,6 +145,8 @@ export const throughputCap = (ctx, a, b) => ctx.T('zone.capBase') * Math.min(ctx
 
 // ---- scarcity / prices
 export const scarcity = (ctx, S, D) => Math.min(ctx.T('scar.max'), Math.max(ctx.T('scar.min'), (D + ctx.T('scar.eps')) / (S + ctx.T('scar.eps')))) ** ctx.T('scar.elasticity')
+/** What a record of `economy.lastMarket` weighs against each other: `supply` = stock and what the workshops used up, `demand` = people, armies and what the workshops asked for; `spare` = what could leave, `lack` = what is missing. */
+export const balanceOf = m => { const supply = m.stock + (m.used ?? 0), demand = m.demand + (m.asked ?? 0); return { supply, demand, spare: Math.max(0, supply - demand), lack: Math.max(0, demand - supply) } }
 /** `scarcity` with its numbers read once, for loops over many goods. */
 export function scarcityOf(ctx) { const max = ctx.T('scar.max'), min = ctx.T('scar.min'), eps = ctx.T('scar.eps'), e = ctx.T('scar.elasticity'); return (S, D) => Math.min(max, Math.max(min, (D + eps) / (S + eps))) ** e }
 export const priceLevel = ctx => { const e = ctx.state.economy.coinage; return ((e.supply / e.lastVolume) / e.ratio0) ** ctx.T('money.kappa') }

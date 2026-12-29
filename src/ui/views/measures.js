@@ -106,8 +106,8 @@ const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost =
     lost > 0.01 * M.normal ? `Without a subsidy the makers get ${pct(lost / M.normal)} less than the normal price of ${price(M.normal)}, because there is more than people buy.` : null,
     N.made * v > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
 const bandNote = (F, g) => { const N = F.goods[g], m = F.market[g]
-  return [m ? `Market of the capital: ${num(m.stock)} for sale, ${num(m.demand)} wanted. You hold ${num(F.stock[g])}.` : `You hold ${num(F.stock[g])}.`, lackLine(N), fairLine(N),
-    m && m.demand > m.stock ? `A ceiling under today’s price sells ${num(Math.min(F.stock[g], F.step * (m.demand - m.stock)))} from your stock a turn${F.stock[g] > 0 ? '' : ': buy some first'}.` : m && m.stock > m.demand ? `A floor over today’s price buys up to ${num(F.step * (m.stock - m.demand))} a turn, for ${num(F.cap)} at most over all goods.` : null] }
+  return [m ? `Market of the capital: ${num(m.stock)} for sale, ${num(m.demand)} wanted${m.asked > 0 ? `, ${num(m.asked)} asked by workshops during the turn` : ''}. You hold ${num(F.stock[g])}.` : `You hold ${num(F.stock[g])}.`, lackLine(N), fairLine(N),
+    m && m.lack > 0 ? `A ceiling under today’s price sells ${num(Math.min(F.stock[g], F.step * m.lack))} from your stock a turn${F.stock[g] > 0 ? '' : ': buy some first'}.` : m && m.spare > 0 ? `A floor over today’s price buys up to ${num(F.step * m.spare)} a turn, for ${num(F.cap)} at most over all goods.` : null] }
 
 const grantTurns = V => Math.max(0, Math.round(Number(V.turns) || 0))
 /** The order that goes with a grant, as the action takes it; null when the box is not ticked. By default it runs as long as the grant does. */

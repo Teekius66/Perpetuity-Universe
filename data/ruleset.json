@@ -1607,6 +1607,10 @@
    "value": 0.8,
    "status": "placeholder"
   },
+  "price.workshops": {
+   "value": 1,
+   "status": "placeholder"
+  },
   "flow.share": {
    "value": 0.5,
    "status": "placeholder"
