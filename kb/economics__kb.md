@@ -300,6 +300,20 @@ Government inventory: requisitioned goods go to an abstract Government inventory
 ```
 
 
+### Workshops (designer 2026-12-28; how they work and all numbers are proposed)
+The designer asked for an act that builds workshops for a good in chosen Regions, with a forecast that respects the goods the workshop uses. Until then "workshop" was only a word for people working on a recipe. Measured in the four scenarios on 2026-12-28: making goods from others is held back by missing inputs or by need, never by missing workers, so a workshop that only saved labour would do nothing.
+```
+workshops(province, good) = number, for a good made from others (it has a recipe)
+effect:  each serves up to 100 recipe runs a turn and yields 25% more from the same inputs,
+         as far as people of the recipe's pool live in its province (each worker stands in one workshop)
+cost:    40 from the Ledger and 10 free Builders of the Region each (an immediate check; Builders are not tied up)
+place:   ordered by Region; each stands in the province of the Region where most people of the trade have no workshop yet
+```
+- **Inputs stay the limit**: a workshop brings no raw goods. Where an input runs out, only the extra yield is gained; where the need is met already, fewer inputs are used for the same output.
+- What a workshop adds belongs to those of the trade who live in its province, and is sold and taxed like other output.
+- The Government builds them; nobody else owns a share. They have no upkeep, do not wear out, and stay with the province when it changes hands. AI Governments do not build them yet.
+- Without any workshop, results are the same as before.
+
 ## Rules
 1. Pools convert only by Teaching (fast, directed) or by natural re-skilling (the slowest, no Teachers), both toward the cell's target profile; market re-focus moves effort without converting anyone (2026-12-19, replaces "only via slow Teaching").
 2. Labor committed to an administrative directive is fully unavailable to production that turn (zero-sum, no partial residual).

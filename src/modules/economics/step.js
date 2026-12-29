@@ -20,6 +20,7 @@ import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
 import { openStocks, closeStocks, stockOf, setStock } from './stocks.js'
 import { openLaws, stateWork, forcedWork, publicWorks, exportable, homePrices, noteForeign, sellPrice, splitImports } from './laws.js'
+import { openWorkshops, runsFor, workshopKey } from './workshops.js'
 import { openIncome, stage, recordSales, closeIncome } from './income.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
@@ -58,8 +59,9 @@ function production(ctx) {
   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
   const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
-  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {}, inner: {}, shared: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
+  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {}, inner: {}, shared: {}, making: {}, into: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
+  const bookInto = (r, g, a, q) => { if (q > 0) { const m = ((trade.into[r] ??= {})[g] ??= {}); m[a] = (m[a] ?? 0) + q } }
   ritualDemand(ctx)
   const goodsDef = ctx.ruleset.goods, gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
   // Inputs with alternatives (Garments from Cloth or Tanned Leather): what lies in the stores is used first, the rest is asked of the alternative that can be made most of. One leftover hide must not tie a zone full of wool to leather.
@@ -106,18 +108,23 @@ function production(ctx) {
   const zoneCells = new Map()                                        // cells hold their zone through the step
   for (const k of Object.keys(cells(ctx))) { const z = D.cellZone(ctx, k); let l = zoneCells.get(z); if (!l) zoneCells.set(z, l = []); l.push(k) }
   const labLeft = new Map()                                          // labour ledger per zone/pool: tiers draw down one budget (no double counting)
+  const shops = openWorkshops(ctx, p => S.zoneAt[S.pi.get(p)], labour), more = workshopKey(ctx, 'workshop.yield')      // null while nobody has built any
+  const note = (z, g, made, runs, extra, held) => { (trade.making[z] ??= {})[g] = { need: need[z][g], made, runs, held, ...(extra > 0 ? { extra } : {}) } }      // for the UI: what each zone needed and made, and what held it back (`held` = the input that ran out, 'workers' or null)
   for (const tier of TIERS_UP) S.zones.forEach((z, zi) => { const ps = zs[z], wants = need[z]
     for (const [pool, ofPool] of makers[tier] ?? []) {
       const key = `${z}|${pool}`; if (!labLeft.has(key)) { let s = 0; for (const p of ps) s += labour.row(p, pool).all; labLeft.set(key, s) }
       const recs = ofPool.filter(([g]) => (wants[g] ?? 0) > 1e-9)
-      if (!recs.length || labLeft.get(key) <= 1e-9) continue
+      if (!recs.length) continue
+      if (labLeft.get(key) <= 1e-9) { for (const [g] of recs) note(z, g, 0, 0, 0, 'workers'); continue }
       const held = inp => { let s = 0; for (const a of inp.any) s += S.total(zi, gi(a)); return s }
       const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => held(inp) > 1e-9))
+      for (const [g, d] of recs) { const i = d.recipe.inputs.findIndex(inp => !(held(inp) > 1e-9)); if (i >= 0) note(z, g, 0, 0, 0, i) }
       const planner = ctx.state.world.provinces[ps[0]]?.owner                                             // the zone follows its hub owner's planning posture
       const value = (g, i) => goodsDef[g].baseValue * scarcity(S.total(zi, i), wants[g] ?? 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
       const margin = ([g, d, i]) => Math.max(1e-6, value(g, i) * d.recipe.outQty - D.inputCost(goodsDef, d))
       const ws = blendWeights(ctx, planner, feasible.map(([g]) => g), feasible.map(r => margin(r) ** theta), wants, ctx.scratch.mil[z])
-      const caps = feasible.map(([g, d]) => { let m = wants[g] / d.recipe.outQty; for (const inp of d.recipe.inputs) m = Math.min(m, held(inp) / inp.qty); return Math.max(0, m) })
+      const places = feasible.map(([g, d]) => shops?.room(zi, g, d, wants[g] / d.recipe.outQty) ?? []), room = places.map(l => sum(l.map(x => x.runs)))      // runs that workshops serve
+      const caps = feasible.map(([g, d], n) => { let m = runsFor(wants[g] / d.recipe.outQty, room[n], more); for (const inp of d.recipe.inputs) m = Math.min(m, held(inp) / inp.qty); return Math.max(0, m) })
       const alloc = feasible.map(() => 0); let budget = labLeft.get(key)                       // water-filling: weights by value added, capped by need/inputs, leftovers redistributed
       for (let it = 0; it < 8 && budget > 1e-9; it++) {
         const open = feasible.map((r, i) => i).filter(i => alloc[i] < caps[i] - 1e-9), W = sum(open.map(i => ws[i])); if (!open.length || W <= 0) break
@@ -126,13 +133,17 @@ function production(ctx) {
       const ks = zoneCells.get(z) ?? []; let w = null, t = 1
       feasible.forEach(([g, d, i], n) => {
         const runs = alloc[n]
-        if (runs <= 1e-9) return
+        const hold = () => { if (runs >= runsFor(wants[g] / d.recipe.outQty, room[n], more) * (1 - 1e-6)) return null; if (runs < caps[n] * (1 - 1e-6)) return 'workers'; let at = 0, least = Infinity; d.recipe.inputs.forEach((inp, i) => { const q = held(inp) / inp.qty; if (q < least) { least = q; at = i } }); return at }
+        if (runs <= 1e-9) return note(z, g, 0, 0, 0, hold())
+        const why = hold()
         const spent = d.recipe.inputs.flatMap(inp => { let left = runs * inp.qty; const out = []; for (const [a, has] of byStock(zi, inp.any)) { const q = Math.min(left, has); if (q > 0) { S.take(zi, gi(a), q); out.push([a, q]); left -= q } } return out })
         labLeft.set(key, labLeft.get(key) - runs * d.recipe.labourPerRun)
-        const out = runs * d.recipe.outQty * planEfficiency(ctx, planner); S.add(zi, i, out)
+        const plus = more * Math.min(runs, room[n]) * d.recipe.outQty * planEfficiency(ctx, planner), base = runs * d.recipe.outQty * planEfficiency(ctx, planner), out = base + plus; S.add(zi, i, out); note(z, g, out, runs, plus, why)
         if (!w) { w = ks.map(k => labour.cell(k, pool)); t = sum(w) || 1 }
-        ks.forEach((k, j) => { if (!(w[j] > 0)) return; for (const [a, q] of spent) { book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t); if (q * w[j] > 0) { const u = (trade.usedBy[k] ??= {}); u[a] = (u[a] ?? 0) + q * w[j] / t } } })
-        ks.forEach((k, j) => { credit(k, g, out * w[j] / t); const r = parseCellKey(k).region, mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + out * w[j] / t })
+        ks.forEach((k, j) => { if (!(w[j] > 0)) return; for (const [a, q] of spent) { book(trade.used, z, parseCellKey(k).region, a, q * w[j] / t); bookInto(parseCellKey(k).region, g, a, q * w[j] / t); if (q * w[j] > 0) { const u = (trade.usedBy[k] ??= {}); u[a] = (u[a] ?? 0) + q * w[j] / t } } })
+        const give = (k, q) => { credit(k, g, q); const r = parseCellKey(k).region, mr = (ctx.scratch.made[r] ??= {}); mr[g] = (mr[g] ?? 0) + q }
+        ks.forEach((k, j) => give(k, base * w[j] / t))
+        if (plus > 0) for (const { p, runs: at } of places[n]) { const who = labour.row(p, pool), here = who.ks.map((k, j) => (D.cellZone(ctx, k) === z ? who.w[j] : 0)), all = sum(here), q = plus * at / room[n]; if (all > 0) who.ks.forEach((k, j) => give(k, q * here[j] / all)); else ks.forEach((k, j) => give(k, q * w[j] / t)) }      // what a workshop adds belongs to those who work in it
       })
     }
   })

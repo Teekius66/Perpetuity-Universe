@@ -7,6 +7,7 @@ import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
 import { openTalks, warWith, talkTitle, peaceTitle } from './views/negotiation.js'
 import { openActs } from './views/foreignActs.js'
 import { openLaw } from './views/laws.js'
+import { openWorkshops } from './views/workshops.js'
 const DIPLOMATIC = new Set(['declareWar', 'screen:peace'])
 
 /** Groups shown for a province: your own = every tab but Foreign; foreign = Foreign. Military on both, its diplomatic acts on foreign land only. */
@@ -22,8 +23,8 @@ export function openContextMenu({ id, province, region, x, y }) {
   const preset = { province: id, at: id, to: id, region, target: owner }
   const run = fn => () => { closeContextMenu(); fn() }
   const war = foreign && app.client.state.war.wars.find(w => w.active && !w.ended && [w.a, w.b].includes(me) && [w.a, w.b].includes(owner))
-  const screens = { 'screen:talks': () => openTalks({ with: owner }), 'screen:acts': () => openActs(owner), 'screen:peace': () => openTalks({ war: war.id }), 'screen:requisition': () => openLaw('duties:Requisition', { scope: region ? { region } : app.ui.filter }) }
-  const item = action => (action === 'declareWar' && warWith(owner) ? null : screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: (!foreign && action !== 'screen:requisition') || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : action === 'screen:peace' && war ? peaceTitle(war.id) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
+  const screens = { 'screen:workshops': () => openWorkshops({ good: app.ui.goods?.good, regions: region ? [region] : [] }), 'screen:talks': () => openTalks({ with: owner }), 'screen:acts': () => openActs(owner), 'screen:peace': () => openTalks({ war: war.id }), 'screen:requisition': () => openLaw('duties:Requisition', { scope: region ? { region } : app.ui.filter }) }
+  const item = action => (action === 'declareWar' && warWith(owner) ? null : screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: (!foreign && !['screen:requisition', 'screen:workshops'].includes(action)) || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : action === 'screen:peace' && war ? peaceTitle(war.id) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
     onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
   const foes = foreign ? enemiesOf({ state: app.client.state }, me) : [], peace = foreign && !foes.includes(owner) ? 'You are not at war with them' : null

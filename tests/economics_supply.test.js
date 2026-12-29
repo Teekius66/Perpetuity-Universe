@@ -204,7 +204,7 @@ test('demand: rows by cell, Nation, Estate and Region hold the same totals, seve
   for (const by of ['nation', 'estate', 'region']) { const d = await c.query('goodDemand', { ...base, by }); for (const k of ['need', 'used', 'missing', 'population']) assert.ok(Math.abs(total(d.needs[0].rows, k) - total(cell.needs[0].rows, k)) <= (k === 'population' ? cell.needs[0].rows.length : 1e-6), `${by} ${k}`) }
   const [a, b] = cell.regions, one = async regions => (await c.query('goodDemand', { ...base, regions })).totals.need; near(await one([a, b]), await one([a]) + await one([b]))
   const row = (await c.query('balance', { country: 'kerinia' })).find(g => g.id === 'Garments'), g = await c.query('goodDemand', { country: 'kerinia', good: 'Garments' })       // no alternative to Garments: all of the need is booked on it
-  assert.ok(Math.abs(row.demand - (g.totals.need + g.totals.workshops + g.totals.armies)) <= 1, `${row.demand} vs ${g.totals.need}`); assert.equal(row.diff, row.production - row.demand)
+  assert.ok(Math.abs(row.demand - (g.totals.need + g.totals.workshops + g.totals.armies)) <= 1, `${row.demand} vs ${g.totals.need}`); assert.equal(row.diff, row.supply - row.sent - row.demand)
   assert.deepEqual([level(0.95, 'subsistence'), level(0.94, 'subsistence'), level(0.49, 'subsistence'), level(0.49, 'luxury')], ['decent', 'short', 'starvation', 'severe shortage'])
 })
 test('external trade both ways is one row, from the Country that sends more; what stays in a zone is not counted as trade between zones', async () => {

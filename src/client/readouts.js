@@ -22,7 +22,8 @@ import { activeCBs, leverage, greatPowerBacked, treatyTier, power } from '../mod
 import { convergenceCandidates } from '../modules/polity/convergence.js'
 import { amalgam } from '../modules/polity/propaganda.js'
 import { governmentTypes } from '../engine/preview.js'
-import { goodsReadouts, tradeZones, demandByRegion, pickRegions } from './readoutsGoods.js'
+import { makingReadouts } from './workshopPlan.js'
+import { goodsReadouts, tradeZones, demandByRegion, tradedByRegion, pickRegions } from './readoutsGoods.js'
 /** Diplomacy lens (ui__kb, Lens System): each other Country's opinion of `me`, and the ties between them. */
 function diplomacyLens(ctx, me) {
   const D = ctx.state.diplomacy, others = Object.keys(ctx.state.countries).filter(c => c !== me), active = D.treaties.filter(t => t.status === 'active')
@@ -193,7 +194,7 @@ export const readouts = {
     const tree = build(cells, 0), mark = nodes => { if (!nodes?.length) return; const hot = nodes.reduce((a, b) => (b.heat > a.heat ? b : a)); hot.hottest = true; nodes.forEach(n => mark(n.children)) }; mark(tree)
     return { order, measure, tree, total: Math.round(sum(cells.map(val))), cells: { shown: shown.size, all: cells.length } } },
   /** Ruleset lists the forms need (ids only). */
-  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), trades: skilledPools(r), labourPools: workPools(r), skilledGoods: skilledGoods(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
+  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), goodTiers: Object.fromEntries(Object.entries(r.goods ?? {}).map(([g, d]) => [g, d.tier])), needTiers: Object.fromEntries(Object.entries(r.consumption ?? {}).map(([t, list]) => [t, [...new Set(list.flatMap(n => n.any))]])), made: Object.keys(r.goods ?? {}).filter(g => r.goods[g].recipe), trades: skilledPools(r), labourPools: workPools(r), skilledGoods: skilledGoods(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
     axes: Object.entries(r.axes ?? {}).map(([id, d]) => ({ id, doc: d.doc, postAlpha: !!d.postAlpha })), axisNames: PORTRAIT_AXES, needs: Object.keys(r.needs ?? {}), terrain: Object.keys(r.terrain ?? {}) } },
   route(client, ctx, { armyId, to }) { const a = ctx.state.war.armies[armyId]; return a ? { from: a.position, path: findPath(ctx, a.position, to, a) ?? null } : null },
   regionCard(client, ctx, { id }) {
@@ -249,12 +250,13 @@ export const readouts = {
     const ids = Object.keys(P).filter(p => (province ? p === province : region ? asg[p] === region : P[p].owner === country && (!some || some.has(asg[p])))), inArea = new Set(ids), pop = ps => sum(ps.map(p => P[p].population)) || 1
     const zoneShare = Object.entries(zs).map(([z, ps]) => [z, sum(ps.filter(p => inArea.has(p)).map(p => P[p].population)) / pop(ps)]).filter(([, w]) => w > 0)
     const regionShare = [...new Set(ids.map(p => asg[p]))].map(r => [r, sum(ids.filter(p => asg[p] === r).map(p => P[p].population)) / pop(ctx.derive.worldmap.regionProvinces(r))])
-    const need = demandByRegion(ctx)
+    const need = demandByRegion(ctx), trade = tradedByRegion(ctx)
     return Object.entries(ctx.ruleset.goods).map(([id, d]) => { const made = E.lastProduced ?? {}
       const stock = Math.round(sum(ids.map(p => E.warehouses[p]?.stock?.[id] ?? 0))), production = Math.round(sum(ids.map(p => made[p]?.[id] ?? 0)) + sum(regionShare.map(([r, w]) => (made[r]?.[id] ?? 0) * w))), demand = Math.round(sum(regionShare.map(([r, w]) => (need[r]?.[id] ?? 0) * w)))
+      const traded = Math.round(sum(regionShare.map(([r, w]) => (trade[r]?.[id] ?? 0) * w))), arrived = Math.max(0, traded), sent = Math.max(0, -traded), supply = production + arrived      // a scope that sends more of a good away than it gets has a smaller balance, never a negative supply
       const prices = zoneShare.map(([z]) => M[z]?.[id]?.price ?? d.baseValue * lvl)
-      return { id, tier: d.tier, stock, production, demand, diff: production - demand, price: r2(sum(prices) / (prices.length || 1)) } }).filter(g => g.stock || g.production || g.demand) },
-  ...goodsReadouts,
+      return { id, tier: d.tier, stock, production, arrived, sent, supply, demand, diff: supply - sent - demand, price: r2(sum(prices) / (prices.length || 1)) } }).filter(g => g.stock || g.supply || g.sent || g.demand) },
+  ...goodsReadouts, ...makingReadouts,
   orders(client) { return structuredClone(client.orders) },
   catalog(client) { return governmentTypes(client.registry).map(t => ({ id: t.id, module: t.module, class: t.class, gated: !!t.gateDomain })) },
   /** Event Draft preview: validation, class, gating verdict (who refuses) — nothing is executed. */

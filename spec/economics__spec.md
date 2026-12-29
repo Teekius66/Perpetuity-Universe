@@ -274,6 +274,8 @@ state.economy.lastTrade = {                                       // written by 
   duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}, internal?: {rate, paid}}>>,   // collectTariffs (trade.js): flows between zones; internal = inside one Country
   inner:  Record<hub, Record<RegionId, Record<good, {rate, value, paid}>>>,              // internal tariff on goods a Region received from others of its Country in the zone
   shared: Record<hub, Record<`${from}~${to}` /*Countries*/, Record<good, {export, import: {rate, paid}}>>>,   // external tariffs inside a shared zone
+  making: Record<hub, Record<good, {need, made, runs, held: number /*index of the input that ran out*/|'workers'|null, extra? /*by workshops*/}>>,   // recipe goods
+  into:   Record<RegionId, Record<good /*made*/, Record<good /*input*/, qty>>>,            // `used`, split by what it was used for
   levies: Record<hub, {rate, value /*inbound*/, paid, to: Record<CellKey, wealth>}> }              // collectEstateTariffs (ritual.js): who received the Estate-tariff
 state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
 ```
@@ -298,6 +300,20 @@ estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity
   - `collectTariffs`: a cell with the good in `freedGoods` pays no import part; the part is not collected from the others.
   - `lastTrade.duty: Record<cell, {state?, court?, works? (workers), unpaid? (worth they were not paid for), host?}>` = what each Duty took last turn (UI only).
 - Applied to the flow in `pricePass` when implemented (the gap test `pre(hi) > pre(lo) × (1 + friction)` becomes `(1 + friction + tariffs)`); revenue to the holder cell / the Ledger (State tariffs are a Ledger inflow). `derive.economics.tariffAsymmetry` (readout for Diplomacy) depends on it. State tariffs will also lower `borderOpenness` (Trade-Zone Network).
+
+### Workshops
+Code: `economics/workshops.js`, `production()` in `step.js`, forecast in `client/workshopPlan.js`; tests `tests/workshops.test.js`
+```js
+state.economy.workshops?: Record<ProvId, Record<good, number>>      // absent until the first is built
+WORKSHOP_DEFAULTS = {'workshop.runs': 100, 'workshop.yield': 0.25, 'workshop.cost': 40, 'workshop.builders': 10}      // overridable in ruleset.tuning
+openWorkshops(ctx, zoneOf, labour) → null | {room(z, good, def, most) → [{p, runs}]}      // reserves workers per province and pool
+runs = min(runsFor(want / outQty, room, yield), inputs, labour);  runsFor(n, r, y) = r > 0 ? (n <= r(1+y) ? n/(1+y) : n − y·r) : n
+out  = (runs + yield × min(runs, room)) × outQty × planEfficiency      // the added part goes to workers of the workshop's province
+placeWorkshops(ctx, country, region, good, number) → Record<ProvId, number>      // used by the act and by the forecast
+buildWorkshops {good, number, regions}      // Government Event, no Veto domain, `number` in each Region
+```
+- `runsFor` returns `n` unchanged with no workshops, so results without them are bit-identical (demo 12, alpha 5, elental 3, elental_balance 3 turns). Demand for inputs is not lowered by the better yield: they are ordered for the plain recipe.
+- `workshopPlan {country, good, number, regions}` replays each zone's `making` record with the added room; needs, inputs and workers are held at last turn's. `rows` judges every Region alone.
 
 ### Warehousing (per province)
 Code: `step.js` (`wh`, `zoneStock`, `zoneTake`, `zoneAdd`, `capOf`)

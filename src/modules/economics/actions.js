@@ -10,6 +10,7 @@ import { registerCellEconomy } from './cellActs.js'
 import { scopeCtx } from '../administration/module.js'
 import { addOpinionMod } from '../polity/cellstate.js'
 import { registerOrderActions } from './orders.js'
+import { registerWorkshopActions } from './workshops.js'
 import { grantTermsError, holdGrant, registerGrantActions } from './grants.js'
 import { payOrPromise } from './promises.js'
 import { opinionModDecay } from '../polity/transfer.js'
@@ -70,6 +71,7 @@ export function registerEconomicsActions(reg) {
   registerPlanningActions(reg)
   registerTreasuryActions(reg)
   registerOrderActions(reg)
+  registerWorkshopActions(reg)
   registerGrantActions(reg)
   registerLeverActions(reg)
   registerRitualActions(reg)
