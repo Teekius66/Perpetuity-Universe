@@ -1,4 +1,7 @@
 // client/termWords.js — treaty terms, laws and queued orders as plain sentences (ui__kb, Interaction Principle 6). Pure: `N(id)` gives a Country's or province's name.
+/** The type of a treaty as the screens name it. Benevolent neutrality binds nobody to fight, so it is not an Alliance (designer 2026-12-28). */
+export const isNeutrality = t => t.kind === 'Alliance' && t.tier === 'BenevolentNeutrality'
+export const treatyType = t => (t.kind === 'MilitaryAccess' ? 'Passage' : isNeutrality(t) ? 'Military' : t.kind)
 export const TIER = { BenevolentNeutrality: 'benevolent neutrality', Defensive: 'a defensive pact', StandingOffensive: 'a standing offensive alliance', Coalition: 'a coalition', Guarantee: 'a guarantee' }
 export const LAW = {
   CouncilRegional: 'a seat in the Assembly of their region', CouncilNational: 'a seat in the Council', 'Veto.war': 'a veto over war and peace', 'Veto.autonomyTitular': 'a veto over national autonomy', 'Veto.market': 'a veto over market rules', 'Veto.skilledLabour': 'a veto over skilled labour rules', 'Veto.administration': 'a veto over administration',

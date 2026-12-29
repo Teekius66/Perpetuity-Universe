@@ -4,7 +4,9 @@ import { treatiesOf, partiesOf, isCountry } from '../modules/diplomacy/common.js
 import { reputation, allianceBonus, bestCBRank } from '../modules/diplomacy/readouts.js'
 import { alignment, governmentStanding, opinion, sympathy, cellsOf } from '../modules/countries/standing.js'
 import { beliefPct, AXES } from './foreignActs.js'
-import { DEED, SUSPICION } from './termWords.js'
+import { DEED, SUSPICION, isNeutrality } from './termWords.js'
+import { goodsReadouts, demandByRegion, pickRegions } from './readoutsGoods.js'
+import { parseCellKey } from '../kernel/ids.js'
 import { regard, rivalKey, suspicionParts } from '../modules/diplomacy/rivalry.js'
 /** The state of affairs between two Countries, the first that applies (ui__kb, Workspace Specs, Countries); null = nothing. */
 export function relationState(ctx, me, x) {
@@ -13,7 +15,8 @@ export function relationState(ctx, me, x) {
   if (has(t => t.kind === 'Dependency' && t.overlord === x)) return 'overlord'
   if (has(t => t.kind === 'Dependency' && t.overlord === me)) return 'dependency'
   if (has(t => t.kind === 'Confederation')) return 'confederation'
-  if (has(t => t.kind === 'Alliance')) return 'alliance'
+  if (has(t => t.kind === 'Alliance' && !isNeutrality(t))) return 'alliance'
+  if (has(isNeutrality)) return 'military'
   if (low <= rivalKey(ctx, 'rival.at') || has(t => t.kind === 'Sanction' && [t.target].some(c => c === me || c === x))) return 'rivalry'
   if (has(t => t.kind === 'Cooperation' || t.kind === 'MilitaryAccess')) return 'cooperation'
   return low <= rivalKey(ctx, 'rival.waryAt') || bestCBRank(ctx, me, x) || bestCBRank(ctx, x, me) ? 'wary' : null }
@@ -21,6 +24,16 @@ const r2 = x => Math.round(x * 100) / 100
 export const diplomacyReadouts = {
   /** {id: state} for every other Country. */
   relationStates(client, ctx, { country }) { return Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && isCountry(ctx, c)).map(c => [c, relationState(ctx, country, c)])) },
+  /** Last turn's trade of `country` with `other`, good by good. `out`: what it sold there, `sold` = what that brought its people, `share` of its supply (made at home + bought abroad); `in`: what it bought there, `share` of its demand.
+   *  `ours` / `theirs`: the tariff rates either side charged on it, external and by local courts, `gain`: what ours brought (`localGain` of it to our cells with a local court). Amounts inside a shared trade zone are worked out, not recorded (`tradeRoutes`). */
+  tradeWith(client, ctx, { country, other }) {
+    const { recorded, external } = goodsReadouts.tradeRoutes(client, ctx, { country }), routes = external.flatMap(r => [r, r.back]).filter(Boolean), T = ctx.state.economy.lastTrade, { picked } = pickRegions(ctx, country), total = (m, g) => [...picked].reduce((s, r) => s + (m[r]?.[g] ?? 0), 0)
+    const need = demandByRegion(ctx), made = {}; for (const rs of Object.values(T?.supply ?? {})) for (const [r, gs] of Object.entries(rs)) if (picked.has(r)) for (const [g, q] of Object.entries(gs)) made[g] = (made[g] ?? 0) + q
+    const bought = {}; for (const r of routes) if (r.to === country) bought[r.good] = (bought[r.good] ?? 0) + r.qty
+    const part = (x, all) => (all > 0 ? Math.min(1, x / all) : null), byValue = (a, b) => b.value - a.value, mineLocal = r => Object.entries(r.local.to).reduce((s, [k, x]) => s + (ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country ? x : 0), 0)
+    const out = routes.filter(r => r.from === country && r.to === other).map(r => ({ good: r.good, qty: r.qty, value: r.value, sold: r.value, ours: r.export.rate + mineLocal(r) / (r.value || 1), theirs: r.import.rate + Math.max(0, r.local.paid - mineLocal(r)) / (r.value || 1), gain: r.export.paid + mineLocal(r), localGain: mineLocal(r), share: part(r.qty, (made[r.good] ?? 0) + (bought[r.good] ?? 0)) })).sort(byValue)
+    const into = routes.filter(r => r.from === other && r.to === country).map(r => ({ good: r.good, qty: r.qty, value: r.value, ours: r.import.rate + mineLocal(r) / (r.value || 1), theirs: r.export.rate + Math.max(0, r.local.paid - mineLocal(r)) / (r.value || 1), gain: r.import.paid + mineLocal(r), localGain: mineLocal(r), share: part(r.qty, total(need, r.good)) })).sort(byValue)
+    const sum = (l, k) => l.reduce((s, r) => s + r[k], 0); return { recorded, out, in: into, totals: { sold: sum(out, 'sold'), spent: sum(into, 'value'), tariffs: sum(out, 'gain') + sum(into, 'gain') } } },
   /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, -100% to 100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
   opinionBreakdown(client, ctx, { observer, country }) {
     const st = ctx.state.diplomacy.leverage[`${observer}>${country}`] ?? { baseline: 0, mods: [] }, bonus = allianceBonus(ctx, observer, country), D = ctx.state.diplomacy, some = l => l.filter(r => Math.abs(r.value) > 5e-4)
