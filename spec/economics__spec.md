@@ -285,6 +285,8 @@ state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pric
 - The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
 
 ### Shortages at the border (designer 2026-12-29; details proposed)
+**Work for neighbours** (kb Trade-Zone Edges; `economics/exportWork.js`; test `tests/economics_export_work.test.js`): `neighbourWork(ctx) → Map(zone → {good: qty}) | null`, read by `production` before demand is carried back through the recipes. For each zone edge and made good, unless the maker lacks the good or bought it last turn: `came = currentFlow[from~to][good]`, `short = balanceOf(lastMarket[to][good]).lack` split over the makers by `cap − came`; order = `trade.orders × min(cap, came + part of short) / flow.share` with `cap = throughputCap × tradeFactor × tariffs`. It is added to the zone's demand for production only, not to prices or `asked` of the good itself.
+
 Code: `economics/shortages.js`, `ctx.derive.economics.borderShortages(country)`; tests `tests/economics_shortages.test.js`.
 ```
 borderShortages(country) → [{region, tier, item /*index in consumption[tier]*/, any, cells, people, share /*of the Region's people*/, need, missing,

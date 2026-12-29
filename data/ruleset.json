@@ -1611,6 +1611,10 @@
    "value": 1,
    "status": "placeholder"
   },
+  "trade.orders": {
+   "value": 0,
+   "status": "placeholder"
+  },
   "flow.share": {
    "value": 0.5,
    "status": "placeholder"
@@ -3247,7 +3251,7 @@
   },
   "ai.trade.minShare": {
    "value": 0.1,
-   "status": "settled"
+   "status": "authored"
   },
   "ai.trade.openAt": {
    "value": 0.5,

@@ -42,7 +42,7 @@ Hex counts are **proposed** targets (continent sizes keep the shares of the 2026
 - A settled province holds half of what it can hold (about 10 000 people on Grassland).
 - **Five estate matrices**, freely after Venz (feudal), Family (manorial), Alatyr (temple), Retlaytiland (merchant) and Yuku (warband), spread evenly over the 19 Countries. The form of government adds who else sits in the Council.
 - Every Country has **two tensions of different kinds**, each in a Region of its own (a Country of one Region has both there): a minority, serfs against lords, tithes, taxes, conscription, a claim to an Assembly, closed trades. Left alone they become Questions and, for the worst, revolts.
-- Each Country lacks something and has a surplus of something else, so trade closes the gaps.
+- Each Country lacks something and has a surplus of something else, so trade closes the gaps. **Foreign trade is large (designer, 2026-12-29)**: every Country grows most of its own food, and has plenty of one or two and little of the others of fuel, fibres, herbs and precious ore. Workshops also work for neighbours (`economics__kb.md`, Trade-Zone Edges), borders let ten times more through than before, and AI Countries keep embargoes for enemies in war and the bitterest rivals. Aim: a good trade treaty is worth about 10% of what a Country's people take in, or more. **Only in this scenario.**
 - Ten Countries start with fortresses towards a rival, with the men and the money for all of them.
 - Every land province can be reached: all Mountain borders have a pass, forests do not stop armies, and crossing water needs no ships. **Only in this scenario.**
 - A Country named "observer" exists without land (`countries__kb.md`, Country Lifecycle).

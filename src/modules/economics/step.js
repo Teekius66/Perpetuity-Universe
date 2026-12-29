@@ -19,6 +19,7 @@ import { refocus } from './adapt.js'
 import { minRecord } from '../polity/transfer.js'
 import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
 import { openStocks, closeStocks, stockOf, setStock } from './stocks.js'
+import { neighbourWork } from './exportWork.js'
 import { openLaws, stateWork, forcedWork, publicWorks, exportable, homePrices, noteForeign, sellPrice, splitImports } from './laws.js'
 import { openWorkshops, runsFor, workshopKey } from './workshops.js'
 import { openIncome, stage, recordSales, closeIncome } from './income.js'
@@ -72,11 +73,13 @@ function production(ctx) {
     if (left > 0) { const a = source(z, any); Dm[a] = (Dm[a] ?? 0) + left } }
   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
   const pops = zonePopulations(ctx), need = {}, demand = {}, wanted = new Float64Array(nZ * nG), asked = new Float64Array(nZ * nG)                // need[z][g] = net units still to be produced this turn; `wanted` = demand by index
+  const orders = neighbourWork(ctx)                                       // made goods the zones next door ask for (exportWork.js); null = the rule is off
   S.zones.forEach((z, zi) => { const Dm = {}
     const pop = pops[z] ?? 0
     for (const tier of TIERS) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spread(ctx, S, zi, item, item.perCapita * pop)) Dm[g] = (Dm[g] ?? 0) + q
     for (const [g, q] of Object.entries(ctx.scratch.mil[z] ?? {})) Dm[g] = (Dm[g] ?? 0) + q
     need[z] = {}; demand[z] = Dm
+    const abroad = orders?.get(z); if (abroad) for (const g in abroad) Dm[g] = (Dm[g] ?? 0) + abroad[g]
     for (const g in Dm) asked[zi * nG + gi(g)] -= Dm[g]                              // what the recipes ask = all demand less the final one
     for (const tier of TIERS_DOWN) for (const [g, d, i] of byTier[tier] ?? []) {
       const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n <= 1e-9) continue; need[z][g] = n

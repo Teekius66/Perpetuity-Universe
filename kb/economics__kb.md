@@ -241,6 +241,15 @@ edge = (zone_A, zone_B, throughput_cap, current_flow)
 `throughput_cap` is a hard per-turn ceiling, raised by infrastructure
 investment. Cross-Empire edges additionally gated by Diplomacy.
 
+**Work for neighbours (proposed 2026-12-29; only where a scenario switches it on: `trade.orders`, 0 to 1, 0 by default)**:
+workshops otherwise make only what their own zone needs, so made goods, the
+greater part of all value, never cross a border. With the switch on they also
+make what the zone next door lacks of a made good, as far as the border lets
+it through (throughput, embargoes, tariffs). Several neighbours share one lack
+by the room at their borders. A zone that lacks the good itself, or buys it
+from next door, gets no such work: nothing is made in one zone to be passed on
+through another.
+
 **Trade record (2026-12-27)**: each turn the game keeps, per trade zone, the
 zone's provinces and the Country whose tariffs apply to it; what each Region
 put on that market (and which cell made it); what its workshops used up; what
