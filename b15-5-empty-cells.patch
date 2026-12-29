@@ -1,0 +1,253 @@
+diff --git a/data/ruleset.json b/data/ruleset.json
+index bc94e56..a0b1084 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -2501,6 +2501,10 @@
+    "value": 0.1,
+    "status": "placeholder"
+   },
++  "cell.minPeople": {
++   "value": 1,
++   "status": "authored"
++  },
+   "settle.frontierMin": {
+    "value": 20,
+    "status": "placeholder"
+diff --git a/kb/world_map__kb.md b/kb/world_map__kb.md
+index dee28bd..89c1938 100644
+--- a/kb/world_map__kb.md
++++ b/kb/world_map__kb.md
+@@ -128,6 +128,7 @@ World Map owns the province population stock; nothing here is a stored rate. **R
+ - **Growth** is derived from the cell's need satisfaction in the consumption cascade (subsistence/comfort), minus epidemic burden, bounded by `max_population_density`. The **birth-rate formula** (derived from various parameters) is designed at the numbers pass.
+ - **Epidemics (confirmed 2026-12-17)**: at step 1 a province may suffer an outbreak with probability `epidemic.rate` × urbanization × (1 − sanitation) × (1 − Medicine cover of its Region); intensity decays each turn and removes `epidemic.mortality` × intensity of the population in the growth step. Urbanization is also an awareness input (`aware.urban`). Urbanization and sanitation are worldgen/scenario values; nothing changes them yet. Both rate and awareness weight are 0 (off) until the numbers pass.
+ - **Gradual migration** is derived: pull between adjacent provinces along existing edges = the difference in need satisfaction, scaled by movement permissions (Movement autonomy Right and laws). Cross-Country movement is gated by Diplomacy's LaborMigrationBan axis. Migrants join the same Estate cell in the destination Region, carrying pro-rata stocks (as in the Region-split rule), and keep their Nation identity. **(2026-11-19)** Need satisfaction is read at **Region level** (the Nation's cells in the Region, population-weighted), since cells are per Region: migration is therefore a Region-to-Region effect, plus a **frontier pull** toward unsettled provinces (which also acts inside one Region); a Movement autonomy Right that is false blocks gradual migration (forcing is the resettlement Event); a province receives people only up to its density ceiling, and only if it belongs to a Region (unowned land has no cell to hold them).
++- **Smallest cell (designer, 2026-12-29)**: a cell without people is cleared out. A cell stands for at least one person: fewer than one do not found a cell in a new Region and stay at home; a cell that falls below one is folded, with its Wealth, goods, labour, debts and men under arms, into another. **(proposed)** That is the largest cell of its Nation in the Region; with none, the largest cell of the Region, with whose Nation the last few are counted from then on; with nobody left in the Region, the largest cell of a neighbouring Region of the same Country. The last cell of a running revolt stays until the revolt is over. A Region may be without cells.
+ - **Settlement** (Wasteland → Frontier → Settled) has three routes: (1) **gradual migration** into the province; (2) **cell action** — cells are actors, so a cell may settle frontier out of necessity or opportunity, paid from its own Wealth and labour, permitted unless a law forbids it ("undecided" means allowed; Rights checklist: Settlement; a forbidding law bites through `involuntary_compliance`); (3) **Government action**, in two forms: (a) a **free-colonization policy** — lifted restrictions plus incentive spend (Wealth) that raises the pull, compelling no one; **a standing commitment (2026-11-19)**, paid per arrival and lifted by an Event; (b) **direct resettlement** (2026-11-09): an Event that moves the population of **cells, Nations or Estates** (any scope filter) into a target province, carrying pro-rata stocks; overriding Movement autonomy is entitlement loss (forced through Control). A province moves Wasteland → Frontier → Settled as its population grows past two thresholds (numbers pass); a cell's own settling is spent from its Wealth, not paid to anyone. Settlement is of **owned** provinces only; unowned land is first claimed (below).
+ - **Reverse step and the colonization payment (2026-12-19, proposed — awaiting OK; numbers placeholders)**: a **Settled** province whose people fall below `settle.reverseShare` (0.4) of the most it has had since it was Settled (famine, plague, war, flight) becomes **Claimed/Frontier** again, keeping its owner; it is Settled again by the usual threshold. Wasteland is never reached from here. A cell's own `settle` arrival in unsettled land is paid per settler by the owner's standing free-colonization commitment, like a gradual-migration arrival.
+ - **Claiming unowned land (settled 2026-12-17)**: an unowned land province that borders the claimant joins that neighbouring Region as **frontier**, paid in Wealth and Builders labour (the Builders hired receive the money). (a) **Government action**: claims a province bordering its territory, paying from its Ledger. (b) **Cell action**, autonomous: where the Government allows Settlement to the cell (Estate or Nation-Estate scope), the cell may claim a province bordering its own Region, pay from its own Wealth and move a cohort there, when grievance is high enough or the move looks profitable (land scarcity at home; a low standing in the Region adds to either, as colonizing can be better than staying lowest). Numbers are placeholders.
+diff --git a/scenarios/alpha/tuning.defaults.json b/scenarios/alpha/tuning.defaults.json
+index 1d17f9f..060f99e 100644
+--- a/scenarios/alpha/tuning.defaults.json
++++ b/scenarios/alpha/tuning.defaults.json
+@@ -231,6 +231,7 @@
+  "obs.defaultSpread": {"value": 1, "status": "placeholder"},
+  "mig.rate": {"value": 0.02, "status": "placeholder"},
+  "mig.frontierPull": {"value": 0.1, "status": "placeholder"},
++ "cell.minPeople": {"value": 1, "status": "authored"},
+  "settle.frontierMin": {"value": 20, "status": "placeholder"},
+  "settle.settledMin": {"value": 500, "status": "placeholder"},
+  "settle.cohort": {"value": 0.05, "status": "placeholder"},
+diff --git a/spec/world_map__spec.md b/spec/world_map__spec.md
+index 58b3a71..1a53d1b 100644
+--- a/spec/world_map__spec.md
++++ b/spec/world_map__spec.md
+@@ -99,7 +99,7 @@ edgePassable(a, b, edges, terrainOf) = !(terrain a === 'Mountain' && terrain b =
+ ### Population dynamics (settled shape 2026-11-02)
+ Code: `worldmap/population.js` (`stepPopulation`, `growthFactor`), `worldmap/migration.js` (`stepMigration`, `moveCohort`, `planForcedMove`, `applyPendingMoves`, `queueMove`, `settleProposal`/`settleUtility`/`checkSettle`, `canSettle`, `colonizeIncentive`, `scopeFor`), `worldmap/actions.js` (`settle`, `directResettlement`, `expel`, `freeColonization`, `liftFreeColonization`), all run at step 8 from `worldmap/module.js`. **Written 2026-11-19, kb rev 2 (the same day); tests written and not yet run.**
+ ```js
+-step8 order: stepPopulation (growth) → stepMigration (derived pull) → applyPendingMoves (queued settle / resettle / expel) → queued Reorganizations → ownership re-derivation
++step8 order: stepPopulation (growth) → stepMigration (derived pull) → applyPendingMoves (queued settle / resettle / expel) → queued Reorganizations → ownership re-derivation → clearCells
+ delta(cell) = cell.population × T('pop.growth') × f;  f = subsistence < 1 ? subsistence − 1 : comfort           // in [-1, +1], from last step-3 satisfaction
+ growth: placed over the Region's habitable provinces by the Nation's presence (water-filled), capped by each province's density ceiling (maxPopulationDensity × maxArea); decrease removes pro rata to presence
+ the change is mirrored into province.population and state.nations.presence; the cell's free labour scales by the same factor (committed labour neither breeds nor starves)
+@@ -117,6 +117,8 @@ incentive(c)    = Σ params.incentive of c's Government `freeColonization` commi
+ ```
+   for every ordered pair of adjacent provinces `p`, `q` where `q` is in a Region and passes `canSettle`; a `LaborMigrationBan` (`derive.diplomacy.laborMigrationBanned(owner p, owner q)`, absent derive = no ban) between different owners blocks the pair. All flows are computed from the state at the start of the pass, scaled so a province gives no more than its presence of that Nation, then applied in sorted order, each capped by the presence left and the room at `q`. Between provinces of one Region the pull is zero except toward unsettled provinces, so migration is a Region-to-Region and a frontier effect. Cross-Region flows split over the Nation's Estate cells of the origin Region by population (`moveCohort` with `take = {p: 1}`).
+   - **`T('mig.frontierPull')`** is the term that lets an unsettled province of the same Region fill at all (settlement route 1). Placeholder 0.1.
++- **Smallest cell** (`worldmap/clearing.js`, 2026-12-29; tests `tests/worldmap_clearing.test.js`): `T('cell.minPeople')` = 1. `moveCohort` returns `moved: 0` when the move would found a cell with less. `clearCells(ctx) -> Map(old key -> new key)` runs last in step 8, also after a Region pass: every cell below the least goes whole into the target the kb names (`transferCohort` with share 1, plus `provision`). When the Nation has no cell left in the Region, its presence there is counted with the target's Nation, or moved to the bordering province of the target's Region.
++  - **What names a cell** goes over to the target: debts, `war.units` (`originCell`, `for`), `war.garrisons[].from`, `economy.rituals[].from`, `economy.land` holders, debate `holder`. It ends with the cell: momentum, rung, petitions and their clock, `standingPetitions`, the cell's own commitments. Records of the past (`polity.log`, `war.score`, `lastTrade`, `lastConsumption`, `lastIncome`) keep the old key, as after a Region pass: a reader must not expect the cell to exist. **New state that stores a cell key must be added to `readdress`.**
+ - **Settlement routes** (kb): (1) gradual migration, above. (2) **cell action `settle`** (confirmed shape 2026-11-14: `cellAvailability: 'permitted'`, `minRung: 1`, class event, public, no gate): `propose` = the unsettled (not `'Settled'`) owned province of the cell's own Country in or next to the cell's Region that passes `canSettle` (Frontier before Wasteland, then by id) with `amount = population × T('settle.cohort')`; null when the `Settlement` Right is false for the cell. `utility = T('settle.crowdK') × crowding − T('settle.costPerCap') × amount / max(1, wealth)`, where `crowding = clamp01(Σ population / Σ density ceiling)` over the Region's non-Wasteland provinces (0 when ceilings are unbounded). `validate` = `checkSettle` (cell exists, amount > 0, `Settlement` not forbidden, province owned by the cell's Country, not Settled, receivable). `apply` queues `{kind: 'settle', cell, province, amount × scale}`; **step 8** re-validates, charges `min(wealth, T('settle.costPerCap') × amount)` from the cell's `wealth` (a sink, like `buildTradeInfra`; refunded when nothing could move) and calls `moveCohort`. (3) **Government**: (3a) **`freeColonization`** and (3b) **`directResettlement`**, below.
+ - **Claiming unowned land** (`worldmap/claim.js`; kb 2026-12-17). Claimable: no owner and passes `canSettle`. On a claim: `owner` set, `habitability` → `'Claimed/Frontier'` (a Settled one stays), the province added to `regionSnapshot.assignment`. The claim's `T('claim.cost')` goes to the Builders hired (`T('claim.builders')` free Builders labour, pro rata; hired for that step 8 only). Both routes queue in `world.pendingMoves` and re-validate at step 8; a failed one is dropped whole.
+   - `claimProvince {province}` (Government, event, public, no gate): `planClaim` needs a bordering own Region with enough free Builders (under 8 provinces first, then longest shared border, then id) and the Ledger ≥ cost.
+diff --git a/src/modules/worldmap/clearing.js b/src/modules/worldmap/clearing.js
+new file mode 100644
+index 0000000..6fa3cd7
+--- /dev/null
++++ b/src/modules/worldmap/clearing.js
+@@ -0,0 +1,64 @@
++// worldmap/clearing.js — a cell stands for at least one person (world_map__kb: Population dynamics, Smallest cell). End of step 8.
++// Gradual migration used to carry fractions of a person into new Regions; each founded a cell that was shown with 0 people and still took part in every step.
++// `moveCohort` no longer founds a cell with less than `T('cell.minPeople')`; `clearCells` folds a cell that has fallen below it into another and lets nothing point at it any more.
++import { parseCellKey } from '../../kernel/ids.js'
++import { transferCohort, splitObligations, withDebtIndex } from '../polity/transfer.js'
++import { RECORDS, provincesOfRegion } from './regions.js'
++const sum = a => a.reduce((s, x) => s + x, 0)
++export const leastPeople = ctx => ctx.ruleset?.tuning?.['cell.minPeople']?.value ?? 1
++const biggest = cs => cs.reduce((b, c) => (!b || c.population > b.population || (c.population === b.population && c.key < b.key) ? c : b), null)
++
++/** Everything `from` holds goes to `to`; then `from` is deleted. */
++function fold(ctx, from, to) {
++  if (from.population > 0) transferCohort(ctx, from, to, 1)
++  else { splitObligations(ctx, from.key, to.key, 1); to.wealth += from.wealth; from.wealth = 0
++    for (const rec of RECORDS) for (const [k, q] of Object.entries(from[rec] ?? {})) (to[rec] ??= {})[k] = (to[rec][k] ?? 0) + q }
++  for (const [g, q] of Object.entries(from.provision ?? {})) (to.provision ??= {})[g] = (to.provision[g] ?? 0) + q
++  delete ctx.state.polity.cells[from.key] }
++
++/** The people of `nation` in `region` are counted with `to` from now on: as `to`'s Nation where they live, or, when `to` lives in another Region, in its province `q`. */
++function recount(ctx, nation, region, to, q) {
++  const P = ctx.state.world.provinces, pres = ctx.state.nations.presence ?? {}
++  for (const p of provincesOfRegion(ctx, region)) { const n = pres[p]?.[nation]; if (n === undefined) continue
++    delete pres[p][nation]; const at = q ?? p; if (q) { P[p].population = Math.max(0, P[p].population - n); P[q].population += n }
++    if (n > 0) (pres[at] ??= {})[to.nation] = (pres[at][to.nation] ?? 0) + n } }
++
++/** What names a cell goes over to the one that took its people (`into`: old key -> new key): men under arms, rituals, held land, debates. What was the cell's own act or grievance ends with it. */
++function readdress(ctx, into) {
++  const at = k => { while (into.has(k)) k = into.get(k); return k }, st = ctx.state, W = st.war ?? {}, P = st.polity, E = st.economy ?? {}
++  for (const u of Object.values(W.units ?? {})) { u.originCell = at(u.originCell); if (u.for) u.for = at(u.for) }
++  const rows = l => { const out = []; for (const r of l) { const key = at(r[0]), what = r.slice(1, -1), twin = out.find(x => x[0] === key && what.every((w, i) => x[i + 1] === w)); if (twin) twin[twin.length - 1] += r.at(-1); else out.push([key, ...r.slice(1)]) } return out }      // rows [cell, ..., count]
++  const named = l => l.some(r => into.has(r[0]))
++  for (const g of Object.values(W.garrisons ?? {})) if (named(g.from ?? [])) g.from = rows(g.from)
++  for (const r of E.rituals ?? []) if (named(r.from ?? [])) r.from = rows(r.from)
++  if (E.obligations) E.obligations = E.obligations.filter(o => !into.has(o.debtor) && !into.has(o.creditor))      // the debts went over with the people; what is left of the old records is empty
++  for (const hs of Object.values(E.land ?? {})) for (const x of hs) if (into.has(x.holder)) x.holder = at(x.holder)
++  for (const d of Object.values(P.debate ?? {})) if (into.has(d.holder)) d.holder = at(d.holder)
++  for (const m of [P.momentum, P.rung, P.petitionClock]) for (const k in m ?? {}) if (into.has(k.slice(0, k.lastIndexOf('|')))) delete m[k]
++  for (const k in W.standingPetitions ?? {}) if (into.has(k)) delete W.standingPetitions[k]
++  if (P.petitions?.some(x => into.has(x.cell))) P.petitions = P.petitions.filter(x => !into.has(x.cell))
++  if (st.commitments?.some(c => c.actor?.kind === 'cell' && into.has(c.actor.key))) st.commitments = st.commitments.filter(c => !(c.actor?.kind === 'cell' && into.has(c.actor.key))) }
++
++/** Folds every cell below the least size. Its people join, in this order: the largest cell of their Nation in the Region, the largest cell of the Region (they are counted with its Nation from then on), the largest
++ *  cell of a neighbouring Region (their own Nation first, the same Country only). With none of these the cell stays. The last cell of a revolt stays too. Returns old key -> new key. */
++export const clearCells = ctx => withDebtIndex(ctx, () => clear(ctx))
++function clear(ctx) {
++  const least = leastPeople(ctx), cells = ctx.state.polity.cells, small = Object.values(cells).filter(c => !(c.population >= least)).sort((a, b) => (a.key < b.key ? -1 : 1)), into = new Map(); if (!small.length) return into
++  const asg = ctx.state.world.regionSnapshot?.assignment, prov = ctx.state.world.provinces; if (!asg) return into
++  const big = {}; for (const c of Object.values(cells)) if (c.population >= least) (big[c.region] ??= []).push(c)
++  const near = region => { const ps = provincesOfRegion(ctx, region), owner = prov[ps[0]]?.owner, out = new Map()      // neighbouring Region -> the province its newcomers arrive in
++    for (const p of ps) for (const q of ctx.derive.worldmap?.neighbors?.(p) ?? []) if (asg[q] && asg[q] !== region && prov[q].owner === owner && !out.has(asg[q])) out.set(asg[q], q)
++    return out }
++  const leads = c => { const b = c.flags?.rebel; return b && ctx.state.war?.blocs?.[b]?.status === 'active' && !Object.values(cells).some(x => x !== c && x.flags?.rebel === b) }
++  const left = new Set()                                              // Nation + Region that may have lost its last cell: {nation, region, to, q}
++  for (const c of small) { if (leads(c)) continue
++    const here = big[c.region] ?? []; let to = biggest(here.filter(x => x.nation === c.nation)) ?? biggest(here), q = null
++    if (!to) { const by = near(c.region), all = [...by.keys()].flatMap(r => big[r] ?? []); to = biggest(all.filter(x => x.nation === c.nation)) ?? biggest(all); if (to) q = by.get(to.region) }
++    if (!to) continue
++    fold(ctx, c, to); into.set(c.key, to.key); if (to.nation !== c.nation || q) left.add({ nation: c.nation, region: c.region, to, q }) }
++  if (!into.size) return into
++  ctx._byCountry = null; ctx._byNation = null
++  const lives = new Set(Object.keys(cells).map(k => { const { nation, region } = parseCellKey(k); return `${nation}|${region}` }))
++  for (const x of left) if (!lives.has(`${x.nation}|${x.region}`)) recount(ctx, x.nation, x.region, x.to, x.q)
++  readdress(ctx, into); ctx.bump?.()
++  return into }
+diff --git a/src/modules/worldmap/migration.js b/src/modules/worldmap/migration.js
+index d746a03..f538d79 100644
+--- a/src/modules/worldmap/migration.js
++++ b/src/modules/worldmap/migration.js
+@@ -11,6 +11,7 @@ import { watchLedgers } from '../../kernel/books.js'
+ import { growthFactor } from './population.js'
+ import { runClaim } from './claim.js'
+ import { provincesOfRegion } from './regions.js'
++import { leastPeople } from './clearing.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+ const ceilingOf = p => (p.maxPopulationDensity !== undefined && p.maxArea !== undefined ? p.maxPopulationDensity * p.maxArea : Infinity)
+ const nbrs = (ctx, p) => { const g = ctx.state.world.grid, P = ctx.state.world.provinces; return neighborIds(p, g.w, g.h).filter(q => P[q]) }
+@@ -62,6 +63,7 @@ export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0,
+   for (const p of ps) { const a = Math.min(amount * w(p) / W, pres[p]?.[nation] ?? 0); if (a > 0) { alloc[p] = a; moved += a } }
+   if (!(moved > 1e-9)) return { moved: 0 }
+   const frac = Math.min(1, moved / cell.population), to = asg[q]
++  if (to !== cell.region && !st.polity.cells[cellKey(nation, cell.estate, to)] && moved < leastPeople(ctx)) return { moved: 0 }      // less than one person founds no cell (clearing.js): they stay at home
+   if (confiscate > 0 && gov) { const cc = clamp01(confiscate) * frac, wl = cell.wealth * cc; cell.wealth -= wl; gov.ledger = (gov.ledger ?? 0) + wl
+     for (const [g, v] of Object.entries(cell.hoard ?? {})) { const t = v * cc; cell.hoard[g] -= t; (gov.inventory ??= {})[g] = (gov.inventory[g] ?? 0) + t } }
+   if (to !== cell.region) transferCohort(ctx, cell, ensureCell(ctx, cell, to), frac)
+diff --git a/src/modules/worldmap/module.js b/src/modules/worldmap/module.js
+index 5152734..e5fa02b 100644
+--- a/src/modules/worldmap/module.js
++++ b/src/modules/worldmap/module.js
+@@ -6,6 +6,7 @@ import { applyReorg, retargetLaws, retargetPlans, regionCapitalOf } from './reor
+ import { stepPopulation } from './population.js'
+ import { stepEpidemics } from './epidemic.js'
+ import { stepMigration, applyPendingMoves, demoteSettled } from './migration.js'
++import { clearCells } from './clearing.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ /** Re-key every polity cell when the province -> Region assignment changes (World Map Rule 7): per-cell stocks split/sum by the Nation's presence share over the old Region's provinces. */
+ function rekeyCells(ctx, oldAssignment, newAssignment) {
+@@ -26,7 +27,8 @@ function rekeyCells(ctx, oldAssignment, newAssignment) {
+ }
+ /** step 8: ONE end-of-turn pass — natural growth, gradual migration, queued settle / resettle / expel orders, then queued Reorganization Events, then re-derivation of Regions after ownership change;
+  *  per-cell stocks split/sum by Nations' population share (World Map Rule 7). Population moves run BEFORE the Region pass so it splits the current stocks. */
+-export function step8(ctx) {
++export function step8(ctx) { movePeople(ctx); clearCells(ctx) }      // the clearing comes last: a Region that was split may leave cells with nobody
++function movePeople(ctx) {
+   stepPopulation(ctx)                                        // natural growth/decrease first, so the Region pass splits the current stocks
+   stepMigration(ctx)                                         // derived pull between Regions and toward unsettled land (World Map: Population dynamics)
+   applyPendingMoves(ctx)                                     // queued `settle`, `directResettlement` and `expel` orders, each re-validated
+diff --git a/tests/debate_screen.test.js b/tests/debate_screen.test.js
+index 3b735db..faa05cf 100644
+--- a/tests/debate_screen.test.js
++++ b/tests/debate_screen.test.js
+@@ -251,7 +251,8 @@ test('sideOf: grievances decide who is better off, then opinion, then wealth', (
+ test('demobilization: a Request in peace without a threat, a wanted measure while the army weighs on people in need, and it ends when the levy is home', async () => {
+   const w = await debating(), S = w.c.state, me = w.me, fresh = () => { w.c.version++; w.c._view = null; return w.c.viewCtx() }
+   const home = Object.values(S.polity.cells).filter(c => c.estate === 'peasants' && w.c.viewCtx().derive.worldmap.regionOwner(c.region) === me).sort((a, b) => b.population - a.population)[0], n = Math.ceil(home.population * 0.1), pool = fieldablePools(w.c.viewCtx())[0]
+-  S.war.wars = []; S.diplomacy.cbs = []; S.diplomacy.leverage = {}; home.labour[pool] = 2 * n; home.labourCommitted[pool] = n
++  S.war.wars = []; S.diplomacy.cbs = []; S.diplomacy.leverage = {}; for (const c in S.countries) if (c !== me) S.countries[c].titularNations = []      // settlers may give a neighbour a claim to its kin
++  home.labour[pool] = 2 * n; home.labourCommitted[pool] = n
+   const at = w.c.viewCtx().derive.worldmap.regionProvinces(home.region)[0], u = S.war.units.t1 = { id: 't1', army: 'ta', originCell: home.key, pool, n, mustered: n, armorInvested: 0, kind: 'levy', cohesion: 0.7, supply: 1, wounded: [] }, units = [u]
+   S.war.armies.ta = { id: 'ta', owner: me, units: ['t1'], position: at, prev: at, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
+   let ctx = fresh(); assert.deepEqual(threatsTo(ctx, me), []); assert.ok(levyMen(ctx)[me][u.originCell] >= u.n); assert.ok(demobClaims(ctx).some(q => q.cell === u.originCell))
+diff --git a/tests/worldmap_clearing.test.js b/tests/worldmap_clearing.test.js
+new file mode 100644
+index 0000000..fc35224
+--- /dev/null
++++ b/tests/worldmap_clearing.test.js
+@@ -0,0 +1,60 @@
++// A cell stands for at least one person (world_map__kb: Population dynamics, Smallest cell; spec world_map__spec.md, `worldmap/clearing.js`).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { makeCtx } from '../src/engine/engine.js'
++import { clearCells } from '../src/modules/worldmap/clearing.js'
++import { stepMigration } from '../src/modules/worldmap/migration.js'
++import { ruleset, modules, registry, makeState } from './fixtures.js'
++
++const mkCtx = s => makeCtx(s, ruleset, { modules, registry, start: s })
++const close = (a, b, m = '') => assert.ok(Math.abs(a - b) < 1e-6, `${m} ${a} vs ${b}`)
++const add = (s, like, estate, region, population, wealth = 0) => { const c = structuredClone(s.polity.cells[like]); Object.assign(c, { key: `${c.nation}|${estate}|${region}`, estate, region, population, wealth, labour: { Agriculture: population }, labourCommitted: {}, hoard: {} }); s.polity.cells[c.key] = c; return c }
++// r1 = p:0,0 p:1,0 (250 v + 250 k in each province), r2 = p:2,0 p:3,0 (250 k in each)
++function world() {
++  const s = makeState({ pop: 500 }), A = s.world.regionSnapshot.assignment
++  for (const p of Object.keys(s.world.provinces)) s.nations.presence[p] = { v: 250, k: 250 }
++  for (const p of ['p:2,0', 'p:3,0']) { A[p] = 'r2'; s.nations.presence[p] = { k: 250 }; s.world.provinces[p].population = 250 }
++  s.world.regionSnapshot.owners = { r1: 'A', r2: 'A' }; add(s, 'k|peasants|r1', 'peasants', 'r2', 500, 50); s.economy.obligations = []
++  return s }
++const total = (s, f) => Object.values(s.polity.cells).reduce((t, c) => t + (c[f] ?? 0), 0)
++
++test('less than one person founds no cell in a new Region; they stay at home', () => {
++  const s = world(); s.nations.presence['p:1,0'].v = 10; s.nations.presence['p:0,0'].v = 490
++  for (const c of Object.values(s.polity.cells)) if (c.region === 'r1') c.satisfaction = { subsistence: 0.5, comfort: 1, luxury: 1 }
++  const few = structuredClone(s), before = total(few, 'population'); stepMigration(mkCtx(few))
++  assert.equal(few.polity.cells['v|peasants|r2'], undefined); close(few.nations.presence['p:1,0'].v, 10); close(total(few, 'population'), before)
++  s.nations.presence['p:1,0'].v = 250; s.nations.presence['p:0,0'].v = 250; stepMigration(mkCtx(s))
++  assert.ok(s.polity.cells['v|peasants|r2'].population >= 1)
++})
++test('a cell below one person joins the largest cell of its Nation in the Region, with all it holds', () => {
++  const s = world(), c = add(s, 'v|peasants|r1', 'nobility', 'r1', 0.4, 7); c.labourCommitted = { Agriculture: 0.2 }; c.hoard = { Grain: 3 }
++  s.economy.obligations = [{ id: 'o1', debtor: 'k|peasants|r1', creditor: c.key, principal: 5, arrears: 1 }]
++  s.war = { ...s.war, units: { u1: { id: 'u1', army: 'a1', originCell: c.key, pool: 'Agriculture', n: 0.2 } }, garrisons: { 'p:0,0': { men: 3, from: [[c.key, 'Agriculture', 1], ['v|peasants|r1', 'Agriculture', 2]] } }, armies: {} }
++  s.polity.momentum = { [`${c.key}|fairness`]: 1, 'v|peasants|r1|fairness': 2 }; s.polity.rung = {}; s.commitments = [{ id: 'x', type: 'propaganda', actor: { kind: 'cell', key: c.key }, params: {} }]
++  const people = total(s, 'population'), wealth = total(s, 'wealth'), presence = structuredClone(s.nations.presence), into = clearCells(mkCtx(s)), to = s.polity.cells['v|peasants|r1']
++  assert.deepEqual([...into], [['v|nobility|r1', 'v|peasants|r1']]); assert.equal(s.polity.cells[c.key], undefined)
++  close(total(s, 'population'), people); close(total(s, 'wealth'), wealth); close(to.hoard.Grain, 3); close(to.labourCommitted.Agriculture, 0.2)
++  assert.deepEqual(s.nations.presence, presence)
++  assert.equal(s.economy.obligations.length, 1); assert.equal(s.economy.obligations[0].creditor, 'v|peasants|r1'); close(s.economy.obligations[0].principal, 5)
++  assert.equal(s.war.units.u1.originCell, 'v|peasants|r1'); assert.deepEqual(s.war.garrisons['p:0,0'].from, [['v|peasants|r1', 'Agriculture', 3]])
++  assert.deepEqual(s.polity.momentum, { 'v|peasants|r1|fairness': 2 }); assert.deepEqual(s.commitments, [])
++  assert.ok(!JSON.stringify(s).includes(c.key), 'nothing names the old cell')
++})
++test('the last few of a Nation in a Region are counted with the largest cell there', () => {
++  const s = world(); add(s, 'v|peasants|r1', 'peasants', 'r2', 0.5); s.nations.presence['p:2,0'].v = 0.5; s.world.provinces['p:2,0'].population += 0.5
++  clearCells(mkCtx(s))
++  assert.equal(s.polity.cells['v|peasants|r2'], undefined); assert.equal(s.nations.presence['p:2,0'].v, undefined)
++  close(s.nations.presence['p:2,0'].k, 250.5); close(s.polity.cells['k|peasants|r2'].population, 500.5); close(s.world.provinces['p:2,0'].population, 250.5)
++})
++test('a Region left with nobody sends its last few to a neighbouring Region and holds no cell', () => {
++  const s = world(); Object.assign(s.polity.cells['k|peasants|r2'], { population: 0.6, wealth: 2, labour: { Agriculture: 0.6 } })
++  s.nations.presence['p:2,0'] = { k: 0.6 }; s.nations.presence['p:3,0'] = { k: 0 }; s.world.provinces['p:2,0'].population = 0.6; s.world.provinces['p:3,0'].population = 0
++  const people = total(s, 'population'); clearCells(mkCtx(s))
++  assert.ok(!Object.values(s.polity.cells).some(c => c.region === 'r2')); close(total(s, 'population'), people)
++  close(s.world.provinces['p:2,0'].population, 0); close(Object.values(s.world.provinces).reduce((t, p) => t + p.population, 0), people)
++})
++test('the last cell of a revolt stays until the revolt is over', () => {
++  const s = world(), c = add(s, 'v|peasants|r1', 'nobility', 'r1', 0.4); c.flags = { rebel: 'rb1' }; s.war = { ...s.war, blocs: { rb1: { id: 'rb1', country: 'A', status: 'active', cells: [c.key] } } }
++  clearCells(mkCtx(s)); assert.ok(s.polity.cells[c.key])
++  s.war.blocs.rb1.status = 'suppressed'; clearCells(mkCtx(s)); assert.equal(s.polity.cells[c.key], undefined)
++})

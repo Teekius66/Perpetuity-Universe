@@ -1,0 +1,309 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index f301e66..769d9f8 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -533,7 +533,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 45. **The Diplomacy tab shows each Country's absolute Leverage, the mean over all other Countries, never yours over another (2026-12-24).** For Military this is the Country's fielded men less Exhaustion plus Show of Force, the other side's men not subtracted.
+ 46. **Region ledger only: up to 3 dominant nations per Region. The largest is dominant; each next one is dominant while its share of the Region's population is no more than 10 percentage points below the dominant nation ranked above it (2026-12-24).**
+ 47. **Polity has an Empire ledger (2026-12-24): the Region ledger's columns per Empire, plus Regions, Nations and provinces counts, Wealth and military strength; no dominant-nations column.**
+-48. **Battle Plan objectives offered: defend Regions, defend the whole country (of chosen Countries, own preselected), screen another plan, capture a province, capture Regions, capture a whole Country, eliminate armies of chosen Countries in chosen Regions (2026-12-24).**
++48. **Battle Plan objectives offered: defend Regions, defend the whole country (of chosen Countries, own preselected), screen another plan, capture a province, capture Regions, capture whole Countries (ticked from a list, 2026-12-27), eliminate armies of chosen Countries in chosen Regions (2026-12-24). The attacks list only those you are at war with and are greyed in peace; a plan whose war has ended says so (2026-12-27).**
+ 49. **A fortress is drawn as a wall along each border it covers, in its holder's colour, dashed where reduced; the build form picks a continuous line of borders, over one or more provinces (2026-12-24, proposed form).**
+ 50. **A dial applies the moment it is set and counts in the calculation from this turn to the next; only other acts wait in the Orders tray (2026-12-24).**
+ 51. **The Plans tab has the plans on the left and the armies to drag on the right (2026-12-24).**
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 030eb32..30f8768 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -462,7 +462,7 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
+ ```
+ plan  = { id, owner, objective, target, setting, name? } // a player's standing instruction; army.plan = id
+ objective ∈ defend(Regions) | defend_country(Countries) | screen_plan(another plan) | capture_province(province)
+-          | capture_region(Regions) | capture_country(Country) | eliminate(countries X, Y, …; Regions D, E, …)
++          | capture_region(Regions) | capture_country(Countries) | eliminate(countries X, Y, …; Regions D, E, …)
+ setting   ∈ aggressive | balanced | cautious
+ ```
+ The player adds armies to a plan and AI control moves them. **A manual move order supersedes the plan until the army has completed it**; the army then follows the plan again. Tactics stay the player's dials. A plan issues no war declaration, siege order or mobilization. A split army stays in its parent's plan. Removing an army or deleting a plan halts the army and returns it to Balanced.
+@@ -481,6 +481,8 @@ The player adds armies to a plan and AI control moves them. **A manual move orde
+ Plans run at the start of step 4, before movement, only against Countries the owner is at war with.
+ - **Several Regions, whole countries (2026-12-24)**: defend and capture_region take any number of Regions and treat them as one area; defend_country is every land province the listed Countries hold by law; capture_country is every land province of the chosen Country.
+ - **Editing and auto-assign (2026-12-25)**: a plan's objective and targets are changed in place; it keeps its id, setting and armies. One order assigns every army under manual command to the plans shown, splitting their strength as evenly as whole armies allow (strongest first, to the plan that has received least).
++- **Attacks name enemies only (2026-12-27, designer)**: capture and eliminate plans may aim only at Countries (and, to eliminate, rebels) the owner is at war with, a war just declared included; a province or Region must be owned or held by one. When that war ends, the plan stays and waits; its other settings can still be changed.
++- **Several whole Countries (2026-12-27, designer)**: capture_country takes any number of Countries and treats their land as one area.
+ - **Name (2026-12-27, designer)**: the player may name a plan when creating it and rename it at any time; an unnamed plan is called "Battle plan 1", "Battle plan 2" and so on. The name has no effect on the plan and stays when its goal changes.
+ - **Defend the whole country (2026-12-25)** takes a list of Countries to defend, the owner preselected (and the default if none is named): every land province those Countries hold by law; the front is where it borders land controlled by neither them nor the owner.
+ - **Armies of a plan merge (2026-12-24)** until few enough for the task: a plan keeps 1 to 3 armies by front length. Alpha numbers (placeholders): one army per `war.plan.frontPerArmy` = 4 provinces of front, at most `war.plan.maxArmies` = 3. Front = border provinces (defence), wanted provinces already touched (capture), enemy army positions (eliminate), otherwise 1. Surplus armies march to the nearest of the strongest ones and join it.
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index 039f9f8..fcac3d9 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -449,7 +449,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
+ - Diplomacy: treaty kind `MilitaryAccess {grantor}`; AI value for the grantor is shared enemies − `treaty.access.burden`, so it rarely grants in peace.
+ 
+ ### Plan areas and merging (2026-12-24)
+-- `war/plans.js`: `target` of `defend` / `capture_region` = `{regions:[...]}` (a single id still accepted); `capture_country` = country id; `defend_country` = `{countries:[...]}` or null (`defendedCountries`); `borderOf` treats those Countries and the owner as friendly.
++- `war/plans.js`: `target` of `defend` / `capture_region` = `{regions:[...]}` (a single id still accepted); `capture_country` = `{countries:[...]}` (a single id still accepted, `targetCountries`); attack targets must be in `enemiesOf(ctx, me)` (wars with no `ended`, blocs included) unless the stored plan had them already (`targetProblem`); the `plans` readout lists `enemies`; `defend_country` = `{countries:[...]}` or null (`defendedCountries`); `borderOf` treats those Countries and the owner as friendly.
+ - UI (`ui/views/plans.js`): **Edit goals** re-sends `setBattlePlan` with the same id; `splitArmies(plans, pool, armies)` drives Auto-assign through `assignBattlePlan` (strength = `men`). `frontLength`, `armiesWanted`, `consolidate`.
+ - `orderMerge {armyIds, at}` / `cancelMerge {armyId}` (dials); `army.merge = {group, at}`. `runMerges` runs before and after movement in step 4; `formation.mergeInto`, `formation.canJoin`.
+ 
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 3615c64..92d79c8 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -4,6 +4,7 @@ import { validate, gate } from '../engine/engine.js'
+ import { needOf } from '../modules/war/logistics.js'
+ import { mobilizationPlan } from '../modules/war/mobilization.js'
+ import { findPath } from '../modules/war/graph.js'
++import { enemiesOf } from '../modules/war/plans.js'
+ import { fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
+ import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
+ import { covers } from '../kernel/scope.js'
+@@ -225,10 +226,10 @@ export const readouts = {
+       return { id, borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
+         type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
+         men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) },
+-  /** Battle Plans of the Country and the plan each of its armies is in. */
++  /** Battle Plans of the Country, the plan each of its armies is in, and whom an attack may name. */
+   plans(client, ctx, { country }) {
+     const W = ctx.state.war
+-    return { plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
++    return { enemies: enemiesOf(ctx, country), plans: Object.values(W.plans ?? {}).filter(p => p.owner === country), armies: Object.values(W.armies).filter(a => a.owner === country).map(a => ({ id: a.id, position: a.position, plan: a.plan ?? null, manual: !!a.manual && !!a.path?.length, merge: a.merge?.at ?? null, destination: a.destination ?? null, men: Math.round(sum(a.units.map(u => W.units[u].n))) })) } },
+   /** Stock, production and demand per good in a province, a Region, several `regions` of the Country (none = all of it) or the Country. Stock is the area's warehouses; raw production is by province, crafted production and demand by Region, both shared out by population. */
+   balance(client, ctx, { country, province, region, regions }) {
+     const some = !province && !region && regions?.length ? pickRegions(ctx, country, regions).picked : null
+diff --git a/src/modules/war/plans.js b/src/modules/war/plans.js
+index c968c24..a7a0648 100644
+--- a/src/modules/war/plans.js
++++ b/src/modules/war/plans.js
+@@ -6,6 +6,8 @@ import { mergeInto, canJoin } from './formation.js'
+ export const OBJECTIVES = ['defend', 'defend_country', 'screen_plan', 'capture_province', 'capture_region', 'capture_country', 'eliminate']
+ /** `defend` and `capture_region` take one Region id or `{regions:[...]}`. */
+ export const targetRegions = t => (typeof t === 'string' ? [t] : t?.regions ?? [])
++/** `capture_country` takes one Country id or `{countries:[...]}`. */
++export const targetCountries = t => (typeof t === 'string' ? [t] : t?.countries ?? [])
+ /** The Countries a `defend_country` plan protects: `{countries:[...]}`; none named = the owner. */
+ export const defendedCountries = plan => (plan.target?.countries?.length ? plan.target.countries : [plan.owner])
+ /** ratio: own / enemy strength needed to attack; stance: given to every Contingent the plan controls. */
+@@ -19,16 +21,22 @@ const ctrl = (ctx, p) => W(ctx).occupations[p]?.occupier ?? P(ctx)[p]?.owner
+ const regionOf = (ctx, p) => ctx.state.world.regionSnapshot.assignment[p]
+ const ids = list => [...list].sort()
+ 
++/** Everyone `me` has a war with that has not ended, a declared one included: Countries and rebel blocs. */
++export const enemiesOf = (ctx, me) => ids(new Set((W(ctx).wars ?? []).filter(w => w.ended == null && (w.a === me || w.b === me)).map(w => (w.a === me ? w.b : w.a))))
+ function targetProblem(ctx, me, id, objective, target) {
+   const isRegion = r => ctx.derive.worldmap.regionProvinces(r)?.length > 0, regions = targetRegions(target)
++  // An attack names only enemies. What the plan aimed at before may stay when the war is over: the plan then waits.
++  const old = W(ctx).plans?.[id], foes = new Set(enemiesOf(ctx, me)), hostile = p => foes.has(P(ctx)[p]?.owner) || foes.has(ctrl(ctx, p)), peace = 'you are not at war with them'
++  const keptCountry = c => ['capture_country', 'eliminate'].includes(old?.objective) && targetCountries(old.target).includes(c), keptRegion = r => old?.objective === 'capture_region' && targetRegions(old.target).includes(r)
+   if (objective === 'defend') return regions.length && regions.every(r => ctx.derive.worldmap.regionOwner(r) === me) ? null : 'defend needs your own Regions'
+   if (objective === 'defend_country') return target == null || (target.countries?.length && target.countries.every(c => c === me || ctx.state.countries[c])) ? null : 'name the Countries to defend'
+   if (objective === 'screen_plan') return target !== id && String(target).startsWith(`bp.${me}.`) ? null : 'pick another of your plans'
+-  if (objective === 'capture_province') return P(ctx)[target] ? null : 'no such province'
+-  if (objective === 'capture_region') return regions.length && regions.every(isRegion) ? null : 'no such Region'
+-  if (objective === 'capture_country') return target !== me && ctx.state.countries[target] ? null : 'pick another Country'
++  if (objective === 'capture_province') { if (!P(ctx)[target]) return 'no such province'; return hostile(target) || ctrl(ctx, target) === me || (old?.objective === objective && old.target === target) ? null : peace }
++  if (objective === 'capture_region') { if (!regions.length || !regions.every(isRegion)) return 'no such Region'; return regions.every(r => keptRegion(r) || ctx.derive.worldmap.regionProvinces(r).some(hostile)) ? null : peace }
++  if (objective === 'capture_country') { const cs = targetCountries(target); if (!cs.length || cs.some(c => c === me || !ctx.state.countries[c])) return 'pick at least one other Country'; return cs.every(c => foes.has(c) || keptCountry(c)) ? null : peace }
+   const { countries = [], regions: within = [] } = target ?? {}
+   if (!countries.length || !countries.every(c => c !== me && (ctx.state.countries[c] || W(ctx).blocs?.[c]))) return 'pick at least one enemy'
++  if (!countries.every(c => foes.has(c) || keptCountry(c))) return peace
+   return within.every(isRegion) ? null : 'no such Region' }
+ 
+ export function registerPlanActions(reg) {
+@@ -83,7 +91,7 @@ const isLand = (ctx, p) => P(ctx)[p] && P(ctx)[p].terrain !== 'Sea'
+ /** The provinces a plan is about. */
+ function area(ctx, plan) {
+   if (plan.objective === 'defend_country') { const of = new Set(defendedCountries(plan)); return ids(Object.keys(P(ctx)).filter(p => of.has(P(ctx)[p].owner) && isLand(ctx, p))) }
+-  if (plan.objective === 'capture_country') return ids(Object.keys(P(ctx)).filter(p => P(ctx)[p].owner === plan.target && isLand(ctx, p)))
++  if (plan.objective === 'capture_country') { const of = new Set(targetCountries(plan.target)); return ids(Object.keys(P(ctx)).filter(p => of.has(P(ctx)[p].owner) && isLand(ctx, p))) }
+   if (plan.objective === 'capture_province') return [plan.target]
+   return ids([...new Set(targetRegions(plan.target).flatMap(r => ctx.derive.worldmap.regionProvinces(r)))]) }
+ /** Provinces of `land` next to owned land controlled by neither the owner nor a Country the plan defends. */
+diff --git a/src/ui/contextmenu.js b/src/ui/contextmenu.js
+index 34b37a5..5baf027 100644
+--- a/src/ui/contextmenu.js
++++ b/src/ui/contextmenu.js
+@@ -2,6 +2,7 @@
+ import { h } from './dom.js'
+ import { FORMS, SCREENS, ACTION_MENU } from './forms.js'
+ import { TIPS } from './pickers.js'
++import { enemiesOf } from '../modules/war/plans.js'
+ import { app, openDraft, openMerge, startPaint, renderAll } from './app.js'
+ import { openTalks, warWith, talkTitle } from './views/negotiation.js'
+ import { openActs } from './views/foreignActs.js'
+@@ -24,7 +25,8 @@ export function openContextMenu({ id, province, region, x, y }) {
+   const item = action => (screens[action] ? h('button', { 'data-action': action, title: action === 'screen:peace' && !war ? 'you are not at war with them' : SCREENS[action].help, disabled: !foreign || (action === 'screen:peace' && !war) || (action === 'screen:talks' && !!warWith(owner) && !war), onclick: run(screens[action]) }, action === 'screen:talks' ? talkTitle(owner) : SCREENS[action].title) : h('button', { 'data-action': action, title: TIPS[action] ?? FORMS[action].help ?? FORMS[action].title,
+     onclick: run(() => openDraft(action, action === 'orderMove' ? { to: id } : preset)) }, FORMS[action].title))
+   const sub = (label, kids) => h('details', null, h('summary', null, label), h('div', { class: 'ctxsub' }, kids))
+-  const plan = (label, objective, target) => h('button', { onclick: run(async () => {
++  const foes = foreign ? enemiesOf({ state: app.client.state }, me) : [], peace = foreign && !foes.includes(owner) ? 'You are not at war with them' : null
++  const plan = (label, objective, target, off) => h('button', { disabled: !!off, title: off || null, onclick: run(async () => {
+     const { plans } = await app.q('plans', { country: me }); let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++
+     await app.client.submit({ actor: { kind: 'government', country: me }, type: 'setBattlePlan', params: { planId: `bp.${me}.${n}`, objective, target, setting: 'balanced' } })
+     app.ui.workspace = 'Military'; app.ui.tab.Military = 'Plans'; await renderAll() }) }, label)
+@@ -32,8 +34,8 @@ export function openContextMenu({ id, province, region, x, y }) {
+     own && region ? h('button', { id: 'ctx-transfer', onclick: run(() => startPaint(region)) }, `Transfer provinces into ${region}…`) : null,
+     own && region ? plan(`Battle plan: defend ${region}`, 'defend', { regions: [region] }) : null,
+     own ? plan('Battle plan: defend the whole country', 'defend_country', null) : null,
+-    !own && region ? plan(`Battle plan: capture ${region}`, 'capture_region', { regions: [region] }) : null,
+-    foreign ? plan('Battle plan: capture the whole country', 'capture_country', owner) : null]
++    foreign && region ? plan(`Battle plan: capture ${region}`, 'capture_region', { regions: [region] }, peace) : null,
++    foreign ? plan('Battle plan: capture the whole country', 'capture_country', { countries: [owner] }, peace) : null]
+   const menu = h('div', { id: 'ctxmenu' }, h('h3', null, `${id} · ${own ? 'your land' : owner ? app.pkg.countries.countries[owner]?.name ?? owner : 'unclaimed'}`), quick,
+     Object.entries(menuFor(own)).map(([group, cats]) => sub(group, Object.entries(cats).filter(([, ids]) => ids.length).map(([cat, ids]) => sub(cat, ids.map(item))))))
+   document.body.append(menu)
+diff --git a/src/ui/style.css b/src/ui/style.css
+index db3185c..e8d3998 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -94,3 +94,4 @@ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{backgrou
+ #lawSheet .deb-goods,#lawSheet .bf-goods{max-height:none}@media (max-width:800px){.law-line{grid-template-columns:minmax(0,1fr)}}
+ /* Debate Screen, prognosis: a row that opens to its groups */
+ .deb-out>summary{cursor:pointer}.deb-out>summary>span:first-child::after{content:' \25BE';color:var(--muted)}.deb-out .deb-scroll{padding-left:14px}
++.plan-title button:disabled{opacity:.45;cursor:not-allowed}
+diff --git a/src/ui/views/plans.js b/src/ui/views/plans.js
+index ca75d6e..7bc30d3 100644
+--- a/src/ui/views/plans.js
++++ b/src/ui/views/plans.js
+@@ -2,20 +2,21 @@
+ import { h, card, badge } from '../dom.js'
+ import { renderAll } from '../app.js'
+ import { splitArmies } from '../split.js'
+-import { planName, PLAN_NAME_MAX } from '../../modules/war/plans.js'
+-const OBJECTIVES = { defend: 'Defend Regions', defend_country: 'Defend the whole country', screen_plan: 'Screen another plan', capture_province: 'Capture a province', capture_region: 'Capture Regions', capture_country: 'Capture a whole country', eliminate: 'Eliminate armies' }
++import { planName, PLAN_NAME_MAX, targetCountries, targetRegions } from '../../modules/war/plans.js'
++const OBJECTIVES = { defend: 'Defend Regions', defend_country: 'Defend the whole country', screen_plan: 'Screen another plan', capture_province: 'Capture a province', capture_region: 'Capture Regions', capture_country: 'Capture whole countries', eliminate: 'Eliminate armies' }
+ const MULTI = new Set(['defend', 'capture_region'])                  // these take several Regions
++const ATTACKS = new Set(['capture_province', 'capture_region', 'capture_country', 'eliminate'])      // only against those you are at war with
+ const SETTINGS = ['aggressive', 'balanced', 'cautious']
+ const PLAN_ORDERS = ['setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan']
+ 
+ /** State plans with the queued plan orders applied on top. */
+-export function withQueued({ plans, armies }, orders) {
++export function withQueued({ plans, armies, enemies = [] }, orders) {
+   const P = new Map(plans.map(p => [p.id, p])), A = new Map(armies.map(a => [a.id, { ...a }]))
+   for (const o of orders.filter(o => PLAN_ORDERS.includes(o.type))) { const q = o.params
+     if (o.type === 'setBattlePlan') P.set(q.planId, { id: q.planId, objective: q.objective, target: q.target, setting: q.setting, name: q.name ?? P.get(q.planId)?.name, queued: P.get(q.planId)?.queued ?? !P.has(q.planId) })
+     else if (o.type === 'deleteBattlePlan') { P.delete(q.planId); for (const a of A.values()) if (a.plan === q.planId) a.plan = null }
+     else if (A.has(q.armyId)) A.get(q.armyId).plan = q.planId }
+-  return { plans: [...P.values()].sort((a, b) => a.id.localeCompare(b.id)), armies: [...A.values()] } }
++  return { plans: [...P.values()].sort((a, b) => a.id.localeCompare(b.id)), armies: [...A.values()], enemies } }
+ 
+ // A click elsewhere closes an open tick list.
+ const closeLists = (ui, keep) => document.querySelectorAll('.plan-pick[open]').forEach(el => { if (el.contains(keep)) return; ui.planOpen?.delete(el.dataset.pick); el.open = false })
+@@ -24,7 +25,7 @@ let listening = false
+ export async function plansTab(app) {
+   if (!listening) { listening = true; document.addEventListener('pointerdown', e => closeLists(app.ui, e.target)) }
+   const me = app.me(), u = app.ui, orders = await app.q('orders'), map = await app.q('map'), world = await app.q('world', { country: me })
+-  const { plans, armies } = withQueued(await app.q('plans', { country: me }), orders)
++  const { plans, armies, enemies } = withQueued(await app.q('plans', { country: me }), orders)
+   const redraw = () => renderAll({ quiet: true })                    // no "loading" flash: the page keeps its place
+   const submit = (type, params) => app.client.submit({ actor: { kind: 'government', country: me }, type, params })
+   const drop = async match => { for (const o of orders) if (match(o)) await app.client.removeOrder(o.id) }
+@@ -35,41 +36,44 @@ export async function plansTab(app) {
+   const nameOf = id => world.others.find(o => o.id === id)?.name ?? app.pkg.countries.countries[id]?.name ?? id
+   const allRegions = [...new Set(Object.values(map.regions))].filter(Boolean).sort()
+   const regionLabel = r => `${r} (${nameOf(map.provinces[Object.keys(map.regions).find(p => map.regions[p] === r)]?.owner) ?? 'unowned'})`
++  const foes = new Set(enemies), hostile = p => foes.has(map.provinces[p]?.owner) || foes.has(map.occupations[p]?.occupier), hostileRegions = new Set(provinces.filter(hostile).map(p => map.regions[p]))
+   const targets = (objective, self) => objective === 'defend' ? regions.map(r => [r, r])
+-    : objective === 'capture_country' ? world.others.map(o => [o.id, o.name])
+     : objective === 'screen_plan' ? plans.filter(p => p.id !== self).map(p => [p.id, planName(p)])
+-    : objective === 'capture_region' ? allRegions.filter(r => !regions.includes(r)).map(r => [r, regionLabel(r)])
+-    : provinces.filter(p => map.provinces[p].terrain !== 'Sea' && map.provinces[p].owner !== me).sort((a, b) => (a === u.selected?.id ? -1 : b === u.selected?.id ? 1 : a.localeCompare(b))).map(p => [p, `${p} (${map.provinces[p].owner ?? 'unowned'})`])
+-  const sel = (options, value, onchange, title) => h('select', { title, onchange: e => onchange(e.target.value) }, options.map(([v, l]) => h('option', { value: v, selected: v === value }, l)))
++    : objective === 'capture_region' ? allRegions.filter(r => hostileRegions.has(r)).map(r => [r, regionLabel(r)])
++    : provinces.filter(p => map.provinces[p].terrain !== 'Sea' && hostile(p)).sort((a, b) => (a === u.selected?.id ? -1 : b === u.selected?.id ? 1 : a.localeCompare(b))).map(p => [p, `${p} (${nameOf(map.provinces[p].owner) ?? 'unowned'})`])
++  const sel = (options, value, onchange, title) => h('select', { title, onchange: e => onchange(e.target.value) }, options.map(([v, l, off]) => h('option', { value: v, selected: v === value, disabled: !!off, title: off || null }, l)))
+   const chip = a => h('span', { class: 'chip', 'data-army': a.id, draggable: 'true', title: 'Drag onto a plan', ondragstart: e => e.dataTransfer.setData('text/plain', a.id) }, `${a.id} · ${a.men} men at ${a.position} `, a.manual ? badge('manual order', 'warn') : null, a.merge ? badge(`merging at ${a.merge}`, 'muted') : null,
+     sel([['', 'no plan'], ...plans.map(p => [p.id, planName(p)])], a.plan ?? '', v => assign(a.id, v || null), 'Move to a plan'))
+   const zone = (planId, ...kids) => h('div', { class: 'col dropzone', ondragover: e => e.preventDefault(), ondrop: e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (armies.some(a => a.id === id)) assign(id, planId) } }, kids)
+   const members = planId => armies.filter(a => (a.plan ?? null) === planId).map(chip)
+   /** Tick list that drops down from the title; it stays open while the player ticks. */
+   const open = u.planOpen ??= new Set()
+-  const pickList = (id, title, options, picked, changed, none = 'choose\u2026') => { const key = `${id}:${title}`, names = options.filter(([v]) => picked.includes(v)).map(([, l]) => l)
++  const pickList = (id, title, options, picked, changed, none = 'choose\u2026', empty = 'Nothing to choose.') => { const key = `${id}:${title}`, names = options.filter(([v]) => picked.includes(v)).map(([, l]) => l)
+     const el = h('details', { class: 'plan-pick', open: open.has(key), 'data-pick': key }, h('summary', { title: names.join(', ') || null }, `${title}: ${names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '') : none}`),
+-      h('span', { class: 'multi' }, options.length ? options.map(([v, l]) => h('label', null, h('input', { type: 'checkbox', value: v, checked: picked.includes(v), onchange: e => { if (e.target.checked) picked.push(v); else picked.splice(picked.indexOf(v), 1); changed() } }), ` ${l}`)) : h('span', { class: 'muted' }, 'Nothing to choose.')))
++      h('span', { class: 'multi' }, options.length ? options.map(([v, l]) => h('label', null, h('input', { type: 'checkbox', value: v, checked: picked.includes(v), onchange: e => { if (e.target.checked) picked.push(v); else picked.splice(picked.indexOf(v), 1); changed() } }), ` ${l}`)) : h('span', { class: 'muted' }, empty)))
+     el.addEventListener('toggle', () => { if (!el.isConnected) return; if (el.open) open.add(key); else open.delete(key) }); return el }
+   /** The goal filter in a plan's title, on a draft `d`. `changed(target)` hears every change, with null while the goal lacks a target. */
+   const goalBar = (d, id, changed) => {
+-    const hunting = d.objective === 'eliminate', multi = MULTI.has(d.objective), whole = d.objective === 'defend_country', free = !hunting && !multi && !whole, options = hunting || whole ? [] : targets(d.objective, id)
++    const hunting = d.objective === 'eliminate', multi = MULTI.has(d.objective), whole = d.objective === 'defend_country', taking = d.objective === 'capture_country', free = !hunting && !multi && !whole && !taking, options = hunting || whole || taking ? [] : targets(d.objective, id)
+     // what the plan aims at now stays on the list, taken or not
+     if (d.objective === 'capture_region') for (const r of d.regions) if (!options.some(([v]) => v === r)) options.unshift([r, regionLabel(r)])
+-    if (d.objective === 'capture_province' && d.target && map.provinces[d.target] && !options.some(([v]) => v === d.target)) options.unshift([d.target, `${d.target} (${map.provinces[d.target].owner ?? 'unowned'})`])
++    if (d.objective === 'capture_province' && d.target && map.provinces[d.target] && !options.some(([v]) => v === d.target)) options.unshift([d.target, `${d.target} (${nameOf(map.provinces[d.target].owner) ?? 'unowned'})`])
+     if (multi) d.regions = d.regions.filter(r => options.some(([v]) => v === r))
+     const known = options.some(([v]) => v === d.target)
+-    const target = () => (hunting ? (d.countries.length ? { countries: [...d.countries], regions: [...d.regions] } : null) : multi ? (d.regions.length ? { regions: [...d.regions] } : null)
++    const target = () => (taking ? (d.countries.length ? { countries: [...d.countries] } : null) : hunting ? (d.countries.length ? { countries: [...d.countries], regions: [...d.regions] } : null) : multi ? (d.regions.length ? { regions: [...d.regions] } : null)
+       : whole ? (d.defend.length ? { countries: [...d.defend] } : null) : options.some(([v]) => v === d.target) ? d.target : null)
+-    const tell = () => changed(target()), foes = world.others.map(o => [o.id, o.name])
+-    return { target, parts: [sel(Object.entries(OBJECTIVES), d.objective, v => { d.objective = v; d.target = ''; d.regions = []; d.countries = []; tell() }, 'Objective'),
++    const tell = () => changed(target()), others = world.others.map(o => [o.id, o.name]), noWar = 'You are not at war with anyone.'
++    // enemies, and what the plan aims at already even if that war is over (rebels are fought, not annexed)
++    const against = [...enemies.filter(c => hunting || world.others.some(o => o.id === c)).map(c => [c, nameOf(c)]), ...d.countries.filter(c => !foes.has(c)).map(c => [c, `${nameOf(c)} (not at war)`])]
++    return { target, parts: [sel(Object.entries(OBJECTIVES).map(([k, l]) => [k, l, ATTACKS.has(k) && !enemies.length && k !== d.objective ? noWar : null]), d.objective, v => { d.objective = v; d.target = ''; d.regions = []; d.countries = []; tell() }, 'Objective'),
+       free ? sel([...(known ? [] : [['', options.length ? 'choose a target\u2026' : 'nothing to choose']]), ...options], known ? d.target : '', v => { d.target = v; tell() }, 'Target') : null,
+-      whole ? pickList(id, 'Countries', [[me, `${nameOf(me)} (own)`], ...foes], d.defend, tell) : null,
+-      multi ? pickList(id, 'Regions', options, d.regions, tell) : null,
+-      hunting ? [pickList(id, 'Armies of', foes, d.countries, tell), pickList(id, 'In', allRegions.map(r => [r, regionLabel(r)]), d.regions, tell, 'any Region')] : null] } }
++      whole ? pickList(id, 'Countries', [[me, `${nameOf(me)} (own)`], ...others], d.defend, tell) : null,
++      multi ? pickList(id, 'Regions', options, d.regions, tell, undefined, d.objective === 'capture_region' ? noWar : undefined) : null,
++      taking ? pickList(id, 'Countries', against, d.countries, tell, undefined, noWar) : null,
++      hunting ? [pickList(id, 'Armies of', against, d.countries, tell, undefined, noWar), pickList(id, 'In', allRegions.map(r => [r, regionLabel(r)]), d.regions, tell, 'any Region')] : null] } }
+   const settings = (value, on) => sel(SETTINGS.map(s => [s, s]), value, on, 'Setting: how strong the plan must be before it attacks')
+   const nameBox = (value, shown, on) => h('input', { type: 'text', class: 'plan-name', maxlength: PLAN_NAME_MAX, value, placeholder: shown, title: 'Name of the plan; click to rename', 'aria-label': 'Name of the plan', onkeydown: e => { if (e.key === 'Enter') e.target.blur() }, onchange: e => on(e.target.value.trim()) })
+-  const draftOf = p => ({ objective: p.objective, target: typeof p.target === 'string' ? p.target : '', countries: [...(p.objective === 'eliminate' ? p.target.countries : [])],
++  const draftOf = p => ({ objective: p.objective, target: typeof p.target === 'string' ? p.target : '', countries: ['eliminate', 'capture_country'].includes(p.objective) ? [...targetCountries(p.target)] : [],
+     regions: p.objective === 'defend' || p.objective === 'capture_region' ? [...(p.target?.regions ?? [p.target])] : [...(p.target?.regions ?? [])], defend: [...(p.objective === 'defend_country' ? p.target?.countries ?? [me] : [me])] })
+   const nextId = () => { let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++; return `bp.${me}.${n}` }
+   const blank = () => ({ name: '', objective: 'defend', setting: 'balanced', target: '', countries: [], regions: [], defend: [me] })
+@@ -77,10 +81,14 @@ export async function plansTab(app) {
+   // Goals changed but not yet complete (no target chosen): kept here, while the plan itself keeps its old goal.
+   const pending = u.planEdits ??= {}
+   for (const k of Object.keys(pending)) if (!plans.some(p => p.id === k)) delete pending[k]
++  /** What an attack plan waits for: names of those it aims at who are no longer enemies. */
++  const idle = p => (['capture_country', 'eliminate'].includes(p.objective) ? targetCountries(p.target).filter(c => !foes.has(c)).map(nameOf) : p.objective === 'capture_region' ? targetRegions(p.target).filter(r => !hostileRegions.has(r)).map(regionLabel)
++    : p.objective === 'capture_province' && !hostile(p.target) && map.provinces[p.target]?.owner !== me ? [`${p.target} (${nameOf(map.provinces[p.target]?.owner) ?? 'unowned'})`] : [])
+   const planCard = p => { const edit = pending[p.id] ?? draftOf(p), mine = members(p.id)
+     const bar = goalBar(edit, p.id, target => { if (target === null) { pending[p.id] = edit; return redraw() } delete pending[p.id]; return save({ ...p, objective: edit.objective, target }) })
+     return h('section', { class: 'card', 'data-plan': p.id }, h('div', { class: 'plan-title' }, nameBox(p.name ?? '', planName({ id: p.id }), name => save({ ...p, name })), bar.parts, settings(p.setting, v => save({ ...p, setting: v }))),
+       pending[p.id] ? h('p', { class: 'bf-warn' }, `Choose a target. Until then the plan keeps its old goal (${OBJECTIVES[p.objective].toLowerCase()}).`) : null,
++      idle(p).length ? h('p', { class: 'bf-warn' }, `No war over ${idle(p).join(', ')}: the plan does not attack there.`) : null,
+       zone(p.id, mine.length ? mine : h('p', { class: 'muted' }, 'Drag armies here.')), h('div', { class: 'row' }, h('button', { onclick: () => remove(p) }, 'Delete plan'))) }
+   const planList = [card('New battle plan', h('div', { class: 'plan-title', id: 'plan-new' }, nameBox(d.name, planName({ id }), v => { d.name = v }), fresh.parts, settings(d.setting, v => { d.setting = v }),
+     h('button', { class: 'primary', id: 'plan-create', disabled: fresh.target() === null, onclick: () => { u.planDraft = null; return save({ id, objective: d.objective, setting: d.setting, target: fresh.target(), name: d.name }) } }, 'Create plan'))),
+diff --git a/tests/battle_plans.test.js b/tests/battle_plans.test.js
+index c5277b8..e3231c8 100644
+--- a/tests/battle_plans.test.js
++++ b/tests/battle_plans.test.js
+@@ -42,6 +42,8 @@ test('dominant nations: each within 10 points of the one above, at most three',
+ test('eliminate takes several enemies and optional Regions', () => {
+   const w = setup(), foe = 'Z', region = w.s.world.regionSnapshot.assignment[w.from]
+   const check = target => registry.get('setBattlePlan').validate(w.ctx, { actor: { country: w.me }, params: { planId: w.id, objective: 'eliminate', target, setting: 'balanced' } }).ok
++  assert.equal(check({ countries: [foe], regions: [] }), false, 'not at war')
++  w.s.war.wars = [{ id: 'w1', a: foe, b: w.me, active: false }]                    // declared on us, not yet begun
+   assert.equal(check({ countries: [foe], regions: [] }), true); assert.equal(check({ countries: [foe], regions: [region] }), true)
+   assert.equal(check({ countries: [], regions: [region] }), false); assert.equal(check({ countries: [w.me], regions: [] }), false)
+ })
+@@ -70,3 +72,18 @@ test('auto-assign splits loose armies by strength', () => {
+   assert.deepEqual(splitArmies([{ id: 'p1' }, { id: 'p2' }], armies.slice(0, 3), armies), [['a', 'p2'], ['b', 'p1'], ['c', 'p1']])
+   assert.deepEqual(splitArmies([], armies, armies), [])
+ })
++
++test('attacks name enemies only; several whole Countries form one area; a plan keeps its old goal when the war ends', () => {
++  const w = setup(), P = w.s.world.provinces, foe = 'B', plan = () => w.s.war.plans[w.id]
++  w.s.countries[foe] ??= {}; P[Object.keys(P).at(-1)].owner = foe
++  const check = (objective, target, setting = 'balanced') => registry.get('setBattlePlan').validate(w.ctx, { actor: { country: w.me }, params: { planId: w.id, objective, target, setting } }).ok
++  const p = Object.keys(P).at(-1), region = w.s.world.regionSnapshot.assignment[p], goals = [['capture_country', { countries: [foe] }], ['capture_province', p], ['capture_region', { regions: [region] }], ['eliminate', { countries: [foe], regions: [] }]]
++  w.s.war.wars = []; for (const [o, t] of goals) assert.equal(check(o, t), false, `${o} in peace`)
++  w.s.war.wars = [{ id: 'w1', a: w.me, b: foe, active: true }]; for (const [o, t] of goals) assert.equal(check(o, t), true, `${o} at war`)
++  assert.equal(check('capture_country', foe), true, 'a single id as in older saves'); assert.equal(check('capture_country', { countries: [] }), false); assert.equal(check('capture_country', { countries: [foe, 'Z'] }), false, 'one of them is not an enemy')
++  w.s.war.wars.push({ id: 'w2', a: 'Z', b: w.me, active: true }); P[w.to].owner = 'Z'
++  w.run('setBattlePlan', { planId: w.id, objective: 'capture_country', target: { countries: [foe, 'Z'] }, setting: 'aggressive' }); w.run('assignBattlePlan', { armyId: 'a1', planId: w.id })
++  runBattlePlans(w.ctx); assert.equal(w.army.destination, w.to, 'the second Country is attacked too')
++  for (const x of w.s.war.wars) x.ended = 5
++  assert.equal(check('capture_country', plan().target, 'cautious'), true, 'its setting can still change'); assert.equal(check('eliminate', { countries: [foe], regions: [] }), true); assert.equal(check('capture_province', p), false)
++})

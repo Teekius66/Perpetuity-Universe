@@ -1,0 +1,1124 @@
+diff --git a/kb/actions__kb.md b/kb/actions__kb.md
+index 21c9470..7623ad4 100644
+--- a/kb/actions__kb.md
++++ b/kb/actions__kb.md
+@@ -151,6 +151,12 @@ Attribution reads `visibility` and recency (IP, Awareness). Deniability is not a
+ - **Reserve floor**: a player-set minimum Ledger balance that **discretionary** entries cannot draw below; mandatory upkeep may dip into it. The reserve is unspent Wealth the cells can see, so it feeds the acceptance function's `visible_alternatives` (Internal Politics).
+ - **The Ledger is never negative.** **Borrow** (Event) is the only way past balance: it adds to Ledger Wealth and creates a repayment obligation to the lender(s). **Default/Repudiate** (Event) costs creditor Opinion/Grievance through the normal Wealth Flow channels. **(2026-12-21: the alpha has no Veto domain for either; Default is ungated by the designer's ruling of 2026-12-07, lenders still need the Lending Right.)** Both are gated by any covering Right. No anonymous debts: lenders are any cells permitted to lend (credit is a derived market in Economics); interest is derived per trade zone with an optional legal ceiling; loans stay nominal.
+ 
++- **One list of obligations (2026-12-27)**: everything the Ledger pays for by itself every turn is a line of the spending dial: interest on debts, production subsidies, price bands, purchases, upkeep, the army subsidy, promises, warehouse upkeep, standing persuasion. What the Government owes anyway joins the list without being asked, with its need of the turn as floor and cap. Default order **(proposed)**: debts, subsidies, price bands, the player's own lines, promises by age, warehouses, persuasion. The player may reorder any line, guarantee less than what is due, and give it a share of the rest; the part of the rest given to nothing stays in the Ledger.
++  - Subsidies and price bands keep their ceilings (a share of the start-of-turn Ledger). Interest and warehouses may use the reserve while they are guaranteed in full **(proposed)**. Warehouses and persuasion are paid after the taxes of the turn are in; the list only keeps money back for them.
++- **Promises (2026-12-27)**: an answer to a debate may cost more than the Government has (money, money for a change of trade, goods in kind). It pays at once what there is; the rest becomes a **promise** to the people of its scope and a line of the list. Promised goods come from the inventory first, then from the market of the capital's zone. An order outside a debate still needs the whole amount.
++  - From the turn after it was made, a promise not yet kept is a Fairness grievance of the people it was made to, in proportion to the unpaid part **(size proposed: `promise.grievance` 0.3)**. It is renewed, not added up, every turn, and fades once the promise is kept. A promise whose people are all gone lapses.
++- **The books (2026-12-27)**: every movement of the Ledger is recorded by cause for the last turn, taxes also by tax, Estate and Region. A record only: no rule reads it.
++
+ ### Determinism and preview
+ ```
+ validate(state, action)          pure
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 442506c..49c5edd 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -81,7 +81,7 @@ Government = { Ledger Wealth: real stock, never negative,
+   - **Direct intervention**: spend Ledger Wealth unilaterally on a single cell/Region (gift, subsidy) — fast, targeted, bypasses broad-based economic participation.
+   - **Restructuring**: route Ledger Wealth through a policy engaging several/all Estates' participation (e.g. funding a Profile shift's Incentive channel across a Nation) — slower, compounds into a stronger aggregate economy.
+   - **Debt forgiveness**: void the obligation records a cell owes (Wealth never goes negative) without the Ledger paying anything out; cost is Opinion/Grievance from the creditor-side Estate(s), not Ledger Wealth.
+-- **Spending priority** is a standing **Allocation Dial** (Actions) over the combined list of upkeep items and discretionary actions, re-resolved every turn against the live balance; the player/AI may change it at any time. Upkeep items take floors by priority; discretionary actions (direct intervention, restructuring) take floors and an optional surplus share **only from balance above the reserve floor** (a player-set minimum balance; mandatory upkeep may dip into it). Unspent balance is kept by default. A shortfall truncates the lowest priority. The reserve is unspent Wealth the cells can see, so it feeds the acceptance function's `visible_alternatives`.
++- **Spending priority** is a standing **Allocation Dial** (Actions) over the combined list of upkeep items and discretionary actions, re-resolved every turn against the live balance; the player/AI may change it at any time. Upkeep items take floors by priority; discretionary actions (direct intervention, restructuring) take floors and an optional surplus share **only from balance above the reserve floor** (a player-set minimum balance; mandatory upkeep may dip into it). Unspent balance is kept by default. A shortfall truncates the lowest priority. **(2026-12-27)** Debts, standing measures and **promises made in debates** are lines of the same list; an unkept promise is a Fairness grievance of the people it was made to (`actions__kb.md`, Government spending). The reserve is unspent Wealth the cells can see, so it feeds the acceptance function's `visible_alternatives`.
+ - **Unmet upkeep** degrades the affected pools' C/C/O output in proportion to the unmet fraction (Administration executes); it never spawns Questions. A repressive pool whose upkeep goes unmet follows Administration's leaderless defection rule.
+ - **Labour**: not a separate stock — labour owed (Levy, Corvée, Skilled-labour Duty, Requisition) or bought (see make-vs-buy).
+ - **Scope rule**: an action draws on the Ledger only when it does **not** draw on another Actor's resources; anything that spends or redirects another Actor's Wealth/Skilled Labor/goods is an ordinary Control/Duty/Rights interaction already covered by existing mechanics.
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 9ecc894..eebf497 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -278,7 +278,7 @@ Decision Log visibility (public / covert).
+   - **White Peace (2026-12-03, designer)**: when the table holds no obligatory term and no accepted optional term, the row is headed **White Peace** instead of an empty list, with the explanation: *"Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."* It can be signed off like any other table. A table that holds only optional terms reads **White Peace unless an optional term is accepted**. The label is drawn from War's derived `white_peace` readout; the UI never shows this case as a lack of terms and never explains the shared session mechanic (Rule 13).
+ 
+ ### Scope Breakdown (2026-12-27)
+-Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in **Polity > Estates** (for the global Scope) and in the **right window of the Map** (nothing selected: the Scope; a province: the people of its Region; a Region; a cell).
++Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in the **right window**, on the Map and in **Polity > Estates**, never above the Estates table (nothing selected: the global Scope; a province: the people of its Region; a Region; a cell).
+ - **Needs**: a material need lists every good it consumes as *got / required*, which alternative was eaten, and why the rest is missing (sold out, could not afford, no market access). A non-material need lists what raises or eases it. A need that nothing in the game moves yet is named as **not simulated**, never shown as satisfied.
+ - **Opinion**: the 5 causes that raise it most and the 5 that lower it most; they are parts of the real value, not estimates.
+ - **Income**: gross income of the last turn by good sold and by other source; **taxes paid as an amount and as a share of income**, against what the law requires, and as a share of the Country's tax revenue; other spending. New loans are not income.
+@@ -342,6 +342,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - **Pending-law lighting**: a Laws cell whose entry has a queued reform lights up for the scope it was drafted against — **green** if the preview says it will apply next turn, **orange** if the preview says a Veto holder would refuse it (it only passes if forced through Control). **(proposed reading of green/orange)**
+   - **Predefined value choices**: the Value control is generated from the entry's declared value type in the ruleset — boolean Rights → Granted / Forbidden / Inherit; enumerations → dropdown of the declared options; scalars → slider over the declared range; **Veto** → per-domain checkboxes from the Veto domain list. No free text; raw JSON only under Debug Mode. The offered choices and the scopes offered are exactly those the entry declares for its scope group. **(proposed reading of "same as the right/duty scope group has")**
+   - **Narrative description**: the reform popup shows, for the selected Right/Duty, **one narrative paragraph, without mechanics**, saying what the entry changes in the world. Authored as `narrative` text on each `ruleset.rights[id]` / `ruleset.duties[id]` entry (content still to be written).
++- *Government ledger* (designer, 2026-12-27; on the Government tab): last turn's **income and spending** by cause, each with its share, and the **taxes received** by tax, Estate and Region. Below it the **obligations**: every line the Government pays (`actions__kb.md`, Government spending), in the order it is paid. The order changes by drag and drop or arrows, the guaranteed amount is a number (empty = all that is due), the share of the rest a slider; when the shares pass 100% the other lines give way in proportion. Moving the slider of a line paid in full turns it into one paid by share. **Every change applies at once; there is no Apply button.** Each line shows what it would get now and what it got last turn; a promise shows what is still owed and since when. This replaces the Spending Dial in Apparatus.
+ - *Government*: Ledger summary, observed Portrait (action record), amalgam
+   readout (whose wishes the record serves), Emergency Powers status.
+ 
+@@ -405,7 +406,7 @@ DebugMode = boolean, global session toggle
+ ```
+ Adds a **View Raw** control to every panel/card/dashboard element, exposing the
+ exact live object already rendering it as formatted JSON — never a separate
+-copy. Visibility-only, no gameplay effect. Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
++copy. Visibility-only, no gameplay effect, except the acts marked Debug (declare war at once; **raise grievance**, 2026-12-27: a slider in Polity > Estates that sets the grievance over one need for the global Scope, with the compliance it has to pass). Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
+ 
+ ### Actions (UI-level)
+ Set Scope / SliceOrder · Scope Back / Forward · Toggle Lens (domain, metric, parameter) · Switch render
+diff --git a/package.json b/package.json
+index 30ec8e5..a38f822 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js",
++    "test": "node --test tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index f99f48c..a88f8b2 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -169,17 +169,28 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
+ Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
+ ```js
+ step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
+-  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0)
++  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
+   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
+ requisition (pre-cascade): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
+   delivered = min(have, claimed × polity.compliance(k).involuntary);  prod[k][good] −= delivered;  gov.inventory[good] += delivered
+   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
+ taxation (post-cascade): rate = polity.duty(key, 'Taxation', {market, wealth}) per cell;  due = rate.market × salesValue + rate.wealth × wealth
+   paid = min(due × involuntary × (1 − defiance.tax), cash);  cash −= paid;  wealth = wealth + salesValue − purchases − paid (floored at 0);  tax[country] += paid
+-ledgerUpdate: r = resolveAllocation(g.spendingDial ?? {entries: []}, L0[country], scopeCtx);  spent = Σ grants;  mandatory = rows with `mandatory`
++planBudget (budget.js, after landSplit): resolves the whole list against L0 -> scratch.plan[country] = {debt, subsidies, priceBands}, the ceilings of debtService, paySubsidies and applyPriceBands
++ledgerUpdate (budget.js): lines = budgetLines(country, L0) without those three;  before = what they actually took;  r = resolveAllocation(lines, L0 + upkeep in kind − before);  mandatory = the player's rows with `mandatory`
+   g.upkeepFraction = need > 0 ? clamp01(1 − Σ mandatory grants / Σ mandatory floors) : 0
+   g.poolUnmet = poolUnmetFrom(r.rows)                                                  // per-pool shortfall, see below
+-  g.ledger = max(0, L0 − spent − (scratch.govService[country] ?? 0) + tax[country] + (g.borrowedThisTurn ?? 0));  g.borrowedThisTurn = 0           // this turn's taxes land for next turn's spending; Government debt service and a fresh loan land here
++  g.ledger = max(0, L0 + kind − before + band sales − cost of the lines + tax[country] + g.borrowedThisTurn);  g.borrowedThisTurn = 0           // this turn's taxes land for next turn's spending
++payPromises -> closePromises (promises.js): hands over what was set aside, drops kept promises, renews the `promise.<id>` Fairness modifier of the open ones
++```
++- **Spending list, promises and books (2026-12-27; `budget.js`, `promises.js`, `kernel/books.js`; test `tests/ledger.test.js`)**
++```js
++budgetLines(ctx, country, start) -> [{id, entry, stored, due /*null = the player's own line*/}] by priority     // ids: debt, subsidies, priceBands, promise:<id>, warehouses, persuasion, keep, or the stored item / scope
++  owed line: floor = min(due, entry.floor ?? due), cap = due; `keep` and items nothing pays for stay in the Ledger; warehouses and persuasion only set scratch.keptBack[country][id] once their floor is a number
++governments[c].promises = [{id, type, params, unit: 'wealth' | good, total, paid, since, question}]
++action type .obligation = {unit(params), total(params), pay(ctx, country, params, amount, total), targets(ctx, country, params)}      // grantWealth, fundIncentive, governmentGrant; only acts with `answerOf` may exceed what there is
++shortfallOf(ctx, act) -> null | {unit, need, have}
++state.admin.books = {turn, by: {[country]: {start, end, flows: {label: signed}, lines: {id: {due, paid}}, tax?: {market, wealth, estate, region}}}}     // the engine books each act under its type; what nobody named is `other`
+ ```
+ - **Upkeep shortfall per pool (kb rev 2; implemented and tested 2026-11-15)** — in `ledgerUpdate`, after `resolveAllocation`:
+ ```js
+@@ -189,7 +200,7 @@ g.poolUnmet = that object          // replaces last turn's value every turn, nev
+ ```
+   `produceCCO` reads it next turn (one-turn lag, like taxation landing). Defection of a deeply unmet pool (`administration__kb.md`, leaderless defection) is in code since 2026-12-12 (`economics/defection.js`, step 3 after `ledgerUpdate`; proposed, no test; shape in `administration__spec.md`). A `Government needs` generator that emits the mandatory rows is **(spec decision)**: today a scenario must author rows with `mandatory: true` and a `pool`. **Since 2026-11-21 the same one-turn lag also reaches the assembly caps**: `produceCCOByRegion` reads `poolUnmet`, so a Region assembly's cap falls with unmet upkeep of the pools staffed from its cells.
+ - Requisition scope is enforced through Control (`administration__spec.md` `controlGrant`). **Hand-off consumed (2026-11-15)**: polity step 5 reads `polityQueue.requisitionHits` (`readPolityQueue`) and writes the direct Opinion-toward-Government hit (`req.opinionHit × burden`, `internal_politics__spec.md` Requisition Duty). **The structural hit (Extraction↔Investment alignment) is implemented since 2026-11-16 through the Government's action record, not in this module** (`placeRequisition.axisShift`, `internal_politics__spec.md`). Not implemented: essentialness weighting and crisis-acceptance softening of the direct hit.
+-- **(code-led)** the Ledger update only subtracts spending; it does **not** buy goods or labour at zone prices for Government items, nor add State tariffs or enterprises. (`persuade`, 2026-11-22, debits the Ledger from the Administration module's `apply`, not from `ledgerUpdate`; it is paid out of the start-of-turn-or-current balance in step 2 and `ledgerUpdate` then resolves the rest from `L0`: **not verified which balance `L0` reads**, to check when the Persuasion tests are run. Since 2026-11-29 `L0` is read at the start of step 3, so every step-2 change to the Ledger (`persuade`, a sale, a mint) is already in it; `governmentSell` and `mint` credit the Ledger in step 2 on that basis.)
++- **(code-led)** the Ledger update buys goods only for `buy:<good>` lines and promised goods; it does not buy labour for Government items, nor add enterprises. (`persuade`, 2026-11-22, debits the Ledger from the Administration module's `apply`, not from `ledgerUpdate`; it is paid out of the start-of-turn-or-current balance in step 2 and `ledgerUpdate` then resolves the rest from `L0`: **not verified which balance `L0` reads**, to check when the Persuasion tests are run. Since 2026-11-29 `L0` is read at the start of step 3, so every step-2 change to the Ledger (`persuade`, a sale, a mint) is already in it; `governmentSell` and `mint` credit the Ledger in step 2 on that basis.)
+ - **Government as seller / grantor (code 2026-11-29, written, tests not run)**: `actions.js` — events `governmentSell`, `governmentGrant` (Government actor only, class event, ungated, public, `costs()` `[]`):
+ ```js
+ // governmentSell {good, qty, province}
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 22613d1..31ba61f 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -154,7 +154,7 @@ opinion = {value, up, down, more}                              // opinionParts b
+ income  = {total, sales, received, tax: {paid, due, market, wealth, ofIncome, ofRevenue}, spent, requisition, borrowed, lent, unrecorded}      // from economy.lastIncome
+ ```
+ - `off` = Solidarity and Purpose while `nonmat.target` is 0; `none` = no factor in `needFactors` (Faith, Excellence, Superiority, Pleasure).
+-- `breakdown(app, scope, {columns})` draws it: `polity.js` Estates tab, `dock.js` (empty dock of the Map, province, cell), `extras.js` `regionCard`. It replaces the cell card's needs table and `why` list.
++- `breakdown(app, scope)` draws it: `dock.js` (empty dock of the Map and of Polity > Estates, province, cell), `extras.js` `regionCard`. It replaces the cell card's needs table and `why` list.
+ 
+ ### Negotiation Screen (2026-12-25)
+ Code: `ui/views/negotiation.js` (`openNegotiationScreen`, `termText`), `client/negotiationScreen.js` (`negotiationScreen`, `negotiationOutlook`); opened by **open** on the Negotiations card. Written 2026-12-26; checked by hand in a headless DOM, no suite tests.
+@@ -182,7 +182,14 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+ ### Workspace Specs
+ Code: `ui/views/{polity,apparatus,economy,world}.js`
+ - **Polity — Questions**: all live Questions of the Country, sorted existential > structural > routine then gap; columns tier, need, cell, gap bar, momentum, rung, population; routine count; the blocs (`factions`, first 40, raw JSON) card. The `note` says the slate/attention line is **not modelled** (no Threshold Meter, no above/below line); **since 2026-11-21 the slate, the debates and the assembly queue are shown in the Apparatus workspace instead (below)**. **Estates**: scope-filtered flat table (not a matrix) with Opinion, Subsistence, Grievance (max), Compliance bars and rung; row click opens the cell card. **Laws**: matrix rows = every ruleset Right and Duty, columns = **Empire, each Estate, each Nation** (`laws` readout; no Cell, Regional-Estate or Region columns, no tech gate), each cell = effective value or `mixed`, highlighted when set at exactly that scope; clicking a cell sets the filter and opens a prefilled `reformRightsDuties` draft; a card shows Convergence candidates and Mobility gaps with the `setMobilityGap`/`declareConvergence` drafts. **No** pending-law lighting, predefined value controls (ruleset-declared choices) or `narrative`. **Government**: Ledger, upkeep unmet, Control supply and bonus, martial-law cost, Coordination and Observation supply (effective, from `slate`), tax-law table with a tax draft, amalgam bars, requisitions. No Emergency Powers (see the Apparatus card), no debt table (the `govCard` readout carries `debts` since 2026-12-08, the view does not show them) or observed Portrait.
+-- **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; Spending card (Ledger, reserve, sink); propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
++- **Polity — Government ledger (2026-12-27, `ui/views/ledger.js`; query in `client/readoutsLedger.js`; test `tests/ledger.test.js`)**:
++```js
++ledgerBook({country}) -> {ledger, reserve, sink, last: null | {start, end, in|out: [{id, value}], tax: null | {market, wealth, estates|regions: [{id, value}]}},
++                          lines: [{id, target, entry, floor /*null = all due*/, share /*0-100*/, need, grant, owed, last: null | {due, paid}}], kept, promises: [{id, type, params, unit, total, paid, owed, since}]}
++```
++  `ledgerCard` draws `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
++- **Polity — Estates, Debug Mode**: `ui/views/debugGrievance.js`, query `grievanceLevel({country, nation?, estate?, region?, need})`, `EngineClient.debugSetGrievance(scope, need, value)` (`client/debugGrievance.js`).
++- **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
+ - **Apparatus — Question slate and debates card** (kb `administration__kb.md` Question Active Slate, Assembly Queue; query `slate(country)` from `client/readoutsAdmin.js`):
+ ```js
+ slate(country) = derive.administration.slate(country) + {heldShare, controlSupply, coordinationSupply, observationSupply, extensions: [{id, questionKey, turns}], colonization: [{id, incentive}], emergency}
+diff --git a/src/client/debugGrievance.js b/src/client/debugGrievance.js
+new file mode 100644
+index 0000000..e39bf36
+--- /dev/null
++++ b/src/client/debugGrievance.js
+@@ -0,0 +1,7 @@
++// client/debugGrievance.js — DEBUG ONLY: sets the grievance over one need for every cell of a scope, to bring up Questions on demand. Never used by turn resolution, which moves it on from there by its own rules.
++import { cellsOfScope } from './readoutsLedger.js'
++
++export function debugSetGrievance(state, ruleset, ctx, scope, need, value) {
++  if (!ruleset.needs[need] || !(value >= 0 && value <= 1)) return 0
++  const keys = cellsOfScope(ctx, scope).map(c => c.key); for (const k of keys) (state.polity.cells[k].grievance ??= {})[need] = value
++  return keys.length }
+diff --git a/src/client/engineClient.js b/src/client/engineClient.js
+index d0f6918..959bf5b 100644
+--- a/src/client/engineClient.js
++++ b/src/client/engineClient.js
+@@ -8,6 +8,7 @@ import { effectiveRuleset } from '../data/loaders/readPackage.js'
+ import * as D from '../modules/economics/derive.js'
+ import { cloneState } from '../kernel/clone.js'
+ import { debugDeclareWar } from './debugWar.js'
++import { debugSetGrievance } from './debugGrievance.js'
+ import { TurnStream } from './turnStream.js'
+ import { runTurn, summarize } from './turnJob.js'
+ import { Precompute } from './precompute.js'
+@@ -15,8 +16,9 @@ import { readouts } from './readouts.js'
+ import { adminReadouts } from './readoutsAdmin.js'
+ import { diplomacyReadouts } from './readoutsDiplomacy.js'
+ import { breakdownReadouts } from './readoutsBreakdown.js'
++import { ledgerReadouts } from './readoutsLedger.js'
+ import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/lifecycle.js'
+-const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts }
++const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts }
+ export class EngineClient {
+   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
+   async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
+@@ -60,6 +62,11 @@ export class EngineClient {
+     const out = debugDeclareWar(ctx, targets)
+     if (out.declared.length) { this.state = state; this.version = (this.version ?? 0) + 1; this._view = null; this.stale(); this.prepare() }
+     return out }
++  /** DEBUG ONLY (client/debugGrievance.js): takes effect at once. Returns how many cells were set. */
++  async debugSetGrievance(scope, need, value) { this.guard()
++    const state = cloneState(this.state), n = debugSetGrievance(state, this.ruleset, this.viewCtx(), scope, need, value)
++    if (n) { this.state = state; this.version = (this.version ?? 0) + 1; this._view = null; this.stale(); this.prepare() }
++    return n }
+   async setOrders(orders) { this.guard(); this.orders = orders.map(o => this.orderFrom(o)); this.prepare(); return this.orders.length }
+   async getOrders() { return structuredClone(this.orders) }
+   async clearOrders() { this.guard(); this.orders = []; this.prepare() }
+diff --git a/src/client/readoutsBreakdown.js b/src/client/readoutsBreakdown.js
+index 44fb230..17a6666 100644
+--- a/src/client/readoutsBreakdown.js
++++ b/src/client/readoutsBreakdown.js
+@@ -9,10 +9,10 @@ const TOP = 5, TINY = 5e-4
+ const MOD = { req: g => `${g} requisitioned`, warreq: g => `${g} taken for the army`, forage: k => (k === 'structural' ? 'Living under an occupying army' : 'Army living off the land'), grant: g => `${g} granted by the Government`, gift: () => 'Money granted by the Government',
+   default: () => 'The debtor defaulted on them', forgiven: () => 'Their loans were forgiven by decree', persuade: () => 'Persuasion in a debate', standing: () => 'Standing persuasion', suppress: () => 'Revolt suppressed by force', force: () => 'Forced resettlement',
+   'mob+': () => 'Some of them rose to a better Estate', 'mob-': () => 'Newcomers from another Estate', demo: () => 'Some of them were demoted', demoIn: () => 'Demoted people joined them', infl: () => 'Rumours of unknown origin' }
+-const FAIR = { loss: () => 'Lost Rights or new Duties', default: () => 'The debtor defaulted on them', debate: () => 'A debate ended without an answer', petition: () => 'Their petition was ignored' }
++const FAIR = { loss: () => 'Lost Rights or new Duties', default: () => 'The debtor defaulted on them', debate: () => 'A debate ended without an answer', petition: () => 'Their petition was ignored', promise: () => 'The Government has not kept its promise' }
+ const AXIS = { extraction_investment: 'extraction or investment', homogenizing_pluralist: 'one culture or many', fervor_secular: 'faith or secular rule', ruthlessness_restraint: 'ruthlessness or restraint', conservatism_reformism: 'tradition or reform' }
+ const FACTOR = { delivery: 'Not enough delivered', fairnessGap: 'Gives more than its standing returns', nonTitular: 'Not a titular Nation', suppression: 'Its culture is suppressed', titularEase: 'Titular Nation, culture supported', accommodation: 'Its culture is accommodated', dependency: 'The Country depends on another' }
+-const FLOW = { subsidies: 'Production subsidies', governmentPurchases: 'Goods sold to the Government', tariffs: 'State tariffs', estateTariffs: 'Local tolls', rituals: 'Rituals performed', debtService: 'Interest and repayments', loans: 'New loans' }
++const FLOW = { subsidies: 'Production subsidies', governmentPurchases: 'Goods sold to the Government', governmentGrants: 'Promised money paid by the Government', tariffs: 'State tariffs', estateTariffs: 'Local tolls', rituals: 'Rituals performed', debtService: 'Interest and repayments', loans: 'New loans' }
+ function modLabel(ctx, id) { const [head, ...rest] = id.split('.')
+   if (head === 'att') { const e = ctx.state.polity.log.find(x => x.id === rest.join('.')); return e ? `Blamed on the Government: ${words(e.action_type)}` : 'Blamed on the Government' }
+   return MOD[head]?.(head === 'forage' ? rest[0] : rest.at(-1) && Number.isNaN(Number(rest.at(-1))) ? rest.at(-1) : rest[0]) ?? words(head) }
+diff --git a/src/client/readoutsLedger.js b/src/client/readoutsLedger.js
+new file mode 100644
+index 0000000..0633ec8
+--- /dev/null
++++ b/src/client/readoutsLedger.js
+@@ -0,0 +1,24 @@
++// client/readoutsLedger.js — the Government ledger (ui__kb): what came in and went out last turn, and the spending priorities. Also the figures of the debug grievance slider. Merged into the query table by EngineClient.
++import { forecastBudget } from '../modules/economics/budget.js'
++import { openPromises, owedOn } from '../modules/economics/promises.js'
++const sum = a => a.reduce((s, x) => s + x, 0)
++
++/** The populated cells of {country?, nation?, estate?, region?}. */
++export const cellsOfScope = (ctx, { country, nation, estate, region }) => Object.values(ctx.state.polity.cells).filter(c => c.population > 0 && (!country || ctx.derive.worldmap.regionOwner(c.region) === country)
++  && (!nation || c.nation === nation) && (!estate || c.estate.split('+').includes(estate)) && (!region || c.region === region))
++const rows = by => Object.entries(by ?? {}).map(([id, value]) => ({ id, value })).sort((a, b) => b.value - a.value)
++
++export const ledgerReadouts = {
++  /** `last` = null before the first turn: {start, end, in/out: [{id, value}], tax: {market, wealth, estates, regions}}, ids as in kernel/books.js.
++   *  `lines` in the order they are paid: {id, target, floor (null = all that is due), share (0-100 of the rest), need, grant, owed, last: {due, paid}}; `kept` = the share that stays in the Ledger. */
++  ledgerBook(client, ctx, { country }) {
++    const g = ctx.state.admin.governments[country], b = ctx.state.admin.books?.by[country], all = forecastBudget(ctx, country), total = sum(all.map(l => l.entry.surplusWeight ?? 0)), flows = sign => rows(Object.fromEntries(Object.entries(b?.flows ?? {}).filter(([, v]) => v * sign > 0.005).map(([k, v]) => [k, v * sign])))
++    const share = l => (total > 0 ? 100 * (l.entry.surplusWeight ?? 0) / total : 0)
++    return { country, ledger: g.ledger ?? 0, reserve: g.spendingDial?.reserve ?? 0, sink: g.spendingDial?.sink ?? 'keep', last: b ? { start: b.start, end: b.end, in: flows(1), out: flows(-1), tax: b.tax ? { market: b.tax.market, wealth: b.tax.wealth, estates: rows(b.tax.estate), regions: rows(b.tax.region) } : null } : null,
++      lines: all.filter(l => l.id !== 'keep').map(l => ({ id: l.id, target: l.entry.target, entry: l.entry, floor: l.due === null ? l.entry.floor ?? 0 : l.entry.floor ?? null, share: share(l), need: l.need, grant: l.grant, owed: l.due !== null, last: b?.lines[l.id] ?? null })),
++      kept: total > 0 ? sum(all.filter(l => l.id === 'keep').map(share)) : 100,
++      promises: openPromises(g).map(p => ({ id: p.id, type: p.type, params: p.params, unit: p.unit, total: p.total, paid: p.paid, owed: owedOn(p), since: p.since })) } },
++  /** For the debug slider: how the scope stands on one need. */
++  grievanceLevel(client, ctx, { need, ...scope }) {
++    const cells = cellsOfScope(ctx, scope), comp = cells.map(c => ctx.derive.polity.compliance(c.key).total), pop = sum(cells.map(c => c.population))
++    return { cells: cells.length, mean: pop ? sum(cells.map(c => (c.grievance?.[need] ?? 0) * c.population)) / pop : 0, over: cells.filter((c, i) => (c.grievance?.[need] ?? 0) > comp[i]).length, lowest: comp.length ? Math.min(...comp) : 0, highest: comp.length ? Math.max(...comp) : 0 } } }
+diff --git a/src/engine/engine.js b/src/engine/engine.js
+index 7072e34..1ba3f65 100644
+--- a/src/engine/engine.js
++++ b/src/engine/engine.js
+@@ -4,6 +4,7 @@ import { makeRng } from '../kernel/rng.js'
+ import { makeMemo } from '../kernel/derive.js'
+ import { ClaimLedger } from '../kernel/claims.js'
+ import { stance, approves } from '../kernel/stance.js'
++import { openBooks, closeBooks, watchLedgers } from '../kernel/books.js'
+ 
+ export class ActionRegistry {
+   constructor() { this.types = new Map() }
+@@ -75,7 +76,7 @@ function step2(ctx, planned) {
+     if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); continue }
+     const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change
+     for (const m of ctx.modules) m.onAct?.(ctx, a, t)                                         // module hook, BEFORE apply (it reads the state the act is about to change): a Right granted during a debate is a concession
+-    t.apply(ctx, a); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump()
++    watchLedgers(ctx, a.type, () => t.apply(ctx, a)); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump()
+   }
+ }
+ 
+@@ -85,11 +86,13 @@ export function resolveTurn(state0, ruleset, orders, {modules, registry, viewer,
+   ctx.report = new TurnReport(); ctx.dryRun = dryRun
+   const answers = state.admin?.answers ?? []; if (state.admin) state.admin.answers = []           // answers adopted by the holders of an assembly last turn (administration/decision.js) run as ordinary Government actions now
+   const planned = dryRun ? [...orders, ...answers.filter(a => a.actor?.country === viewer)] : [...orders, ...aiOrders(state0, ruleset), ...answers]      // dry run (preview): the viewer's own acts only
+-  for (let n = 1; n <= 8; n++) {
++  openBooks(ctx)
++  for (let n = 1; n <= 8; n++) watchLedgers(ctx, 'other', () => {
+     ctx.bump(); runDue(ctx, n)
+     if (n === 2) step2(ctx, planned)
+     else if (!(dryRun && n === 1)) for (const m of modules) m.steps?.[n]?.(ctx)                    // dry run: no shocks
+-  }
++  })
++  closeBooks(ctx)
+   state.meta.turn += 1; state.meta.rng = ctx.rng.state()
+   return {state, report: ctx.report}
+ }
+diff --git a/src/kernel/books.js b/src/kernel/books.js
+new file mode 100644
+index 0000000..387abbc
+--- /dev/null
++++ b/src/kernel/books.js
+@@ -0,0 +1,22 @@
++// kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back.
++// state.admin.books = { turn, by: { [country]: { start, end, flows: {label: signed amount}, tax: {market, wealth, estate, region}, lines: {id: {due, paid}} } } }, replaced every turn.
++// A label is an action type (`grantWealth`), a spending line (`buy:Grain`, `debt`) or a source (`tax`, `tariffs`, `loans`); `other` is what no code booked by name.
++const EPS = 1e-9
++const govs = ctx => ctx.state.admin?.governments ?? {}
++const bookOf = (ctx, country) => { const B = ctx.state.admin?.books; return B ? (B.by[country] ??= { start: govs(ctx)[country]?.ledger ?? 0, flows: {}, lines: {} }) : null }
++
++export function openBooks(ctx) { if (!ctx.state.admin?.governments) return
++  ctx.state.admin.books = { turn: ctx.state.meta.turn, by: {} }; for (const c of Object.keys(govs(ctx))) bookOf(ctx, c) }
++export function closeBooks(ctx) { for (const [c, b] of Object.entries(ctx.state.admin?.books?.by ?? {})) b.end = govs(ctx)[c]?.ledger ?? 0 }
++/** Books `amount` (signed: + into the Ledger) under `label`. */
++export function bookFlow(ctx, country, label, amount) { const b = Math.abs(amount) > EPS ? bookOf(ctx, country) : null; if (b) b.flows[label] = (b.flows[label] ?? 0) + amount }
++export function bookLine(ctx, country, id, due, paid) { const b = bookOf(ctx, country); if (b) b.lines[id] = { due, paid } }
++export function bookTax(ctx, country, tax) { const b = bookOf(ctx, country); if (b) b.tax = tax }
++
++const booked = b => { let s = 0; for (const k in b.flows) s += b.flows[k]; return s }
++/** Runs `fn` and books under `label` whatever it moved without booking it itself. */
++export function watchLedgers(ctx, label, fn) {
++  const by = ctx.state.admin?.books?.by; if (!by) return fn()
++  const before = Object.entries(govs(ctx)).map(([c, g]) => [c, g.ledger ?? 0, by[c] ? booked(by[c]) : 0]), out = fn()
++  for (const [c, was, had] of before) { const g = govs(ctx)[c]; if (g) bookFlow(ctx, c, label, (g.ledger ?? 0) - was - ((by[c] ? booked(by[c]) : 0) - had)) }
++  return out }
+diff --git a/src/modules/diplomacy/merger.js b/src/modules/diplomacy/merger.js
+index 4cc4b84..cf54484 100644
+--- a/src/modules/diplomacy/merger.js
++++ b/src/modules/diplomacy/merger.js
+@@ -3,6 +3,7 @@
+ // and no Dependency that forbids the lesser its sovereignty. It is not an enduring treaty: on ratification (step 7) `executeMerger` runs once and leaves a record with status 'executed'. Regions re-derive at step 8.
+ // ALPHA FORMS (spec decisions, proposed, awaiting OK; numbers pass): the Leverage Categories are never summed, so each is compared with its OWN threshold and a count of categories is required; the strategic benefit is three readouts, again a count.
+ // The thirteen `merger.*` keys fall back to MERGER_DEFAULTS until they are in the tuning file.
++import { watchLedgers } from '../../kernel/books.js'
+ import { D, treatiesOf, partiesOf, isCountry, sum } from './common.js'
+ import { leverage, armyMen } from './readouts.js'
+ import { lawChangeCost } from '../polity/remaining.js'
+@@ -89,7 +90,7 @@ export function executeMerger(ctx, { senior: S, lesser: L }) {
+   D(ctx).cbs = (D(ctx).cbs ?? []).map(c => ({ ...c, holder: remap(c.holder), target: remap(c.target) })).filter(c => c.holder !== c.target)
+   for (const x of D(ctx).proposals) if (x.status === 'pending' && [x.from, x.to].includes(L)) { x.status = 'rejected'; x.reason = 'merged' }
+   const gS = st.admin.governments[S], gL = st.admin.governments[L]
+-  if (gS && gL) { gS.ledger = (gS.ledger ?? 0) + (gL.ledger ?? 0); gL.ledger = 0; for (const [g, q] of Object.entries(gL.inventory ?? {})) (gS.inventory ??= {})[g] = (gS.inventory[g] ?? 0) + q; gL.inventory = {}; gL.borrowRequest = 0 }
++  if (gS && gL) { watchLedgers(ctx, 'merger', () => { gS.ledger = (gS.ledger ?? 0) + (gL.ledger ?? 0); gL.ledger = 0 }); for (const [g, q] of Object.entries(gL.inventory ?? {})) (gS.inventory ??= {})[g] = (gS.inventory[g] ?? 0) + q; gL.inventory = {}; gL.borrowRequest = 0 }
+   rec.inherited.debts = rekeyGovernmentDebts(ctx, S, L)                                                                            // the absorbed Government's debts become the senior's (debt service no longer drops them)
+   st.commitments = (st.commitments ?? []).filter(c => !(c.actor?.kind === 'government' && c.actor.country === L))                // the absorbed Government's standing commitments lapse with it
+   const cS = st.countries[S], cL = st.countries[L]
+diff --git a/src/modules/economics/actions.js b/src/modules/economics/actions.js
+index 865ad4a..6b950d7 100644
+--- a/src/modules/economics/actions.js
++++ b/src/modules/economics/actions.js
+@@ -9,6 +9,7 @@ import { registerLeverActions } from './levers.js'
+ import { registerCellEconomy } from './cellActs.js'
+ import { scopeCtx } from '../administration/module.js'
+ import { addOpinionMod } from '../polity/cellstate.js'
++import { payOrPromise } from './promises.js'
+ import { opinionModDecay } from '../polity/transfer.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ export const METAL = 'Refined Precious Metals'
+@@ -32,15 +33,17 @@ export function sellGoods(ctx, country, good, qty, province) {
+   g.inventory[good] -= sold; store.stock[good] = (store.stock[good] ?? 0) + sold; g.ledger = (g.ledger ?? 0) + sold * price
+   return { sold, price, proceeds: sold * price } }
+ 
+-/** Grant `qty` of `good` in kind to the cells of `scope`, shared by population: goods go to `cell.provision` (eaten first by the cascade) and each cell gets a decaying positive Opinion modifier sized like a loss share. No Ledger flow. Returns the number of cells served. */
+-export function grantGoods(ctx, country, good, qty, scope) {
++/** Grant `qty` of `good` in kind to the cells of `scope`, shared by population: goods go to `cell.provision` (eaten first by the cascade) and each cell gets a decaying positive Opinion modifier sized like a loss share. No Ledger flow. `shareGoods` leaves the inventory to its caller. Returns the number of cells served. */
++function shareGoods(ctx, country, good, qty, scope) {
+   const cells = ctx.state.polity.cells, ks = grantTargets(ctx, country, scope), tot = sum(ks.map(k => cells[k].population)), base = ctx.ruleset.goods[good].baseValue, turn = ctx.state.meta.turn
+   if (!ks.length || !(tot > 0)) return 0
+   for (const k of ks) { const c = cells[k], q = qty * c.population / tot, v = q * base
+     ;(c.provision ??= {})[good] = (c.provision[good] ?? 0) + q
+     addOpinionMod(c, { id: `grant.${turn}.${good}`, value: econGovKey(ctx, 'grant.opinion') * v / ((c.wealth ?? 0) + v + 1e-9), decay: opinionModDecay, turn, source: 'grant' }) }
+-  ctx.state.admin.governments[country].inventory[good] -= qty
+   return ks.length }
++export function grantGoods(ctx, country, good, qty, scope) { const served = shareGoods(ctx, country, good, qty, scope); if (served) ctx.state.admin.governments[country].inventory[good] -= qty; return served }
++/** How a grant answers a debate when the inventory is short (promises.js). */
++const GRANT = { unit: p => p.good, total: p => p.qty, pay: (ctx, country, p, qty) => shareGoods(ctx, country, p.good, qty, p.scope), targets: (ctx, country, p) => grantTargets(ctx, country, p.scope) }
+ 
+ /** Mint: coin `q` of the money metal from the Government inventory at `fineness` f: F = q × base / f of face value goes to the Ledger and to the coinage supply; the issuer's record is the face-weighted mean fineness. Returns {face, seigniorage}. */
+ export function mintCoin(ctx, country, q, f) {
+@@ -79,9 +82,9 @@ export function registerEconomicsActions(reg) {
+       if (!g) return no('a Government act')
+       if (!ctx.ruleset.goods[p.good]) return no('unknown good'); if (!(p.qty > 0)) return no('the quantity must be above 0')
+       if (!p.scope || typeof p.scope !== 'object') return no('a scope is required')
+-      if ((g.inventory?.[p.good] ?? 0) < p.qty - 1e-9) return no('not enough of the good in the Government inventory')
++      if (!a.answerOf && (g.inventory?.[p.good] ?? 0) < p.qty - 1e-9) return no('not enough of the good in the Government inventory')
+       return grantTargets(ctx, a.actor.country, p.scope).length ? { ok: true } : no('the scope covers no populated cell of the Country') },
+-    apply: (ctx, a) => { grantGoods(ctx, a.actor.country, a.params.good, a.params.qty, a.params.scope) } })
++    apply: (ctx, a) => payOrPromise(ctx, a, GRANT), obligation: GRANT })
+   reg.register({ id: 'mint', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const p = a.params ?? {}, g = govOf(ctx, a)
+       if (!g) return no('a Government act')
+diff --git a/src/modules/economics/budget.js b/src/modules/economics/budget.js
+new file mode 100644
+index 0000000..2fe3c8c
+--- /dev/null
++++ b/src/modules/economics/budget.js
+@@ -0,0 +1,92 @@
++// economics/budget.js — the Government's spending priorities (actions__kb, Government spending): one Allocation Dial over everything the Ledger pays for by itself every turn.
++// The player's lines are the stored `spendingDial.entries` (purchases, upkeep, army subsidy). What the Government owes anyway joins the list without being asked, as an item with a known need (`due`):
++//   debt (interest), subsidies, priceBands (the share of the Ledger they may use), promise:<id>, warehouses, persuasion.
++// Such a line may be stored too, once the player has moved it: `floor: null` = all that is due. Its cap is always what is due. The item `keep` is the share of the rest that stays in the Ledger.
++import { resolveAllocation } from '../../kernel/allocation.js'
++import { bookFlow, bookLine } from '../../kernel/books.js'
++import { scopeCtx } from '../administration/module.js'
++import * as D from './derive.js'
++import { buyQuote, purchase, warehouseDues } from './trade.js'
++import { leverKey, subsidyDues } from './levers.js'
++import { capitalOf, dialPurchases, upkeepInKind } from './treasury.js'
++import { poolUnmetFrom } from './upkeep.js'
++import { openPromises, owedOn, deliverFromStock, settle } from './promises.js'
++const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
++/** Paid while the markets clear, before the other lines. */
++export const PAID_FIRST = ['debt', 'subsidies', 'priceBands']
++/** Paid after the taxes of the turn are in; until then the list only keeps money back for them. */
++export const PAID_LAST = ['warehouses', 'persuasion']
++const PAID = id => id === 'upkeep' || id === 'standingSubsidy' || id.startsWith('buy:') || id.startsWith('promise:')
++export const lineId = t => (t.kind === 'item' ? t.id : JSON.stringify(t))
++const promiseOf = (g, id) => (id.startsWith('promise:') ? openPromises(g).find(p => p.id === id.slice(8)) : undefined)
++
++/** What each line that is owed anyway needs this turn, at `start` = the Ledger the turn's payments are made from. Outside a turn the subsidies are those of the last one. */
++export function duesOf(ctx, country, start) {
++  const g = ctx.state.admin.governments[country], e = ctx.state.economy, capital = capitalOf(ctx, country), out = {}
++  out.debt = sum((e.obligations ?? []).filter(o => o.debtor === `gov:${country}` && ctx.state.polity.cells[o.creditor]).map(o => o.principal * (e.lastRate?.[D.cellZone(ctx, o.creditor)] ?? ctx.T('credit.r0'))))
++  const subsidised = Object.keys(g.subsidies ?? {}).length ? (ctx.scratch?.prod ? sum(subsidyDues(ctx, country).map(x => x[1])) : ctx.state.admin.books?.by[country]?.lines.subsidies?.due ?? 0) : 0
++  out.subsidies = Math.min(subsidised, leverKey(ctx, 'subsidy.budgetShare') * start)
++  out.priceBands = Object.keys(g.priceBands ?? {}).length ? leverKey(ctx, 'band.budgetShare') * start : 0
++  for (const p of openPromises(g)) out[`promise:${p.id}`] = p.unit === 'wealth' ? owedOn(p) : capital ? Math.max(0, owedOn(p) - (g.inventory?.[p.unit] ?? 0)) * buyQuote(ctx, capital, p.unit).price : 0
++  out.warehouses = warehouseDues(ctx, country); out.persuasion = g.standingPersuasion?.amount ?? 0
++  return out }
++
++/** The list in the order it is paid: [{ id, entry (as stored, or the default), stored, due (null for the player's own lines) }]. */
++export function budgetLines(ctx, country, start) {
++  const g = ctx.state.admin.governments[country], dues = duesOf(ctx, country, start), known = id => id in dues
++  const out = (g.spendingDial?.entries ?? []).map(entry => ({ id: lineId(entry.target), entry, stored: true })).filter(l => !l.id.startsWith('promise:') || known(l.id)), have = new Set(out.map(l => l.id))
++  const add = (id, priority) => { if (!have.has(id)) out.push({ id, entry: { target: { kind: 'item', id }, floor: null, priority, surplusWeight: 0 }, stored: false }) }
++  PAID_FIRST.forEach((id, i) => { if (dues[id] > 0) add(id, i - PAID_FIRST.length) })                      // the default order: debts and standing measures, the player's lines, promises by age, then what waits for the taxes
++  openPromises(g).forEach((p, i) => add(`promise:${p.id}`, 1e6 + i)); PAID_LAST.forEach((id, i) => { if (dues[id] > 0) add(id, 2e6 + i) })
++  return out.map(l => ({ ...l, due: known(l.id) ? dues[l.id] : null })).sort((a, b) => a.entry.priority - b.entry.priority) }
++
++const asEntry = ({ id, entry: e, due }) => (due === null ? { ...e, floor: e.floor ?? 0 }
++  : { target: e.target, priority: e.priority, surplusWeight: e.surplusWeight ?? 0, floor: Math.min(due, e.floor ?? due), cap: due, mandatory: e.floor == null && (id === 'debt' || id === 'warehouses') })   // these two may use the reserve
++const resolve = (ctx, country, lines, amount) => resolveAllocation({ ...ctx.state.admin.governments[country].spendingDial, entries: lines.map(asEntry) }, Math.max(0, amount), scopeCtx(ctx, country))
++const granted = (r, i) => sum(r.rows.filter(x => x.i === i).map(x => x.grant))
++
++/** For the UI: the list with what each line would get if the turn's payments were made from the Ledger as it stands. */
++export function forecastBudget(ctx, country) {
++  const ledger = ctx.state.admin.governments[country].ledger ?? 0, lines = budgetLines(ctx, country, ledger), r = resolve(ctx, country, lines, ledger)
++  return lines.map((l, i) => ({ ...l, need: l.due ?? sum(r.rows.filter(x => x.i === i).map(x => x.floor)), grant: granted(r, i) })) }
++
++/** Once production is known: how much of the Ledger the lines that are paid during the market phase may use (`ctx.scratch.plan[country][id]`). */
++export function planBudget(ctx, L0) {
++  const plan = (ctx.scratch.plan = {})
++  for (const country of Object.keys(ctx.state.admin.governments)) { const lines = budgetLines(ctx, country, L0[country] ?? 0); plan[country] = {}
++    if (!lines.some(l => PAID_FIRST.includes(l.id) && l.due > 0)) continue
++    const r = resolve(ctx, country, lines, L0[country] ?? 0); lines.forEach((l, i) => { if (PAID_FIRST.includes(l.id)) plan[country][l.id] = granted(r, i) }) } }
++export const planned = (ctx, country, id) => ctx.scratch.plan?.[country]?.[id] ?? Infinity
++/** What a line of PAID_LAST may still use: whatever the Ledger holds, or only what the list kept back once the player has set an amount for it. */
++export const keptBack = (ctx, country, id) => ctx.scratch?.keptBack?.[country]?.[id] ?? Infinity
++
++/** The Ledger step: the market phase's payments come off first, the rest of the list shares what is left of the start-of-turn Ledger, then the turn's income is added. */
++export function ledgerUpdate(ctx, L0) {
++  for (const country of Object.keys(ctx.state.admin.governments)) { const g = ctx.state.admin.governments[country], start = L0[country] ?? 0, flow = (label, x) => bookFlow(ctx, country, label, x)
++    const kind = upkeepInKind(ctx, country, g.spendingDial)                              // upkeep paid from the inventory first counts as extra budget
++    const lv = { subsidies: 0, bands: 0, proceeds: 0, ...ctx.scratch.lever?.[country] }, service = ctx.scratch.govService?.[country] ?? 0, first = { debt: service, subsidies: lv.subsidies, priceBands: lv.bands }, before = service + lv.subsidies + lv.bands
++    deliverFromStock(ctx, country, budgetLines(ctx, country, start).map(l => promiseOf(g, l.id)).filter(Boolean))
++    const all = budgetLines(ctx, country, start), lines = all.filter(l => !PAID_FIRST.includes(l.id)), r = resolve(ctx, country, lines, start + kind - before)
++    let spent = 0, cost = 0; const entries = []
++    lines.forEach((l, i) => { const rows = r.rows.filter(x => x.i === i), grant = granted(r, i); let used = grant
++      if (PAID_LAST.includes(l.id)) { if (l.entry.floor != null) ((ctx.scratch.keptBack ??= {})[country] ??= {})[l.id] = grant; return }
++      if (l.id === 'keep' || (l.entry.target.kind === 'item' && !PAID(l.id))) return                          // nothing to pay for: it stays in the Ledger
++      if (l.entry.target.kind === 'item' && grant > 0) ((ctx.scratch.itemGrants ??= {})[country] ??= {})[l.id] = grant       // read by War (standingSubsidy)
++      const p = promiseOf(g, l.id)
++      if (l.id.startsWith('buy:')) used = grant - dialPurchases(ctx, country, rows)
++      else if (p && grant > 0) { let part = { cash: grant }
++        if (p.unit !== 'wealth') { const at = capitalOf(ctx, country), got = purchase(ctx, country, p.unit, owedOn(p), at, grant); used = got.cost; part = { goods: got.bought } }
++        (ctx.scratch.promisePay ??= []).push([country, p, part]) }
++      const floor = sum(rows.map(x => x.floor)); spent += grant; cost += used
++      entries.push({ target: l.entry.target, mandatory: !!l.entry.mandatory, floor, grant }); bookLine(ctx, country, l.id, l.due ?? floor, used); flow(p ? 'promises' : l.entry.target.kind === 'item' ? l.id : 'scopeSpending', -used) })
++    for (const l of all) if (PAID_FIRST.includes(l.id)) { bookLine(ctx, country, l.id, l.due, first[l.id]); if (l.id !== 'priceBands' && l.due > 0) entries.push({ target: l.entry.target, mandatory: l.id === 'debt', floor: Math.min(l.due, l.entry.floor ?? l.due), grant: first[l.id] }) }
++    const upkeep = r.rows.filter(x => x.mandatory && lines[x.i].due === null), need = sum(upkeep.map(x => x.floor))
++    g.upkeepFraction = need > 0 ? clamp01(1 - sum(upkeep.map(x => x.grant)) / need) : 0
++    g.poolUnmet = poolUnmetFrom(r.rows)                                 // per-pool upkeep shortfall (kb rev 2); replaces last turn's value, read by produceCCO next turn
++    const revenue = ctx.scratch.tax[country] ?? 0, tax = ctx.scratch.taxOnly?.[country] ?? revenue, loan = g.borrowedThisTurn ?? 0; g.lastRevenue = revenue
++    g.ledger = Math.max(0, start + kind - before + lv.proceeds - cost + revenue + loan); g.borrowedThisTurn = 0
++    flow('debt', -service); flow('subsidies', -lv.subsidies); flow('priceBands', -lv.bands); flow('bandSales', lv.proceeds); flow('upkeep', kind); flow('tax', tax); flow('tariffs', revenue - tax); flow('loans', loan)
++    if (ctx.report?.ledger) ctx.report.ledger[country] = { start, inKind: kind, spent: spent + before, end: g.ledger, upkeepUnmet: g.upkeepFraction, entries } } }      // read by engine/preview.js
++
++/** After the Ledger step: the people get what was set aside for the promises. */
++export function payPromises(ctx) { for (const [country, p, part] of ctx.scratch.promisePay ?? []) settle(ctx, country, p, part) }
+diff --git a/src/modules/economics/levers.js b/src/modules/economics/levers.js
+index 456d81d..a6ca0b3 100644
+--- a/src/modules/economics/levers.js
++++ b/src/modules/economics/levers.js
+@@ -1,13 +1,15 @@
+ // economics/levers.js — the Government's levers on supply (economics__kb "Supply response", Government levers, confirmed 2026-12-19): a standing price band per good
+ // (buy below a floor, sell above a ceiling) and a per-unit production subsidy. The third lever, the planning-posture tilt of the profit signal, is in adapt.js.
+-// Both levers spend only a share of the start-of-turn Ledger (so they cannot starve the mandatory upkeep): `ctx.scratch.lever[country] = {spend, proceeds}`, read by ledgerUpdate. All numbers are placeholders.
++// Both levers spend only a share of the start-of-turn Ledger (so they cannot starve the mandatory upkeep): `ctx.scratch.lever[country] = {subsidies, bands, proceeds}`, read by ledgerUpdate; the spending priorities (budget.js) may allow less. All numbers are placeholders.
+ import { purchase, buyQuote } from './trade.js'
++import { planned } from './budget.js'
++import { parseCellKey } from '../../kernel/ids.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ export const LEVER_DEFAULTS = { 'band.step': 0.25, 'band.budgetShare': 0.2, 'subsidy.budgetShare': 0.3 }
+ export const leverKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? LEVER_DEFAULTS[k]
+ const gov = (ctx, c) => ctx.state.admin.governments[c]
+ export const subsidyOf = (ctx, country, good) => gov(ctx, country)?.subsidies?.[good] ?? 0
+-const book = (ctx, country) => ((ctx.scratch.lever ??= {})[country] ??= { spend: 0, proceeds: 0 })
++const book = (ctx, country) => ((ctx.scratch.lever ??= {})[country] ??= { subsidies: 0, bands: 0, proceeds: 0 })
+ const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
+ 
+ export function registerLeverActions(reg) {
+@@ -32,16 +34,21 @@ export function registerLeverActions(reg) {
+ export function applyPriceBands(ctx, h, L0) {
+   for (const country of Object.keys(ctx.state.admin.governments).sort()) { const g = gov(ctx, country), bands = g.priceBands; if (!bands || !Object.keys(bands).length) continue
+     const p = capitalOf(ctx, country); if (!p) continue
+-    const zone = ctx.derive.economics.zoneOf(p), b = book(ctx, country), room = () => Math.max(0, leverKey(ctx, 'band.budgetShare') * (L0[country] ?? 0) - b.spend), step = leverKey(ctx, 'band.step')
++    const zone = ctx.derive.economics.zoneOf(p), b = book(ctx, country), room = () => Math.max(0, Math.min(leverKey(ctx, 'band.budgetShare') * (L0[country] ?? 0) - b.subsidies, planned(ctx, country, 'priceBands')) - b.bands), step = leverKey(ctx, 'band.step')
+     for (const good of Object.keys(bands).sort()) { const { floor, ceiling } = bands[good], m = ctx.state.economy.lastMarket?.[zone]?.[good]; if (!m) continue
+-      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * Math.max(0, m.stock - m.demand), p, room()); b.spend += got.cost }
++      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * Math.max(0, m.stock - m.demand), p, room()); b.bands += got.cost }
+       else if (ceiling != null && m.price > ceiling) { const q = Math.min(g.inventory?.[good] ?? 0, step * Math.max(0, m.demand - m.stock)); if (q > 1e-9) { g.inventory[good] -= q; h.add(zone, good, q); b.proceeds += q * buyQuote(ctx, p, good).price } } } } }
+ 
++const ownerOfCell = ctx => k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
++/** [cell key, what the subsidies promise it for this turn's production]. */
++export function subsidyDues(ctx, country, countryOfCell = ownerOfCell(ctx)) {
++  const subs = gov(ctx, country).subsidies ?? {}, out = []
++  for (const [k, goods] of Object.entries(ctx.scratch.prod)) if (countryOfCell(k) === country) { const due = sum(Object.entries(goods).map(([good, q]) => (subs[good] ?? 0) * Math.max(0, q))); if (due > 0) out.push([k, due]) }
++  return out }
+ /** Before Requisition: each producing cell of a Country is paid the Country's subsidy per unit it produced, from the Ledger share `subsidy.budgetShare` (pro rata when the share is short). */
+-export function paySubsidies(ctx, L0, countryOfCell) {
++export function paySubsidies(ctx, L0, countryOfCell = ownerOfCell(ctx)) {
+   for (const country of Object.keys(ctx.state.admin.governments).sort()) { const g = gov(ctx, country), subs = g.subsidies; if (!subs || !Object.keys(subs).length) continue
+-    const dues = []; for (const [k, goods] of Object.entries(ctx.scratch.prod)) if (countryOfCell(k) === country) { const due = sum(Object.entries(goods).map(([good, q]) => (subs[good] ?? 0) * Math.max(0, q))); if (due > 0) dues.push([k, due]) }
+-    const total = sum(dues.map(x => x[1])), b = book(ctx, country), cap = Math.max(0, leverKey(ctx, 'subsidy.budgetShare') * (L0[country] ?? 0)), f = total > cap ? cap / total : 1
++    const dues = subsidyDues(ctx, country, countryOfCell), total = sum(dues.map(x => x[1])), b = book(ctx, country), cap = Math.max(0, Math.min(leverKey(ctx, 'subsidy.budgetShare') * (L0[country] ?? 0), planned(ctx, country, 'subsidies'))), f = total > cap ? cap / total : 1
+     if (!(total > 0)) continue
+     for (const [k, due] of dues) ctx.state.polity.cells[k].wealth += due * f
+-    b.spend += total * f } }
++    b.subsidies += total * f } }
+diff --git a/src/modules/economics/promises.js b/src/modules/economics/promises.js
+new file mode 100644
+index 0000000..c8d32a3
+--- /dev/null
++++ b/src/modules/economics/promises.js
+@@ -0,0 +1,54 @@
++// economics/promises.js — what the Government has promised in a debate and could not pay at once (actions__kb, Government spending).
++// governments[c].promises = [{ id, type, params, unit: 'wealth' | <good>, total, paid, since, question }]: a debt to the people of its scope, not to a lender.
++// An act can become a promise when its action type declares `obligation` = { unit(params), total(params), pay(ctx, country, params, amount, total), targets(ctx, country, params) } and the act answers a debate (`answerOf`).
++// Payment: at once from what the Government has (step 2), then every turn through its spending priorities (budget.js), goods from the inventory first. Numbers are placeholders.
++export const PROMISE_DEFAULTS = { 'promise.grievance': 0.3 }      // the Fairness modifier while the whole promise is unpaid; scaled by the unpaid share
++export const promiseKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? PROMISE_DEFAULTS[k]
++const EPS = 1e-6, gov = (ctx, c) => ctx.state.admin.governments[c]
++export const owedOn = p => Math.max(0, p.total - p.paid)
++export const openPromises = g => (g?.promises ?? []).filter(p => owedOn(p) > EPS)
++const specOf = (ctx, type) => ctx.registry.get(type).obligation
++const hasOf = (g, unit) => Math.max(0, (unit === 'wealth' ? g.ledger : g.inventory?.[unit]) ?? 0)
++
++/** What the Government lacks today to carry out `act`: null when it is covered or the act can not become a promise, else { unit, need, have }. */
++export function shortfallOf(ctx, act, spec = specOf(ctx, act.type)) {
++  const g = gov(ctx, act.actor?.country); if (!spec || !g) return null
++  const unit = spec.unit(act.params), need = spec.total(act.params), have = hasOf(g, unit)
++  return need > have + EPS ? { unit, need, have } : null }
++
++/** Pays `amount` of an act out of the Government's means. */
++function hand(ctx, country, spec, params, unit, amount, total) {
++  const g = gov(ctx, country); if (unit === 'wealth') g.ledger -= amount; else g.inventory[unit] = Math.max(0, g.inventory[unit] - amount)
++  spec.pay(ctx, country, params, amount, total) }
++
++/** The `apply` of an act that can become a promise. An act of its own needs the whole amount (its `validate` says so); an answer to a debate pays what there is and owes the rest. */
++export function payOrPromise(ctx, act, spec = specOf(ctx, act.type)) {
++  const country = act.actor.country, g = gov(ctx, country), unit = spec.unit(act.params), total = spec.total(act.params), short = shortfallOf(ctx, act, spec)
++  if (short && !act.answerOf) return
++  const now = short ? short.have : total
++  if (now > EPS) hand(ctx, country, spec, act.params, unit, now, total)
++  if (short) (g.promises ??= []).push({ id: ctx.nextId('pr'), type: act.type, params: act.params, unit, total, paid: now > EPS ? now : 0, since: ctx.state.meta.turn, question: act.answerOf }) }
++
++/** Hands over what the inventory already holds of the promised goods, in the order given. */
++export function deliverFromStock(ctx, country, promises) {
++  const g = gov(ctx, country)
++  for (const p of promises) { if (p.unit === 'wealth') continue
++    const q = Math.min(owedOn(p), hasOf(g, p.unit)); if (q > EPS) { hand(ctx, country, specOf(ctx, p.type), p.params, p.unit, q, p.total); p.paid += q } } }
++
++/** Passes on money the budget has already taken off the Ledger (`cash`), or goods it has just bought into the inventory (`goods`). */
++export function settle(ctx, country, p, { cash = 0, goods = 0 }) {
++  if (cash > 0) specOf(ctx, p.type).pay(ctx, country, p.params, cash, p.total)
++  if (goods > 0) hand(ctx, country, specOf(ctx, p.type), p.params, p.unit, goods, p.total)
++  p.paid += cash + goods }
++
++/** End of the payments of a turn: kept promises leave the list and the spending priorities; the people of a promise still open after its first turn hold it against the Government (one Fairness modifier per promise, renewed while it is owed). */
++export function closePromises(ctx) {
++  const turn = ctx.state.meta.turn
++  for (const [country, g] of Object.entries(ctx.state.admin.governments)) { if (!g.promises?.length) continue
++    g.promises = openPromises(g).filter(p => specOf(ctx, p.type).targets(ctx, country, p.params).length)        // nobody left to pay: the promise lapses
++    const open = new Set(g.promises.map(p => `promise:${p.id}`))
++    if (g.spendingDial) g.spendingDial.entries = g.spendingDial.entries.filter(e => !String(e.target?.id ?? '').startsWith('promise:') || open.has(e.target.id))
++    for (const p of g.promises) { if (p.since >= turn) continue
++      const value = promiseKey(ctx, 'promise.grievance') * owedOn(p) / p.total, id = `promise.${p.id}`
++      for (const k of specOf(ctx, p.type).targets(ctx, country, p.params)) { const c = ctx.state.polity.cells[k]
++        c.fairnessMods = [...(c.fairnessMods ?? []).filter(m => m.id !== id), { id, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'promise' }] } } } }
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index da250d8..bcaa52a 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -1,14 +1,15 @@
+ // economics/step.js — step 3, fixed resolution order. Scratch state lives on ctx.scratch only.
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { resolveState, covers } from '../../kernel/scope.js'
+-import { resolveAllocation } from '../../kernel/allocation.js'
+ import { scopeCtx } from '../administration/module.js'
+ import * as D from './derive.js'
+ import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
+ import { ritualDemand, harvestBonus, resolveRituals, collectEstateTariffs } from './ritual.js'
+-import { upkeepInKind, dialPurchases, borrowRoom } from './treasury.js'
++import { borrowRoom } from './treasury.js'
+ import { capacityOf, spoilage, warehouseUpkeep, tariffOf, rateOn, collectTariffs } from './trade.js'
+-import { poolUnmetFrom } from './upkeep.js'
++import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
++import { closePromises } from './promises.js'
++import { bookTax } from '../../kernel/books.js'
+ import { refocus } from './adapt.js'
+ import { minRecord } from '../polity/transfer.js'
+ import { applyPriceBands, paySubsidies } from './levers.js'
+@@ -239,6 +240,13 @@ function taxation(ctx) {
+     const rec = ctx.scratch.income?.[k]; if (rec) { rec.purchases = c.purchases; rec.tax = { market: rate.market * c.salesValue, wealth: rate.wealth * c.wealth, due, paid } }
+     c.cash -= paid; c.wealth = c.wealth + c.salesValue - c.purchases - paid; if (c.wealth < 0) c.wealth = 0       // Wealth never negative
+     ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + paid } }
++/** For the books: what the tax law brought in, before tariffs join the sum, by its two rates and by who paid. */
++function recordTaxes(ctx) {
++  ctx.scratch.taxOnly = { ...ctx.scratch.tax }; const by = {}
++  for (const [k, { tax }] of Object.entries(ctx.scratch.income)) { if (!(tax.paid > 0)) continue
++    const b = (by[countryOfCell(ctx, k)] ??= { market: 0, wealth: 0, estate: {}, region: {} }), { estate, region } = parseCellKey(k), market = tax.paid * tax.market / tax.due
++    b.market += market; b.wealth += tax.paid - market; b.estate[estate] = (b.estate[estate] ?? 0) + tax.paid; b.region[region] = (b.region[region] ?? 0) + tax.paid }
++  for (const [country, b] of Object.entries(by)) bookTax(ctx, country, b) }
+ const govOfDebtor = d => (String(d).startsWith('gov:') ? String(d).slice(4) : null)         // a Government debtor is the id `gov:<country>` (2026-11-29)
+ /** Loans are tracked only for cells holding at least `debt.trackMinPopShare` of their Country's people; smaller ones neither borrow nor lend. 0 = every cell. */
+ export function loanTracked(ctx) {
+@@ -255,7 +263,7 @@ function debtService(ctx) {
+     if (!gc && owed < min) { const back = Math.min(owed, debtor.wealth); debtor.wealth -= back; creditor.wealth += back; continue }   // a debt too small to carry is repaid and closed
+     const z = D.cellZone(ctx, gc ? o.creditor : o.debtor), rate = e.lastRate?.[z] ?? ctx.T('credit.r0'), due = o.principal * rate
+     let paid
+-    if (gc) { paid = Math.min(due, Math.max(0, (debtor.ledger ?? 0) - (ctx.scratch.govService[gc] ?? 0))); ctx.scratch.govService[gc] = (ctx.scratch.govService[gc] ?? 0) + paid }   // a Government pays from the start-of-turn Ledger (ledgerUpdate deducts it)
++    if (gc) { paid = Math.min(due, Math.max(0, Math.min(debtor.ledger ?? 0, planned(ctx, gc, 'debt')) - (ctx.scratch.govService[gc] ?? 0))); ctx.scratch.govService[gc] = (ctx.scratch.govService[gc] ?? 0) + paid }   // a Government pays from the start-of-turn Ledger (ledgerUpdate deducts it)
+     else { paid = Math.min(due, debtor.wealth); debtor.wealth -= paid }
+     creditor.wealth += paid; o.arrears += due - paid
+     if (o.arrears > ctx.T('debt.arrearsLimit') * o.principal) ctx.polityQueue.defaults ??= [], ctx.polityQueue.defaults.push({ creditor: o.creditor, debtor: o.debtor, principal: o.principal })
+@@ -285,20 +293,6 @@ function creditClearing(ctx) {                                         // greedy
+       if (!loan) { open.set(k, loan = { id: `o${e.obligations.length}.${ctx.state.meta.turn}`, creditor: l.k, debtor: b.k, principal: 0, arrears: 0 }); e.obligations.push(loan) }
+       loan.principal += amt } } }
+   for (const g of Object.values(ctx.state.admin.governments)) g.borrowRequest = 0 }                  // a request is for this turn only; the unmet part lapses
+-function ledgerUpdate(ctx, L0) {
+-  for (const country of Object.keys(ctx.state.admin.governments)) { const g = gov(ctx, country), start = L0[country]
+-    const kind = upkeepInKind(ctx, country, g.spendingDial)                              // upkeep paid from the inventory first counts as extra budget
+-    const lv = ctx.scratch.lever?.[country] ?? { spend: 0, proceeds: 0 }                  // price band purchases and subsidies came off the start-of-turn Ledger first (levers.js)
+-    const r = resolveAllocation(g.spendingDial ?? { entries: [] }, Math.max(0, start + kind - lv.spend), scopeCtx(ctx, country))
+-    for (const row of r.rows) if (typeof row.u === 'string' && row.u.startsWith('item:') && row.grant > 0) { const m = ((ctx.scratch.itemGrants ??= {})[country] ??= {}), id = row.u.slice(5); m[id] = (m[id] ?? 0) + row.grant }   // read by War (standingSubsidy)
+-    const spent = sum(r.rows.map(x => x.grant)); const mand = r.rows.filter(x => x.mandatory), need = sum(mand.map(x => x.floor))
+-    g.upkeepFraction = need > 0 ? clamp01(1 - sum(mand.map(x => x.grant)) / need) : 0
+-    g.poolUnmet = poolUnmetFrom(r.rows)                                 // per-pool upkeep shortfall (kb rev 2); replaces last turn's value, read by produceCCO next turn
+-    const refund = dialPurchases(ctx, country, r.rows); g.lastRevenue = ctx.scratch.tax[country] ?? 0
+-    g.ledger = Math.max(0, start + kind - lv.spend + lv.proceeds - spent + refund - (ctx.scratch.govService?.[country] ?? 0) + (ctx.scratch.tax[country] ?? 0) + (g.borrowedThisTurn ?? 0)); g.borrowedThisTurn = 0
+-    if (ctx.report?.ledger) ctx.report.ledger[country] = { start, inKind: kind, spent, end: g.ledger, upkeepUnmet: g.upkeepFraction,   // read by engine/preview.js
+-      entries: (g.spendingDial?.entries ?? []).map((e, i) => { const rs = r.rows.filter(x => x.i === i); return { target: e.target, mandatory: !!e.mandatory, floor: sum(rs.map(x => x.floor)), grant: sum(rs.map(x => x.grant)) } }) } } }      // Government debt service comes out of the start-of-turn Ledger too
+-
+ import { stepTeaching } from './teaching.js'
+ import { stepNonMaterial } from './nonmaterial.js'
+ import { stepDefection } from './defection.js'
+@@ -309,8 +303,8 @@ export function step3(ctx) {
+   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
+   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
+   openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+-  production(ctx); landSplit(ctx); flow('subsidies', () => paySubsidies(ctx, L0, k => countryOfCell(ctx, k))); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx)
+-  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
++  production(ctx); landSplit(ctx); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => zoneAdd(ctx, ctx.scratch.zs, z, g, q) }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); recordTaxes(ctx)
++  flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeIncome(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx)
+   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
+   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
+   ctx.state.economy.coinage.lastVolume = Math.max(1e-9, sum(Object.values(cells(ctx)).map(c => c.salesValueBase ?? 0)))
+diff --git a/src/modules/economics/trade.js b/src/modules/economics/trade.js
+index 853ca63..01c4736 100644
+--- a/src/modules/economics/trade.js
++++ b/src/modules/economics/trade.js
+@@ -2,6 +2,8 @@
+ import { regionCells as keysIn } from './derive.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import * as D from './derive.js'
++import { bookFlow, bookLine } from '../../kernel/books.js'
++import { keptBack } from './budget.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+ export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20 }
+ export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEFAULTS[k]
+@@ -21,12 +23,15 @@ export function spoilage(ctx) {
+     for (const g of goods) { const good = ctx.ruleset.goods[g]
+       w.stock[g] *= 1 - clamp01(over * scale * (good.decayRate ?? 0) * (good.perishable ? 1 : slow))
+       if (!good.perishable) w.stock[g] *= 1 - theft } } }
++export const warehouseDues = (ctx, country) => sum(Object.entries(ctx.state.economy.warehouses).filter(([p, w]) => w.built > 0 && ctx.state.world.provinces[p]?.owner === country).map(([, w]) => w.built * tradeKey(ctx, 'warehouse.upkeep')))
+ /** Built capacity costs upkeep from the Ledger; the unpaid share of it falls down. */
+ export function warehouseUpkeep(ctx) {
++  const total = {}
+   for (const [p, w] of Object.entries(ctx.state.economy.warehouses)) { if (w.private > 0) w.private *= 1 - tradeKey(ctx, 'warehouse.upkeep')      // private granaries wear out
+     if (!(w.built > 0)) continue
+-    const g = ctx.state.admin.governments[ctx.state.world.provinces[p]?.owner]; const due = w.built * tradeKey(ctx, 'warehouse.upkeep'); if (!g) continue
+-    const paid = Math.min(due, Math.max(0, g.ledger ?? 0)); g.ledger = (g.ledger ?? 0) - paid; if (due > 0) w.built *= paid / due } }
++    const country = ctx.state.world.provinces[p]?.owner, g = ctx.state.admin.governments[country], due = w.built * tradeKey(ctx, 'warehouse.upkeep'); if (!g) continue
++    const t = (total[country] ??= { due: 0, paid: 0 }), paid = Math.min(due, Math.max(0, Math.min(g.ledger ?? 0, keptBack(ctx, country, 'warehouses') - t.paid))); g.ledger = (g.ledger ?? 0) - paid; t.due += due; t.paid += paid; if (due > 0) w.built *= paid / due }
++  for (const [c, t] of Object.entries(total)) { bookFlow(ctx, c, 'warehouses', -t.paid); bookLine(ctx, c, 'warehouses', t.due, t.paid) } }
+ 
+ // ---- State tariffs: one rate per Country on goods crossing its border between zones
+ export const tariffOf = (ctx, country) => ctx.state.economy?.tariffs?.[country] ?? 0
+diff --git a/src/modules/economics/treasury.js b/src/modules/economics/treasury.js
+index 3c242e5..077b6a9 100644
+--- a/src/modules/economics/treasury.js
++++ b/src/modules/economics/treasury.js
+@@ -16,7 +16,7 @@ export function upkeepInKind(ctx, country, dial) {
+   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
+     const q = Math.min(inv[g], (due - got) / price); inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
+   return got }
+-const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
++export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
+ 
+ // ---- the spending dial as buyer: an item `buy:<good>` spends its grant on the capital zone's market; what finds no seller returns to the Ledger
+ export function dialPurchases(ctx, country, rows) {
+diff --git a/src/modules/polity/reforms.js b/src/modules/polity/reforms.js
+index 74e5413..4eea86e 100644
+--- a/src/modules/polity/reforms.js
++++ b/src/modules/polity/reforms.js
+@@ -4,6 +4,9 @@ import { cellsOfCountry } from '../worldmap/regions.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { covers } from '../../kernel/scope.js'
+ import { addOpinionMod } from './cellstate.js'
++import { payOrPromise } from '../economics/promises.js'
++import { keptBack } from '../economics/budget.js'
++import { bookFlow, bookLine } from '../../kernel/books.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+ export const REFORM_DEFAULTS = { 'gift.opinion': 0.2, 'forgive.opinion': 0.3, 'reform.grievance': 0.5, 'reform.costPerHead': 1, 'reform.maxShift': 0.1, 'persuade.standingPop': 10 }
+ export const reformKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? REFORM_DEFAULTS[k]
+@@ -12,6 +15,7 @@ const countryCells = (ctx, country) => cellsOfCountry(ctx, country).map(([k]) =>
+ /** Cells of the Country inside `{scope}` (the shared scope syntax), `{cell}` or `{region}`. */
+ export const targetCells = (ctx, country, p) => countryCells(ctx, country).filter(k => (p.scope ? covers(p.scope, k, { country, cellCountry: () => country }) : p.cell ? k === p.cell : p.region ? parseCellKey(k).region === p.region : false))
+ const reformCells = (ctx, country, p) => countryCells(ctx, country).filter(k => { const x = parseCellKey(k); return x.nation === p.nation && (!p.estate || x.estate === p.estate) })
++const populated = (ctx, ks) => ks.filter(k => cells(ctx)[k].population > 0), peopled = (ctx, country, p) => populated(ctx, targetCells(ctx, country, p)), reformed = (ctx, country, p) => populated(ctx, reformCells(ctx, country, p))
+ const opinion = (ctx, c, id, value) => addOpinionMod(c, { id: `${id}.${ctx.state.meta.turn}`, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn: ctx.state.meta.turn, source: 'government' })
+ /** Shifts a Profile: `pool` gains `shift` of the weight, the others shrink to match (weights keep their total). */
+ export function shiftProfile(profile, pool, shift) {
+@@ -23,22 +27,21 @@ export function shiftProfile(profile, pool, shift) {
+ /** Step 5: standing Persuasion spends its amount from the Ledger every turn for a small, decaying rise in Opinion on the chosen Estate's cells (all cells when none is named). */
+ export function standingPersuasion(ctx) {
+   for (const [country, g] of Object.entries(ctx.state.admin?.governments ?? {})) { const s = g.standingPersuasion; if (!s) continue
+-    const ks = countryCells(ctx, country).filter(k => !s.estate || parseCellKey(k).estate === s.estate), pop = sum(ks.map(k => cells(ctx)[k].population)), paid = Math.min(s.amount, Math.max(0, g.ledger ?? 0))
++    const ks = countryCells(ctx, country).filter(k => !s.estate || parseCellKey(k).estate === s.estate), pop = sum(ks.map(k => cells(ctx)[k].population)), paid = Math.min(s.amount, Math.max(0, g.ledger ?? 0), keptBack(ctx, country, 'persuasion'))
+     if (!(paid > 0 && pop > 0)) continue
+-    g.ledger -= paid
++    g.ledger -= paid; bookFlow(ctx, country, 'persuasion', -paid); bookLine(ctx, country, 'persuasion', s.amount, paid)
+     const value = Math.min(0.1, paid * reformKey(ctx, 'persuade.standingPop') / pop); for (const k of ks) opinion(ctx, cells(ctx)[k], 'standing', value) } }
+ 
+ export function registerReformActions(reg) {
+   const govOf = (ctx, a) => (a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] ?? null : null), no = r => ({ ok: false, reasons: [r] })
+-  const add = (id, cls, domain, validate, apply) => reg.register({ id, module: 'polity', class: cls, gateDomain: () => domain, defaultVisibility: 'public', costs: () => [], validate, apply })
++  const add = (id, cls, domain, validate, apply, obligation) => reg.register({ id, module: 'polity', class: cls, gateDomain: () => domain, defaultVisibility: 'public', costs: () => [], validate, apply: obligation ? (ctx, a) => payOrPromise(ctx, a, obligation) : apply, ...(obligation ? { obligation } : {}) })
+ 
+   add('grantWealth', 'event', null, (ctx, a) => { const g = govOf(ctx, a), p = a.params ?? {}
+     if (!g) return no('a Government act'); if (!(p.amount > 0)) return no('the amount must be above 0')
+     if (!targetCells(ctx, a.actor.country, p).length) return no('name a cell, a Region or a scope of the Country')
+-    return (g.ledger ?? 0) >= p.amount ? { ok: true } : no('not enough in the Ledger') },
+-  (ctx, a) => { const g = govOf(ctx, a), ks = targetCells(ctx, a.actor.country, a.params), pop = sum(ks.map(k => cells(ctx)[k].population)); if (!(pop > 0) || g.ledger < a.params.amount) return
+-    g.ledger -= a.params.amount
+-    for (const k of ks) { const c = cells(ctx)[k], share = a.params.amount * c.population / pop; opinion(ctx, c, 'gift', reformKey(ctx, 'gift.opinion') * clamp01(share / Math.max(1, c.salesValue ?? 0))); c.wealth += share } })
++    return a.answerOf || (g.ledger ?? 0) >= p.amount ? { ok: true } : no('not enough in the Ledger') },
++  null, { unit: () => 'wealth', total: p => p.amount, targets: peopled, pay: (ctx, country, p, amount) => { const ks = peopled(ctx, country, p), pop = sum(ks.map(k => cells(ctx)[k].population))
++    for (const k of ks) { const c = cells(ctx)[k], share = amount * c.population / pop; opinion(ctx, c, 'gift', reformKey(ctx, 'gift.opinion') * clamp01(share / Math.max(1, c.salesValue ?? 0))); c.wealth += share } } })
+ 
+   add('forgiveDebts', 'event', 'market', (ctx, a) => { const g = govOf(ctx, a); if (!g) return no('a Government act')
+     const ks = new Set(targetCells(ctx, a.actor.country, a.params ?? {}))
+@@ -57,11 +60,10 @@ export function registerReformActions(reg) {
+ 
+   add('fundIncentive', 'event', null, (ctx, a) => { const bad = profileCheck(ctx, a); if (bad) return no(bad)
+     if (!(a.params.amount > 0)) return no('the amount must be above 0')
+-    return (govOf(ctx, a).ledger ?? 0) >= a.params.amount ? { ok: true } : no('not enough in the Ledger') },
+-  (ctx, a) => { const g = govOf(ctx, a), ks = reformCells(ctx, a.actor.country, a.params), pop = sum(ks.map(k => cells(ctx)[k].population)); if (!(pop > 0) || g.ledger < a.params.amount) return
+-    g.ledger -= a.params.amount
+-    const shift = Math.min(reformKey(ctx, 'reform.maxShift'), a.params.amount / (pop * reformKey(ctx, 'reform.costPerHead')))
+-    for (const k of ks) { const c = cells(ctx)[k]; shiftProfile(c.laborProfile ??= {}, a.params.pool, shift); c.wealth += a.params.amount * c.population / pop } })   // the money is spent among them
++    return a.answerOf || (govOf(ctx, a).ledger ?? 0) >= a.params.amount ? { ok: true } : no('not enough in the Ledger') },
++  null, { unit: () => 'wealth', total: p => p.amount, targets: reformed, pay: (ctx, country, p, amount, total) => { const ks = reformed(ctx, country, p), pop = sum(ks.map(k => cells(ctx)[k].population))
++    const shift = Math.min(reformKey(ctx, 'reform.maxShift'), total / (pop * reformKey(ctx, 'reform.costPerHead'))) * amount / total         // a part payment shifts its part
++    for (const k of ks) { const c = cells(ctx)[k]; shiftProfile(c.laborProfile ??= {}, p.pool, shift); c.wealth += amount * c.population / pop } } })   // the money is spent among them
+ 
+   add('setStandingPersuasion', 'dial', null, (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.amount >= 0 ? { ok: true } : no('the amount must be 0 or more')),
+   (ctx, a) => { const g = govOf(ctx, a); if (a.params.amount > 0) g.standingPersuasion = { amount: a.params.amount, ...(a.params.estate ? { estate: a.params.estate } : {}) }; else delete g.standingPersuasion })
+diff --git a/src/modules/worldmap/claim.js b/src/modules/worldmap/claim.js
+index 6967d38..f8938fb 100644
+--- a/src/modules/worldmap/claim.js
++++ b/src/modules/worldmap/claim.js
+@@ -5,6 +5,7 @@
+ import { once } from '../../kernel/still.js'
+ import { dropRegionIndex } from './regions.js'
+ import { parseCellKey } from '../../kernel/ids.js'
++import { bookFlow } from '../../kernel/books.js'
+ import { neighbors, parseId } from './hex.js'
+ import { canSettle, moveCohort, queueMove } from './migration.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), POOL = 'Builders'
+@@ -81,7 +82,7 @@ export const claimLandUtility = (ctx, key) => claimMotive(ctx, key) - ctx.T('cla
+ export function runClaim(ctx, m, used) {
+   if (m.kind === 'claim') {
+     const plan = planClaim(ctx, m.country, m.province, used); if (!plan.ok) return null
+-    const cost = ctx.T('claim.cost'); ctx.state.admin.governments[m.country].ledger -= cost
++    const cost = ctx.T('claim.cost'); ctx.state.admin.governments[m.country].ledger -= cost; bookFlow(ctx, m.country, 'landClaims', -cost)
+     hire(ctx, plan.region, cost, used); take(ctx, m.province, m.country, plan.region); ctx.bump?.()
+     return { kind: 'claim', country: m.country, province: m.province, region: plan.region, cost } }
+   const check = checkClaimLand(ctx, m.cell, m, used); if (!check.ok) return null
+diff --git a/src/modules/worldmap/migration.js b/src/modules/worldmap/migration.js
+index 1819d9a..505ff9b 100644
+--- a/src/modules/worldmap/migration.js
++++ b/src/modules/worldmap/migration.js
+@@ -7,6 +7,7 @@ import { covers } from '../../kernel/scope.js'
+ import { transferCohort, opinionModDecay, withDebtIndex } from '../polity/transfer.js'
+ import { addOpinionMod } from '../polity/cellstate.js'
+ import { neighbors, parseId } from './hex.js'
++import { watchLedgers } from '../../kernel/books.js'
+ import { growthFactor } from './population.js'
+ import { runClaim } from './claim.js'
+ import { provincesOfRegion } from './regions.js'
+@@ -75,7 +76,7 @@ export function colonizeIncentive(ctx, country) {
+ /** Pay `amount` from the Government's ledger to the Nation's cells in the arrival Region, by population; false (nothing taken) when no cell can receive it. */
+ function payArrivals(ctx, g, region, nation, amount) {
+   const cs = Object.values(ctx.state.polity.cells).filter(c => c.region === region && c.nation === nation), tot = sum(cs.map(c => c.population)); if (!(tot > 0)) return false
+-  g.ledger -= amount; for (const c of cs) c.wealth += amount * c.population / tot
++  watchLedgers(ctx, 'settlers', () => { g.ledger -= amount }); for (const c of cs) c.wealth += amount * c.population / tot
+   return true }
+ 
+ // ---------------------------------------------------------------- gradual migration (derived; nothing stored)
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index 330ca84..2177595 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -44,10 +44,9 @@ export async function preflightSheet(app, go) {
+       h('button', { id: 'preflight-go', class: 'primary', onclick: () => { close(); go() } }, 'End turn anyway'), h('button', { onclick: close }, 'Back')))) }
+ 
+ // ---- Allocation Dial: priority stack with waterline, floors, linked surplus sliders, locks
+-export function dialWidget(app, title, type, dial, supply, ests, items = []) {
++export function dialWidget(app, title, type, dial, supply, ests) {
+   let es = structuredClone(dial.entries ?? []).sort((a, b) => a.priority - b.priority); const locks = new Set(), box = h('div')
+   const cellsIn = t => (t.kind === 'item' ? 1 : t.kind === 'empire' ? ests.length : ests.filter(e => covers(t, e.key, {})).length)
+-  const spend = type === 'setSpendingDial', reserve = h('input', { type: 'number', min: 0, value: dial.reserve ?? 0 })
+   const link = (e, v) => { const free = es.filter(x => x !== e && !locks.has(x)), room = 100 - es.filter(x => locks.has(x) && x !== e).reduce((s, x) => s + x.surplusWeight, 0), mine = free.length ? Math.min(v, room) : room, old = free.reduce((s, x) => s + x.surplusWeight, 0)
+     e.surplusWeight = mine; for (const x of free) x.surplusWeight = old ? (x.surplusWeight / old) * (room - mine) : (room - mine) / free.length }
+   const tot = es.reduce((s, e) => s + (e.surplusWeight ?? 0), 0); for (const e of es) e.surplusWeight = tot ? ((e.surplusWeight ?? 0) / tot) * 100 : 100 / es.length
+@@ -60,9 +59,8 @@ export function dialWidget(app, title, type, dial, supply, ests, items = []) {
+         h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
+       h('p', { class: used > supply ? 'err' : 'muted' }, es.length ? `Headroom: ${fmt(supply - used, 0)} (supply ${fmt(supply, 0)} − floors ${fmt(used, 0)})` : 'No entries.')) }
+   draw()
+-  return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es, ...(spend ? { reserve: +reserve.value, sink: dial.sink ?? 'keep' } : {}) } }); await renderAll() } }, 'Apply'),
+-    spend ? [h('label', null, 'Reserve floor ', reserve), h('select', { title: 'Add a standing spending item', onchange: ev => { if (ev.target.value) { es.push({ target: { kind: 'item', id: ev.target.value }, floor: 0, priority: es.length + 1, surplusWeight: 0 }); ev.target.value = ''; draw() } } }, h('option', { value: '' }, 'Add item…'), ['constructTradeInfra', 'setSubsidy', 'setPriceBand', ...items].map(i => h('option', { value: i }, i)))]
+-      : h('button', { id: type === 'setControlAllocation' ? 'draft-control' : 'draft-observation', onclick: () => openDraft(type) }, 'Add entry for current Scope'))) }
++  return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es } }); await renderAll() } }, 'Apply'),
++    h('button', { id: type === 'setControlAllocation' ? 'draft-control' : 'draft-observation', onclick: () => openDraft(type) }, 'Add entry for current Scope'))) }
+ 
+ // ---- explorer: any readout, opened level by level, six children at a time
+ export function explore(value, label = 'Explore everything') {
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 15df798..dc7b248 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -63,4 +63,5 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
+ .deb-tri{display:inline-flex;gap:8px}.deb-num{width:72px}.deb-goods{overflow-x:auto;max-height:300px}tr.deb-rel{background:rgba(224,138,30,.2);font-weight:600}
+ /* Scope Breakdown (views/breakdown.js) */
+ .bd-ok{color:var(--ok)}.bd-bad{color:var(--bad)}.bd-head>*{display:inline-block;margin-right:8px}.bd-fold{margin:4px 0}.bd-fold>summary{cursor:pointer}.bd-fold .bd-fold{margin-left:10px}
+-.bd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 16px;align-items:start}
++/* Government ledger (views/ledger.js) */
++.led-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 16px;align-items:start}.led-name{flex:1 1 200px}.led-grip{cursor:grab;padding:0 4px}.led-rank{min-width:1.4em;text-align:right}.led-line.drop{border-top:2px solid var(--accent)}
+diff --git a/src/ui/views/apparatus.js b/src/ui/views/apparatus.js
+index f9c81f6..292eeb8 100644
+--- a/src/ui/views/apparatus.js
++++ b/src/ui/views/apparatus.js
+@@ -27,7 +27,6 @@ export async function render(app) {
+       kv({ 'Control bonus (Demotion)': g.controlBonus, 'Martial-law cost': g.martialCost, 'Propaganda draw (Coordination)': g.propagandaDraw })),
+     slate, emergency,
+     dialWidget(app, 'Control Allocation Dial', 'setControlAllocation', g.controlDial, sl.controlSupply, est), dialWidget(app, 'Observation Dial', 'setObservationAllocation', g.observationDial, sl.observationSupply, est),
+-    dialWidget(app, `Spending Dial (Ledger ${fmt(g.ledger)})`, 'setSpendingDial', g.spendingDial, g.ledger, est, app.rules.goods.map(x => `buy:${x}`)),
+     card('Government propaganda', g.propaganda.length ? table([{ key: 'id', label: 'id' }, { key: 'amount', label: 'Coordination', num: true }, { key: 'ideal', label: 'ideal', render: r => (r.ideal ? JSON.stringify(r.ideal) : 'amalgam') }, { key: 'targets', label: 'targets', render: r => scopeLabel(r.targets?.kind === 'empire' ? { kind: 'empire' } : r.targets) }], g.propaganda) : h('p', { class: 'muted' }, 'No propaganda running.'),
+       h('div', { class: 'row' }, h('button', { onclick: () => openDraft('propaganda') }, 'Start propaganda for the current Scope'), h('button', { onclick: () => openDraft('liftPropaganda') }, 'Lift'))))
+ }
+diff --git a/src/ui/views/breakdown.js b/src/ui/views/breakdown.js
+index 3efef2e..5f78db1 100644
+--- a/src/ui/views/breakdown.js
++++ b/src/ui/views/breakdown.js
+@@ -1,9 +1,10 @@
+-// ui/views/breakdown.js — what makes up the needs, the Opinion and the income of a cell, a Region or the Empire (ui__kb, Scope Breakdown). Drawn in Polity > Estates and in the docked cards.
++// ui/views/breakdown.js — what makes up the needs, the Opinion and the income of a cell, a Region or the Empire (ui__kb, Scope Breakdown). Drawn in the right window: the docked cards, and the global Scope on the Map and in Polity > Estates.
+ import { h, bar, fmt } from '../dom.js'
+ import { select } from '../app.js'
+ const NAMES = { subsistence: 'Subsistence', comfort: 'Comfort', luxury: 'Luxury', identity_autonomy: 'Identity and autonomy', solidarity: 'Solidarity', purpose_meaning: 'Purpose', faith_cosmology: 'Faith', security: 'Security', excellence: 'Excellence', superiority: 'Superiority', pleasure: 'Pleasure', fairness: 'Fairness' }
+ const WHY = { stock: 'sold out', money: 'could not afford', barred: 'no market access' }
+-const name = id => NAMES[id] ?? id, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
++export const needName = id => NAMES[id] ?? id
++const name = needName, num = x => (x > 0 && x < 10 ? String(+x.toFixed(1)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : x > 0.99 && x < 1 - 1e-6 ? '>99%' : `${Math.round(x * 100)}%`)
+ const signed = x => `${x > 0 ? '+' : '\u2212'}${Math.abs(x).toFixed(Math.abs(x) < 0.01 ? 3 : 2)}`
+ const MET = 0.995
+ // what the player opened or closed survives re-renders (UI-local, as for cards)
+@@ -46,12 +47,12 @@ function income(i, whole) {
+       sect('Taxes'), h('tr', null, h('td', null, h('b', null, 'Taxes paid')), h('td', { class: 'num' }, h('b', null, `${num(t.paid)} (${t.ofIncome == null ? '\u2014' : pct(t.ofIncome)} of income)`))),
+       line('Required by law', num(t.due), t.due - t.paid > 0.5 ? 'bd-bad' : ''), t.market > 0 ? line('  of it on sales', num(t.market)) : null, t.wealth > 0 ? line('  of it on wealth', num(t.wealth)) : null, !whole && t.ofRevenue != null ? line('Share of the Country\u2019s tax revenue', pct(t.ofRevenue)) : null,
+       sect('Other spending'), i.spent.map(s => line(s.label, share(s.value))), i.requisition > 0 ? line('Requisitioned goods (base value)', num(i.requisition)) : null, i.borrowed > 0 ? line('Newly borrowed', num(i.borrowed)) : null, i.lent > 0 ? line('Newly lent', num(i.lent)) : null),
+-    muted('Percentages are of income. Gifts, resettlement and other orders are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
++    muted('Percentages are of income. Grants by order and resettlement are not counted.', i.unrecorded ? ` ${i.unrecorded} new cell(s) have no record yet.` : '')] }
+ 
+-/** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}; `columns` lays them side by side. */
+-export async function breakdown(app, scope, { columns = false } = {}) {
++/** The three breakdowns of one scope. `scope` = {country?, nation?, estate?, region?}. */
++export async function breakdown(app, scope) {
+   const b = await app.q('breakdown', scope); if (!b.cells) return muted('No people here.')
+   const whole = !scope.nation && !scope.estate && !scope.region
+-  return h('div', { class: `breakdown ${columns ? 'bd-cols' : ''}` }, fold('needs', h('b', null, 'Needs'), needs(b), true),
++  return h('div', { class: 'breakdown' }, fold('needs', h('b', null, 'Needs'), needs(b), true),
+     fold('opinion', h('span', { class: 'bd-head' }, h('b', null, 'Opinion of the Government'), bar(b.opinion.value, { min: -1, max: 1, signed: true, tone: b.opinion.value < 0 ? 'bad' : 'ok' }), fmt(b.opinion.value)), opinion(b.opinion), true),
+     fold('income', h('span', { class: 'bd-head' }, h('b', null, 'Income and taxes'), b.income ? h('span', { class: 'muted' }, num(b.income.total)) : null), income(b.income, whole), true)) }
+diff --git a/src/ui/views/debugGrievance.js b/src/ui/views/debugGrievance.js
+new file mode 100644
+index 0000000..a528f2c
+--- /dev/null
++++ b/src/ui/views/debugGrievance.js
+@@ -0,0 +1,10 @@
++// ui/views/debugGrievance.js — DEBUG ONLY (Debug Mode, Polity > Estates): sets the grievance of the global Scope by hand, to bring up Questions for testing.
++import { h, card } from '../dom.js'
++import { renderAll } from '../app.js'
++import { breakdownTitle, needName } from './breakdown.js'
++const pct = x => `${Math.round(x * 100)}%`
++export async function grievanceDebug(app) {
++  const scope = { country: app.me(), ...app.ui.filter }, need = (app.ui.debugNeed ??= app.rules.needs[0]), g = await app.q('grievanceLevel', { ...scope, need })
++  const out = h('output', null, pct(g.mean)), range = h('input', { id: 'debug-grievance', type: 'range', min: 0, max: 100, value: Math.round(g.mean * 100), disabled: !g.cells, oninput: () => { out.textContent = `${range.value}%` }, onchange: async () => { await app.client.debugSetGrievance(scope, need, +range.value / 100); await renderAll() } })
++  return card('Debug: raise grievance', h('div', { class: 'row' }, h('span', null, breakdownTitle(app.ui.filter).split(' · ').slice(1).join(' · ')), h('select', { onchange: async e => { app.ui.debugNeed = e.target.value; await renderAll() } }, app.rules.needs.map(n => h('option', { value: n, selected: n === need }, needName(n)))), range, out),
++    h('p', { class: 'muted' }, g.cells ? `Compliance here is ${pct(g.lowest)}${g.highest - g.lowest > 0.005 ? ` to ${pct(g.highest)}` : ''}. Grievance is above it in ${g.over} of ${g.cells} cells, and each of those presses the issue.` : 'No people here.')) }
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index 524f7ca..085761b 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -5,7 +5,7 @@ import { select, openDraft, renderAll } from '../app.js'
+ import { breakdown, breakdownTitle } from './breakdown.js'
+ export async function dockContent(app, sel) {
+   if (!sel) { const hint = card('Details', h('p', { class: 'muted' }, 'Select a province on the Map, a row in Estates, or a Country in World to see its card here.'))
+-    return app.ui.workspace === 'Map' ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
++    return app.ui.workspace === 'Map' || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
+   const dbg = app.ui.debug
+   if (sel.kind === 'region') return regionCard(app, sel.id)
+   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
+diff --git a/src/ui/views/ledger.js b/src/ui/views/ledger.js
+new file mode 100644
+index 0000000..b02341d
+--- /dev/null
++++ b/src/ui/views/ledger.js
+@@ -0,0 +1,51 @@
++// ui/views/ledger.js — the Government ledger in Polity > Government (ui__kb): last turn's income and spending, and the list of what the Government pays, in order. Every change of the list applies at once.
++import { h, card, table, fmt } from '../dom.js'
++import { renderAll } from '../app.js'
++import { scopeLabel } from '../scope.js'
++const num = x => (Math.abs(x) > 0 && Math.abs(x) < 10 ? String(+x.toFixed(2)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`)
++const words = s => { const t = String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return t[0].toUpperCase() + t.slice(1) }
++const muted = (...t) => h('p', { class: 'muted' }, t)
++const LABEL = { tax: 'Taxes', tariffs: 'State tariffs', loans: 'New loans', bandSales: 'Goods sold to hold prices down', governmentSell: 'Goods sold by order', mint: 'Coins minted', merger: 'Merger with another Country', debt: 'Interest on debts', subsidies: 'Production subsidies', priceBands: 'Goods bought to hold prices up',
++  warehouses: 'Upkeep of warehouses', persuasion: 'Standing persuasion', promises: 'Promises made in debates', upkeep: 'Upkeep of the administration', standingSubsidy: 'Subsidy for the standing army', scopeSpending: 'Standing payments to groups', settlers: 'Payments to settlers', landClaims: 'Land claims',
++  grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', improveRelations: 'Gifts to other Countries', performRitual: 'Rituals', other: 'Other' }
++export const flowLabel = id => LABEL[id] ?? (id.startsWith('buy:') ? `Standing purchase of ${id.slice(4)}` : words(id))
++
++export function ledgerCard(b) {
++  if (!b.last) return card('Income and spending', muted('Appears after the next turn is played.'))
++  const { last } = b, side = (title, rows) => { const total = rows.reduce((s, r) => s + r.value, 0), sums = [{ key: 'id', label: title, render: r => r.id }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, { key: 'share', label: 'share', num: true, sort: r => r.value, render: r => pct(total > 0 ? r.value / total : 0) }]
++    return h('div', null, table(sums, rows.map(r => ({ ...r, id: flowLabel(r.id) })), { empty: 'nothing' }), h('p', null, h('b', null, `${title} in total: ${num(total)}`))) }
++  const t = last.tax, taxed = (title, rows, all) => h('div', null, table([{ key: 'id', label: title }, { key: 'value', label: 'taxes paid', num: true, render: r => num(r.value) }, { key: 'share', label: 'share', num: true, sort: r => r.value, render: r => pct(all > 0 ? r.value / all : 0) }], rows, { page: 12 }))
++  return card('Income and spending', h('p', null, `Last turn the Ledger went from ${num(last.start)} to ${num(last.end)}.`), h('div', { class: 'led-cols' }, side('Income', last.in), side('Spending', last.out)),
++    t ? [h('h4', null, 'Taxes received'), h('div', { class: 'led-cols' }, taxed('By tax', [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }], t.market + t.wealth), taxed('By Estate', t.estates, t.market + t.wealth), taxed('By Region', t.regions, t.market + t.wealth))] : muted('No taxes were collected.')) }
++
++const scopeText = p => (p.scope ? (p.scope.kind === 'group' ? `${p.scope.cells.length} chosen cells` : scopeLabel(p.scope)) : [p.cell?.split('|').join(' · '), p.nation, p.estate, p.region].filter(Boolean).join(' · '))
++function lineTitle(l, promises) {
++  const p = l.id.startsWith('promise:') ? promises.find(x => `promise:${x.id}` === l.id) : null
++  if (p) return [h('b', null, `Promise: ${num(p.total)} ${p.unit === 'wealth' ? 'money' : p.unit} to ${scopeText(p.params)}`), h('div', { class: 'bd-bad' }, `${num(p.owed)} still owed, since turn ${p.since}`)]
++  return h('b', null, l.target.kind === 'item' ? flowLabel(l.id) : `Payments to ${l.target.kind === 'group' ? 'chosen cells' : scopeLabel(l.target)}`) }
++
++/** The Government's obligations as dials: order by drag and drop or arrows, a guaranteed amount, and a share of what is left once every guaranteed amount is paid. */
++export function obligationsCard(app, b) {
++  const lines = b.lines.map(l => ({ ...l })), at = { from: null }
++  const apply = async (reserve = b.reserve) => {
++    const kept = 100 - lines.reduce((s, l) => s + l.share, 0), entries = lines.map((l, i) => ({ ...l.entry, floor: l.floor, priority: i + 1, surplusWeight: l.share }))
++    if (kept > 1e-6 && kept < 100 - 1e-6) entries.push({ target: { kind: 'item', id: 'keep' }, floor: 0, priority: lines.length + 1, surplusWeight: kept })
++    await app.client.submit({ actor: { kind: 'government', country: app.me() }, type: 'setSpendingDial', params: { entries, reserve, sink: b.sink } }); await renderAll() }
++  const move = (i, j) => { if (j < 0 || j >= lines.length || i === j) return; lines.splice(j, 0, ...lines.splice(i, 1)); return apply() }
++  const setShare = (l, v) => { const others = lines.filter(x => x !== l), rest = others.reduce((s, x) => s + x.share, 0), room = 100 - v
++    if (rest > room) for (const x of others) x.share *= room / rest                             // the others give way in proportion
++    l.share = v; if (l.owed && l.floor === null) l.floor = 0; return apply() }                  // a line paid in full has no use for a share
++  const add = id => { if (!id || lines.some(l => l.id === id)) return; const target = { kind: 'item', id }; lines.push({ id, target, entry: { target }, floor: 0, share: 0 }); return apply() }
++  const row = (l, i) => { const out = h('output', null, `${Math.round(l.share)}%`)
++    return h('div', { class: 'dialrow led-line', ondragover: e => { if (at.from !== null) { e.preventDefault(); e.currentTarget.classList.add('drop') } }, ondragleave: e => e.currentTarget.classList.remove('drop'), ondrop: e => { e.preventDefault(); e.currentTarget.classList.remove('drop'); const from = at.from; at.from = null; if (from !== null) move(from, i) } },
++      h('span', { class: 'led-grip', draggable: 'true', title: 'Drag to change the order', ondragstart: e => { at.from = i; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', l.id) }, ondragend: () => { at.from = null } }, '\u2630'), h('span', { class: 'led-rank' }, i + 1),
++      h('button', { title: 'Pay earlier', disabled: i === 0, onclick: () => move(i, i - 1) }, '↑'), h('button', { title: 'Pay later', disabled: i === lines.length - 1, onclick: () => move(i, i + 1) }, '↓'), h('div', { class: 'led-name' }, lineTitle(l, b.promises)),
++      h('label', { title: l.owed ? 'Paid in the order of the list. Leave it empty to pay all that is due.' : 'Paid in the order of the list.' }, 'Guaranteed ', h('input', { type: 'number', min: 0, value: l.floor === null ? '' : +l.floor.toFixed(2), placeholder: 'all due', onchange: e => { const v = e.target.value; l.floor = v === '' ? (l.owed ? null : 0) : Math.max(0, +v); return apply() } })),
++      h('label', { title: 'Its part of what is left after all guaranteed amounts' }, 'Share of the rest ', h('input', { type: 'range', min: 0, max: 100, value: l.share, oninput: e => { out.textContent = `${e.target.value}%` }, onchange: e => setShare(l, +e.target.value) }), ' ', out),
++      h('span', { class: l.grant < l.need - 0.5 ? 'bd-bad' : 'bd-ok' }, `gets ${num(l.grant)} of ${num(l.need)}`), l.last ? h('span', { class: 'muted' }, `last turn ${num(l.last.paid)} of ${num(l.last.due)}`) : null,
++      l.owed ? null : h('button', { title: 'Remove this line', onclick: () => { lines.splice(i, 1); return apply() } }, '✕')) }
++  const have = new Set(lines.map(l => l.id)), offer = [['standingSubsidy', flowLabel('standingSubsidy')], ...app.rules.goods.map(g => [`buy:${g}`, flowLabel(`buy:${g}`)])].filter(([id]) => !have.has(id))
++  return card('Obligations and spending priorities', muted('Paid from the top down out of the Ledger as it stands at the start of the turn. Changes apply at once. Moving a slider pays that line by share instead of in full.'),
++    lines.length ? lines.map(row) : muted('The Government owes nothing and has no standing spending.'), h('p', null, `Kept in the Ledger: ${fmt(Math.round(b.kept))}% of the rest.`),
++    h('div', { class: 'row' }, h('label', { title: 'Only interest, warehouses and upkeep may use this money' }, 'Reserve that spending may not touch ', h('input', { type: 'number', min: 0, value: b.reserve, onchange: e => apply(Math.max(0, +e.target.value)) })),
++      h('select', { title: 'Add a standing payment', onchange: e => add(e.target.value) }, h('option', { value: '' }, 'Add a standing payment…'), offer.map(([id, label]) => h('option', { value: id }, label))))) }
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index 3157d13..a09c4eb 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -4,7 +4,8 @@ import { nationsTab } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { openDebateScreen } from './debate.js'
+ import { debateGroups } from '../../client/debateScreen.js'
+-import { breakdown, breakdownTitle } from './breakdown.js'
++import { ledgerCard, obligationsCard } from './ledger.js'
++import { grievanceDebug } from './debugGrievance.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+ const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
+ export async function render(app, { ests }) {
+@@ -21,7 +22,7 @@ export async function render(app, { ests }) {
+       return { name, population: pop, grievance: avg(c => Math.max(0, ...Object.values(c.grievance))), compliance: avg(c => c.compliance.total), opinion: avg(c => c.opinion), wealth: cs.reduce((s, c) => s + c.wealth, 0), cells: cs.length } })
+     const n = (key, label) => ({ key, label, num: true })
+     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
+-  if (tab === 'Estates') return h('div', null, head, card(breakdownTitle(u.filter), await breakdown(app, { country: me, ...u.filter }, { columns: true })), card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
++  if (tab === 'Estates') return h('div', null, head, u.debug ? await grievanceDebug(app) : null, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
+     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+@@ -33,8 +34,9 @@ export async function render(app, { ests }) {
+     return h('div', null, head, card('Laws matrix · click a cell to draft a reform for that scope', h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Rights default to allowed when no law speaks (silence = allowed). Highlighted cells are set at exactly that scope; the rest are inherited.')),
+       card('Estate Convergence & Mobility', h('p', null, L.convergence.length ? `${L.convergence.length} candidate pair(s) with checklist distance 0: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
+         h('p', null, 'Mobility gaps: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setMobilityGap') }, 'Set Mobility gap'), h('button', { onclick: () => openDraft('declareConvergence') }, 'Declare Convergence')))) }
+-  const g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
++  const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
+   return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': g.upkeepFraction, 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
++    ledgerCard(book), obligationsCard(app, book),
+     card('Tax law (by Scope)', g.tax.length ? h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['scope', 'market', 'wealth', 'since'].map(x => h('th', null, x)))), h('tbody', null, g.tax.map(e => h('tr', null, h('td', null, scopeLabel(e.scope.kind === 'empire' ? { kind: 'empire' } : e.scope)), h('td', { class: 'num' }, e.value.market), h('td', { class: 'num' }, e.value.wealth), h('td', { class: 'num' }, e.declaredTurn))))) : h('p', { class: 'muted' }, 'No tax law.'),
+       h('div', { class: 'row' }, h('span', { class: 'chip' }, 'draft scope: ' + (sc.error ? '⚠ ' + sc.error : scopeLabel(sc.scope))), h('button', { id: 'draft-tax', onclick: () => openDraft('setTaxLaw') }, 'Draft tax law for this Scope'), h('button', { onclick: () => openDraft('placeRequisition') }, 'Draft requisition'))),
+     card('Amalgam (Weight-weighted preference of your cells)', h('div', { class: 'col' }, Object.entries(g.amalgam).map(([a, v]) => h('div', { class: 'row' }, h('span', { class: 'lbl' }, a), bar(v, { min: -1, max: 1, signed: true }), fmt(v))))),
+diff --git a/tests/debate_screen.test.js b/tests/debate_screen.test.js
+index 3028ff2..58153f2 100644
+--- a/tests/debate_screen.test.js
++++ b/tests/debate_screen.test.js
+@@ -55,8 +55,8 @@ test('an empty package forecasts an ignored debate: the queued and the stored pr
+ })
+ 
+ test('a measure the engine would refuse is named with the reason; the page side fills in turn by turn and keeps results', async () => {
+-  const w = await debating(), bad = { type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 1e9 } }
+-  assert.deepEqual(run(w, [bad], 2)[1].dropped, [{ act: 0, reason: 'not enough in the Ledger' }])
++  const w = await debating(), bad = { type: 'grantWealth', params: { scope: { kind: 'empire' }, amount: 0 } }
++  assert.deepEqual(run(w, [bad], 2)[1].dropped, [{ act: 0, reason: 'the amount must be above 0' }])
+   const f = new PackageForecast(w.c), request = { country: w.me, keys: w.d.keys, acts: [], turns: 2 }, seen = []
+   await new Promise(resolve => f.get(request, x => { seen.push(x.rows.length); if (x.done) resolve() }))
+   assert.deepEqual(seen, [1, 2]); assert.equal(f.get(request, () => {}).done, true); w.c.version++; assert.equal(f.get(request, () => {}).done, false); f.stop()
+diff --git a/tests/economics_supply.test.js b/tests/economics_supply.test.js
+index da14021..c7dfcf0 100644
+--- a/tests/economics_supply.test.js
++++ b/tests/economics_supply.test.js
+@@ -68,9 +68,9 @@ test('levers: price band and subsidy are Government dials with checked parameter
+ })
+ test('subsidy: paid per unit produced to the producing cells, within a share of the start-of-turn Ledger, pro rata when short', () => {
+   const c = leverCtx(); c.state.admin.governments.a.subsidies = { Grain: 0.5 }
+-  paySubsidies(c, { a: 100 }, () => 'a'); close(c.state.polity.cells.c1.wealth, 5); close(c.state.polity.cells.c2.wealth, 15); close(c.scratch.lever.a.spend, 20)
++  paySubsidies(c, { a: 100 }, () => 'a'); close(c.state.polity.cells.c1.wealth, 5); close(c.state.polity.cells.c2.wealth, 15); close(c.scratch.lever.a.subsidies, 20)
+   const s = leverCtx(); s.state.admin.governments.a.subsidies = { Grain: 0.5 }; paySubsidies(s, { a: 10 }, () => 'a')                                  // share 0.3 x 10 = 3 of 20 due
+-  close(s.state.polity.cells.c1.wealth, 5 * 3 / 20); close(s.scratch.lever.a.spend, 3)
++  close(s.state.polity.cells.c1.wealth, 5 * 3 / 20); close(s.scratch.lever.a.subsidies, 3)
+ })
+ test('price band, in the engine: a floor above the price makes the Government buy (within the budget share), a ceiling below it sells inventory', () => {
+   const play = (setup, n = 2) => { let s = makeState({ labour: 300 }); setup(s.admin.governments.A); for (let i = 0; i < n; i++) s = resolveTurn(s, ruleset, [], { modules, registry }).state; return s.admin.governments.A }
+diff --git a/tests/ledger.test.js b/tests/ledger.test.js
+new file mode 100644
+index 0000000..d02b41a
+--- /dev/null
++++ b/tests/ledger.test.js
+@@ -0,0 +1,70 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import { shortfallOf } from '../src/modules/economics/promises.js'
++
++const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
++const pkg = await readPackage(readJson, 'scenarios/demo'), ruleset = await readJson('data/ruleset.json')
++const game = async () => { const c = new EngineClient(); await c.init(structuredClone(pkg), ruleset); const me = c.state.player, g = () => c.state.admin.governments[me]
++  return { c, me, g, act: (type, params) => ({ id: `t.${type}`, actor: { kind: 'government', country: me }, type, params }), book: () => c.query('ledgerBook', { country: me }) } }
++const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${a} vs ${b}`)
++const total = rows => rows.reduce((s, r) => s + r.value, 0), line = (b, id) => b.lines.find(l => l.id === id)
++const all = { kind: 'empire' }, item = (id, x = {}) => ({ target: { kind: 'item', id }, floor: 0, priority: 1, surplusWeight: 0, ...x })
++
++test('the books: income less spending is the change of the Ledger, and the taxes split by kind, Estate and Region add up', async () => {
++  const w = await game(); assert.equal((await w.book()).last, null)
++  await w.c.submit({ ...w.act('grantWealth', { amount: 50, scope: all }) }); await w.c.submit(w.act('setSpendingDial', { entries: [item('buy:Bread', { floor: 20 })] })); await w.c.endTurn()
++  const b = await w.book(), l = b.last; near(total(l.in) - total(l.out), l.end - l.start); near(l.end, w.g().ledger)
++  near(l.out.find(r => r.id === 'grantWealth').value, 50); assert.ok(!l.in.concat(l.out).some(r => r.id === 'other'))
++  const paid = l.in.find(r => r.id === 'tax').value; near(l.tax.market + l.tax.wealth, paid); near(total(l.tax.estates), paid); near(total(l.tax.regions), paid)
++})
++
++test('an order still needs the money; an answer to a debate pays what there is and owes the rest', async () => {
++  const w = await game(), ctx = w.c.viewCtx(), a = w.act('grantWealth', { amount: 5000, scope: all }), type = ctx.registry.get('grantWealth')
++  assert.equal(type.validate(ctx, a).ok, false); assert.equal(type.validate(ctx, { ...a, answerOf: 'q' }).ok, true)
++  assert.deepEqual(shortfallOf(ctx, a), { unit: 'wealth', need: 5000, have: w.g().ledger }); assert.equal(shortfallOf(ctx, w.act('grantWealth', { amount: 1, scope: all })), null)
++  const had = w.g().ledger; w.c.state.admin.answers = [{ ...a, answerOf: 'q' }]; await w.c.endTurn()
++  const [p] = w.g().promises; assert.equal(p.question, 'q'); near(p.paid, had); near(p.total, 5000)
++  const blamed = () => Object.values(w.c.state.polity.cells).filter(c => c.fairnessMods.some(m => m.id === `promise.${p.id}`))
++  assert.equal(blamed().length, 0, 'the first turn is free'); const before = w.g().ledger; await w.c.endTurn()
++  assert.ok(blamed().length > 0 && blamed().every(c => w.c.viewCtx().derive.worldmap.regionOwner(c.region) === w.me), 'only the people it was promised to')
++  near(w.g().promises[0].paid, had + before); near((await w.book()).last.out.find(r => r.id === 'promises').value, before)
++  w.g().ledger = 1e5; await w.c.endTurn(); assert.deepEqual(w.g().promises, [], 'kept'); assert.ok(w.g().ledger > 1e5 - 5000)
++})
++
++test('promised goods come from the inventory first, then from the market', async () => {
++  const w = await game(), good = 'Bread'; (w.g().inventory ??= {})[good] = 10
++  w.c.state.admin.answers = [{ ...w.act('governmentGrant', { good, qty: 1e6, scope: all }), answerOf: 'q' }]; await w.c.endTurn()
++  const p = w.g().promises[0]; assert.equal(p.unit, good); assert.ok(p.paid >= 10); assert.equal(w.g().inventory[good], 0)
++  w.g().inventory[good] = 7; w.g().ledger = 0; const paid = p.paid; await w.c.endTurn(); near(w.g().promises[0].paid, paid + 7)
++})
++
++test('spending priorities: order decides who is short, shares split the rest, the kept share stays, a settled promise leaves the list', async () => {
++  const w = await game(), promise = (id, total) => ({ id, type: 'grantWealth', params: { amount: total, scope: all }, unit: 'wealth', total, paid: 0, since: 0, question: 'q' })
++  w.g().ledger = 100; w.g().promises = [promise('a', 80), promise('b', 80)]
++  let b = await w.book(); near(line(b, 'promise:a').grant, 80); near(line(b, 'promise:b').grant, 20)
++  await w.c.submit(w.act('setSpendingDial', { entries: [item('promise:b', { floor: null }), item('promise:a', { floor: null, priority: 2 })] }))
++  b = await w.book(); near(line(b, 'promise:b').grant, 80); near(line(b, 'promise:a').grant, 20); assert.equal(line(b, 'promise:a').floor, null)
++  await w.c.submit(w.act('setSpendingDial', { entries: [item('promise:b', { surplusWeight: 30 }), item('promise:a', { surplusWeight: 20, priority: 2 }), item('keep', { surplusWeight: 50, priority: 3 })] }))
++  b = await w.book(); near(line(b, 'promise:b').grant, 30); near(line(b, 'promise:a').grant, 20); near(b.kept, 50); assert.equal(line(b, 'keep'), undefined)
++  await w.c.endTurn(); near(w.g().promises[0].paid, 20); near(w.g().promises[1].paid, 30); near((await w.book()).last.out.find(r => r.id === 'promises').value, 50)
++  w.g().ledger = 1e4; w.g().spendingDial.entries = [item('promise:a', { floor: null })]; await w.c.endTurn(); assert.deepEqual(w.g().promises, []); assert.deepEqual(w.g().spendingDial.entries, [])
++})
++
++test('interest on debts is a line like any other: moved below a promise it goes unpaid and becomes arrears', async () => {
++  const play = async entries => { const w = await game(), key = (await w.c.query('estates', { country: w.me })).sort((a, b) => b.population - a.population)[0].key
++    w.g().ledger = 100; w.c.state.economy.obligations.push({ id: 'x', creditor: key, debtor: `gov:${w.me}`, principal: 5000, arrears: 0 }); w.g().promises = [{ id: 'a', type: 'grantWealth', params: { amount: 1000, scope: all }, unit: 'wealth', total: 1000, paid: 0, since: 0 }]
++    if (entries) await w.c.submit(w.act('setSpendingDial', { entries })); await w.c.endTurn(); return { arrears: w.c.state.economy.obligations.find(o => o.id === 'x').arrears, out: (await w.book()).last.out.map(r => r.id) } }
++  const first = await play(), last = await play([item('promise:a', { floor: null }), item('debt', { floor: null, priority: 2 })])
++  assert.ok(first.out.includes('debt')); assert.ok(!last.out.includes('debt') && last.arrears > first.arrears)
++})
++
++test('debug grievance: sets one need for the scope only, and the Question follows', async () => {
++  const w = await game(), { estate } = (await w.c.query('estates', { country: w.me }))[0], n = await w.c.debugSetGrievance({ country: w.me, estate }, 'security', 1)
++  const level = await w.c.query('grievanceLevel', { country: w.me, estate, need: 'security' }); assert.equal(level.cells, n); near(level.mean, 1)
++  assert.equal(await w.c.debugSetGrievance({ country: w.me }, 'nope', 1), 0)
++  if (level.over) assert.ok((await w.c.query('questions', { country: w.me })).questions.some(q => q.need === 'security'))
++  for (const c of Object.values(w.c.state.polity.cells)) if (c.estate !== estate) assert.notEqual(c.grievance?.security, 1)
++})

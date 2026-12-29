@@ -1,0 +1,410 @@
+diff --git a/.outline/economics__kb.md.json b/.outline/economics__kb.md.json
+index 6d8e209..c5b1b91 100644
+--- a/.outline/economics__kb.md.json
++++ b/.outline/economics__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/economics__kb.md","headings":[
+-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":412},
+-  {"l":2,"t":"Data Structures","s":28,"e":296},
++  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":413},
++  {"l":2,"t":"Data Structures","s":28,"e":297},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
+@@ -15,10 +15,10 @@
+   {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":216,"e":221},
+   {"l":3,"t":"Trade-Zone Network","s":222,"e":228},
+   {"l":3,"t":"Trade-Zone Edges","s":229,"e":250},
+-  {"l":3,"t":"Laws in the market (designer, 2026-12-28)","s":251,"e":257},
+-  {"l":3,"t":"Estate-Tariffs","s":258,"e":276},
+-  {"l":3,"t":"Warehousing (per province)","s":277,"e":296},
+-  {"l":2,"t":"Rules","s":297,"e":350},
+-  {"l":2,"t":"Cross-references","s":351,"e":366},
+-  {"l":2,"t":"Status","s":367,"e":412}
++  {"l":3,"t":"Laws in the market (designer, 2026-12-28)","s":251,"e":258},
++  {"l":3,"t":"Estate-Tariffs","s":259,"e":277},
++  {"l":3,"t":"Warehousing (per province)","s":278,"e":297},
++  {"l":2,"t":"Rules","s":298,"e":351},
++  {"l":2,"t":"Cross-references","s":352,"e":367},
++  {"l":2,"t":"Status","s":368,"e":413}
+ ]}
+diff --git a/.outline/internal_politics__kb.md.json b/.outline/internal_politics__kb.md.json
+index ad9d776..ee23d1b 100644
+--- a/.outline/internal_politics__kb.md.json
++++ b/.outline/internal_politics__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/internal_politics__kb.md","headings":[
+-  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":868},
+-  {"l":2,"t":"Data Structures","s":39,"e":727},
++  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":885},
++  {"l":2,"t":"Data Structures","s":39,"e":743},
+   {"l":3,"t":"Actor (base unit)","s":41,"e":70},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":71,"e":91},
+   {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":92,"e":104},
+@@ -17,24 +17,25 @@
+   {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":319,"e":326},
+   {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":327,"e":339},
+   {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":340,"e":357},
+-  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":358,"e":375},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":376,"e":386},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":387,"e":394},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":395,"e":403},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":404,"e":410},
+-  {"l":3,"t":"Duty compliance","s":411,"e":419},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":420,"e":427},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":428,"e":460},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":461,"e":473},
+-  {"l":3,"t":"Subinfeudation","s":474,"e":481},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":482,"e":532},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":533,"e":548},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":549,"e":561},
+-  {"l":3,"t":"Pressure and Question queue","s":562,"e":606},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":607,"e":629},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":630,"e":660},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":661,"e":727},
+-  {"l":2,"t":"Rules","s":728,"e":786},
+-  {"l":2,"t":"Cross-references","s":787,"e":801},
+-  {"l":2,"t":"Status","s":802,"e":868}
++  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":358,"e":376},
++  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":377,"e":391},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":392,"e":402},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":403,"e":410},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":411,"e":419},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":420,"e":426},
++  {"l":3,"t":"Duty compliance","s":427,"e":435},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":436,"e":443},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":444,"e":476},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":477,"e":489},
++  {"l":3,"t":"Subinfeudation","s":490,"e":497},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":498,"e":548},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":549,"e":564},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":565,"e":577},
++  {"l":3,"t":"Pressure and Question queue","s":578,"e":622},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":623,"e":645},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":646,"e":676},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":677,"e":743},
++  {"l":2,"t":"Rules","s":744,"e":802},
++  {"l":2,"t":"Cross-references","s":803,"e":817},
++  {"l":2,"t":"Status","s":818,"e":885}
+ ]}
+diff --git a/.outline/internal_politics__spec.md.json b/.outline/internal_politics__spec.md.json
+index 1e8ac70..029e597 100644
+--- a/.outline/internal_politics__spec.md.json
++++ b/.outline/internal_politics__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/internal_politics__spec.md","headings":[
+-  {"l":1,"t":"Internal Politics — Specification","s":1,"e":445},
+-  {"l":2,"t":"Data Structures","s":5,"e":358},
++  {"l":1,"t":"Internal Politics — Specification","s":1,"e":457},
++  {"l":2,"t":"Data Structures","s":5,"e":369},
+   {"l":3,"t":"Actor (base unit)","s":25,"e":30},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":31,"e":36},
+   {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":37,"e":44},
+@@ -16,22 +16,23 @@
+   {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":129,"e":135},
+   {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":136,"e":152},
+   {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":153,"e":169},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":170,"e":178},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":179,"e":182},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":183,"e":185},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":186,"e":192},
+-  {"l":3,"t":"Duty compliance","s":193,"e":198},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":199,"e":201},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":202,"e":221},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":222,"e":238},
+-  {"l":3,"t":"Subinfeudation","s":239,"e":241},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":242,"e":259},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":260,"e":272},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":273,"e":282},
+-  {"l":3,"t":"Pressure and Question queue","s":283,"e":294},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":295,"e":311},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":312,"e":329},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":330,"e":358},
+-  {"l":2,"t":"Rules","s":359,"e":394},
+-  {"l":2,"t":"Status","s":395,"e":445}
++  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":170,"e":180},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":181,"e":189},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":190,"e":193},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":194,"e":196},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":197,"e":203},
++  {"l":3,"t":"Duty compliance","s":204,"e":209},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":210,"e":212},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":213,"e":232},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":233,"e":249},
++  {"l":3,"t":"Subinfeudation","s":250,"e":252},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":253,"e":270},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":271,"e":283},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":284,"e":293},
++  {"l":3,"t":"Pressure and Question queue","s":294,"e":305},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":306,"e":322},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":323,"e":340},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":341,"e":369},
++  {"l":2,"t":"Rules","s":370,"e":405},
++  {"l":2,"t":"Status","s":406,"e":457}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index 1232c48..da57169 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":615},
+-  {"l":2,"t":"Data Structures","s":17,"e":488},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":616},
++  {"l":2,"t":"Data Structures","s":17,"e":489},
+   {"l":3,"t":"Interaction Principles (2026-12-27)","s":19,"e":35},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":36,"e":62},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":63,"e":75},
+@@ -24,11 +24,11 @@
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":309,"e":327},
+   {"l":3,"t":"Foreign Action Screen (2026-12-27)","s":328,"e":338},
+   {"l":3,"t":"Debate Screen (2026-12-26)","s":339,"e":379},
+-  {"l":3,"t":"Workspace Specs","s":380,"e":466},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":467,"e":473},
+-  {"l":3,"t":"Debug Mode","s":474,"e":481},
+-  {"l":3,"t":"Actions (UI-level)","s":482,"e":488},
+-  {"l":2,"t":"Rules","s":489,"e":553},
+-  {"l":2,"t":"Cross-references","s":554,"e":564},
+-  {"l":2,"t":"Status","s":565,"e":615}
++  {"l":3,"t":"Workspace Specs","s":380,"e":467},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":468,"e":474},
++  {"l":3,"t":"Debug Mode","s":475,"e":482},
++  {"l":3,"t":"Actions (UI-level)","s":483,"e":489},
++  {"l":2,"t":"Rules","s":490,"e":554},
++  {"l":2,"t":"Cross-references","s":555,"e":565},
++  {"l":2,"t":"Status","s":566,"e":616}
+ ]}
+diff --git a/.outline/ui__spec.md.json b/.outline/ui__spec.md.json
+index 715b260..baae8f3 100644
+--- a/.outline/ui__spec.md.json
++++ b/.outline/ui__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/ui__spec.md","headings":[
+-  {"l":1,"t":"UI — Specification","s":1,"e":377},
+-  {"l":2,"t":"Data Structures","s":5,"e":289},
++  {"l":1,"t":"UI — Specification","s":1,"e":378},
++  {"l":2,"t":"Data Structures","s":5,"e":290},
+   {"l":3,"t":"Interaction Principles (2026-12-27)","s":17,"e":21},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":22,"e":35},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":36,"e":46},
+@@ -24,11 +24,11 @@
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":165,"e":175},
+   {"l":3,"t":"Foreign Action Screen (2026-12-27)","s":176,"e":181},
+   {"l":3,"t":"Debate Screen (2026-12-27)","s":182,"e":212},
+-  {"l":3,"t":"Workspace Specs","s":213,"e":273},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":274,"e":277},
+-  {"l":3,"t":"Debug Mode","s":278,"e":283},
+-  {"l":3,"t":"Actions (UI-level)","s":284,"e":289},
+-  {"l":2,"t":"Rules","s":290,"e":332},
+-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":326,"e":332},
+-  {"l":2,"t":"Status","s":333,"e":377}
++  {"l":3,"t":"Workspace Specs","s":213,"e":274},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":275,"e":278},
++  {"l":3,"t":"Debug Mode","s":279,"e":284},
++  {"l":3,"t":"Actions (UI-level)","s":285,"e":290},
++  {"l":2,"t":"Rules","s":291,"e":333},
++  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":327,"e":333},
++  {"l":2,"t":"Status","s":334,"e":378}
+ ]}
+diff --git a/.outline/war__kb.md.json b/.outline/war__kb.md.json
+index d2b73ab..3e2e089 100644
+--- a/.outline/war__kb.md.json
++++ b/.outline/war__kb.md.json
+@@ -1,42 +1,42 @@
+ {"file":"kb/war__kb.md","headings":[
+-  {"l":1,"t":"War — Knowledge Base","s":1,"e":777},
+-  {"l":2,"t":"Data Structures","s":55,"e":649},
++  {"l":1,"t":"War — Knowledge Base","s":1,"e":778},
++  {"l":2,"t":"Data Structures","s":55,"e":650},
+   {"l":3,"t":"Technology Tier","s":57,"e":68},
+   {"l":3,"t":"Army Roster","s":69,"e":84},
+   {"l":3,"t":"Fielded Unit (Standing Commitment)","s":85,"e":103},
+-  {"l":3,"t":"Levy, Standing Army and Mobilization (2026-11-10)","s":104,"e":126},
+-  {"l":3,"t":"Retinue Right and military contribution (2026-11-10)","s":127,"e":134},
+-  {"l":3,"t":"Contingents and Army Composition (2026-11-10)","s":135,"e":216},
+-  {"l":3,"t":"Reinforcement (proposed — 2026-11-11)","s":217,"e":231},
+-  {"l":3,"t":"Garrison (Recurring Claim — distinct from field units)","s":232,"e":242},
+-  {"l":3,"t":"Combat Envelope","s":243,"e":253},
+-  {"l":3,"t":"Traits & Interactions (sparse tags)","s":254,"e":264},
+-  {"l":3,"t":"Estate / Nation Modifiers","s":265,"e":277},
+-  {"l":3,"t":"Armor","s":278,"e":286},
+-  {"l":3,"t":"Terrain Combat Modifier","s":287,"e":296},
+-  {"l":3,"t":"Army Position & Maneuver","s":297,"e":334},
+-  {"l":3,"t":"Evasion / Compel","s":335,"e":345},
+-  {"l":3,"t":"Supply","s":346,"e":367},
+-  {"l":3,"t":"Fortress / Blockade Typing (derived)","s":368,"e":389},
+-  {"l":3,"t":"Settlements","s":390,"e":397},
+-  {"l":3,"t":"Siege State","s":398,"e":412},
+-  {"l":3,"t":"Battle Resolution (sequential, state carries forward)","s":413,"e":426},
+-  {"l":3,"t":"Battle Report (resolution trace — 2026-11-10)","s":427,"e":440},
+-  {"l":3,"t":"Army Tactics","s":441,"e":461},
+-  {"l":3,"t":"Battle Plans (2026-12-24)","s":462,"e":490},
+-  {"l":3,"t":"Merge orders (2026-12-24)","s":491,"e":494},
+-  {"l":3,"t":"Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01)","s":495,"e":507},
+-  {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":508,"e":522},
+-  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":523,"e":537},
+-  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":538,"e":540},
+-  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":541,"e":553},
+-  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":554,"e":556},
+-  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":557,"e":563},
+-  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":564,"e":568},
+-  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":569,"e":588},
+-  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":589,"e":604},
+-  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":605,"e":649},
+-  {"l":2,"t":"Rules","s":650,"e":702},
+-  {"l":2,"t":"Cross-references","s":703,"e":714},
+-  {"l":2,"t":"Status","s":715,"e":777}
++  {"l":3,"t":"Levy, Standing Army and Mobilization (2026-11-10)","s":104,"e":127},
++  {"l":3,"t":"Retinue Right and military contribution (2026-11-10)","s":128,"e":135},
++  {"l":3,"t":"Contingents and Army Composition (2026-11-10)","s":136,"e":217},
++  {"l":3,"t":"Reinforcement (proposed — 2026-11-11)","s":218,"e":232},
++  {"l":3,"t":"Garrison (Recurring Claim — distinct from field units)","s":233,"e":243},
++  {"l":3,"t":"Combat Envelope","s":244,"e":254},
++  {"l":3,"t":"Traits & Interactions (sparse tags)","s":255,"e":265},
++  {"l":3,"t":"Estate / Nation Modifiers","s":266,"e":278},
++  {"l":3,"t":"Armor","s":279,"e":287},
++  {"l":3,"t":"Terrain Combat Modifier","s":288,"e":297},
++  {"l":3,"t":"Army Position & Maneuver","s":298,"e":335},
++  {"l":3,"t":"Evasion / Compel","s":336,"e":346},
++  {"l":3,"t":"Supply","s":347,"e":368},
++  {"l":3,"t":"Fortress / Blockade Typing (derived)","s":369,"e":390},
++  {"l":3,"t":"Settlements","s":391,"e":398},
++  {"l":3,"t":"Siege State","s":399,"e":413},
++  {"l":3,"t":"Battle Resolution (sequential, state carries forward)","s":414,"e":427},
++  {"l":3,"t":"Battle Report (resolution trace — 2026-11-10)","s":428,"e":441},
++  {"l":3,"t":"Army Tactics","s":442,"e":462},
++  {"l":3,"t":"Battle Plans (2026-12-24)","s":463,"e":491},
++  {"l":3,"t":"Merge orders (2026-12-24)","s":492,"e":495},
++  {"l":3,"t":"Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01)","s":496,"e":508},
++  {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":509,"e":523},
++  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":524,"e":538},
++  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":539,"e":541},
++  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":542,"e":554},
++  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":555,"e":557},
++  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":558,"e":564},
++  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":565,"e":569},
++  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":570,"e":589},
++  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":590,"e":605},
++  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":606,"e":650},
++  {"l":2,"t":"Rules","s":651,"e":703},
++  {"l":2,"t":"Cross-references","s":704,"e":715},
++  {"l":2,"t":"Status","s":716,"e":778}
+ ]}
+diff --git a/.outline/war__spec.md.json b/.outline/war__spec.md.json
+index de01c5b..7f5914f 100644
+--- a/.outline/war__spec.md.json
++++ b/.outline/war__spec.md.json
+@@ -1,43 +1,43 @@
+ {"file":"spec/war__spec.md","headings":[
+-  {"l":1,"t":"War — Specification","s":1,"e":507},
+-  {"l":2,"t":"Data Structures","s":5,"e":391},
++  {"l":1,"t":"War — Specification","s":1,"e":508},
++  {"l":2,"t":"Data Structures","s":5,"e":392},
+   {"l":3,"t":"Technology Tier","s":17,"e":20},
+   {"l":3,"t":"Army Roster","s":21,"e":25},
+   {"l":3,"t":"Fielded Unit (Standing Commitment)","s":26,"e":42},
+-  {"l":3,"t":"Levy, Standing Army and Mobilization (2026-11-10)","s":43,"e":59},
+-  {"l":3,"t":"Retinue Right and military contribution (2026-11-10)","s":60,"e":68},
+-  {"l":3,"t":"Contingents and Army Composition (2026-11-10)","s":69,"e":103},
+-  {"l":3,"t":"Reinforcement (proposed — 2026-11-11)","s":104,"e":113},
+-  {"l":3,"t":"Garrison (Recurring Claim — distinct from field units)","s":114,"e":122},
+-  {"l":3,"t":"Combat Envelope","s":123,"e":131},
+-  {"l":3,"t":"Traits & Interactions (sparse tags)","s":132,"e":136},
+-  {"l":3,"t":"Estate / Nation Modifiers","s":137,"e":144},
+-  {"l":3,"t":"Armor","s":145,"e":152},
+-  {"l":3,"t":"Terrain Combat Modifier","s":153,"e":156},
+-  {"l":3,"t":"Army Position & Maneuver","s":157,"e":181},
+-  {"l":3,"t":"Evasion / Compel","s":182,"e":187},
+-  {"l":3,"t":"Supply","s":188,"e":201},
+-  {"l":3,"t":"Fortress / Blockade Typing (derived)","s":202,"e":213},
+-  {"l":3,"t":"Settlements","s":214,"e":217},
+-  {"l":3,"t":"Siege State","s":218,"e":228},
+-  {"l":3,"t":"Battle Resolution (sequential, state carries forward)","s":229,"e":240},
+-  {"l":3,"t":"Battle Report (resolution trace — 2026-11-10)","s":241,"e":248},
+-  {"l":3,"t":"Army Tactics","s":249,"e":256},
+-  {"l":3,"t":"Battle Plans (2026-12-24)","s":257,"e":264},
+-  {"l":3,"t":"Fortress holder and length (kb Fortress rev 5)","s":265,"e":271},
+-  {"l":3,"t":"Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01)","s":272,"e":279},
+-  {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":280,"e":290},
+-  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":291,"e":302},
+-  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":303,"e":311},
+-  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":312,"e":320},
+-  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":321,"e":325},
+-  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":326,"e":330},
+-  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":331,"e":342},
+-  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":343,"e":350},
+-  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":351,"e":355},
+-  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":356,"e":391},
+-  {"l":2,"t":"Rules","s":392,"e":458},
+-  {"l":3,"t":"Gap closing (2026-12-13)","s":443,"e":453},
+-  {"l":3,"t":"Plan areas and merging (2026-12-24)","s":454,"e":458},
+-  {"l":2,"t":"Status","s":459,"e":507}
++  {"l":3,"t":"Levy, Standing Army and Mobilization (2026-11-10)","s":43,"e":60},
++  {"l":3,"t":"Retinue Right and military contribution (2026-11-10)","s":61,"e":69},
++  {"l":3,"t":"Contingents and Army Composition (2026-11-10)","s":70,"e":104},
++  {"l":3,"t":"Reinforcement (proposed — 2026-11-11)","s":105,"e":114},
++  {"l":3,"t":"Garrison (Recurring Claim — distinct from field units)","s":115,"e":123},
++  {"l":3,"t":"Combat Envelope","s":124,"e":132},
++  {"l":3,"t":"Traits & Interactions (sparse tags)","s":133,"e":137},
++  {"l":3,"t":"Estate / Nation Modifiers","s":138,"e":145},
++  {"l":3,"t":"Armor","s":146,"e":153},
++  {"l":3,"t":"Terrain Combat Modifier","s":154,"e":157},
++  {"l":3,"t":"Army Position & Maneuver","s":158,"e":182},
++  {"l":3,"t":"Evasion / Compel","s":183,"e":188},
++  {"l":3,"t":"Supply","s":189,"e":202},
++  {"l":3,"t":"Fortress / Blockade Typing (derived)","s":203,"e":214},
++  {"l":3,"t":"Settlements","s":215,"e":218},
++  {"l":3,"t":"Siege State","s":219,"e":229},
++  {"l":3,"t":"Battle Resolution (sequential, state carries forward)","s":230,"e":241},
++  {"l":3,"t":"Battle Report (resolution trace — 2026-11-10)","s":242,"e":249},
++  {"l":3,"t":"Army Tactics","s":250,"e":257},
++  {"l":3,"t":"Battle Plans (2026-12-24)","s":258,"e":265},
++  {"l":3,"t":"Fortress holder and length (kb Fortress rev 5)","s":266,"e":272},
++  {"l":3,"t":"Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01)","s":273,"e":280},
++  {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":281,"e":291},
++  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":292,"e":303},
++  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":304,"e":312},
++  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":313,"e":321},
++  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":322,"e":326},
++  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":327,"e":331},
++  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":332,"e":343},
++  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":344,"e":351},
++  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":352,"e":356},
++  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":357,"e":392},
++  {"l":2,"t":"Rules","s":393,"e":459},
++  {"l":3,"t":"Gap closing (2026-12-13)","s":444,"e":454},
++  {"l":3,"t":"Plan areas and merging (2026-12-24)","s":455,"e":459},
++  {"l":2,"t":"Status","s":460,"e":508}
+ ]}
+diff --git a/changelog/2026-12-27.md b/changelog/2026-12-27.md
+index cb6235a..df1b149 100644
+--- a/changelog/2026-12-27.md
++++ b/changelog/2026-12-27.md
+@@ -1,5 +1,14 @@
+ # Changelog — 2026-12-27 (partition 2026-12-27; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-22.md)
+ 
++## Duties passed on, road building — 2026-12-28
++
++- Designer (round 9). Holders of a local court make others of their Region, who owe forced labour, fulfil their Duties for them: skilled work, forced labour, levy, requisition and road building. Only a Duty those people carry themselves, up to forced labour × that Duty. The Government gets the same amount.
++- **Road building** is a Duty of its own (new; it was only one use of forced labour): a share of all work builds roads, court or not.
++- **Proposed**: work comes out of the forced labour these people owe the court anyway; goods and men come on top of their own share, never above all they have. Holders always pass on what they can.
++- **Proposed**: men sent in a lord's place are their own trained men, one for one, so no Region sends more than its levy; they fight in their own Army pools.
++- No scenario changes: lords owe none of these Duties there yet.
++- Code: `polity/standIn.js` (new), `economics/laws.js`, `economics/step.js`, `war/mobilization.js`, `war/logistics.js`; law and mobilization windows. Tests: `tests/stand_in.test.js` (new).
++
+ ## Internal and external tariffs — 2026-12-28
+ 
+ - Designer (round 8). A Government sets two State tariffs, each for all goods or good by good: **external** (goods that pass between Countries) and **internal** (goods that pass between two Regions of its own Country). Internal rates start at 0; without them games play exactly as before.
+diff --git a/package.json b/package.json
+index e8d3ba0..75ffc8a 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/tariffs.test.js tests/assemblies.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js",
++    "test": "node --test tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",

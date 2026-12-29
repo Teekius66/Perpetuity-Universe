@@ -1,0 +1,170 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index f54e0a9..47b516a 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -547,9 +547,9 @@ LanguageFile = localization/<name>.txt   // one line per text: <key>=<localizati
+ ```
+ - **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
+ - **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
+-- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
++- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates, and the proper names below). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
+ - **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
+-- **Names of a scenario** (Countries, Nations, Regions, characters) are not listed (proposed). A line added by hand for one of them works too.
++- **Names are listed too** (designer, 2026-12-29): Countries, Nations, Regions and scenarios of every scenario of the game and of the one that is open, their ids where a screen shows the id, short labels, and the words of the data (land, water, states). The same name or Region number (`r12`) in two scenarios is one line.
+ - The game never translates by itself: a text the file does not have is shown in English.
+ - **Saving**: the game writes the file into its own folder when it is run with `serve.py`, on the same computer. On any other server (GitHub Pages) the browser downloads the file, and it has to be put into `localization/` by hand.
+ - Only the game screens (`index.html`) are localized; the Editor and the raw shell are not (proposed).
+@@ -660,7 +660,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ - **2026-12-27 — designer input (Debate Screen rev 4)**: prognosis for the next turn, estates' opinion first and on a mini-map, expandable groups, numbers to go by in every measure, Requests. Built.
+ - **2026-12-27 — designer input, round 5 (Workspace Specs, Rule 53a)**: Mirror merged into Relations as rows that open, opinion from −100% to 100%, War tab in Diplomacy. Built. Proposed: the weights of the balance of power.
+ - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
+-- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Proposed: the choice is kept; scenario names, the Editor and the raw shell are left out.
++- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Names of Countries, Nations and Regions are in the file (same day). Proposed: the choice is kept; the Editor and the raw shell are left out.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Interaction Principles (2026-12-27) = 3
+   - Data Structures > Shell (persistent across workspaces) = 8
+@@ -688,7 +688,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+   - Data Structures > Workspace Specs = 22
+   - Data Structures > Docked Detail Panel (live from owning module) = 2
+   - Data Structures > Debug Mode = 2
+-  - Data Structures > Localization (2026-12-29) = 1
++  - Data Structures > Localization (2026-12-29) = 2
+   - Data Structures > Actions (UI-level) = 4
+   - Data Structures > Map Tooltips (2026-12-28) = 2
+   - Data Structures > Map Focus and Highlight (2026-12-28) = 1
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 93f0f70..3c32178 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -322,6 +322,7 @@ translator(map, estates) -> (english) => text;  languageName(typed) -> name | nu
+ ```
+ - **No screen calls a translation function.** Screens write English; a `MutationObserver` translates text nodes and the attributes in `TEXT_ATTRIBUTES` before they are painted, and keeps the English behind each, so a change of language needs no redraw. In English nothing is observed. Left alone: `pre`, `textarea`, and anything inside `translate="no"`. An `option` without a `value` gets its English text as `value`.
+ - **Finding texts**: "Generate localization" reads the game's own files from `src/ui/app.js` along the imports; a small tokenizer finds strings and templates, and the place each stands in (argument, field, comparison) tells a text from an id. There is no list to keep up: **a new screen needs nothing**, as long as its texts are literals. A text put together by `replace` or from pieces of words is not found. `src/ui` and `src/client` give all texts, the rules (`src/modules`, `engine`, `kernel`) only sentences.
++- **Names** (`names: …` sections): `namesOf(packages, regions)` over the open package and the folders in `SCENARIOS` (**a new scenario folder goes on that list**; the test compares it with `scenarios/`), ids of the ruleset, the `en([...])` lists of `data/schemas`, and the states the rules write (`status`, `stance`, `outcome`, `state`, `phase`, `tactic`). Cut labels are listed as they are cut (`cutIdeals`, 8 letters of a Country's id).
+ - **Translating**: whole text; else the pattern that leaves the fewest letters English, its values translated in turn; else sentences, lists, a known beginning. 'MarketAccess' and 'market access' are one key. Results are kept.
+ - **File**: UTF-8; `#` starts a note; in a key `=` is `\=`, a leading `#` is `\#`; a line break is `\n`. An update keeps lines, notes, order and line ends, and adds new keys to their section.
+ - **serve.py** takes `PUT /localization/<name>.txt` from this computer only (address, Host and Origin are checked) and writes `localization/languages.json`, the list for servers that show no folders. Where PUT fails the file is downloaded.
+@@ -423,7 +424,7 @@ Code: per-rule notes
+   - Data Structures > Workspace Specs = 22 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
+   - Data Structures > Debug Mode = 1 / -
+-  - Data Structures > Localization (2026-12-29) = 1 / 1
++  - Data Structures > Localization (2026-12-29) = 2 / 2
+   - Data Structures > Actions (UI-level) = 4 / -
+   - Data Structures > Map Tooltips (2026-12-28) = 2 / 2
+   - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1
+diff --git a/src/client/localization.js b/src/client/localization.js
+index 5257da7..56b6e0b 100644
+--- a/src/client/localization.js
++++ b/src/client/localization.js
+@@ -55,7 +55,7 @@ function valuesIn(text, parts, known) {
+     for (let x = text.indexOf(inner[i], at); x >= 0 && x + inner[i].length <= end; x = text.indexOf(inner[i], x + 1)) go(x + inner[i].length, i + 1, [...out, text.slice(at, x)]) }
+   go(first.length, 0, []); return best }
+ /** What parts a list or a remark from the rest: a text nobody knows as a whole is taken apart at the first of them it holds. The words among them are translated too. */
+-const PARTINGS = [/(\n)/, /(; )/, /( · )/, /( )(?=\()/, /(, )/, /(: )/, /( → )/, /( \/ )/, /(\|)/, /( or )/, /( and )/], SENTENCE = /(?<=[.!?…]) +(?=[\p{Lu}\d])/u
++const PARTINGS = [/(\n)/, /(; )/, /( · )/, /( )(?=\()/, /(, )/, /(: )/, /( → )/, /( \/ )/, /(\|)/, /( or )/, /( and )/, /(=)/, /(")/, /(~)/], SENTENCE = /(?<=[.!?…]) +(?=[\p{Lu}\d])/u
+ /** Signs and figures around a text: '(…)', '12 …', '… 40%'. */
+ const EDGES = /^([^\p{L}{]*)([\s\S]*?)([^\p{L}]*)$/u
+ const letters = s => s.match(/\p{L}/gu)?.length ?? 0
+@@ -92,7 +92,7 @@ export function translator(language, estates = []) {
+   const list = (s, depth) => { const sign = PARTINGS.find(x => x.test(s)); return sign ? joined(s.split(sign).map((x, i) => (i % 2 ? (LETTER.test(x) ? { to: ` ${known(x.trim()) ?? x.trim()} `, lost: 0 } : { to: x, lost: 0 }) : part(x, depth + 1)))) : null }
+   /** A group of people (Nation, Estate, Region), or a known beginning and a name: 'refused by Venz'. */
+   const named = (s, depth) => { const words = s.split(' '); if (words.length < 2 || words.length > 5) return null
+-    if (words.some(x => people.has(x))) return joined(words.flatMap((x, i) => [{ to: i ? ' ' : '', lost: 0 }, people.has(x) && known(x) !== undefined ? { to: known(x), lost: 0 } : same(x)]))
++    if (words.some(x => people.has(x))) return joined(words.flatMap((x, i) => [{ to: i ? ' ' : '', lost: 0 }, known(x) !== undefined ? { to: known(x), lost: 0 } : same(x)]))
+     for (let n = words.length - 1; n > 0; n--) { const start = words.slice(0, n).join(' '); if (LETTER.test(start) && isKnown(start)) return around(`${known(start)} `, part(words.slice(n).join(' '), depth + 1), '') }
+     return null }
+   const look = (s, depth) => { const k = known(s); if (k !== undefined) return { to: k, lost: 0 }
+diff --git a/src/client/uiTexts.js b/src/client/uiTexts.js
+index fc2f6d5..dd3be6c 100644
+--- a/src/client/uiTexts.js
++++ b/src/client/uiTexts.js
+@@ -118,9 +118,26 @@ export async function gatherTexts(read, { ruleset = {}, names = {} } = {}) {
+   await visit(START)
+   const paths = [...files.keys()].sort()
+   for (const p of paths) if (SCREENS.test(p) && !SKIP.has(p)) put(p, textsOf(files.get(p)))
++  put('names: fields of orders', [...(files.get('src/ui/forms.js') ?? '').matchAll(/\b([a-z]\w+): (?:\+|list\()?v\./g)].map(m => m[1]))      // '… is required'
++  // small words that the data and the rules hold and the screens show as they are: kinds in the schemas, states of things
++  put('names: kinds', ['true', 'false', ...[...(await read('src/data/schemas/index.js')).matchAll(/\ben\(\[([^\]]*)\]/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => plain(x[1])))])
++  put('names: states', [...new Set(paths.filter(p => RULES.test(p)).flatMap(p => [...files.get(p).matchAll(/\b(?:status|stance|outcome|state|phase|tactic)(?::| =| ===) '([^']+)'/g)].map(m => plain(m[1]))))].sort())
+   for (const k of RULE_NAMES) put(`names: ${k}`, Object.keys(ruleset[k] ?? {}).map(plain))
+   put('names: kinds of goods and work', [...Object.values(ruleset.goods ?? {}).map(x => x.tier), ...Object.values(ruleset.pools ?? {}).map(x => x.kind)].filter(Boolean))
+   for (const [k, list] of Object.entries(names)) put(`names: ${k}`, [...list].map(plain))
+   for (const p of paths) if (RULES.test(p)) put(p, textsOf(files.get(p)).filter(t => /\p{L}\S* \S*\p{L}/u.test(t)))
+   return out }
++/** The scenarios of the game: their folders in scenarios/. */
++export const SCENARIOS = ['demo', 'alpha', 'elental', 'elental_balance']
++/** Labels too narrow for a whole id show its beginning (`ui/dom.js` radar, `ui/views/world.js` egograph). */
++const cut = (id, n) => (id.length > n ? [id.slice(0, n)] : [])
++export const cutIdeals = axes => axes.flatMap(a => cut(a.split('_')[0], 7))
++/**
++ * The proper names in scenario packages ({manifest, countries, nations, polity}): {title: names}. An id is listed where the screens show it and it is not the name itself in small letters.
++ * Regions have numbers for names ('r12'), the same in every scenario; `regions` = more of them.
++ */
++export function namesOf(packages, regions = []) {
++  const named = list => list.flatMap(([id, x]) => [x.name, ...(id === x.name?.toLowerCase() ? [] : [id])]).filter(Boolean), of = f => packages.flatMap(p => Object.entries(f(p) ?? {})), countries = of(p => p.countries.countries)
++  const numbers = [...packages.flatMap(p => Object.keys(p.polity.cells ?? {}).map(k => k.split('|')[2])), ...regions].map(r => +/^r(\d+)$/.exec(r)?.[1]).filter(Boolean), last = numbers.reduce((a, b) => Math.max(a, b), 0)
++  return { scenarios: packages.map(p => p.manifest.name), Countries: named(countries), Nations: named(of(p => p.nations.nations)), 'short names of Countries': countries.flatMap(([id]) => cut(id, 8)), Regions: Array.from({ length: last }, (_, i) => `r${i + 1}`) } }
+ const plain = id => id.replace(/_/g, ' ')
+diff --git a/src/ui/language.js b/src/ui/language.js
+index 7dd776e..5c91450 100644
+--- a/src/ui/language.js
++++ b/src/ui/language.js
+@@ -1,7 +1,7 @@
+ // ui/language.js — the language of the interface (ui__kb, Localization): the selector in the top bar, "Generate localization", and the translation of the page.
+ // The screens are written in English and never ask for a language. Whatever they put on the page is translated right after, before it is painted.
+ import { ENGLISH, languageFile, languageName, readLanguage, translator, updateLanguage } from '../client/localization.js'
+-import { gatherTexts, TEXT_ATTRIBUTES } from '../client/uiTexts.js'
++import { cutIdeals, gatherTexts, namesOf, SCENARIOS, TEXT_ATTRIBUTES } from '../client/uiTexts.js'
+ import { PORTRAIT_AXES } from '../client/readouts.js'
+ import { RITUALS } from '../modules/economics/ritual.js'
+ import { h } from './dom.js'
+@@ -45,6 +45,8 @@ async function languages() {
+   let list = names(await readText('localization/').catch(() => null))
+   if (!list.length) list = await readText('localization/languages.json').then(t => (t ? JSON.parse(t) : [])).catch(() => [])
+   return [...new Set(list)].filter(n => n !== ENGLISH).sort((a, b) => a.localeCompare(b)) }
++/** The names in every scenario; one that is not there is passed over. */
++const scenarios = async () => (await Promise.all(SCENARIOS.map(async s => { const docs = await Promise.all(['manifest', 'countries', 'nations', 'polity'].map(async d => [d, await readText(`scenarios/${s}/${d}.json`)])); return docs.every(([, t]) => t != null) ? Object.fromEntries(docs.map(([d, t]) => [d, JSON.parse(t)])) : null }))).filter(Boolean)
+ /** Puts the file into the game's folder; false when the server cannot write (only serve.py can). */
+ const save = async (name, text) => { try { return (await fetch(encodeURI(languageFile(name)), { method: 'PUT', body: text })).ok } catch { return false } }
+ function download(name, text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), download: `${name}.txt` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000) }
+@@ -71,7 +73,7 @@ export async function startLanguage(app) {
+     b.title = now === ENGLISH ? 'Choose or type a language first: English needs no file' : 'Creates the file of this language, or adds the texts it lacks. What is localized already stays.' }
+   $('generate-localization').onclick = async () => { const name = app.ui.language, b = $('generate-localization'); b.disabled = true; say('Collecting the texts of the interface…')
+     try {
+-      const names = { estates: estates(), ideals: PORTRAIT_AXES, rituals: Object.keys(RITUALS), 'words of the rules': ['routine', 'consulted', 'debated', 'ignored', 'hard', 'soft'] }, sections = await gatherTexts(async path => { const t = await readText(path); if (t == null) throw new Error(`${path}: 404`); return t }, { ruleset: app.client.ruleset, names })
++      const names = { estates: estates(), ideals: PORTRAIT_AXES, 'short names of ideals': cutIdeals(PORTRAIT_AXES), ...namesOf([app.pkg, ...await scenarios()], Object.values(app.client.state.world.regionSnapshot?.assignment ?? {})), rituals: Object.keys(RITUALS), 'words of the rules': ['routine', 'consulted', 'debated', 'ignored', 'hard', 'soft'] }, sections = await gatherTexts(async path => { const t = await readText(path); if (t == null) throw new Error(`${path}: 404`); return t }, { ruleset: app.client.ruleset, names })
+       const r = updateLanguage(await readText(languageFile(name)), sections, name), saved = await save(name, r.text)
+       if (!saved) download(name, r.text)
+       if (!list.some(n => same(n, name))) list = [...list, name]
+diff --git a/tests/localization.test.js b/tests/localization.test.js
+index f11553d..48ceb7b 100644
+--- a/tests/localization.test.js
++++ b/tests/localization.test.js
+@@ -1,8 +1,8 @@
+ // Localization (ui__kb): the texts found in the code, the language file, and the translation of what the screens show.
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+-import { readFileSync } from 'node:fs'
+-import { textsOf, textsOfPage, importsOf, gatherTexts } from '../src/client/uiTexts.js'
++import { existsSync, readdirSync, readFileSync } from 'node:fs'
++import { textsOf, textsOfPage, importsOf, gatherTexts, namesOf, SCENARIOS } from '../src/client/uiTexts.js'
+ import { languageName, readLanguage, updateLanguage, translator } from '../src/client/localization.js'
+ const file = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+ 
+@@ -21,6 +21,15 @@ test('the list of the whole interface: every text once, patterns instead of valu
+   for (const k of ['End Turn', 'Generate localization', 'Economy', 'Battle at {1}: {2} won against {3}', 'Not possible: {1} ({2})', 'Messages:', 'Military levy', 'Preserved Food', 'peasants', 'not your army']) assert.ok(all.has(k), k)
+   for (const k of ['muted', 'warn', 'setTaxLaw', 'vantiria', 'Orders (0)']) assert.ok(!all.has(k), k) })
+ 
++test('names are listed too: Countries, Nations and Regions of every scenario, and the words of the data', async () => {
++  const root = new URL('../scenarios/', import.meta.url); assert.deepEqual([...SCENARIOS].sort(), readdirSync(root).filter(d => existsSync(new URL(`${d}/countries.json`, root))).sort(), 'every scenario is read')
++  const names = namesOf(SCENARIOS.map(s => Object.fromEntries(['manifest', 'countries', 'nations', 'polity'].map(d => [d, JSON.parse(file(`scenarios/${s}/${d}.json`))]))), ['r120'])
++  for (const [k, list] of Object.entries({ Countries: ['Empire of Vantiria', 'vantiria', 'Venz'], Nations: ['Vantirians', 'dorn', 'Venzs'], Regions: ['r1', 'r120'], scenarios: ['Elental: Balance of power'] })) for (const x of list) assert.ok(names[k].includes(x), x)
++  assert.ok(!names.Countries.includes('venz'), 'an id that is the name in small letters is the same text'); assert.ok(!names.Regions.includes('r121'))
++  const all = new Set((await gatherTexts(async p => file(p), { names })).flatMap(s => s.keys)); for (const k of ['Venz', 'r7', 'Settled', 'coastal', 'river adjacent', 'true', 'armyId']) assert.ok(all.has(k), k)
++  const t = translator(new Map([['Venzs', 'Венцы'], ['peasants', 'сяляне'], ['r7', 'Палессе'], ['Veto.market', 'Вета'], ['weak', 'слабае'], ['Assembly of {1}', 'Сход: {1}']]), ['peasants'])
++  assert.equal(t('venzs peasants r7'), 'венцы сяляне Палессе'); assert.equal(t('venzs|peasants|r7'), 'венцы|сяляне|Палессе'); assert.equal(t('Assembly of r7'), 'Сход: Палессе'); assert.equal(t('Veto.market="weak"'), 'Вета="слабае"') })
++
+ test('a language file is made, read back and brought up to date without losing anything', () => {
+   const tricky = ['a = b', '# note', 'two\nlines', 'back\\slash', '{1} of {2}'], first = updateLanguage(null, [{ section: 'one', keys: tricky }], 'Test')
+   assert.equal(first.added, 5); assert.deepEqual([...readLanguage(first.text)], tricky.map(k => [k, k]), 'texts not localized yet hold the English one')

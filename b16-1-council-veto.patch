@@ -1,0 +1,211 @@
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index b64e277..63c40ea 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -356,8 +356,9 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
+   - **Without a Council or Assembly** that speaks on the domain, a strong and a weak Veto can both be forced through; ignoring a weak one causes much less grievance (designer, 2026-12-28): 30% of the usual for its holders, and, when only weak ones are ignored, for the other holders of a Veto too (**proposed**).
+   - A weak Veto that two thirds override has been heard: nobody resents it.
+   - **Taking a Veto away** (designer, 2026-12-29; replaces "a Veto guards itself"): no Veto of any kind stops a law that only takes Vetoes away or makes them weak. Only the Council or an Assembly can bar it, and only where some seat there on that domain is **obligatory**; then the body debates the law and its seats alone vote, by simple majority. With consultative seats, or none, the law is in force at once. Granting a Veto, or making one strong, is judged by its holders as before.
++  - **It reaches everyone it is made for** (designer, 2026-12-29): a law that takes a Veto away or makes it weak also ends the stronger Vetoes people inside that group hold by a narrower law. This is the one exception to "the narrowest scope wins"; a narrower law that gives less stays.
+   - **A bundle of laws** is judged on every domain it touches, not only on its first (2026-12-29).
+-  - **Military veto** (domain retinue; the name is the designer's, 2026-12-29) covers laws on retinues and calls to arms: mobilizing, fielding units, the share of standing troops. **In time of war** its holders let calls to arms pass more easily (designer, 2026-12-29): the better they think of the Government, the more so (**proposed**). Those who think badly of it may still refuse.
++  - **Military veto** (domain retinue; the name is the designer's, 2026-12-29) covers laws on retinues and calls to arms: mobilizing, fielding units, the share of standing troops. **In time of war** its holders let calls to arms pass more easily (designer, 2026-12-29): the better they think of the Government, the more so (**proposed**). Those who think badly of it may still refuse. On a call to arms **only holders in the Regions it takes men from** have a say (designer, 2026-12-29); a call over several Regions is one decision, stopped by a refusal in any of them (**proposed**).
+ - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
+ - **Claim to an Assembly**: cells with an Assembly seat in a Region without an Assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A Council seat without a Council claims nothing.
+ - **A Council or an Assembly nobody sits in** (designer, 2026-12-29): founding or closing it changes nobody's Opinion. Instead the people it is for, the whole Country or that Region, raise a Request for seats in it. Refusing it costs nothing.
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 30476de..b91d216 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -149,6 +149,8 @@ breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and
+ - Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
+ - `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x, the matter a law is about. Prestige weight: regional seat 1, national 2.
+ - **2026-12-29 (designer)**: `reformRightsDuties.gateDomains` = the domains of every entry, less those `endsVeto` finds only take Vetoes away or weaken them (compared cell by cell); these are its `freeDomains`. Engine: `domainsOfAct`, `freeDomainsOf`; `gate` judges each domain and joins the verdicts (one strong refusal makes `weakOnly` false).
++- `capVetoes(list, sc)`: the last entry is a new `Veto.*` law; narrower entries inside it with a larger `lawSize` are dropped, cells that still hold more get a `group` entry. Used by `applyLawEntries` and `endsVeto`. `entryFacts.entries['Veto.x'].reachFor[0 | 0.5 | 1]` = `{reach, reachNow}` of such a law.
++- `gateFilter: vetoInRegions(scopeOf)` (war/mobilization.js) on `mobilize`, `setStandingShare`; `fieldUnits` by its origin cell. `votersOf` applies an act's `gateFilter` to the Veto holders too.
+ - `veto.warLenience` 0.12 (**proposed**) x (1 + opinionGov) / 2 is added to the self-interest of a holder of `Veto.retinue` in `mobilize`, `fieldUnits`, `setStandingShare` while its Country has a war (`stanceFns`).
+ - `seatWishes`: `{need: 'assembly_seat' | 'council_seat', tier: 'request'}` for every living cell under a body without a seat holder (`SEAT_WISH`), size `assembly.claimGap`.
+ - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+index 1d54a96..f7b8abd 100644
+--- a/src/client/lawBook.js
++++ b/src/client/lawBook.js
+@@ -55,12 +55,14 @@ export function entryFacts(client, { country, kind, keys, scope = { kind: 'empir
+   const ctx = client.viewCtx(), P = ctx.derive.polity, all = people(ctx, keys), E = ctx.state.economy, mine = new Set(keys), zones = new Set(keys.map(k => ctx.derive.economics.cellZone(k)))
+   const debt = keys.filter(k => netPosition(ctx, k) < 0), read = (k, id) => (kind === 'rights' ? P.right(k, id) : P.duty(k, id, 0))
+   const sc = scopeCtx(ctx, country), at = JSON.stringify(scope), law = id => ctx.state.polity.law[country]?.[kind]?.[id] ?? [], reached = id => { const mark = {}, list = [...law(id).filter(e => JSON.stringify(e.scope) !== at), { scope, value: mark, declaredTurn: ctx.state.meta.turn, seq: Infinity }]; return id === 'Requisition' ? keys : keys.filter(k => resolveEntry(list, k, sc)?.value === mark) }      // requisitions add up: a new one holds for everybody it covers
++  /** A law on a Veto also holds for those who have a stronger one by a narrower law (`capVetoes`): {size: {reach, reachNow}} for none, weak and strong. */
++  const vetoReach = (id, open) => Object.fromEntries([0, 0.5, 1].map(v => { const ks = keys.filter(k => open.has(k) || size(read(k, id)) > v); return [v, { reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }] }))
+   return { people: all, groups: keys.length, prestige: mean(ctx, keys, k => P.prestige(k)), trained: sum(keys.map(k => trained(ctx, k))), retinue: sum(keys.map(k => trained(ctx, k) * retinueScalar(ctx, k))),
+     called: sum(keys.map(k => trained(ctx, k) * P.compliance(k).involuntary * (1 - (cellsOf(ctx)[k].defiance?.duty ?? 0)))), indebted: { groups: debt.length, people: people(ctx, debt) },
+     lent: sum((E.obligations ?? []).filter(o => mine.has(o.creditor)).map(o => o.principal)), bought: E.lastIncome ? sum(keys.map(k => Math.abs(E.lastIncome[k]?.purchases ?? 0))) : null,
+     tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'), ...lawFacts(ctx, country, keys, all, scope),
+     entries: Object.fromEntries(Object.entries(ctx.ruleset[kind] ?? {}).map(([id, def]) => [id, { weight: def.prestigeWeight ?? 0, now: mean(ctx, keys, k => size(read(k, id))), held: sum(keys.filter(k => size(read(k, id)) > 0).map(k => cellsOf(ctx)[k].population)),
+-      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))], bound: people(ctx, keys.filter(k => seatBinding(ctx, k, id === SEAT.region ? 'region' : 'empire'))) } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
++      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0, ...(id.startsWith('Veto.') ? { reachFor: vetoReach(id, new Set(ks)) } : {}) }))(reached(id)), ...(Object.values(SEAT).includes(id) ? { domains: [...new Set(keys.flatMap(k => seatDomains(ctx, k, id === SEAT.region ? 'region' : 'empire') ?? []))], bound: people(ctx, keys.filter(k => seatBinding(ctx, k, id === SEAT.region ? 'region' : 'empire'))) } : {}), values: [...new Set(keys.map(k => String(read(k, id))))], own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
+ 
+ /** The laws for the whole Country that are not Rights, Duties or rates: how open the border is, central planning, the ruling Nations and the policy toward each, and moving between Estates. */
+ export function realmFacts(client, { country }) {
+diff --git a/src/modules/administration/decision.js b/src/modules/administration/decision.js
+index a7f1d17..fd7834c 100644
+--- a/src/modules/administration/decision.js
++++ b/src/modules/administration/decision.js
+@@ -77,7 +77,7 @@ export function rightConcession(ctx, a, keys) {
+  *  An act of no domain is open to every seat that speaks on anything. */
+ export function votersOf(ctx, d, act, about) {
+   const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
+-  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x))
++  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x)).filter(k => { const f = ctx.registry.get(act.type).gateFilter; return !f || f(ctx, act, k) })
+   const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const says = sits(ctx, k, asm); return (on.length ? on.some(x => says?.includes(x)) : says?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
+   return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
+ 
+diff --git a/src/modules/polity/remaining.js b/src/modules/polity/remaining.js
+index 3fe200e..502213f 100644
+--- a/src/modules/polity/remaining.js
++++ b/src/modules/polity/remaining.js
+@@ -5,7 +5,7 @@ import { stepDemotion, netPosition } from './demotion.js'
+ import { convergenceCandidates, checklistDistance, divergeCell, runConvergence } from './convergence.js'
+ import { scopeCtx } from '../administration/module.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+-import { covers, resolveState, resolveEntry } from '../../kernel/scope.js'
++import { cellsCovered, covers, resolveState, resolveEntry } from '../../kernel/scope.js'
+ import { SEATS, SEAT, DOMAINS, lawSize, seatDomains, seatBinding, sayKey } from './say.js'
+ import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
+ import { rightSize, listFault, requisitionWorth } from './lawEffects.js'
+@@ -29,17 +29,24 @@ export function endsVeto(ctx, country, e) {
+   if (e.kind !== 'rights' || !e.id.startsWith('Veto.')) return false
+   if (e.value === false) return true
+   if (e.value === true || e.value === 'strong') return false
+-  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? [], after = list.filter(x => JSON.stringify(x.scope) !== at)
+-  if (e.value !== null) after.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity })
++  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? []
++  let after = list.filter(x => JSON.stringify(x.scope) !== at)
++  if (e.value !== null) after = capVetoes([...after, { scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity }], sc)
+   return sc.cellKeys().every(k => lawSize(resolveState(after, k, sc) ?? false) <= lawSize(resolveState(list, k, sc) ?? false)) }
++/** The last entry of `list` is a new law on a Veto: nobody it is made for keeps a stronger one by an older law, however narrow (designer 2026-12-29). Narrower laws that lie inside it and give more fall away;
++ *  whoever still holds more by a law that reaches further than this one gets a law of their own. Laws that give less stay. */
++export function capVetoes(list, sc) {
++  const e = list.at(-1), most = lawSize(e.value), mine = cellsCovered(e.scope, sc), inside = new Set(mine), keep = x => { if (x === e || lawSize(x.value) <= most) return true; const ks = cellsCovered(x.scope, sc); return e.scope.kind !== 'empire' && (!ks.length || ks.some(k => !inside.has(k))) }
++  const next = list.filter(keep), over = mine.filter(k => lawSize(resolveState(next, k, sc)) > most); if (!over.length) return next
++  return [...next, { ...e, scope: { kind: 'group', cells: over.sort() } }] }
+ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
+ 
+-/** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
++/** Set scoped Rights/Duties entries (most specific scope wins at read, but see `capVetoes`); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
+ export function applyLawEntries(ctx, country, entries) {
+   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
+   const set = new Set()                                                         // requisitions of one bundle for one scope stand side by side: one share per list of goods
+   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), beside = e.id === 'Requisition' && set.has(k), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => beside || JSON.stringify(x.scope) !== k); if (e.id === 'Requisition') set.add(k)
+-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = list } }
++    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
+ 
+ /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
+ export function lawImpact(ctx, country, entries, key) {
+diff --git a/src/modules/war/actions.js b/src/modules/war/actions.js
+index c63cb23..69c253b 100644
+--- a/src/modules/war/actions.js
++++ b/src/modules/war/actions.js
+@@ -29,7 +29,7 @@ export function registerWarActions(reg) {
+     validate: (ctx, a) => (!ctx.state.countries[a.actor.country]?.isPlayer && ctx.state.war.armies[a.params?.armyId]?.owner === a.actor.country && STANCES[a.params.stance] && DETACHMENTS.includes(a.params.detachment) ? { ok: true } : { ok: false, reasons: ['bad stance order'] }),
+     apply: (ctx, a) => { const ar = ctx.state.war.armies[a.params.armyId]; if (!ar) return
+       for (const id of ar.units) { const u = ctx.state.war.units[id]; if ((u.detachment ?? 'center') === a.params.detachment) u.stance = a.params.stance } } })
+-  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [],
++  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: (ctx, a, key) => key.split('|')[2] === String(a.params?.originCell).split('|')[2], defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const c = cell(ctx, a.params.originCell), comp = a.params.composition ?? {}; if (!c || ownerOfCell(ctx, c.key) !== a.actor.country) return { ok: false, reasons: ['origin cell must belong to the Country'] }
+       for (const [pool, n] of Object.entries(comp)) { if (!isFieldable(ctx.ruleset.pools[pool])) return { ok: false, reasons: [`${pool} is not an army pool`] }
+         if ((c.labour[pool] ?? 0) - (c.labourCommitted[pool] ?? 0) < n) return { ok: false, reasons: [`not enough ${pool} labour`] } }
+diff --git a/src/modules/war/mobilization.js b/src/modules/war/mobilization.js
+index 3d38359..2f99605 100644
+--- a/src/modules/war/mobilization.js
++++ b/src/modules/war/mobilization.js
+@@ -5,7 +5,7 @@
+ //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
+ //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
+ //  - Not built: the standing upkeep paid by the origin cell and the Government's subsidy (the multiplier applies to the military goods demand, see kinds.js), the cell-petition route, templates (`templateId`).
+-import { resolveState, cellsCovered, SPECIFICITY } from '../../kernel/scope.js'
++import { resolveState, cellsCovered, covers, SPECIFICITY } from '../../kernel/scope.js'
+ import { scopeCtx } from '../administration/module.js'
+ import { regionStock, takeRegionStock } from './stock.js'
+ import { unitKind } from './kinds.js'
+@@ -25,6 +25,8 @@ export function standingShare(ctx, key) {
+   const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState(ctx.state.war?.standing?.[country] ?? [], key, scopeCtx(ctx, country))
+   return v === undefined ? 0 : clamp01(Number(v) || 0) }
+ export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind) && (scope.kind !== 'cell' || (scope.nation && scope.estate && scope.region)) && (scope.kind !== 'region' || scope.region))
++/** Whose Military veto counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
++export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2], sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
+ export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
+ 
+ /** Generation (kb war__kb.md: Contingents and Army Composition, Generation; spec decision on the inputs, awaiting OK nothing: confirmed 2026-12-12).
+@@ -102,7 +104,7 @@ export function registerMobilizationActions(reg) {
+     utility: (ctx, key) => ctx.T('petition.effect') * (ctx.derive.war?.standingBurden?.(key) ?? 0) - 0.01,
+     validate: (ctx, a) => (typeof a.params?.value === 'number' && a.params.value >= 0 && a.params.value <= 1 ? { ok: true } : { ok: false, reasons: ['value must be in [0, 1]'] }),
+     apply: (ctx, a) => { (ctx.state.war.standingPetitions ??= {})[a.actor.key] = { cell: a.actor.key, value: a.params.value, turn: ctx.state.meta.turn } } })
+-  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
++  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
+     validate: (ctx, a) => { const v = a.params?.value; if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
+       if (!(typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, reasons: ['value must be in [0, 1]'] }
+       return covered(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['the scope covers none of your cells'] } },
+@@ -110,7 +112,7 @@ export function registerMobilizationActions(reg) {
+       const entry = { scope: a.params.scope, value: a.params.value, declaredTurn: ctx.state.meta.turn, seq: (list.reduce((m, e) => Math.max(m, e.seq ?? 0), 0)) + 1 }
+       if (i >= 0) list[i] = entry; else list.push(entry)
+       for (const k of covered(ctx, a.actor.country, a.params.scope)) delete ctx.state.war.standingPetitions?.[k] } })       // the order answers the petitions of the cells it covers
+-  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [],
++  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
+       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
+       if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+index c9f4497..99f4f78 100644
+--- a/src/ui/lawPanel.js
++++ b/src/ui/lawPanel.js
+@@ -43,7 +43,7 @@ function passedOn(id, F, v, corvee) {
+ const standing = (F, up) => (Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.')
+ /** Lines under one entry. `v` = the chosen size, null = no change. */
+ function hints(kind, id, F, v, has = () => true) {
+-  const e = F.entries[id], w = lawWord(kind, id), size = v ?? e.now, up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow)
++  const own = F.entries[id], e = { ...own, ...(own.reachFor?.[v] ?? {}) }, w = lawWord(kind, id), size = v ?? e.now, up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow)
+   return [MEANS[id]?.(F, size, has), ...(kind === 'duties' ? passedOn(id, F, size, id === 'Corvee' ? size : F.entries.Corvee?.now ?? 0) : []), SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : standing(F, up),
+     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
+     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
+diff --git a/tests/assemblies.test.js b/tests/assemblies.test.js
+index 3a1b291..7cdb433 100644
+--- a/tests/assemblies.test.js
++++ b/tests/assemblies.test.js
+@@ -5,13 +5,14 @@ import fs from 'node:fs/promises'
+ import { EngineClient } from '../src/client/engineClient.js'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { gate } from '../src/engine/engine.js'
+-import { checkLaws, sayFacts } from '../src/client/lawBook.js'
++import { checkLaws, entryFacts, sayFacts } from '../src/client/lawBook.js'
+ import { debateGroups, debateScreen, decisionsDue } from '../src/client/debateScreen.js'
+ import { RIGHT, bodyName } from '../src/client/lawWords.js'
+ import { editOf } from '../src/client/measureEdit.js'
+-import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
++import { DOMAINS, upgradeLaw, upgradeRules, vetoLevel } from '../src/modules/polity/say.js'
+ import { demandsOf } from '../src/client/usualDemands.js'
+ import { parseCellKey } from '../src/kernel/ids.js'
++import { applyLawEntries } from '../src/modules/polity/remaining.js'
+ import { retargetLaws } from '../src/modules/worldmap/reorg.js'
+ 
+ const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), pkg = await readPackage(readJson, 'scenarios/demo'), rules = await readJson('data/ruleset.json')
+@@ -102,6 +103,20 @@ test('in a war the holders of a Military veto refuse calls to arms less often, t
+   for (const k of keys) assert.ok(war[k].s >= peace[k].s, k); assert.ok(keys.some(k => war[k].s > peace[k].s))
+ })
+ 
++test('a Veto taken from the whole Country is gone for everybody who had it, by whatever law; laws that give less stay', async () => {
++  const c = await noVeto(), id = 'Veto.taxLaw', region = own(c).find(x => x.estate === 'nobility').region, held = v => own(c).filter(x => vetoLevel(c.viewCtx(), x.key, 'taxLaw') === v).map(x => x.key), set = (...entries) => { const x = c.ctx(); applyLawEntries(x, me, entries); law(c).rights[id] = x.state.polity.law[me].rights[id]; fresh(c) }
++  const laws = () => { law(c).rights[id] = [...entry(NOBLES, 'strong'), ...entry({ kind: 'cell', ...parseCellKey(own(c).find(x => x.estate === 'peasants').key) }, 'strong'), ...entry({ kind: 'estateRegion', estate: 'peasants', region }, 'weak')]; fresh(c) }
++  laws(); assert.ok(held('strong').length); assert.ok(entryFacts(c, { country: me, kind: 'rights', keys: own(c).map(x => x.key) }).entries[id].reachFor[0].reach > 0.999); set(VETO(false, EMPIRE)); assert.equal(held('strong').length + held('weak').length, 0); assert.equal(law(c).rights[id].length, 1)
++  laws(); set(VETO('weak', EMPIRE)); assert.equal(held('strong').length, 0); assert.equal(held('weak').length, own(c).length)
++  laws(); set(VETO(false, { kind: 'region', region })); assert.ok([...held('strong'), ...held('weak')].every(k => !k.endsWith(`|${region}`)), 'nobody there has one'); assert.ok(held('strong').some(k => k.includes('|nobility|')) || own(c).filter(x => x.estate === 'nobility').every(x => x.region === region), 'nobles elsewhere keep theirs')
++})
++
++test('a Military veto counts only where the call to arms takes men', async () => {
++  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(EMPIRE, 'strong'); fresh(c); const ctx = c.viewCtx(), regions = [...new Set(own(c).map(x => x.region))], judges = params => new Set((gate(ctx, { actor: gov, type: 'mobilize', params }).verdicts ?? []).map(v => v.cell.split('|')[2]))
++  assert.deepEqual([...judges({ scope: EMPIRE })].sort(), regions.sort()); assert.deepEqual([...judges({ scope: { kind: 'region', region: regions[0] } })], [regions[0]])
++  const cell = own(c)[0]; assert.deepEqual([...new Set((gate(ctx, { actor: gov, type: 'fieldUnits', params: { originCell: cell.key, composition: {} } }).verdicts ?? []).map(v => v.cell.split('|')[2]))], [cell.region])
++})
++
+ test('an Assembly nobody sits in gives no Opinion, but its people ask for seats there', async () => {
+   const c = await noVeto(), region = own(c)[0].region; delete law(c).rights.CouncilRegional; delete law(c).assemblies; fresh(c); const found = { actor: gov, type: 'setAssembly', params: { level: 'region', regions: [region], on: true } }, t = c.registry.get('setAssembly')
+   assert.deepEqual(t.axisShift(c.viewCtx(), found), {}); await c.submit(found); await c.endTurn(); const q = () => c.viewCtx().derive.polity.requests().find(x => x.key === `${me}|assembly_seat|request`)

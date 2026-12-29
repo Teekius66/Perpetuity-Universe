@@ -1,0 +1,381 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index ec1db63..cecf09e 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -68,7 +68,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ ```
+ Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
+ Map       — lens picker; renderings: map | regions | table | detail
+-Polity    — tabs: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government
++Polity    — tabs: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government
+             Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
+ Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
+ World     — tabs: Countries | Relations | Treaties | Negotiations | War
+@@ -229,6 +229,8 @@ Observation detection. `preview` output never reveals state the actor cannot
+ observe, and the UI never fills an `unknown` readout with a guess.
+ 
+ ### Allocation Dial (the generic dial widget — settled 2026-11-03)
++**Whom an entry covers** (designer, 2026-12-29): entries of the Control and Observation dials and Government propaganda are aimed with the same **Target groups** card as laws and debates. It has ticks for Nations, Estates, Regions and single cells, several of each, and the mini-map, where a click chooses a Region. It opens with the current Scope ticked. An entry can be edited later: its people, floor, priority and surplus weight. Ticks of Nations, Estates and Regions stay a filter: people who appear there later are covered too, while single cells stay exactly those cells. An entry names its people in words, also when they are several groups. An order that covers nobody can not be given.
++
+ A dial is an **auto-filling allocation**, not a fixed amount. Entries take what
+ they need in priority order against a per-entry **floor**, and whatever is left
+ over flows automatically by **surplus ratio** (rules: `administration__kb.md`
+@@ -410,7 +412,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
+-- *Estates*: Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
++- *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+   affecting the cell.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 7b97f5d..cb5e0b3 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -39,7 +39,7 @@ Code: `ui/app.js` (`WORKSPACES`), views in `ui/views/*.js`
+ ```js
+ WORKSPACES = {Map, Polity, Economy, Military, Diplomacy}   // Apparatus: `views/apparatus.js`, drawn by `views/polity.js` as a tab
+ Map: lens picker + modes Map | Table | Detail (no `regions` mode)      Apparatus: one page (pool bars, Control/Observation dial tables, Spending, propaganda, and since 2026-11-21 the Question slate and debates card, since 2026-11-29 the Emergency Powers card)
+-Polity: Questions | Estates | Laws | Government (no Nations tab)       Economy: view `views/economy.js` over the `economy` readout (tab set not re-read)
++Polity: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government       Economy: view `views/economy.js` over the `economy` readout (tab set not re-read)
+ World: Countries | Relations | Treaties | Negotiations | War                          every view = render(app, {ests}) → DOM node; errors render as a <pre class="err">
+ ```
+ - **(code-led)** no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
+@@ -254,6 +254,8 @@ lawEffect(base.cells, end.cells) -> {rows: per Estate, total: {people, burden, o
+   A law is a panel of the contract `{title, doc?, scoped?, help, body(P, V), acts(P, V)}`: `PANELS` of `views/measures.js`, or `OWN` of `views/laws.js` (those only this window has). `PANELS` has one per Right and Duty, from `lawPanel(kind, id)`; `LAW_IDS {rights: {group: [id]}, duties: [id]}` lists them for the window and for `MEASURES`, `inRules(id)` leaves out what an older ruleset lacks. Values: `add | remove | inherit | <per cent>`. **Requisition**: `take:<good>` = per cent; `requisitionEntries(shares, scope)` makes one entry per different share (no `goods` when all are equal, value null when all are 0); goods the player left alone keep `takenGoods[].mine`, this scope's own share. `editOf` gives the panel id of the single law, and null for a bundle of several laws. `snapshot` (client/packageForecast.js) also holds `output` and `burden`. `openDraft` checks while the fields change (no Preview button) and its button is off while the order can not pass; a debate package still takes a vetoed measure.
+ - **Polity — Estates, Debug Mode**: `ui/views/debugGrievance.js`, query `grievanceLevel({country, nation?, estate?, region?, need})`, `EngineClient.debugSetGrievance(scope, need, value)` (`client/debugGrievance.js`).
+ - **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
++- **Target groups in Apparatus (2026-12-29)**: `openDraft` puts `whoCard` (`ui/views/measures.js`) on top of `setControlAllocation`, `setObservationAllocation` and `propaganda` (`AIMED` in `ui/app.js`) unless the caller gives a scope; ticks start from the Scope filter, or from `preset.target`. `preset.edit` = index of the dial entry to replace (`forms.js`). Names: `targetLabel(target, cells)` in `client/measureEdit.js`. `whoCard` has a fourth list, **Cells** (`pick.cell`), showing the cells the other ticks leave; `targetScope` makes a `cell` scope of one, else a `group`. For these three orders `standing()` adds `by: {nation?, estate?, region?}` to a group of ticks, and `covers` / `cellsCovered` (`kernel/scope.js`) then match by the filter instead of the list.
++- **Estates, tax income (2026-12-29)**: `estates` rows carry `tax: {paid, market, wealth} | null` from `economy.lastIncome` (collected, the two parts pro rata to what the law asks).
+ - **Apparatus — Question slate and debates card** (kb `administration__kb.md` Question Active Slate, Assembly Queue; query `slate(country)` from `client/readoutsAdmin.js`):
+ ```js
+ slate(country) = derive.administration.slate(country) + {heldShare, controlSupply, coordinationSupply, observationSupply, extensions: [{id, questionKey, turns}], colonization: [{id, incentive}], emergency}
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index c197529..a9e9d9f 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -8,7 +8,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), noPick = () => (
+ export function targetScope(cells, pick, raisers, fixed = null) {
+   if (fixed) { const list = cells.filter(c => fixed.has(c.key)); return { scope: { kind: 'group', cells: list.map(c => c.key) }, list } }
+   const has = (c, dim) => !pick[dim].size || (dim === 'estate' ? estateParts(c.estate).some(e => pick.estate.has(e)) : pick[dim].has(c[dim]))
+-  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)))
++  const list = cells.filter(c => (!raisers || raisers.has(c.key)) && DIMS.every(d => has(c, d)) && (!pick.cell?.size || pick.cell.has(c.key)))
++  if (pick.cell?.size) { const [c] = list; return { scope: list.length === 1 && !c.estate.includes('+') ? { kind: 'cell', nation: c.nation, estate: c.estate, region: c.region } : { kind: 'group', cells: list.map(x => x.key) }, list } }
+   const used = DIMS.filter(d => pick[d].size), one = d => [...pick[d]][0]
+   let scope = { kind: 'group', cells: list.map(c => c.key) }
+   if (!raisers && used.every(d => pick[d].size === 1)) {
+@@ -21,13 +22,26 @@ export function targetScope(cells, pick, raisers, fixed = null) {
+ export function pickOf(scope, cells, raisers) {
+   const pick = noPick()
+   if (scope.kind !== 'group') { for (const d of DIMS) if (scope[d]) pick[d].add(scope[d]); return { pick, raisers: false, fixed: null } }
++  if (scope.by) return { pick: { ...pick, ...Object.fromEntries(Object.entries(scope.by).map(([d, l]) => [d, new Set(l)])) }, raisers: false, fixed: null }
+   const want = new Set(scope.cells), chosen = cells.filter(c => want.has(c.key)), found = list => list.length === chosen.length && list.every(c => want.has(c.key))
+   const dims = d => new Set(chosen.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]]))), all = d => new Set(cells.flatMap(c => (d === 'estate' ? estateParts(c.estate) : [c[d]])))
+   for (const d of DIMS) { const x = dims(d); if (x.size < all(d).size) pick[d] = x }
+   for (const only of [false, true]) { if (found(targetScope(cells, noPick(), only ? raisers : null).list)) return { pick: noPick(), raisers: only, fixed: null }
+-    if (found(targetScope(cells, pick, only ? raisers : null).list)) return { pick, raisers: only, fixed: null } }
++    if (found(targetScope(cells, pick, only ? raisers : null).list)) { for (const d of DIMS) { const less = { ...pick, [d]: new Set() }; if (found(targetScope(cells, less, only ? raisers : null).list)) pick[d] = less[d] }      // no tick that changes nothing
++      return { pick, raisers: only, fixed: null } } }
+   return { pick: noPick(), raisers: false, fixed: want } }
+ 
++/** A standing choice (dials, propaganda): several ticks stay a filter, single cells stay a list. */
++export const standing = (scope, pick) => (scope.kind === 'group' && !pick.cell?.size ? { ...scope, by: Object.fromEntries(DIMS.filter(d => pick[d].size).map(d => [d, [...pick[d]]])) } : scope)
++/** The people of a dial entry or of propaganda in words: 'Venz \u00b7 Peasants', 'Regions r1, r2', '5 chosen cells'. */
++export function targetLabel(target, cells) {
++  if (!target || target.kind === 'empire') return 'Empire'
++  if (target.kind === 'item') return target.id
++  if (target.kind !== 'group') return DIMS.map(d => target[d]).filter(Boolean).join(' \u00b7 ')
++  const { pick, fixed } = pickOf(target, cells), few = l => (l.length > 4 ? `${l.slice(0, 4).join(', ')} and ${l.length - 4} more` : l.join(', '))
++  if (fixed) return `${fixed.size} chosen cells`
++  return DIMS.filter(d => pick[d].size).map(d => (pick[d].size > 1 ? `${d[0].toUpperCase()}${d.slice(1)}s ${few([...pick[d]])}` : [...pick[d]][0])).join(' \u00b7 ') || 'Empire' }
++
+ const pc = x => String(+(x * 100).toFixed(6)), text = x => (x === null || x === undefined ? '' : String(x))
+ /** The panel values of each measure that has a panel: {id, values}; null when the panel can not show it. */
+ const VALUES = {
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 2ad0374..52e49cb 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -71,7 +71,8 @@ function fortRows(ctx, of = () => true) {
+ export const readouts = {
+   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
+   estates(client, ctx, { country }) {
+-    return cellsOf(ctx, country).map(c => ({ key: c.key, nation: c.nation, estate: c.estate, region: c.region, population: Math.round(c.population), wealth: Math.round(c.wealth), opinion: r2(ctx.derive.polity.opinionGov(c.key)),
++    const taxOf = k => { const t = ctx.state.economy.lastIncome?.[k]?.tax, part = x => (t.due > 0 ? t[x] * t.paid / t.due : 0); return t ? { paid: t.paid, market: part('market'), wealth: part('wealth') } : null }      // collected last turn
++    return cellsOf(ctx, country).map(c => ({ key: c.key, nation: c.nation, estate: c.estate, region: c.region, population: Math.round(c.population), wealth: Math.round(c.wealth), tax: taxOf(c.key), opinion: r2(ctx.derive.polity.opinionGov(c.key)),
+       prestige: r2(ctx.derive.polity.prestige(c.key)), weight: Math.round(ctx.derive.polity.weight(c.key)), awareness: r2(ctx.derive.polity.awareness(c.key)), satisfaction: c.satisfaction ?? {}, grievance: c.grievance ?? {},
+       compliance: ctx.derive.polity.compliance(c.key), rung: ctx.derive.polity.cellRung(c.key), pref: Object.fromEntries(PORTRAIT_AXES.map(a => [a, r2(effectivePref(c, a))])), flags: c.flags ?? {} })) },
+   /** Live Questions, one per faction (issue), sorted by severity. Escalation is what the Government has seen (administration/observation.js): the faction's highest rung. */
+diff --git a/src/kernel/scope.js b/src/kernel/scope.js
+index 56139b5..ba0e485 100644
+--- a/src/kernel/scope.js
++++ b/src/kernel/scope.js
+@@ -12,6 +12,8 @@ import { parseCellKey } from './ids.js'
+ const parts = new Map()
+ export const estateParts = e => { let l = parts.get(e); if (!l) parts.set(e, l = Object.freeze(e.split('+'))); return l }      // the same few labels all the time; do not edit the list
+ export const mergedEstateLabel = (a, b) => [...new Set([...estateParts(a), ...estateParts(b)])].sort().join('+')
++/** `by` = {nation?: [], estate?: [], region?: []}: a group that stays a filter, so cells that appear later belong to it too. Its `cells` are only those of the moment of choosing. */
++const inFilter = (by, c) => (!by.nation || by.nation.includes(c.nation)) && (!by.region || by.region.includes(c.region)) && (!by.estate || estateParts(c.estate).some(e => by.estate.includes(e)))
+ export function covers(scope, key, ctx) {
+   const c = parseCellKey(key)
+   switch (scope.kind) {
+@@ -22,13 +24,13 @@ export function covers(scope, key, ctx) {
+     case 'nation': return c.nation === scope.nation
+     case 'region': return c.region === scope.region
+     case 'empire': return ctx.cellCountry(key) === ctx.country
+-    case 'group': return scope.cells.includes(key)
++    case 'group': return scope.by ? inFilter(scope.by, c) : scope.cells.includes(key)
+     default: throw new Error(`unknown scope kind ${scope.kind}`)
+   }
+ }
+ 
+ export function cellsCovered(scope, ctx) {
+-  if (scope.kind === 'group') return scope.cells.filter(k => ctx.cellKeys().includes(k))
++  if (scope.kind === 'group' && !scope.by) { const own = new Set(ctx.cellKeys()); return scope.cells.filter(k => own.has(k)) }
+   return ctx.cellKeys().filter(k => covers(scope, k, ctx))
+ }
+ 
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 717d7e8..dedab65 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -17,6 +17,9 @@ import * as militaryView from './views/military.js'
+ import * as worldView from './views/world.js'
+ import { pick, TIPS } from './pickers.js'
+ import { openLaw, openLaws, LAW_WINDOW } from './views/laws.js'
++import { whoCard, blankEditor } from './views/measures.js'
++import { pickOf, standing } from '../client/measureEdit.js'
++import { parseCellKey } from '../kernel/ids.js'
+ import { actText } from './views/debate.js'
+ import { formHints } from '../client/formHints.js'
+ import * as X from './extras.js'
+@@ -177,13 +180,22 @@ async function draftOptions() {
+     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
+     selectedProvince: sel } }
+ 
++/** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
++const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
++async function aim(target, onChange) {
++  const E = blankEditor(), f = app.ui.filter ?? {}
++  if (target) { const x = pickOf(target, (await app.q('cells', { country: app.me() })).map(c => ({ ...c, ...parseCellKey(c.key) }))); E.pick = { ...x.pick, cell: x.fixed ?? new Set() } }
++  else for (const d of ['nation', 'estate', 'region']) if (f[d]) E.pick[d].add(f[d])
++  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => standing(who.scope(), E.pick) } }
+ export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
+   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
++  const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
++  if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
+   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
+-  const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o).map(x => pick(x, o, vals)).filter(Boolean).map(field))
++  const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o, vals).map(x => pick(x, o, vals)).filter(Boolean).map(field))
+   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
+     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
+     const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index 0676677..153949f 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -6,7 +6,7 @@ import { WAR_BROKE_OUT } from '../modules/diplomacy/treaties.js'
+ import { h, card, table, kv, bar, badge, fmt } from './dom.js'
+ import { select, openDraft, renderAll } from './app.js'
+ import { covers } from '../kernel/scope.js'
+-import { scopeLabel } from './scope.js'
++import { targetLabel } from '../client/measureEdit.js'
+ import { breakdown } from './views/breakdown.js'
+ import { actText } from './views/debate.js'
+ import { mobilizeEmpire } from './views/mobilize.js'
+@@ -66,6 +66,7 @@ export async function preflightSheet(app, go) {
+ // ---- Allocation Dial: priority stack with waterline, floors, linked surplus sliders, locks
+ export function dialWidget(app, title, type, dial, supply, ests) {
+   let es = structuredClone(dial.entries ?? []).sort((a, b) => a.priority - b.priority); const locks = new Set(), box = h('div')
++  const at = new Map(es.map(e => [e, (dial.entries ?? []).findIndex(x => JSON.stringify(x) === JSON.stringify(e))]))      // its place in the dial that is in force
+   const cellsIn = t => (t.kind === 'item' ? 1 : t.kind === 'empire' ? ests.length : ests.filter(e => covers(t, e.key, {})).length)
+   const link = (e, v) => { const free = es.filter(x => x !== e && !locks.has(x)), room = 100 - es.filter(x => locks.has(x) && x !== e).reduce((s, x) => s + x.surplusWeight, 0), mine = free.length ? Math.min(v, room) : room, old = free.reduce((s, x) => s + x.surplusWeight, 0)
+     e.surplusWeight = mine; for (const x of free) x.surplusWeight = old ? (x.surplusWeight / old) * (room - mine) : (room - mine) / free.length }
+@@ -73,10 +74,10 @@ export function dialWidget(app, title, type, dial, supply, ests) {
+   const move = (i, d) => { const j = i + d; if (j < 0 || j >= es.length) return; [es[i], es[j]] = [es[j], es[i]]; es.forEach((e, k) => { e.priority = k + 1 }); draw() }
+   const draw = () => { let used = 0
+     box.replaceChildren(...es.map((e, i) => { const n = cellsIn(e.target), need = (e.floor ?? 0) * n; used += need
+-      return h('div', { class: `dialrow ${used > supply + 1e-9 ? 'under' : ''}` }, h('button', { onclick: () => move(i, -1) }, '↑'), h('button', { onclick: () => move(i, 1) }, '↓'), h('b', null, e.target.kind === 'item' ? e.target.id : e.target.kind === 'group' ? 'group' : scopeLabel(e.target)),
++      return h('div', { class: `dialrow ${used > supply + 1e-9 ? 'under' : ''}` }, h('button', { onclick: () => move(i, -1) }, '↑'), h('button', { onclick: () => move(i, 1) }, '↓'), h('b', null, targetLabel(e.target, ests)),
+         h('label', null, 'floor ', h('input', { type: 'number', min: 0, value: e.floor, onchange: ev => { e.floor = +ev.target.value; draw() } })), h('span', { class: 'muted' }, `× ${n} = ${fmt(need, 0)}`),
+         h('label', null, `surplus ${Math.round(e.surplusWeight)}% `, h('input', { type: 'range', min: 0, max: 100, value: e.surplusWeight, onchange: ev => { link(e, +ev.target.value); draw() } })),
+-        h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
++        h('label', null, h('input', { type: 'checkbox', checked: locks.has(e), onchange: ev => (ev.target.checked ? locks.add(e) : locks.delete(e)) }), 'lock'), e.target.kind === 'item' ? null : h('button', { onclick: () => openDraft(type, { edit: at.get(e), target: e.target, floor: dial.entries[at.get(e)].floor ?? 0, priority: dial.entries[at.get(e)].priority, surplusWeight: dial.entries[at.get(e)].surplusWeight ?? 0 }) }, 'Edit'), h('button', { onclick: () => { es.splice(i, 1); locks.delete(e); draw() } }, '✕')) }),
+       h('p', { class: used > supply ? 'err' : 'muted' }, es.length ? `Headroom: ${fmt(supply - used, 0)} (supply ${fmt(supply, 0)} − floors ${fmt(used, 0)})` : 'No entries.')) }
+   draw()
+   return card(title, box, h('div', { class: 'row' }, h('button', { class: 'primary', onclick: async () => { await app.client.submit({ actor: { kind: 'government', country: app.me() }, type, params: { ...dial, entries: es } }); await renderAll() } }, 'Apply'),
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index 408f544..263b857 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -49,8 +49,8 @@ export const FORMS = {
+     build: v => ((v.armyIds ?? []).length >= 2 && v.at ? { params: { armyIds: v.armyIds, at: v.at } } : { error: 'at least two armies and a province' }) },
+   cancelMerge: { group: 'War', title: 'Cancel a merge order', fields: o => [sel('armyId', 'Army', o.armies)], build: v => (v.armyId ? { params: { armyId: v.armyId } } : { error: 'no army' }) },
+   setControlAllocation: { group: 'Apparatus', title: 'Control Allocation entry', scoped: true, help: 'One filter of the Allocation Dial: floor + priority + surplus weight. Added to (or replacing) the current dial.',
+-    fields: () => [num('floor', 'Floor', 0, { min: 0 }), num('priority', 'Priority', 1, { min: 0 }), num('surplusWeight', 'Surplus weight', 1, { min: 0 }), sel('mode', 'Mode', ['add', 'replace'])],
+-    build: (v, o) => { const e = { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }; return { params: { entries: v.mode === 'replace' ? [e] : [...(o.gov?.controlDial?.entries ?? []), e] } } } },
++    fields: (o, v) => [num('floor', 'Floor', 0, { min: 0 }), num('priority', 'Priority', 1, { min: 0 }), num('surplusWeight', 'Surplus weight', 1, { min: 0 }), ...(v?.edit === undefined ? [sel('mode', 'Mode', ['add', 'replace'])] : [])],
++    build: (v, o) => { const e = { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }; return { params: { entries: v.edit !== undefined ? o.gov.controlDial.entries.map((x, i) => (i === v.edit ? { ...x, ...e } : x)) : v.mode === 'replace' ? [e] : [...(o.gov?.controlDial?.entries ?? []), e] } } } },
+   setSpendingDial: { group: 'Apparatus', title: 'Spending reserve and standing purchase', fields: o => [num('reserve', 'Reserve floor', o.gov?.spendingDial?.reserve ?? 0, { min: 0 }),
+       { name: 'good', label: 'Buy this good every turn (blank: no change)', type: 'text', default: '' }, num('amount', 'Ledger spent on it per turn (0 stops it)', 0, { min: 0 })],
+     build: (v, o) => { let entries = o.gov?.spendingDial?.entries ?? []
+@@ -130,7 +130,7 @@ form('buildFortress', 'Government', 'Build a fortress', o => [txt('a', 'Your pro
+ form('counterIntelligence', 'Diplomacy', 'Counter-intelligence', o => [sel('region', 'Your Region', o.regions), num('labour', 'Espionage labour', 10)], v => ({ region: v.region, labour: +v.labour }))
+ form('liftCovert', 'Diplomacy', 'Lift a covert operation', o => [sel('id', 'Operation', o.covert)], v => ({ id: v.id }))
+ form('setObservationAllocation', 'Apparatus', 'Observation allocation', () => [num('floor', 'Floor', 0), num('priority', 'Priority', 1), num('surplusWeight', 'Surplus weight', 1)],
+-  (v, o) => ({ entries: [...(o.gov?.observationDial?.entries ?? []).filter(e => JSON.stringify(e.target) !== JSON.stringify(o.scope)), { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }] }), { scoped: true, help: 'Adds or replaces the entry for the current Scope.' })
++  (v, o) => ({ entries: [...(o.gov?.observationDial?.entries ?? []).filter((e, i) => i !== v.edit && JSON.stringify(e.target) !== JSON.stringify(o.scope)), { target: o.scope, floor: +v.floor, priority: +v.priority, surplusWeight: +v.surplusWeight }] }), { scoped: true, help: 'Adds the entry, or replaces the one for the same groups.' })
+ 
+ /** Action menu (ui__kb, Rule 30): category > topic > action, at most six on every level. */
+ const T = s => s.split(' ')
+diff --git a/src/ui/views/apparatus.js b/src/ui/views/apparatus.js
+index 80c43b9..d1365bb 100644
+--- a/src/ui/views/apparatus.js
++++ b/src/ui/views/apparatus.js
+@@ -2,7 +2,7 @@
+ import { h, card, kv, bar, table, fmt, badge } from '../dom.js'
+ import { dialWidget } from '../extras.js'
+ import { openDraft, renderAll } from '../app.js'
+-import { scopeLabel } from '../scope.js'
++import { targetLabel } from '../../client/measureEdit.js'
+ import { openDebateScreen } from './debate.js'
+ import { bodyName } from '../../client/lawWords.js'
+ const STATUS_TONE = { addressed: 'ok', slate: 'ok', standing: 'ok', debate: 'ok', waiting: 'warn', request: 'muted', lapsed: 'warn', unaddressed: 'bad' }
+@@ -28,6 +28,6 @@ export async function render(app) {
+       kv({ 'Control bonus (Demotion)': g.controlBonus, 'Martial-law cost': g.martialCost, 'Propaganda draw (Coordination)': g.propagandaDraw })),
+     slate, emergency,
+     dialWidget(app, 'Control Allocation Dial', 'setControlAllocation', g.controlDial, sl.controlSupply, est), dialWidget(app, 'Observation Dial', 'setObservationAllocation', g.observationDial, sl.observationSupply, est),
+-    card('Government propaganda', g.propaganda.length ? table([{ key: 'id', label: 'id' }, { key: 'amount', label: 'Coordination', num: true }, { key: 'ideal', label: 'ideal', render: r => (r.ideal ? JSON.stringify(r.ideal) : 'amalgam') }, { key: 'targets', label: 'targets', render: r => scopeLabel(r.targets?.kind === 'empire' ? { kind: 'empire' } : r.targets) }], g.propaganda) : h('p', { class: 'muted' }, 'No propaganda running.'),
++    card('Government propaganda', g.propaganda.length ? table([{ key: 'id', label: 'id' }, { key: 'amount', label: 'Coordination', num: true }, { key: 'ideal', label: 'ideal', render: r => (r.ideal ? JSON.stringify(r.ideal) : 'amalgam') }, { key: 'targets', label: 'targets', render: r => targetLabel(r.targets, est) }], g.propaganda) : h('p', { class: 'muted' }, 'No propaganda running.'),
+       h('div', { class: 'row' }, h('button', { onclick: () => openDraft('propaganda') }, 'Start propaganda for the current Scope'), h('button', { onclick: () => openDraft('liftPropaganda') }, 'Lift'))))
+ }
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index 9102ffb..1358513 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -10,7 +10,7 @@ import { RIGHT, DUTY, RIGHT_GROUPS, lawWord } from '../../client/lawWords.js'
+ import { DIMS, targetScope } from '../../client/measureEdit.js'
+ 
+ const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+-export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set() }, raisers: false, fixed: null, values: {}, open: new Set(['who']) })
++export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set(), cell: new Set() }, raisers: false, fixed: null, values: {}, open: new Set(['who']) })
+ 
+ /** Who a measure applies to: filters, the raisers only, and a map. `onChange` after every tick. */
+ export async function whoCard(d, E, onChange = () => {}) {
+@@ -18,7 +18,8 @@ export async function whoCard(d, E, onChange = () => {}) {
+   const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) }))
+   const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers(), E.fixed)
+   const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
+-  const boxes = new Map()
++  const boxes = new Map(), one = E.pick.cell ??= new Set(), single = h('div', { class: 'deb-checks' })
++  const listCells = () => { if (E.open.has('cell')) single.replaceChildren(...cells.filter(c => one.has(c.key) || targetScope([c], { ...E.pick, cell: null }, raisers(), E.fixed).list.length).sort((a, b) => a.key.localeCompare(b.key, 'en', { numeric: true })).map(c => tick([c.nation, c.estate, c.region].join(' \u00b7 '), one.has(c.key), on => (on ? one.add(c.key) : one.delete(c.key)), true))) }
+   const canvas = h('canvas', { class: 'deb-map', title: 'Click a province to choose its Region' }), summary = h('p', { class: 'muted' })
+   const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
+   let regionAt = () => null
+@@ -33,15 +34,15 @@ export async function whoCard(d, E, onChange = () => {}) {
+     const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+     for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
+       hexPath(c2, cx, cy, g.s); c2.fillStyle = share ? `rgba(224,110,20,${0.35 + 0.65 * share})` : '#c9c4b8'; c2.fill(); c2.strokeStyle = 'rgba(0,0,0,.3)'; c2.lineWidth = 1 / k; c2.stroke() } }
+-  const tick = (label, on, change) => check(label, on, v => { change(v); paint(); onChange() })
++  const tick = (label, on, change, still) => check(label, on, v => { change(v); if (!still) listCells(); paint(); onChange() })
+   const dimValues = dim => [...new Set(cells.flatMap(c => (dim === 'estate' ? estateParts(c.estate) : [c[dim]])))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+-  const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
++  const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => { e.target.open ? E.open.add(id) : E.open.delete(id); if (id === 'cell') listCells() } }, h('summary', null, title), ...body)
+   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
+   const el = card('Target groups', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
+-    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))),
++    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))), section('cell', 'Cells', single),
+     d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
+   canvas.onclick = e => { const box = canvas.getBoundingClientRect(), region = regionAt((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height), mark = boxes.get(`region:${region}`); if (mark) mark.click() }
+-  paint()
++  listCells(); paint()
+   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
+ }
+ const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => change(e.target.checked) }), label)
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index 4451a81..c59b13d 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -1,4 +1,4 @@
+-// ui/views/polity.js — Polity workspace: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
++// ui/views/polity.js — Polity workspace: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
+ import { h, card, tabs, table, fmt, bar, badge, tierTone, kv, rawView } from '../dom.js'
+ import { nationsTab } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+@@ -12,7 +12,7 @@ import { openLaw, openLaws } from './laws.js'
+ import { render as apparatus } from './apparatus.js'
+ import { bodyName, lawWord } from '../../client/lawWords.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+-const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Apparatus', 'Government']
++const TABS = ['Ledgers', 'Laws', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
+ export async function render(app, { ests }) {
+   const u = app.ui, tab = u.tab.Polity ?? 'Ledgers', rows = ests.filter(e => matchesFilter(e, u.filter)), me = app.me()
+   const head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Polity = t; await renderAll() }))
+@@ -31,6 +31,7 @@ export async function render(app, { ests }) {
+     const n = (key, label) => ({ key, label, num: true })
+     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { id: `ledger-of:${k}`, sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
+   if (tab === 'Estates') return h('div', null, head, u.debug ? await grievanceDebug(app) : null, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
++    { key: 'tax', label: 'Tax income', num: true, sort: r => r.tax?.paid ?? -1, render: r => (r.tax ? h('span', { title: `Collected last turn: ${fmt(r.tax.market, 1)} from sales, ${fmt(r.tax.wealth, 1)} from wealth` }, fmt(r.tax.paid, 1)) : h('span', { title: 'Known after the first turn' }, '—')) },
+     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
+     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+diff --git a/tests/apparatus_filters.test.js b/tests/apparatus_filters.test.js
+new file mode 100644
+index 0000000..9af8958
+--- /dev/null
++++ b/tests/apparatus_filters.test.js
+@@ -0,0 +1,50 @@
++// Target groups in Apparatus (ui__kb, Allocation Dial) and the tax income of each cell (ui__kb, Estates).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { targetScope, pickOf, targetLabel, standing } from '../src/client/measureEdit.js'
++import { resolveAllocation, grantFor } from '../src/kernel/allocation.js'
++import { cellsCovered } from '../src/kernel/scope.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import fs from 'node:fs/promises'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++globalThis.location ??= { search: '' }
++const { FORMS } = await import('../src/ui/forms.js')
++
++const cells = ['A|peasants|r1', 'A|nobles|r1', 'A|peasants|r2', 'B|peasants|r2', 'B|nobles|r3', 'B|peasants|r3', 'B|a+b|r3'].map(key => { const [nation, estate, region] = key.split('|'); return { key, nation, estate, region, population: 10 } })
++const pick = (o = {}) => ({ nation: new Set(o.nation), estate: new Set(o.estate), region: new Set(o.region), cell: new Set(o.cell) })
++
++test('single cells can be ticked next to the other filters', () => {
++  assert.deepEqual(targetScope(cells, pick({ cell: ['A|nobles|r1'] })).scope, { kind: 'cell', nation: 'A', estate: 'nobles', region: 'r1' })
++  assert.deepEqual(targetScope(cells, pick({ cell: ['A|nobles|r1', 'B|nobles|r3'] })).scope, { kind: 'group', cells: ['A|nobles|r1', 'B|nobles|r3'] })
++  assert.deepEqual(targetScope(cells, pick({ nation: ['A'], cell: ['A|nobles|r1', 'B|nobles|r3'] })).list.map(c => c.key), ['A|nobles|r1'], 'both filters hold')
++  assert.equal(targetScope(cells, pick({ cell: ['B|a+b|r3'] })).scope.kind, 'group', 'a merged estate has no cell scope of its own')
++})
++test('several groups get a dial entry, are named in words and open again with the same ticks', () => {
++  const p = pick({ region: ['r1', 'r2'], estate: ['peasants'] }), { scope } = targetScope(cells, p), again = pickOf(scope, cells)
++  assert.equal(scope.kind, 'group'); assert.deepEqual([[...again.pick.estate], [...again.pick.region]], [['peasants'], ['r1', 'r2']])
++  assert.equal(targetLabel(scope, cells), 'peasants · Regions r1, r2'); assert.equal(targetLabel({ kind: 'empire' }, cells), 'Empire')
++  assert.equal(targetLabel({ kind: 'group', cells: ['A|nobles|r1', 'B|nobles|r3', 'A|peasants|r2'] }, cells), '3 chosen cells')
++  const r = resolveAllocation({ entries: [{ target: scope, floor: 2, priority: 1, surplusWeight: 1 }] }, 12, { cellKeys: () => cells.map(c => c.key) })
++  assert.equal(grantFor(r, 'A|peasants|r1'), 4); assert.equal(grantFor(r, 'B|nobles|r3'), 0)
++})
++test('ticks stay a filter: a cell that appears later is covered too', () => {
++  const p = pick({ region: ['r1', 'r2'] }), s = standing(targetScope(cells, p).scope, p), keys = [...cells.map(c => c.key), 'C|nobles|r1']
++  assert.deepEqual(cellsCovered(s, { cellKeys: () => keys }), ['A|peasants|r1', 'A|nobles|r1', 'A|peasants|r2', 'B|peasants|r2', 'C|nobles|r1'])
++  assert.equal(targetLabel(s, cells), 'Regions r1, r2'); assert.deepEqual([...pickOf(s, cells).pick.region], ['r1', 'r2'])
++  const one = pick({ cell: ['A|nobles|r1', 'B|nobles|r3'] }); assert.equal(standing(targetScope(cells, one).scope, one).by, undefined)
++})
++test('editing a dial entry replaces it and leaves the others', () => {
++  const E = (region, floor) => ({ target: { kind: 'region', region }, floor, priority: 1, surplusWeight: 1 }), dial = { entries: [E('r1', 1), E('r2', 2)] }, scope = { kind: 'region', region: 'r3' }
++  const v = { edit: 0, floor: 5, priority: 2, surplusWeight: 0 }, o = { scope, gov: { controlDial: dial, observationDial: dial } }, made = { target: scope, floor: 5, priority: 2, surplusWeight: 0 }
++  assert.deepEqual(FORMS.setControlAllocation.build(v, o).params.entries, [made, dial.entries[1]])
++  assert.deepEqual(FORMS.setObservationAllocation.build(v, o).params.entries, [dial.entries[1], made])
++  assert.equal(FORMS.setControlAllocation.fields(o, v).some(f => f.name === 'mode'), false)
++})
++test('Estates list the taxes collected from each cell, sales and wealth together', async () => {
++  const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json'))
++  const rows = () => c.query('estates', { country: c.state.player })
++  assert.ok((await rows()).every(r => r.tax === null), 'nothing is known before the first turn')
++  await c.endTurn(); const list = await rows(), book = c.state.economy.lastIncome; let total = 0
++  for (const r of list) { if (!r.tax) continue; assert.equal(r.tax.paid, book[r.key].tax.paid); assert.ok(Math.abs(r.tax.market + r.tax.wealth - r.tax.paid) < 1e-6); total += r.tax.paid }
++  assert.ok(total > 0)
++})

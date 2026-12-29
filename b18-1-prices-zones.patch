@@ -1,0 +1,729 @@
+diff --git a/data/ruleset.json b/data/ruleset.json
+index fa6f7443f0c75e75018637c724dfc6a17a24b70c..812460d502cdc6f5c10ee020a2b0426cab4b85ec 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -249,7 +249,7 @@
+   },
+   "Flour": {
+    "tier": "semi",
+-   "baseValue": 1.2,
++   "baseValue": 3,
+    "perishable": true,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -268,7 +268,7 @@
+   },
+   "Lumber": {
+    "tier": "semi",
+-   "baseValue": 1.2,
++   "baseValue": 2.5,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -287,7 +287,7 @@
+   },
+   "Cut Stone": {
+    "tier": "semi",
+-   "baseValue": 1.6,
++   "baseValue": 2.5,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -306,7 +306,7 @@
+   },
+   "Steel": {
+    "tier": "semi",
+-   "baseValue": 5,
++   "baseValue": 14,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -351,7 +351,7 @@
+   },
+   "Cloth": {
+    "tier": "semi",
+-   "baseValue": 2.5,
++   "baseValue": 8,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -371,7 +371,7 @@
+   },
+   "Tanned Leather": {
+    "tier": "semi",
+-   "baseValue": 1.5,
++   "baseValue": 4,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -390,7 +390,7 @@
+   },
+   "Preserved Food": {
+    "tier": "semi",
+-   "baseValue": 2,
++   "baseValue": 6,
+    "perishable": true,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -416,7 +416,7 @@
+   },
+   "Gunpowder": {
+    "tier": "semi",
+-   "baseValue": 5,
++   "baseValue": 11.5,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -441,7 +441,7 @@
+   },
+   "Processed Reagents": {
+    "tier": "semi",
+-   "baseValue": 8,
++   "baseValue": 30,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -460,7 +460,7 @@
+   },
+   "Paper": {
+    "tier": "semi",
+-   "baseValue": 2,
++   "baseValue": 3,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -480,7 +480,7 @@
+   },
+   "Ink": {
+    "tier": "semi",
+-   "baseValue": 2,
++   "baseValue": 6,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -499,7 +499,7 @@
+   },
+   "Quills/Printing Colors": {
+    "tier": "semi",
+-   "baseValue": 2,
++   "baseValue": 6,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -518,7 +518,7 @@
+   },
+   "Bread": {
+    "tier": "light",
+-   "baseValue": 1.6,
++   "baseValue": 6,
+    "perishable": true,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -537,7 +537,7 @@
+   },
+   "Garments": {
+    "tier": "light",
+-   "baseValue": 4,
++   "baseValue": 16,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -557,7 +557,7 @@
+   },
+   "Furniture/Household Goods": {
+    "tier": "light",
+-   "baseValue": 5,
++   "baseValue": 10,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -576,7 +576,7 @@
+   },
+   "Medicine": {
+    "tier": "light",
+-   "baseValue": 6,
++   "baseValue": 24,
+    "perishable": true,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -595,7 +595,7 @@
+   },
+   "Consumer/Luxury Goods": {
+    "tier": "light",
+-   "baseValue": 9,
++   "baseValue": 40,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -620,7 +620,7 @@
+   },
+   "Printed Goods": {
+    "tier": "light",
+-   "baseValue": 7,
++   "baseValue": 18,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -645,7 +645,7 @@
+   },
+   "Cold Weapons": {
+    "tier": "heavy",
+-   "baseValue": 8,
++   "baseValue": 28,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -664,7 +664,7 @@
+   },
+   "Armor": {
+    "tier": "heavy",
+-   "baseValue": 20,
++   "baseValue": 64,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -689,7 +689,7 @@
+   },
+   "Firearms": {
+    "tier": "heavy",
+-   "baseValue": 15,
++   "baseValue": 51,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -714,7 +714,7 @@
+   },
+   "Artillery": {
+    "tier": "heavy",
+-   "baseValue": 60,
++   "baseValue": 158,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -739,7 +739,7 @@
+   },
+   "Tools & Machinery": {
+    "tier": "heavy",
+-   "baseValue": 10,
++   "baseValue": 33,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -764,7 +764,7 @@
+   },
+   "Ships": {
+    "tier": "heavy",
+-   "baseValue": 90,
++   "baseValue": 114,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -789,7 +789,7 @@
+   },
+   "Fortifications": {
+    "tier": "heavy",
+-   "baseValue": 40,
++   "baseValue": 50,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -808,7 +808,7 @@
+   },
+   "Draft Animals": {
+    "tier": "transport",
+-   "baseValue": 5,
++   "baseValue": 10,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -828,7 +828,7 @@
+   },
+   "Carts/Carriages": {
+    "tier": "transport",
+-   "baseValue": 8,
++   "baseValue": 16.6,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+@@ -853,7 +853,7 @@
+   },
+   "Transport Machinery": {
+    "tier": "transport",
+-   "baseValue": 40,
++   "baseValue": 89,
+    "perishable": false,
+    "decayRate": 0.03,
+    "recipe": {
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index 232c283855c342d14ef542f425e22ea41eacf69d..391459bc190db2b99dc3bc5ea422822b6e21971e 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -251,7 +251,7 @@ AxisGrant = { axis, terms, scope }
+ | Labor migration ban | blocks cross-Country Teaching-recruitment |
+ | Domain Veto (2026-11-02) | grantee holds a Veto over named Rights/Duties domains of the grantor (reuses Internal Politics' consent gating); replaces Countries' `government_form` |
+ 
+-- **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. Economics reads it to scale the pull a neighbour exerts across the border in the trade-zone hub climb, and counts the border as closed below a floor (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
++- **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. It says how freely goods cross; it no longer joins trade zones (designer, 2026-12-29). Only a border that treaties make **completely transparent** does: full trade access, every good free of tariffs on both sides, no imposed tariff and an openness of 1 (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
+ 
+ - **Agreed tariff ceilings (2026-12-27, designer: "all goods decreased to 1%", or each good by itself)**: a TradeAccess term may name a ceiling for all goods and other ceilings for single goods, binding both Countries or one of them. The tariff charged across that border is never above the ceiling, whatever the State tariff or an Impose Tariff act says. A newer agreement on ceilings between the same two Countries that binds the same side replaces the older one.
+   - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(confirmed 2026-12-27; size is a placeholder)**.
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 6a0fe9d6dac9af1da46404d1ce475a176d9ab1bb..c4038f80ea7d186eb320f11309fd4a8ce1adaa34 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -208,6 +208,7 @@ net_position(actor) = Wealth + Σ claims − Σ obligations owed      // derived
+ price(good, zone) = base_value(good) × scarcity(good, zone) × price_level   // derived at resolution, never stored
+ ```
+ - **base_value is manually authored and relative**, expressed in units of the **numeraire — Refined Precious Metals (the money metal)**; same convention as Meteomancy ritual prices.
++- **Tiers cost more (designer, 2026-12-29)**: made goods cost considerably more than raw ones. Alpha numbers: a semi-processed good is worth **5 times** the raw goods in it, a light or heavy good (and transport goods) **10 times**. Where a recipe takes one of several inputs, the dearest counts, so no choice of input makes the work a loss (Draft Animals follow Livestock, not Fine Horses). The money metal stays 1. Raw goods keep their values. This holds in every scenario.
+ - **scarcity** is derived from the zone's supply–demand balance at resolution, in **a single pass** inside Economics' step (no stored prices, no equilibrium solver).
+ - Cross-zone flows move goods from surplus to shortage up to `throughput_cap`, net of tariffs.
+ - The global `price_level` applies to all goods; the numeraire's own scarcity is expressed through `price_level`, not through its own multiplier (settled 2026-11-03).
+@@ -227,8 +228,9 @@ production → **Land split** → Requisition (pre-cascade) → consumption casc
+ ### Trade-Zone Network
+ - Provinces form a graph via World Map adjacency.
+ - Membership **derived, not stored**: `trade-gravity = production_output × trade_infrastructure_level`; resolves to strongest-pulling neighbor hub. No separate hysteresis rule (settled 2026-11-02): membership is always derived at read time (Rule 7) and the slow-moving `trade_infrastructure_level` stock damps hub switching.
+-- Not bounded by Country borders (settled 2026-11-13, shape confirmed 2026-11-14 for alpha): the hub climb crosses owner boundaries like any other edge. A border separates zones only where foreign trade is very heavily restricted — the restriction cuts the trade volume the pull reads, and the zones split through that same derived calculation (no border flag, no bespoke rule). A neighbour's pull seen across a border is multiplied by that border's trade openness (Diplomacy gating: 1 unrestricted, lowered by tariffs and restrictions, 0 under embargo); inside one Country the factor is 1, lowered across a Region border by its internal tariff (Estate-Tariffs). Post-alpha nuance (not designed): an agreement may open the border for border provinces only and keep it closed for the rest. No entity is specially "a capital" — just the highest-gravity province.
+-- **Border openness, alpha shape (settled 2026-11-15)**: Diplomacy supplies a border's openness as a number in [0, 1], the **share of goods that can cross it** — a ResourceExportBan closes that good, an embargo closes every good, and a border with every good banned reads 0. (Tariffs lower openness by design; their alpha shape is not designed yet.) Economics counts a border as **closed** (factor 0) when its openness falls below a floor (tuning key `zone.openFloor`, placeholder 0.1); at or above the floor the pull is multiplied by the openness itself. **Unowned land and water never pull across an owner boundary.** Openness is symmetric between two Countries and 1 inside one.
++- **Bounded by Country borders (designer, 2026-12-29; replaces the rule of 2026-11-13)**: a trade zone stays inside one Country, unless treaties make the border between two Countries **completely transparent**. Inside one Country the pull is whole, lowered across a Region border by its internal tariff (Estate-Tariffs). Goods still move between the zones of two Countries along the edges below. No entity is specially "a capital" — just the highest-gravity province.
++- **A completely transparent border (alpha shape, proposed 2026-12-29)**: a treaty gives full trade access (100%); treaties free every good from the external tariffs of both sides (an exemption or a ceiling of 0%); no tariff is imposed on either as an act; and nothing else holds goods back (no embargo, no export ban, neither border policy closed). Then the hub climb crosses the border as if it were not there; in every other case not at all. **Unowned land and water never pull across an owner boundary.** Diplomacy says whether a border is open.
++- **Limit**: two Countries without such a treaty between them can still meet in one zone through a third that is fully open to both. The external tariffs between them are due there all the same.
+ - `trade_infrastructure_level` is an Economics-owned **per-province stock** (commercial institutions: markets, banks), **distinct** from World Map's `infrastructure_level` (roads/logistics) — settled 2026-11-02: built with Builders + Wealth by **any cell including the Government unless forbidden** (Rights checklist: Trade-infrastructure construction, default permitted); decays without upkeep; **no Trade/Commerce labour cap**. **No builder return (settled 2026-11-02)**: it is a costly public investment whose payoff is the increased flow of goods that benefits everyone if built at the proper time.
+ 
+ ### Trade-Zone Edges
+@@ -253,6 +255,12 @@ Countries (goods are pooled); the Trade tab works that out: a Country that
+ put in more than it took out supplies those that took out more, each in
+ proportion; Government purchases and sales. Paying demand still does not move goods (section above, not built).
+ 
++### Shortages at the border (designer 2026-12-29; details proposed)
++A Country may ask a neighbour for lower tariffs when cells of a **border Region** go without **half or more** (`shortage.deprived`) of a need and a foreign trade zone next to that Region could sell the good. Economics gives the list, derived from last turn's records; Diplomacy asks (`diplomacy__kb.md`).
++- One row per Region and need: the cells, how many people they are, what they need and miss, and the sellers: Country, zone, good, price, surplus, and the tariffs of both sides on it.
++- A **seller** is a zone of another Country that touches the Region and holds more of the good than its own demand. Made goods are mostly made to order, so a zone that has left over what the Region's own zone **ran out of** while making the good is a seller too (Grain for Bread).
++- Left out: cells that a law keeps from the market or from foreign goods, and sellers behind a ban, because lower tariffs help neither.
++
+ ### Laws in the market (designer, 2026-12-28)
+ Four laws act inside the economy step; their meaning is owned by `internal_politics__kb.md` (Effects of Rights and Duties).
+ - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
+diff --git a/spec/diplomacy__spec.md b/spec/diplomacy__spec.md
+index 194de8d7966b95961c691d1697fb8947edd4e359..ab08fd555ecc9363b6205da79bee1dc33561de0b 100644
+--- a/spec/diplomacy__spec.md
++++ b/spec/diplomacy__spec.md
+@@ -205,7 +205,7 @@ grantsOver(ctx, grantor, axis) = axisGrants(ctx).filter(g => g.grantor === grant
+ ownerTradeFactor(ctx, a, b, good, grants = axisGrants(ctx)) = 0 if a ResourceExportBan on `good` or a TradeAccess embargo binds the pair (either direction), else 1;  1 when a === b or either is unowned
+ borderOpenness(ctx, a, b) = 1 if a === b or either is unowned;  else mean over Object.keys(ruleset.goods) of ownerTradeFactor(a, b, good)       // ∈ [0,1], symmetric; derive.diplomacy.borderOpenness
+ ```
+-  Economics' `hubOf` reads it (`economics__spec.md`, Trade-Zone Network): a border below `zone.openFloor` (placeholder 0.1) counts as closed, above it the pull is multiplied by the openness. An embargo or a ban on every good reads 0; a ban on 2 of 4 goods reads 0.5. State tariffs lower it by their rate (`border.js`).
++  A ban on 2 of 4 goods reads 0.5, an embargo or a ban on every good 0; State tariffs lower it by their rate (`border.js`). Since 2026-12-29 it no longer scales the hub pull: Economics' `hubOf` asks `openBorder(a, b)` (`tradeActs.js`) = an active TradeAccess term with access 100 between the two, every good freed from tariffs by treaty on both sides (exemption 100 or ceiling 0), no tariff imposed by an act, and `borderOpenness = 1`.
+ - **(code-led, to fold later)** `ownerTradeFactor` duplicates the grant matching of `treaties.tradeFactor`, which is keyed by zone hubs (it reads the hubs' owners); `tests/economics_zones.test.js` asserts the two agree for every good in both directions. Fold `tradeFactor` onto `ownerTradeFactor` the next time `treaties.js` is edited.
+ 
+ ### Sanction / Dependency / Alliance
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 4d52561aab21f8a0826eba4dd25adb603c4c5597..1a21c47705b33fb16f21727324da7d9feb89c22c 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -163,6 +163,7 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
+     if pre(hi) > pre(lo) × (1 + T('flow.friction')): q = min(cap, max(0, S[lo] − Dm[lo]) × T('flow.share'), stock(lo)) → move goods lo → hi, update S
+   final price(g, z) recomputed once from post-flow balances (no equilibrium solver)
+ ```
++- **2026-12-29**: base values by tier in `tools/buildRuleset.mjs`: semi = 5 × and light, heavy, transport = 10 × the raw goods in one unit (the dearest where inputs have alternatives; Draft Animals follow Livestock); Refined Precious Metals stays 1. Test: `tests/economics_prices.test.js`.
+ - **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`, in `derive.js`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).
+ 
+ ### Resolution order within Economics (settled 2026-11-03)
+@@ -239,14 +240,14 @@ Code: `derive.js` (`gravity`, `openness`, `hubOf`, `zoneOf`, `zones`, `cellZone`
+ rawGravity(p) = (economy.lastOutput[p] ?? province.population) × (economy.tradeInfra[p] ?? 0)
+ gravity(p)    = rawGravity(p) + 0.5 × Σ neighbours rawGravity + tie(p)          // (code-led) smoothed, deterministic tie-break; cached per ctx in `_grav`, reset around step 3
+ pull(from p, to q) = gravity(q) × openness(owner(p), owner(q))
+-openness(a, b) = a === b ? 1 : (!a || !b) ? 0 : (o = diplomacy.borderOpenness?.(a, b) ?? 1) >= T('zone.openFloor') ? o : 0      // cached with the gravity cache
++openness(a, b) = a === b ? 1 : (!a || !b) ? 0 : diplomacy.openBorder?.(a, b) ? 1 : 0      // cached with the gravity cache
+ hubOf(p)      = hill-climb over ALL neighbours with pull > 0, strongest pull first, ties by id, max 64 steps; moves while pull(best) > gravity(cur) (gravity rises strictly: no cycles)
+ zone = provinces with the same hub;  cellZone(key) = zone of the Region province where the cell's Nation has the largest presence
+ borderOpenness(A, B) = mean over ruleset goods of ownerTradeFactor(A, B, good)       // 1 unrestricted / same owner / unowned; 0 under embargo or a ResourceExportBan on every good; symmetric
+ ownerTradeFactor(A, B, good) = 0 if a ResourceExportBan on `good` or a TradeAccess embargo binds the pair, else 1          // owner-level twin of treaties.tradeFactor (keyed by zone hubs); kept equal by a test
+ ```
+ - Membership derived at read time, never stored (Rule 7); the slow `tradeInfra` stock damps hub switching.
+-- **Implemented 2026-11-15 (kb rev 4)**: zones are **not** bounded by Country borders; a border splits zones only where its openness is below `zone.openFloor` (placeholder 0.1; a half-closed border only scales the pull); unowned land and water never pull across an owner boundary. Single-owner worlds are unchanged. No Diplomacy module loaded means borders count as open. State tariffs lower openness (`diplomacy/border.js`). Post-alpha (not designed): an agreement opening the border for border provinces only. **Slice 3c note (2026-11-24)**: Sea provinces (World Map, 10th terrain) are water and "never pull across an owner boundary"; the rule for pull across Sea (sea lanes) is not defined and stays out of 3c unless the World Map kb defines it (`world_map__kb.md`).
++- **2026-12-29 (kb: bounded by borders)**: zones stay inside one Country unless `diplomacy.openBorder(a, b)` (`diplomacy/tradeActs.js`) says the border is completely transparent; unowned land and water never pull across an owner boundary. No Diplomacy module loaded means borders are closed. `borderOpenness` no longer scales the pull; it still serves lending, dependency and `openBorder`. `zone.openFloor` is only the floor for internal tariffs. Tests: `tests/economics_zones.test.js`.
+ - **Consequences to watch**: `zoneEdges` now has fewer cross-Country edges where borders are open, which lowers `tradeDependency` (Diplomacy leverage, overreach closeness) and gives War supply (`economics.draw`) cross-border zones. Existing Diplomacy/War tests that assumed per-Country zones may need updating; not verified.
+ - **(spec decision, confirmed 2026-11-15)** `borderOpenness` is the mean of per-good trade factors; `ownerTradeFactor` duplicates the matching in `treaties.tradeFactor` and should be folded onto it the next time `treaties.js` is touched.
+ - Tests: `tests/economics_zones.test.js` (open border one zone; single owner unchanged; embargo or all-goods ban splits; partial ban does not split; floor behaviour with 15 goods; unowned does not pull; `zoneEdges`; `borderOpenness` values; `ownerTradeFactor` agrees with `tradeFactor`).
+@@ -281,6 +282,17 @@ state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pric
+ ```
+ - The zones are stored because gravity reads `lastOutput`, so zones derived after the turn can differ from the ones the turn used (demo, turn 1: 6 zones had no `lastMarket` entry).
+ 
++### Shortages at the border (designer 2026-12-29; details proposed)
++Code: `economics/shortages.js`, `ctx.derive.economics.borderShortages(country)`; tests `tests/economics_shortages.test.js`.
++```
++borderShortages(country) → [{region, tier, item /*index in consumption[tier]*/, any, cells, people, share /*of the Region's people*/, need, missing,
++                             sellers: [{country, zone, good, into? /*the good this input is for*/, price, surplus, export, import}]}]      // most people first
++cell counts when  missing = need − granted − Σ got >= shortage.deprived (0.5) × need  and why is not 'barred' | 'foreign'          // lastConsumption
++sellers: zones of lastTrade.zones that touch the Region under another owner, stock − demand >= 1 (lastMarket), tradeFactor > 0
++         goods = the need's alternatives, then the inputs its own zone ran out of (making[..].held), down the chain;  order: the good itself first, then price × (1 + export + import)
++```
++Empty before the first turn has run. Tuning key `shortage.deprived` (code default 0.5).
++
+ ### Estate-Tariffs
+ Code: none (target)
+ ```js
+diff --git a/src/modules/diplomacy/module.js b/src/modules/diplomacy/module.js
+index cb01b2ae41efae78310c9c8e6f619edc9c1b8cc0..46b9618f88dbffac38c8c591c23313ef0f5252fe 100644
+--- a/src/modules/diplomacy/module.js
++++ b/src/modules/diplomacy/module.js
+@@ -6,7 +6,7 @@ import { reputation, leverage, activeCBs, bestCBRank, kinAbroad, homesOf, menUnd
+ import { resolveCovert, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold } from './covert.js'
+ import { resolveProposals, installTreaty, warDeclared, militaryCap, tradeFactor, titularForced, laborMigrationBanned, fortificationBanned, foreignVetoes, recognizersOf, onBlocEnded, onFormation, dissolveCountry, rivalOffer, recognitionRoute } from './treaties.js'
+ import { borderOpenness } from './border.js'
+-import { tariffRate, tradeAccess, tariffExemption, expireTradeActs } from './tradeActs.js'
++import { openBorder, tariffRate, tradeAccess, tariffExemption, expireTradeActs } from './tradeActs.js'
+ import { mergerReadout } from './merger.js'
+ import { resolveDuties, expireJoint, noteJoint, noteAtOnce } from './confederation.js'
+ import { suspicion, regard, landBorders, quarrelList, payAlliances } from './rivalry.js'
+@@ -28,7 +28,7 @@ export const diplomacyModule = { id: 'diplomacy', steps: { 7: step7 }, handlers:
+   onAct: (ctx, a, t) => { const domain = t.gateDomain?.(ctx, a); if (domain) noteAtOnce(ctx, a, domain) },
+   direct: ['tradeFactor'],                                        // nearly every call has new arguments: cheaper to compute than to cache
+   land: ['kinAbroad', 'homesOf'],
+-  derive: { actWorth, kinAbroad, homesOf, menUnderArms, worldPeople, suspicion, regard, landBorders, quarrels: quarrelList, fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
++  derive: { openBorder, actWorth, kinAbroad, homesOf, menUnderArms, worldPeople, suspicion, regard, landBorders, quarrels: quarrelList, fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
+     externallyRecognisedCB: (ctx, cb) => externallyRecognised(ctx, cb), treaties: ctx => ctx.state.diplomacy.treaties.filter(t => t.status === 'active'), proposals: ctx => ctx.state.diplomacy.proposals,
+     foreignStanding: (ctx, bloc, country) => (recognizersOf(ctx, bloc).includes(country) ? ctx.T('recog.standing') : 0) },
+   services: { dissolveCountry, installTreaty, onBlocEnded, onFormation, addReputation, grantCB, settleAllies, obligatoryAsks } }
+diff --git a/src/modules/diplomacy/tradeActs.js b/src/modules/diplomacy/tradeActs.js
+index 400a1bc85d1eea8d4de088b7d00d0ce399fde950..485c7d27e2ed7cf35f8a07ab504417b60f362486 100644
+--- a/src/modules/diplomacy/tradeActs.js
++++ b/src/modules/diplomacy/tradeActs.js
+@@ -3,6 +3,7 @@
+ // optional `goods`) and an optional `duration` (turns); they ratify like any treaty (proposeTreaty -> Negotiation Session terms and AI answers need no change).
+ // Economics reads the pair readouts below through `ctx.derive.diplomacy` (tariffRate, tradeAccess) instead of its single per-Country dial alone.
+ import { D, isCountry } from './common.js'
++import { borderOpenness } from './border.js'      // border.js reads tariffRate from here: both only at call time
+ const clamp01 = x => Math.min(1, Math.max(0, x))
+ const turnOf = ctx => ctx.state.meta.turn
+ const goodsOf = ctx => Object.keys(ctx.ruleset.goods ?? {})
+@@ -26,6 +27,13 @@ export function tariffExemption(ctx, a, b, good = null) {
+   return good !== null ? one(good) : meanOver(ctx, one) }
+ /** Trade Agreement access between a and b, 0..1: the largest `access` term. */
+ export const tradeAccess = (ctx, a, b) => (!a || !b || a === b ? 0 : Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.access > 0).map(t => clamp01(t.access / 100))))
++/** Whether treaties make the border between a and b completely transparent, so that their trade zones may join (economics kb, Trade-Zone Network): full access (100%), every tariff waived by treaty (an exemption of 100% or ceilings of 0% on both sides,
++ *  for every good), no tariff imposed on the partner, nothing banned or embargoed, both border policies fully open. */
++export function openBorder(ctx, a, b) {
++  if (!a || !b || a === b) return a === b
++  const terms = tradeTerms(ctx, a, b); if (!terms.some(t => t.access >= 100)) return false
++  const waived = exemptionOf(terms), mine = ceilingOf(terms, a), theirs = ceilingOf(terms, b)
++  return goodsOf(ctx).every(g => waived(g) >= 1 || (mine(g) === 0 && theirs(g) === 0)) && !impositions(ctx).some(x => (x.imposer === a && x.target === b) || (x.imposer === b && x.target === a)) && borderOpenness(ctx, a, b) >= 1 - 1e-9 }
+ const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.reduce((s, g) => s + f(g), 0) / gs.length : f(null) }
+ 
+ /** The agreed ceiling on what `country` charges on `good` crossing its border with `other`, 0..1; null without one. A term's `goodCaps[good]` stands before its `tariffCap`; `of` names the one Country it binds (absent = both). */
+diff --git a/src/modules/economics/derive.js b/src/modules/economics/derive.js
+index 8f09f40c77d07d3c75a1743c3147ad7c298a9fd9..0c295e9025dd743651267ac6563d536aff818b15 100644
+--- a/src/modules/economics/derive.js
++++ b/src/modules/economics/derive.js
+@@ -79,13 +79,12 @@ function gravities(ctx, { ids, nbrs, ties }) {
+   const { lastOutput, tradeInfra } = ctx.state.economy, raw = ids.map(p => (lastOutput?.[p] ?? P[p].population) * (tradeInfra?.[p] ?? 0)), out = new Float64Array(ids.length)
+   for (let i = 0; i < ids.length; i++) { let s = 0; for (const j of nbrs[i]) s += raw[j]; out[i] = raw[i] + 0.5 * s + ties[i] }
+   kept.set(P, out); return out }
+-/** Border openness between two owners as Economics sees it (kb rev 3): 1 inside a Country; across a border `diplomacy.borderOpenness` (1 when Diplomacy is absent),
+- *  counted as 0 (closed) below T('zone.openFloor'); unowned land or water never pulls across an owner boundary. Cached in the gravity cache, so it is reset with it. */
++/** Whether two owners share one market (kb rev 5): a Country with itself; two Countries only where treaties make the border completely transparent (`diplomacy.openBorder`). Everything else is trade between zones. Unowned land or water never pulls across an owner boundary. Cached in the gravity cache, so it is reset with it. */
+ const openness = (ctx, a, b) => {
+   if (a === b) return 1
+   if (!a || !b) return 0
+   const c = (ctx._grav ??= {}), k = a < b ? `#open|${a}|${b}` : `#open|${b}|${a}`
+-  if (c[k] === undefined) { const o = ctx.derive.diplomacy?.borderOpenness?.(a, b) ?? 1; c[k] = o >= ctx.T('zone.openFloor') ? o : 0 }
++  if (c[k] === undefined) c[k] = ctx.derive.diplomacy?.openBorder?.(a, b) ? 1 : 0
+   return c[k] }
+ /** What a Country charges on `good` passing from one of its Regions to another (the internal tariff), 0..1; `good` null = the mean over the ruleset goods. */
+ export function internalRate(ctx, country, good = null) {
+diff --git a/src/modules/economics/module.js b/src/modules/economics/module.js
+index 97b5964656490a9cc620c6e37464b02944500a2b..53a818e35648f5025d6d612036a8eb8cd9196bbd 100644
+--- a/src/modules/economics/module.js
++++ b/src/modules/economics/module.js
+@@ -1,5 +1,6 @@
+ import { economicsDerive } from './derive.js'
+ import { step3, drawFromZone } from './step.js'
++import { borderShortages } from './shortages.js'
+ /** `shared`: what step 3 writes anew every turn. Until then a turn only reads last turn's record, so the engine does not copy it (kernel/clone.js). Never edit one of these before step 3 has replaced it. */
+ const shared = ['lastTrade', 'lastMarket', 'lastConsumption', 'lastIncome', 'lastProduced', 'lastOutput', 'currentFlow'].map(k => `economy.${k}`)
+-export const economicsModule = { id: 'economics', shared, derive: economicsDerive, steps: { 3: step3 }, services: { draw: drawFromZone } }
++export const economicsModule = { id: 'economics', shared, derive: { ...economicsDerive, borderShortages }, steps: { 3: step3 }, services: { draw: drawFromZone } }
+diff --git a/src/modules/economics/shortages.js b/src/modules/economics/shortages.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..40a7e353e7abec95b69c771d400a4c3402acc04d
+--- /dev/null
++++ b/src/modules/economics/shortages.js
+@@ -0,0 +1,40 @@
++// economics/shortages.js — what the people of border Regions lack and a foreign market next door could sell them (economics__kb "Shortages at the border", 2026-12-29). Derived from last turn's records; Diplomacy asks for lower tariffs with it.
++import { once } from '../../kernel/still.js'
++import { parseCellKey } from '../../kernel/ids.js'
++import { rateOn } from './trade.js'
++const sum = a => a.reduce((s, x) => s + x, 0), W = ctx => ctx.derive.worldmap
++export const shortageKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? { 'shortage.deprived': 0.5 }[k]
++
++/** The inputs a zone ran out of while making `good` last turn, down to the raw goods (Bread: Flour, then Grain). */
++function ranOut(ctx, zone, good, out = []) {
++  const held = ctx.state.economy.lastTrade.making?.[zone]?.[good]?.held; if (typeof held !== 'number') return out
++  for (const g of ctx.ruleset.goods[good].recipe.inputs[held].any) if (!out.includes(g)) { out.push(g); ranOut(ctx, zone, g, out) }
++  return out }
++
++/** For each border Region of a Country and each need that some of its cells miss by `shortage.deprived` (half) or more, if a foreign trade zone that touches the Region has some of the good left over:
++ *  {region, tier, item, any, cells, people, share (of the Region's people), need, missing, sellers: [{country, zone, good, into?, price, surplus, export, import}]}, the most people first.
++ *  Most made goods are made to order, so few zones have any left over: a seller of what the Region's own zone ran out of while making the good counts too, with `into` = the good it is for (Grain for Bread).
++ *  `missing` = what those cells lack of it; `surplus` = stock beyond that zone's own demand; `export`/`import` = the tariffs that stand between (theirs, one's own); sellers of the good itself first, then the cheapest, tariffs included.
++ *  Cells that are kept from the market or from foreign goods by law are left out: no tariff helps them. */
++export function borderShortages(ctx, country) {
++  return once(ctx, `economics.borderShortages.${country}`, () => {
++    const E = ctx.state.economy, P = ctx.state.world.provinces, Z = E.lastTrade?.zones, M = E.lastMarket; if (!Z || !M) return []
++    const zoneAt = new Map(), next = new Map(), people = {}, lack = new Map(), D = ctx.derive.diplomacy; let home = null      // any province of the Country: bans hold between Countries
++    for (const [z, v] of Object.entries(Z)) for (const p of v.provinces) zoneAt.set(p, z)
++    for (const p in P) { if (P[p].owner !== country) continue; home ??= p
++      const region = ctx.state.world.regionSnapshot.assignment[p]; if (!region) continue
++      for (const q of W(ctx).neighbors(p)) { const o = P[q]?.owner, z = zoneAt.get(q); if (!o || o === country || !z || !M[z]) continue
++        if (!next.has(region)) next.set(region, new Map()); next.get(region).set(`${o}|${z}`, { country: o, zone: z }) } }
++    if (!next.size) return []
++    for (const [k, c] of Object.entries(ctx.state.polity.cells)) { const { region } = parseCellKey(k); if (!next.has(region)) continue
++      people[region] = (people[region] ?? 0) + c.population
++      for (const e of E.lastConsumption?.[k] ?? []) { const missing = e.need - e.granted - sum(Object.values(e.got)); if (!(e.need > 0) || missing < shortageKey(ctx, 'shortage.deprived') * e.need - 1e-9 || e.why === 'barred' || e.why === 'foreign') continue
++        const id = `${region}|${e.tier}|${e.i}`; let r = lack.get(id); if (!r) lack.set(id, r = { region, tier: e.tier, item: e.i, any: ctx.ruleset.consumption[e.tier][e.i].any, cells: [], people: 0, need: 0, missing: 0 })
++        r.cells.push(k); r.people += c.population; r.need += e.need; r.missing += missing } }
++    const out = []
++    for (const r of lack.values()) { const sellers = []
++      const wanted = new Map(r.any.map(g => [g, null])); for (const k of r.cells) for (const g of r.any) for (const x of ranOut(ctx, E.lastTrade.home?.[k], g)) if (!wanted.has(x)) wanted.set(x, g)
++      for (const s of next.get(r.region).values()) for (const [good, into] of wanted) { const m = M[s.zone][good], surplus = m ? m.stock - m.demand : 0; if (!(surplus >= 1) || (D?.tradeFactor?.(s.zone, home, good) ?? 1) <= 0) continue
++        sellers.push({ ...s, good, ...(into ? { into } : {}), price: m.price, surplus, export: rateOn(ctx, s.country, country, good, 'export'), import: rateOn(ctx, country, s.country, good, 'import') }) }
++      if (sellers.length) { const full = s => s.price * (1 + s.export + s.import); sellers.sort((a, b) => !!a.into - !!b.into || full(a) - full(b) || (a.country < b.country ? -1 : 1)); out.push({ ...r, share: r.people / (people[r.region] || 1), sellers }) } }
++    return out.sort((a, b) => b.people - a.people || (a.region < b.region ? -1 : 1)) }) }
+diff --git a/tests/economics_prices.test.js b/tests/economics_prices.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..12aa404335729cd36c19de52ac1e68cb929271c8
+--- /dev/null
++++ b/tests/economics_prices.test.js
+@@ -0,0 +1,17 @@
++// Base values by tier (economics kb, Prices, designer 2026-12-29).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++const { goods } = JSON.parse(await fs.readFile('data/ruleset.json', 'utf8'))
++/** Value of the raw goods in one unit, the dearest where a recipe takes one of several. */
++const raw = g => (goods[g].recipe ? goods[g].recipe.inputs.reduce((s, i) => s + i.qty * Math.max(...i.any.map(raw)), 0) / goods[g].recipe.outQty : goods[g].baseValue)
++
++test('semi-processed goods are worth 5 times the raw goods in them, light and heavy ones 10 times', () => {
++  let seen = 0
++  for (const [g, d] of Object.entries(goods)) { if (!d.recipe || ['Refined Precious Metals', 'Draft Animals'].includes(g)) continue; seen++
++    assert.ok(Math.abs(d.baseValue / raw(g) - (d.tier === 'semi' ? 5 : 10)) < 1e-9, `${g}: ${d.baseValue} from ${raw(g)}`) }
++  assert.ok(seen > 20); assert.equal(goods['Refined Precious Metals'].baseValue, 1); assert.equal(goods['Draft Animals'].baseValue, 10 * goods.Livestock.baseValue)
++})
++test('no choice of input makes the work a loss', () => {
++  for (const [g, d] of Object.entries(goods)) if (d.recipe && g !== 'Refined Precious Metals') assert.ok(d.baseValue * d.recipe.outQty >= d.recipe.inputs.reduce((s, i) => s + i.qty * Math.max(...i.any.map(x => goods[x].baseValue)), 0), g)
++})
+diff --git a/tests/economics_shortages.test.js b/tests/economics_shortages.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..92cee00af0a9ff4fedf1eac2f13c34f4672f1f97
+--- /dev/null
++++ b/tests/economics_shortages.test.js
+@@ -0,0 +1,34 @@
++// What border Regions lack and a foreign zone next door could sell (economics/shortages.js).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { makeCtx } from '../src/engine/engine.js'
++import { diplomacyModule, makeDiplomacyState } from '../src/modules/diplomacy/module.js'
++import { ruleset, modules, registry, makeState } from './fixtures.js'
++
++const rs = { ...ruleset, goods: { Grain: { tier: 'raw', baseValue: 1 }, Fish: { tier: 'raw', baseValue: 1 }, Flour: { tier: 'semi', baseValue: 5, recipe: { pool: 'x', labourPerRun: 1, outQty: 1, inputs: [{ any: ['Grain'], qty: 1 }] } }, Bread: { tier: 'light', baseValue: 10, recipe: { pool: 'x', labourPerRun: 1, outQty: 1, inputs: [{ any: ['Flour'], qty: 1 }] } } },
++  consumption: { subsistence: [{ any: ['Bread'], perCap: 1 }, { any: ['Fish'], perCap: 1 }], comfort: [], luxury: [] } }
++/** p:0,0 and p:1,0 are A's Region r1; p:2,0 and p:3,0 are B's r2. */
++function world({ got = 40, why = 'soldOut', bread = 0, grain = 500, ban = null, tariffs = {} } = {}) {
++  const s = makeState(); for (const p of ['p:2,0', 'p:3,0']) { s.world.provinces[p].owner = 'B'; s.world.regionSnapshot.assignment[p] = 'r2' }
++  s.countries = { A: {}, B: {} }; s.diplomacy = makeDiplomacyState(); s.economy.tariffs = tariffs
++  if (ban) s.diplomacy.treaties.push({ id: 't', kind: 'Sanction', status: 'active', since: 0, imposers: ['B'], target: 'A', axes: [{ axis: 'ResourceExportBan', terms: { good: ban } }] })
++  const keys = Object.keys(s.polity.cells), m = (stock, price) => ({ stock, demand: 0, price })
++  s.economy.lastTrade = { zones: { 'p:0,0': { owner: 'A', provinces: ['p:0,0', 'p:1,0'] }, 'p:2,0': { owner: 'B', provinces: ['p:2,0', 'p:3,0'] } }, home: Object.fromEntries(keys.map(k => [k, 'p:0,0'])), making: { 'p:0,0': { Bread: { need: 1, made: 0, runs: 0, held: 0 }, Flour: { need: 1, made: 0, runs: 0, held: 0 } } } }
++  s.economy.lastMarket = { 'p:0,0': {}, 'p:2,0': { Bread: m(bread, 8), Grain: m(grain, 1), Fish: m(900, 1) } }
++  s.economy.lastConsumption = { [keys[0]]: [{ tier: 'subsistence', i: 0, need: 100, granted: 0, got: { Bread: got }, why }, { tier: 'subsistence', i: 1, need: 100, granted: 0, got: { Fish: 90 }, why: 'soldOut' }] }
++  return makeCtx(structuredClone(s), rs, { modules: [...modules, diplomacyModule], registry, start: s })
++}
++const rows = o => world(o).derive.economics.borderShortages('A')
++
++test('a border Region that misses half of a need or more is listed, with the zone next door that has the good left over', () => {
++  const [r, ...rest] = rows({ bread: 50, tariffs: { A: 0.1, B: 0.2 } }); assert.equal(rest.length, 0, 'nine tenths of the fish is no shortage')
++  assert.deepEqual([r.region, r.tier, r.item, r.cells.length, r.need, r.missing, r.share], ['r1', 'subsistence', 0, 1, 100, 60, 0.5])
++  assert.deepEqual(r.sellers[0], { country: 'B', zone: 'p:2,0', good: 'Bread', price: 8, surplus: 50, export: 0.2, import: 0.1 })
++  assert.deepEqual([r.sellers[1].good, r.sellers[1].into], ['Grain', 'Bread'], 'then what the bakers ran out of')
++})
++test('exactly half counts, less does not', () => { assert.equal(rows({ got: 50 }).length, 1); assert.equal(rows({ got: 51 }).length, 0) })
++test('nobody to buy from, a ban, or a law that keeps the cell from the market: not listed', () => {
++  assert.equal(rows({ grain: 0 }).length, 0); assert.equal(rows({ ban: 'Grain' }).length, 0)
++  for (const why of ['barred', 'foreign']) assert.equal(rows({ why }).length, 0)
++})
++test('empty before the first turn', () => { const ctx = world(); delete ctx.state.economy.lastTrade; assert.deepEqual(ctx.derive.economics.borderShortages('A'), []) })
+diff --git a/tests/economics_supply.test.js b/tests/economics_supply.test.js
+index 534b0038e54cac9b8b49e7c1ab37e3cdcabc02e8..d727a79a5326a6904367e1736e8aacdbaf3cbb39 100644
+--- a/tests/economics_supply.test.js
++++ b/tests/economics_supply.test.js
+@@ -152,7 +152,7 @@ test('routes of the Trade tab: every recorded flow of the Country is there once,
+     const flows = Object.entries(E.currentFlow).flatMap(([edge, gs]) => Object.entries(gs).filter(([, x]) => x > 0).map(([good, x]) => ({ good, from: edge.split('~')[0], to: edge.split('~')[1], qty: x }))).filter(f => (mine(f.from) || mine(f.to)) && Z[f.from].owner && Z[f.to].owner)
+     near(total(t.internal), total(flows.filter(f => mine(f.from) && mine(f.to)))); near(total(t.external.flatMap(r => [...r.routes, ...(r.back?.routes ?? [])])), total(flows.filter(f => !(mine(f.from) && mine(f.to))))); seen += t.external.length
+     for (const r of t.external) { near(r.qty, total(r.routes) + total(r.shared), r.good); assert.ok(r.from !== r.to && [r.from, r.to].includes('vantiria')); near(r.paid, [r, r.back].filter(Boolean).reduce((s, x) => s + x.export.paid + x.import.paid + sum(x.local.to), 0)); assert.ok(r.balance >= 0); near(r.balance, r.exported - r.imported); near(r.imported, r.back?.qty ?? 0)
+-      if (r.routes.length && !r.shared.length) { near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1); near(r.import.rate, r.to === 'vantiria' ? 0.2 : 0.1) } if (r.shared.length && !r.routes.length) near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1) }
++      if (i > 0 && r.routes.length && !r.shared.length) { near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1); near(r.import.rate, r.to === 'vantiria' ? 0.2 : 0.1) } if (r.shared.length && !r.routes.length) near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1) }
+     const pairs = t.external.map(r => [r.good, ...[r.from, r.to].sort()].join()); assert.equal(new Set(pairs).size, pairs.length, 'each good once per pair of Countries')
+     for (const r of t.stock) { near(r.between, total(t.internal.filter(x => x.good === r.id))); near(r.exported - r.imported, t.external.filter(x => x.good === r.id).reduce((s, x) => s + (x.from === 'vantiria' ? 1 : -1) * x.balance, 0)); assert.ok(r.within >= 0 && r.price > 0) }
+     const got = Object.entries(E.lastTrade.duties).flatMap(([edge, gs]) => edge.split('~').some(mine) ? Object.values(gs).flatMap(d => [d.export?.paid ?? 0, d.import?.paid ?? 0]) : []).reduce((a, b) => a + b, 0)
+diff --git a/tests/economics_zones.test.js b/tests/economics_zones.test.js
+index 7cf5218f55a3bc11cb965d720fe7667329cb751c..1c32785323bf4136c6f19bbd993e7943ab1e1166 100644
+--- a/tests/economics_zones.test.js
++++ b/tests/economics_zones.test.js
+@@ -7,13 +7,11 @@ import { tradeFactor } from '../src/modules/diplomacy/treaties.js'
+ import { ruleset, modules, registry, makeState } from './fixtures.js'
+ 
+ // Row of 4 provinces p:0,0 .. p:3,0. A owns 0-1, B owns 2-3. Gravity (tradeInfra 50 everywhere, lastOutput boosted at p:0,0):
+-//   g(0,0)=512500  g(1,0)=287500  g(2,0)=50000  g(3,0)=37500  -> with an open border everything climbs to p:0,0; closed, p:2,0 and p:3,0 form their own zone.
++//   g(0,0)=512500  g(1,0)=287500  g(2,0)=50000  g(3,0)=37500  -> with one owner, or a border that treaties open completely, everything climbs to p:0,0; else p:2,0 and p:3,0 form their own zone.
+ const GOODS4 = ['Grain', 'Wool', 'Wine', 'Cloth']
+-const many = Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`X${i}`, { tier: 'raw', baseValue: 1, extractPool: 'Agriculture' }]))
+-const rs15 = { ...ruleset, goods: { ...ruleset.goods, ...many } }       // 15 goods, so openness can fall below the 0.1 floor
+-const GOODS15 = Object.keys(rs15.goods)
++const FREE = { access: 100, exemption: 100 }          // full access, every tariff waived
+ 
+-function world({ bans = [], embargo = false, owners = ['A', 'A', 'B', 'B'], rs = ruleset, withDiplomacy = true } = {}) {
++function world({ bans = [], embargo = false, owners = ['A', 'A', 'B', 'B'], rs = ruleset, withDiplomacy = true, trade = null, acts = [], tariffs = {} } = {}) {
+   const s = makeState()
+   ;['p:0,0', 'p:1,0', 'p:2,0', 'p:3,0'].forEach((id, i) => { s.world.provinces[id].owner = owners[i] })
+   s.economy.lastOutput = { 'p:0,0': 10000 }
+@@ -22,38 +20,34 @@ function world({ bans = [], embargo = false, owners = ['A', 'A', 'B', 'B'], rs =
+   const axes = bans.map(good => ({ axis: 'ResourceExportBan', terms: { good } }))
+   if (embargo) axes.push({ axis: 'TradeAccess', terms: { embargo: 'A' } })
+   if (axes.length) s.diplomacy.treaties.push({ id: 'tr0', kind: 'Sanction', status: 'active', since: 0, imposers: ['A'], target: 'B', axes })
++  if (trade) s.diplomacy.treaties.push({ id: 'tr1', kind: 'Cooperation', status: 'active', since: 0, parties: ['A', 'B'], axes: [trade].flat().map(terms => ({ axis: 'TradeAccess', terms })) })
++  if (acts.length) s.diplomacy.tariffActs = acts
++  s.economy.tariffs = tariffs
+   return makeCtx(structuredClone(s), rs, { modules: withDiplomacy ? [...modules, diplomacyModule] : modules, registry, start: s })
+ }
+ const zonesOf = ctx => Object.values(ctx.derive.economics.zones()).map(ps => [...ps].sort().join(' ')).sort()
+ const ONE = ['p:0,0 p:1,0 p:2,0 p:3,0'], SPLIT = ['p:0,0 p:1,0', 'p:2,0 p:3,0']
+ 
+-test('zones: an unrestricted border does not split a zone (zones are not bounded by Country borders)', () => {
+-  assert.deepEqual(zonesOf(world()), ONE)
+-  assert.equal(world().derive.economics.zoneOf('p:3,0'), 'p:0,0')
+-  assert.deepEqual(zonesOf(world({ withDiplomacy: false })), ONE, 'no Diplomacy module: borders count as open')
++test('zones: a trade zone stays inside its Country, however open the border', () => {
++  assert.deepEqual(zonesOf(world()), SPLIT); assert.equal(borderOpenness(world(), 'A', 'B'), 1)
++  assert.deepEqual(zonesOf(world({ withDiplomacy: false })), SPLIT, 'no Diplomacy module: no treaties, so borders hold')
++})
++test('zones: treaties that make the border completely transparent join the zones; anything less does not', () => {
++  const joined = [{ trade: FREE }, { trade: { access: 100, tariffCap: 0 } }, { trade: [{ access: 100 }, { tariffCap: 0, of: 'A' }, { tariffCap: 0, of: 'B' }] }, { trade: FREE, tariffs: { A: 0.3, B: 0.3 } }]
++  for (const opts of joined) { const ctx = world(opts); assert.equal(ctx.derive.diplomacy.openBorder('A', 'B'), true, JSON.stringify(opts)); assert.equal(ctx.derive.diplomacy.openBorder('B', 'A'), true); assert.deepEqual(zonesOf(ctx), ONE); assert.equal(ctx.derive.economics.zoneOf('p:3,0'), 'p:0,0') }
++  const apart = [{ trade: { access: 90, exemption: 100 } }, { trade: { access: 100 } }, { trade: { exemption: 100 } }, { trade: { access: 100, exemption: 50 } }, { trade: { access: 100, exemption: 100, goods: ['Grain'] } }, { trade: { access: 100, tariffCap: 0, of: 'A' } },
++    { trade: FREE, bans: ['Grain'] }, { trade: FREE, embargo: true }, { trade: FREE, acts: [{ imposer: 'A', target: 'B', rate: 0.1 }] }]
++  for (const opts of apart) { const ctx = world(opts); assert.equal(ctx.derive.diplomacy.openBorder('A', 'B'), false, JSON.stringify(opts)); assert.deepEqual(zonesOf(ctx), SPLIT, JSON.stringify(opts)) }
+ })
+ test('zones: a single-owner world is unchanged', () => {
+   assert.deepEqual(zonesOf(world({ owners: ['A', 'A', 'A', 'A'] })), ONE)
+ })
+-test('zones: an embargo or a ban on every good closes the border and splits the zone', () => {
+-  assert.deepEqual(zonesOf(world({ embargo: true })), SPLIT)
+-  assert.deepEqual(zonesOf(world({ bans: GOODS4 })), SPLIT)
+-})
+-test('zones: partial restriction scales the pull but does not split above the floor', () => {
+-  const ctx = world({ bans: ['Grain', 'Wool'] })
+-  assert.equal(borderOpenness(ctx, 'A', 'B'), 0.5)
+-  assert.deepEqual(zonesOf(ctx), ONE)                                  // pull 0.5 x 287500 > 50000
+-})
+-test('zones: below zone.openFloor (0.1) a border counts as closed; above it, open', () => {
+-  const almost = world({ rs: rs15, bans: GOODS15.slice(0, 14) }), some = world({ rs: rs15, bans: GOODS15.slice(0, 12) })
+-  assert.ok(Math.abs(borderOpenness(almost, 'A', 'B') - 1 / 15) < 1e-12); assert.deepEqual(zonesOf(almost), SPLIT)
+-  assert.ok(Math.abs(borderOpenness(some, 'A', 'B') - 3 / 15) < 1e-12); assert.deepEqual(zonesOf(some), ONE)
+-})
++test('borderOpenness: a ban on two of four goods halves it', () => assert.equal(borderOpenness(world({ bans: ['Grain', 'Wool'] }), 'A', 'B'), 0.5))
+ test('zones: unowned land or water never pulls across an owner boundary', () => {
+   assert.deepEqual(zonesOf(world({ owners: ['A', 'A', null, null] })), SPLIT)
+ })
+ test('zoneEdges: a split gives one edge between the two hubs; a merged zone has none', () => {
+-  const split = world({ embargo: true }), merged = world()
++  const split = world(), merged = world({ trade: FREE })
+   assert.deepEqual(split.derive.economics.zones && Object.keys(split.derive.economics.zones()).sort(), ['p:0,0', 'p:2,0'])
+   assert.deepEqual(merged.derive.economics.zones && Object.keys(merged.derive.economics.zones()), ['p:0,0'])
+ })
+diff --git a/tests/grants.test.js b/tests/grants.test.js
+index 64ef55f224f6ca97617e85a2f629052c4b42c21a..4cfc29d66685507d433cf734d587465d0e2949f9 100644
+--- a/tests/grants.test.js
++++ b/tests/grants.test.js
+@@ -37,8 +37,9 @@ test('a grant refuses broken terms', async () => {
+ })
+ 
+ test('a subsidy lowers what people pay by half of itself, and the makers keep the other half', async () => {
+-  const play = async rate => { const { c, g } = await demo(); await c.endTurn(); await c.endTurn(); const zone = c.viewCtx().derive.economics.zoneOf(c.viewCtx().derive.countries.capital(me)), price = c.state.economy.lastMarket[zone].Bread.price
+-    if (rate) g().subsidies = { Bread: price * rate }; await c.endTurn(); return c.state.economy.lastMarket[zone].Bread }
++  const play = async rate => { const { c, g } = await demo(); await c.endTurn(); await c.endTurn(); const E = () => c.state.economy, made = (z, x) => E().lastTrade.making[z]?.[x]?.made ?? 0, zones = Object.keys(E().lastTrade.zones).filter(z => E().lastTrade.zones[z].owner === me)
++    const [zone, good] = zones.flatMap(z => Object.keys(E().lastTrade.making[z] ?? {}).map(x => [z, x])).sort((a, b) => made(...b) - made(...a))[0], price = E().lastMarket[zone][good].price      // what the Country makes most of
++    if (rate) g().subsidies = { [good]: price * rate }; await c.endTurn(); return E().lastMarket[zone][good] }
+   const without = await play(0), half = await play(0.5), full = await play(1)
+   assert.equal(without.cut, undefined); assert.ok(full.price < half.price && half.price < without.price); assert.ok(full.cut > 0 && full.price > 0)
+   const ctx = { T: () => 0, ruleset: {}, state: { admin: { governments: { A: { subsidies: { Bread: 2 } } } } }, derive: { economics: { priceLevel: () => 0.5 } } }
+diff --git a/tests/nine_laws.test.js b/tests/nine_laws.test.js
+index 95f9de212ba47e296e0db6b8e0390a4c3996613a..65aae5db3570d40e0fff2dd4dea95ffc69b4085d 100644
+--- a/tests/nine_laws.test.js
++++ b/tests/nine_laws.test.js
+@@ -98,7 +98,7 @@ test('immunity weakens Control and frightens the neighbours; a marriage ban stre
+   assert.ok(lawFactors(ctx, noble, 'security')[0].value < 0 && lawFactors(ctx, noble, 'identity_autonomy')[0].value < 0 && lawFactors(ctx, other, 'security')[0].value > 0)
+   decree(c, me, [['rights', 'LegalImmunity', false], ['rights', 'MarriageAutonomy', false]]); ctx = c.viewCtx(); assert.ok(Math.abs(controlReach(ctx, other) - 4 / 3) < 1e-9); assert.ok(at(big).involuntary > was.involuntary); assert.ok(lawFactors(ctx, other, 'identity_autonomy')[0].value > 0)
+   decree(c, me, [['rights', 'MarriageAutonomy', true], ['duties', 'LoyaltyOath', true]]); assert.ok(Math.abs(at(other).voluntary - Math.min(1, before.voluntary + 0.15)) < 1e-9); assert.equal(at(other).involuntary, before.involuntary)
+-  const p = await pair([['duties', 'LoyaltyOath', true]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).luxury > 0.01 && g(p.plain, x).luxury < 0.8); assert.ok(g(p.law, k).luxury > g(p.plain, k).luxury)
++  const p = await pair([['duties', 'LoyaltyOath', true]]), g = (x, k) => x.state.polity.cells[k].grievance, k = p.keys.find(x => g(p.plain, x).comfort > 0.01 && g(p.plain, x).comfort < 0.8); assert.ok(g(p.law, k).comfort > g(p.plain, k).comfort)
+ })
+ 
+ test('freed goods pay no import tariff; the others pay no more than before and the rest is lost', () => {
+diff --git a/tests/workshops.test.js b/tests/workshops.test.js
+index d1c5a42040acd8c6589d5cfcfe774c9e8a519c31..67a3353446cbcf8e8b9a8481da1f8ca266e23f7f 100644
+--- a/tests/workshops.test.js
++++ b/tests/workshops.test.js
+@@ -18,13 +18,13 @@ test('runsFor: unchanged without workshops, else just enough runs for the wanted
+ })
+ test('a workshop makes more of a good whose input runs out, as the forecast says; money is spent and refusals have a reason', async () => {
+   const [a, b] = await Promise.all([play('elental_balance', 2), play('elental_balance', 2)]), q = { country: 'venz', good: 'Lumber', number: 4 }, first = await b.query('workshopPlan', { ...q, regions: [] })
+-  const regions = first.rows.filter(r => r.buildable >= 4).slice(0, 2).map(r => r.region), plan = await b.query('workshopPlan', { ...q, regions }), before = b.state.admin.governments.venz.ledger
++  const regions = first.rows.filter(r => r.buildable >= 4).slice(0, 2).map(r => r.region), plan = await b.query('workshopPlan', { ...q, regions }), ledger = c => c.state.admin.governments.venz.ledger
+   assert.ok(plan.extra > 0, 'Timber is short, so the yield counts'); assert.equal(plan.cost, 8 * plan.unit.cost); assert.ok(first.rows.every((r, i, l) => !i || l[i - 1].extra >= r.extra))
+   const order = params => ({ actor: gov('venz'), type: 'buildWorkshops', params }), ask = async p => b.query('preview', { order: order(p) })
+   assert.equal((await ask({ good: 'Lumber', number: 4, regions })).valid, true)
+   for (const p of [{ good: 'Timber', number: 1, regions }, { good: 'Lumber', number: 0, regions }, { good: 'Lumber', number: 1, regions: [] }, { good: 'Lumber', number: 1, regions: ['nowhere'] }, { good: 'Lumber', number: 1000, regions }]) { const v = await ask(p); assert.equal(v.valid, false); assert.ok(v.reasons[0]) }
+   await b.submit(order({ good: 'Lumber', number: 4, regions })); await a.endTurn(); await b.endTurn()
+-  assert.equal(sum(Object.values(b.state.economy.workshops).map(g => g.Lumber)), 8); near(madeOf(b, 'Lumber') - madeOf(a, 'Lumber'), plan.extra, 'forecast', 1); assert.ok(b.state.admin.governments.venz.ledger < before)
++  assert.equal(sum(Object.values(b.state.economy.workshops).map(g => g.Lumber)), 8); near(madeOf(b, 'Lumber') - madeOf(a, 'Lumber'), plan.extra, 'forecast', 1); assert.ok(ledger(b) < ledger(a), 'the money is gone from the Ledger')
+   for (const c of [a, b]) for (const m of Object.values(c.state.economy.lastTrade.making)) for (const x of Object.values(m)) assert.ok(x.made <= x.need * (1 + 1e-6) + 1e-6)
+ })
+ test('goodsMaking: inputs follow the recipe, and what held a good back is named', async () => {
+diff --git a/tools/buildRuleset.mjs b/tools/buildRuleset.mjs
+index 7a2d4e3b28f7cff175b22545d8688f4bc41bd0b9..b2c6cdcaf7632caa2035602755ae349230368fcf 100644
+--- a/tools/buildRuleset.mjs
++++ b/tools/buildRuleset.mjs
+@@ -7,19 +7,20 @@ const raw = { Grain: 'Agriculture', Livestock: 'Agriculture', 'Fine Horses': 'Ag
+   Stone: 'Mining', 'Iron Ore': 'Mining', 'Precious Metal Ore': 'Mining', Coal: 'Mining', Sulfur: 'Mining', Salt: 'Mining',
+   Timber: 'Woodcraft', Fish: 'Fishing', 'Magical Reagents': 'Reagent Gathering' }
+ const baseRaw = { Grain: 0.6, Livestock: 1, 'Fine Horses': 4, Fish: 0.7, Timber: 0.5, Stone: 0.5, 'Iron Ore': 1, 'Precious Metal Ore': 4, Coal: 0.8, Sulfur: 1.5, Fiber: 0.6, Wool: 0.8, Hides: 0.8, Salt: 1, Herbs: 1.2, 'Magical Reagents': 3 }
++// Base values by tier (designer 2026-12-29; economics__kb, Prices): a semi-processed good costs 5 times the raw goods in it, a light, heavy or transport good 10 times (Draft Animals: 10 times Livestock). Where an input has alternatives the dearest one counts, so no recipe runs at a loss.
+ const I = (any, qty) => ({ any: Array.isArray(any) ? any : [any], qty })
+-const semi = { Flour: [[I('Grain', 1)], 'Crafting/Industry', 1.2], Lumber: [[I('Timber', 1)], 'Woodcraft', 1.2], 'Cut Stone': [[I('Stone', 1)], 'Crafting/Industry', 1.6],
+-  Steel: [[I('Iron Ore', 2), I('Coal', 1)], 'Crafting/Industry', 5], 'Refined Precious Metals': [[I('Precious Metal Ore', 3)], 'Crafting/Industry', 1],
+-  Cloth: [[I(['Wool', 'Fiber'], 2)], 'Crafting/Industry', 2.5], 'Tanned Leather': [[I('Hides', 1)], 'Crafting/Industry', 1.5],
+-  'Preserved Food': [[I(['Livestock', 'Fish'], 1), I('Salt', 0.2)], 'Crafting/Industry', 2], Gunpowder: [[I('Sulfur', 1), I('Coal', 1)], 'Crafting/Industry', 5],
+-  'Processed Reagents': [[I('Magical Reagents', 2)], 'Crafting/Industry', 8], Paper: [[I(['Fiber', 'Timber'], 1)], 'Crafting/Industry', 2], Ink: [[I('Herbs', 1)], 'Crafting/Industry', 2], 'Quills/Printing Colors': [[I('Herbs', 1)], 'Crafting/Industry', 2] }
+-const light = { Bread: [[I('Flour', 1)], 'Crafting/Industry', 1.6], Garments: [[I(['Cloth', 'Tanned Leather'], 1)], 'Crafting/Industry', 4], 'Furniture/Household Goods': [[I('Lumber', 2)], 'Crafting/Industry', 5],
+-  Medicine: [[I('Herbs', 2)], 'Medicine', 6], 'Consumer/Luxury Goods': [[I('Cloth', 1), I('Refined Precious Metals', 0.2)], 'Crafting/Industry', 9], 'Printed Goods': [[I('Paper', 1), I('Ink', 1)], 'Crafting/Industry', 7] }
+-const heavy = { 'Cold Weapons': [[I('Steel', 1)], 'Crafting/Industry', 8], Armor: [[I('Steel', 2), I('Tanned Leather', 1)], 'Crafting/Industry', 20], Firearms: [[I('Steel', 1), I('Gunpowder', 1)], 'Crafting/Industry', 15],
+-  Artillery: [[I('Steel', 4), I('Gunpowder', 2)], 'Crafting/Industry', 60], 'Tools & Machinery': [[I('Steel', 1), I('Lumber', 1)], 'Crafting/Industry', 10], Ships: [[I('Lumber', 10), I('Cloth', 4)], 'Builders', 90],
+-  Fortifications: [[I('Cut Stone', 10)], 'Builders', 40] }
+-const transport = { 'Draft Animals': [[I(['Livestock', 'Fine Horses'], 1)], 'Agriculture', 5], 'Carts/Carriages': [[I('Lumber', 2), I('Tools & Machinery', 0.2)], 'Crafting/Industry', 8],
+-  'Transport Machinery': [[I('Steel', 2), I('Tools & Machinery', 1)], 'Crafting/Industry', 40] }
++const semi = { Flour: [[I('Grain', 1)], 'Crafting/Industry', 3], Lumber: [[I('Timber', 1)], 'Woodcraft', 2.5], 'Cut Stone': [[I('Stone', 1)], 'Crafting/Industry', 2.5],
++  Steel: [[I('Iron Ore', 2), I('Coal', 1)], 'Crafting/Industry', 14], 'Refined Precious Metals': [[I('Precious Metal Ore', 3)], 'Crafting/Industry', 1],
++  Cloth: [[I(['Wool', 'Fiber'], 2)], 'Crafting/Industry', 8], 'Tanned Leather': [[I('Hides', 1)], 'Crafting/Industry', 4],
++  'Preserved Food': [[I(['Livestock', 'Fish'], 1), I('Salt', 0.2)], 'Crafting/Industry', 6], Gunpowder: [[I('Sulfur', 1), I('Coal', 1)], 'Crafting/Industry', 11.5],
++  'Processed Reagents': [[I('Magical Reagents', 2)], 'Crafting/Industry', 30], Paper: [[I(['Fiber', 'Timber'], 1)], 'Crafting/Industry', 3], Ink: [[I('Herbs', 1)], 'Crafting/Industry', 6], 'Quills/Printing Colors': [[I('Herbs', 1)], 'Crafting/Industry', 6] }
++const light = { Bread: [[I('Flour', 1)], 'Crafting/Industry', 6], Garments: [[I(['Cloth', 'Tanned Leather'], 1)], 'Crafting/Industry', 16], 'Furniture/Household Goods': [[I('Lumber', 2)], 'Crafting/Industry', 10],
++  Medicine: [[I('Herbs', 2)], 'Medicine', 24], 'Consumer/Luxury Goods': [[I('Cloth', 1), I('Refined Precious Metals', 0.2)], 'Crafting/Industry', 40], 'Printed Goods': [[I('Paper', 1), I('Ink', 1)], 'Crafting/Industry', 18] }
++const heavy = { 'Cold Weapons': [[I('Steel', 1)], 'Crafting/Industry', 28], Armor: [[I('Steel', 2), I('Tanned Leather', 1)], 'Crafting/Industry', 64], Firearms: [[I('Steel', 1), I('Gunpowder', 1)], 'Crafting/Industry', 51],
++  Artillery: [[I('Steel', 4), I('Gunpowder', 2)], 'Crafting/Industry', 158], 'Tools & Machinery': [[I('Steel', 1), I('Lumber', 1)], 'Crafting/Industry', 33], Ships: [[I('Lumber', 10), I('Cloth', 4)], 'Builders', 114],
++  Fortifications: [[I('Cut Stone', 10)], 'Builders', 50] }
++const transport = { 'Draft Animals': [[I(['Livestock', 'Fine Horses'], 1)], 'Agriculture', 10], 'Carts/Carriages': [[I('Lumber', 2), I('Tools & Machinery', 0.2)], 'Crafting/Industry', 16.6],
++  'Transport Machinery': [[I('Steel', 2), I('Tools & Machinery', 1)], 'Crafting/Industry', 89] }
+ const goods = {}
+ for (const [g, pool] of Object.entries(raw)) goods[g] = { tier: 'raw', baseValue: baseRaw[g], extractPool: pool, perishable: ['Grain', 'Livestock', 'Fish', 'Herbs'].includes(g), decayRate: 0.05 }
+ const add = (tbl, tier) => { for (const [g, [inputs, pool, v]] of Object.entries(tbl)) goods[g] = { tier, baseValue: v, perishable: ['Flour', 'Bread', 'Preserved Food', 'Medicine'].includes(g), decayRate: 0.03, recipe: { pool, labourPerRun: 1, inputs, outQty: 1 }, ...(g === 'Transport Machinery' ? { postAlpha: true } : {}) } }

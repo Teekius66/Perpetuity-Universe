@@ -1,0 +1,242 @@
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 6d5ce8f6a25ea0d1e5b6c07edff6170c8161eba5..d06883eff48972ca3cfb12aadedde64eb5319473 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -349,10 +349,11 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
+ | Level | Effect |
+ |---|---|
+ | Strong | its holder blocks the decision, whether it is the Government's own or answers another Estate |
+-| Weak | its holder blocks it, unless two thirds of the Council or Assembly are in favour, by political Weight (designer, 2026-12-28; replaces the plain comparison of Weight). Where no body speaks on the domain it blocks like a strong one (**proposed**) |
++| Weak | its holder blocks it, unless two thirds of the Council or Assembly are in favour, by political Weight (designer, 2026-12-28; replaces the plain comparison of Weight). Where no Council or Assembly speaks on the domain no vote can override it, but it can be forced through at a much lower price (designer, 2026-12-28) |
+ | None | |
+ 
+-  - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country. The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
++  - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country; a Country that is beaten in a war (every province occupied, no ally left in it) must sign any terms at a Peace Conference, whatever its Veto holders say (`war__kb.md`, Rule 46b). The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
++  - **Without a Council or Assembly** that speaks on the domain, a strong and a weak Veto can both be forced through; ignoring a weak one causes much less grievance (designer, 2026-12-28): 30% of the usual for its holders, and, when only weak ones are ignored, for the other holders of a Veto too (**proposed**).
+   - A weak Veto that two thirds override has been heard: nobody resents it.
+   - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
+ - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 4eec8b9770cbb49d0ad079c42181ee8a246fcd56..8b397dc0d05cc82679da05f8aaed1b8127d3d117 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -143,13 +143,14 @@ sits(ctx, key, scope) -> [domain] | null       // the seat's domains, if that as
+ blockers(ctx, domain, verdicts, judge, voters) -> [cell]      // the refusing Veto holders that really stop the act: strong ones always; weak ones unless
+                                                // Weight(in favour) >= veto.weakMajority x Weight(voters); voters = administration.votersFor(ctx, act, domain), null = no body
+ overruleVeto(ctx, ignored, act) -> [others]    // behaviour.js: fairnessMods `veto.<turn>.<domain>`, value veto.force.ignored | strong | weak, one per turn and domain
++mildVetoes(ctx, ignored, act) -> [cell]        // behaviour.js: the ignored weak ones where votersFor finds no Council or Assembly: value x veto.force.mild; if all ignored are such, the others' too. `preview.mild`
+ breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and disobeyMods `unlawful.<turn>`; compliance x (1 - sum of disobeyMods)
+ ```
+ - Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
+ - `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
+ - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
+ - Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
+-- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4. The last six decay with `opinion.modDecay` where they are modifiers.
++- Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4, `veto.force.mild` 0.3 (a factor). The unfairness and disobedience modifiers decay with `opinion.modDecay`.
+ - `upgradeLaw`, `upgradeRules`: older saves and packages (`Council`; the order of the seats; `decision.majority` above 0.6 becomes 0.5). Autonomy is granted by a strong `Veto.autonomyTitular`.
+ 
+ ### Effects of Rights and Duties (designer, 2026-12-28)
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+index 95c8db96eaf6ced3ae960538eae859cc5b495e52..36aae6810c58191fbbfc770920adb00b7dcc179f 100644
+--- a/src/client/lawBook.js
++++ b/src/client/lawBook.js
+@@ -74,7 +74,7 @@ export const subjectOf = lawSubject
+ export async function checkLaws(client, { country, acts, forced = new Set() }) {
+   const out = []
+   for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], stopped = p.blocked && !(p.weakOnly && p.assembly), imposed = (p.blocked || p.assembly) && !foreign.length && forced.has(subjectOf(a))
+-    out.push({ ok: p.valid && (!stopped || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: stopped || (p.blocked && imposed) ? p.holders : [], others: p.others ?? [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
++    out.push({ ok: p.valid && (!stopped || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: stopped || (p.blocked && imposed) ? p.holders : [], others: p.others ?? [], mild: p.mild ?? [], foreign, imposed: !!imposed, overridden: p.overridden ?? [], assembly: p.valid ? p.assembly : null, dial: p.class === 'dial' }) }
+   return out }
+ 
+ /** Orders of the bunch, as they are sent. */
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 6f276cfe874a0833defbb789d42f82947008550c..65c27d17840fe51f6c3d003731e1f885244f7555 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -1,6 +1,7 @@
+ // client/readouts.js — the UI's read side: named, JSON-serialisable queries over a read-only ctx. No game data is stored here (UI Rule 4); every number is a derived readout
+ // or a field of State. Every query takes (client, ctx, args). The UI never touches State or the engine directly.
+ import { anyVeto } from '../modules/polity/say.js'
++import { mildVetoes } from '../modules/polity/behaviour.js'
+ import { skilledPools, skilledGoods, workPools } from '../modules/polity/lawEffects.js'
+ import { validate, gate } from '../engine/engine.js'
+ import { needOf } from '../modules/war/logistics.js'
+@@ -258,5 +259,5 @@ export const readouts = {
+     const v = validate(ctx, a); if (v.ok === false) return { valid: false, reasons: v.reasons ?? ['invalid'], class: t.class }
+     const g = gate(ctx, a), p = a.params ?? {}, kind = { foreignPropaganda: 'propaganda', covertInfluence: 'influence' }[a.type]
+     const meter = kind ? { committed: p.labour, need: opThreshold(ctx, { ...p, kind }) } : null
+-    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, holders: g.holders ?? [], foreign: g.foreign ?? [], overridden: g.overridden ?? [], weakOnly: !!g.weakOnly, others: g.blocked && a.actor.kind === 'government' ? otherVetoes(ctx, a.actor.country, g.holders) : [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
++    return { meter, valid: true, class: t.class, gateDomain: t.gateDomain?.(ctx, a) ?? null, blocked: !!g.blocked, holders: g.holders ?? [], foreign: g.foreign ?? [], overridden: g.overridden ?? [], weakOnly: !!g.weakOnly, mild: g.blocked && a.actor.kind === 'government' ? mildVetoes(ctx, g.holders, a) : [], others: g.blocked && a.actor.kind === 'government' ? otherVetoes(ctx, a.actor.country, g.holders) : [], assembly: ctx.derive.administration.consideration?.(a) ?? null, verdicts: (g.verdicts ?? []).map(x => ({ opinion: r2(ctx.derive.polity.opinionGov(x.cell)), involuntary: r2(ctx.derive.polity.compliance(x.cell).involuntary), cell: x.cell, stance: r2(x.s) })), visibility: a.visibility ?? t.defaultVisibility } },
+ }
+diff --git a/src/modules/polity/behaviour.js b/src/modules/polity/behaviour.js
+index 0be8dd14a079c2f78ec6a2c3bb32fd4d7c4203ce..219dd4bbfb8ed0f6125e8131b1dda2a1e60069e9 100644
+--- a/src/modules/polity/behaviour.js
++++ b/src/modules/polity/behaviour.js
+@@ -37,12 +37,17 @@ export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.alig
+ export function entitlementLoss(ctx, holders, a) {                     // forced through Control: same acceptance function as any loss; no bespoke penalty
+   const t = ctx.registry.get(a.type)
+   for (const k of holders) imposeLoss(ctx, k, t.impact?.(ctx, a, k)?.cost ?? 0, a) }
++/** Of the ignored holders, those with a weak Veto where no Council or Assembly speaks on the matter: no vote could have overridden them, and being passed over costs much less (designer 2026-12-28). */
++export function mildVetoes(ctx, ignored, a) {
++  const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (!domain || ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, domain)) return []      // a debate on an Issue may have voters without a Council or Assembly
++  return ignored.filter(k => k.includes('|') && vetoLevel(ctx, k, domain) === 'weak') }
+ /** The Government forces its act through a Veto (designer 2026-12-28): huge unfairness for those whose Veto is ignored, less for every other holder of a strong Veto on any matter, a little less still for a weak one; cells without a Veto don't mind.
+  *  Several acts of one turn on the same matter count once. Returns the other holders. */
+ export function overruleVeto(ctx, ignored, a) {
++  const mild = new Set(mildVetoes(ctx, ignored, a)), least = sayKey(ctx, 'veto.force.mild'), easy = mild.size === new Set(ignored).size      // only weak Vetoes ignored: the other holders mind less too
+   const country = a.actor.country ?? countryOf(ctx, a.actor.key), turn = ctx.state.meta.turn, id = `veto.${turn}.${ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? ''}`, mine = new Set(ignored), others = []
+   for (const [k, c] of cellsOfCountry(ctx, country)) { const level = mine.has(k) ? 'ignored' : anyVeto(ctx, k); if (!level) continue
+-    const value = sayKey(ctx, `veto.force.${level}`), had = (c.fairnessMods ??= []).find(m => m.id === id); if (level !== 'ignored') others.push(k)
++    const value = sayKey(ctx, `veto.force.${level}`) * ((level === 'ignored' ? mild.has(k) : easy) ? least : 1), had = (c.fairnessMods ??= []).find(m => m.id === id); if (level !== 'ignored') others.push(k)
+     if (had) had.value = Math.max(had.value, value); else c.fairnessMods.push({ id, value, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'veto' }) }
+   return others }
+ /** The Government sets aside a decision that was obligatory toward this cell: unlawful, so it feels wronged and obeys less for a while (`compliance`). */
+diff --git a/src/modules/polity/say.js b/src/modules/polity/say.js
+index faea7e26d44d06fe8398586b530a5f5c7768038a..a1df0040a425bf0d90fdd0a714361c9887eef5d5 100644
+--- a/src/modules/polity/say.js
++++ b/src/modules/polity/say.js
+@@ -13,7 +13,7 @@ export const DOMAINS = ['war', 'treaty', 'taxLaw', 'market', 'skilledLabour', 'a
+ export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'],
+   solidarity: ['administration'], purpose_meaning: ['skilledLabour', 'administration'], faith_cosmology: ['administration', 'autonomyTitular'], security: ['war', 'treaty', 'retinue'], demobilization: ['war', 'administration'], excellence: ['skilledLabour', 'administration'], superiority: ['war', 'treaty'] }
+ export const SAY_DEFAULTS = { 'assembly.claim': 0.04, 'assembly.claimGap': 0.2, 'assembly.worth': 0.3, 'assembly.bindingWorth': 0.5, 'assembly.unlawful': 0.5, 'assembly.disobey': 0.25,
+-  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one
++  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4, 'veto.force.mild': 0.3 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one; the share of all that when a weak one is ignored where no Council or Assembly speaks on the matter
+ export const sayKey = (ctx, k) => ctx.ruleset.tuning?.[k]?.value ?? SAY_DEFAULTS[k]
+ const ownerOf = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
+ 
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 9c7ab5aea2cba036d20fbdecf4fc11766ceacc32..ae56b35eef4adb24b70f277b3503a6477725c7e3 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -20,6 +20,7 @@ import { openLaws, LAW_CHAPTER } from './views/laws.js'
+ import { actText } from './views/debate.js'
+ import { formHints } from '../client/formHints.js'
+ import * as X from './extras.js'
++import { forceHint } from './sayPanel.js'
+ import { dockContent } from './views/dock.js'
+ import { orderText } from '../client/termWords.js'
+ import { namer } from '../client/negotiationScreen.js'
+@@ -203,7 +204,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
+     else { result.append(h('div', null, pv.blocked ? badge(`${take ? 'veto by' : 'refused by'} ${pv.holders.map(k => k.split('|').join(' \u00b7 ')).join(', ')}`, 'warn') : badge('nobody refuses it', 'ok'), ' ', h('span', { class: 'muted' }, pv.class === 'dial' ? 'works at once' : 'at the end of the turn'),
+       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
+       pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
+-      pv.blocked && !take ? h('button', { class: 'third', title: 'They obey, but those whose veto you ignore will resent it hugely, and the other holders of a veto less', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through veto') : null)) } return b.order }
++      pv.blocked && !take ? h('button', { class: 'third', title: forceHint(pv.holders.length, pv.mild.length), onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through veto') : null)) } return b.order }
+   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
+     if (take) { sheet.replaceChildren(); return take(order) }
+     const before = (await app.q('orders')).length, after = await app.client.submit(order); sheet.replaceChildren()
+diff --git a/src/ui/sayPanel.js b/src/ui/sayPanel.js
+index 38d97cb2dae52233954f203e049851f1b9bb27bb..f711e07836c6302645699c019f4a02ffb72ae36d 100644
+--- a/src/ui/sayPanel.js
++++ b/src/ui/sayPanel.js
+@@ -39,7 +39,9 @@ export function assemblyActs(V) {
+   const at = v => Object.keys(V).filter(k => k.startsWith('asm.region:') && V[k] === v).map(k => k.slice(11)).sort(), act = params => ({ type: 'setAssembly', params })
+   return [...(V['asm.empire'] ? [act({ level: 'empire', on: V['asm.empire'] === 'on' })] : []), ...['on', 'off'].filter(v => at(v).length).map(v => act({ level: 'region', regions: at(v), on: v === 'on' }))] }
+ 
+-export const VETO_HELP = 'Strong: they can block any decision, yours or that of the other estates. Weak: they can block it unless two thirds of the Council or Assembly are in favour. You can force a decision through a veto: those you ignore will resent it hugely, the other holders of a veto less.'
++export const VETO_HELP = 'Strong: they can block any decision, yours or that of the other estates. Weak: they can block it unless two thirds of the Council or Assembly are in favour. You can force a decision through a veto: those you ignore will resent it hugely, the other holders of a veto less. Where no Council or Assembly speaks on the matter, ignoring a weak veto costs much less.'
++/** The price of forcing a decision through, as the hint of its button; `mild` of the `all` ignored holders have a weak veto that no Council or Assembly could override. */
++export const forceHint = (all, mild) => (mild && mild === all ? 'They obey. Their veto is weak and no Council or Assembly speaks on this, so they and the other holders of a veto will resent it only a little' : `They obey, but those whose veto you ignore will resent it hugely${mild ? ' (those with a weak veto much less)' : ''}, and the other holders of a veto less`)
+ /** One line for all Vetoes, with a button that opens them in a window of their own. `entry(id)` builds an entry of the panel; the choices count at once, the window only closes. */
+ export function vetoLine(P, V, F, ids, entry) {
+   const line = h('div', { 'data-law': 'vetoes' }), chosen = () => ids.filter(id => V[`rights:${id}`] !== undefined), held = ids.filter(id => F.entries[id].held > 0)
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 2681d90c6f71b638fd7029eeb0ee2c681822907c..e8330359caa200bf41b036f799ec1ad5ea51e1c8 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -159,7 +159,7 @@ async function draw() {
+   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? d.forced ? 'Forced through the veto: carried out when you end the turn. Any change makes it a draft again.' : 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : why && d.acts.length ? why : ''),
+     button(law ? 'Withdraw the law' : 'Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
+     button(law ? 'Leave it to the vote' : 'Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, law ? 'vote' : 'draft'); await close() }, { id: 'debate-save', class: 'third', title: law ? 'The vote is taken when you end the turn; the law passes with more than half, or two thirds against a weak veto' : 'Keep the measures and decide later; nothing is carried out' }),
+-    d.acts.length && (blocked || weak.length) && !d.accepted ? button('Force through veto', async () => { await send(d.acts, 'accept', { force: true }); await close() }, { id: 'debate-force', class: 'third', disabled: foreign || !!v?.invalid, title: foreign ? 'Another country refuses it: that can not be forced' : 'Carried out when you end the turn. Those whose veto you ignore will resent it hugely, the other holders of a veto less' }) : null,
++    d.acts.length && (blocked || weak.length) && !d.accepted ? button('Force through veto', async () => { await send(d.acts, 'accept', { force: true }); await close() }, { id: 'debate-force', class: 'third', disabled: foreign || !!v?.invalid, title: foreign ? 'Another country refuses it: that can not be forced' : 'Carried out when you end the turn. Those whose veto you ignore will resent it hugely, the other holders of a veto less. A weak veto costs much less where no Council or Assembly speaks on the matter' }) : null,
+     button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'yes', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
+     d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
+ 
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+index 25473753859e4167a08a90293a813e7289db0f4c..15a6b8e506b30b94cb018adc331f34e986f08775 100644
+--- a/src/ui/views/laws.js
++++ b/src/ui/views/laws.js
+@@ -3,6 +3,7 @@ import { h, badge } from '../dom.js'
+ import { app, renderAll } from '../app.js'
+ import { slider } from '../bundleForm.js'
+ import { lawPanel } from '../lawPanel.js'
++import { forceHint } from '../sayPanel.js'
+ import { PANELS, whoCard, blankEditor } from './measures.js'
+ import { actText } from './debate.js'
+ import { measureFacts } from '../../client/measureFacts.js'
+@@ -85,7 +86,7 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
+     const bad = checks.filter(c => !c.ok).length + problems.length
+     list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, only === 'rights:Veto' ? 'Nothing is changed yet. Choose the target groups and the vetoes they get or lose.' : only ? 'Nothing is changed yet. Choose the target groups and move the slider.' : 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
+       ...acts.map((a, i) => { const c = checks[i], s = subjectOf(a); return h('div', { class: `deb-measure ${c.ok ? 'bf-on' : 'bf-bad'}` }, h('span', null, actText(a), h('span', { class: 'muted' }, c.assembly && !c.imposed && !c.refusers.length ? ` (to the ${bodyName(c.assembly.assemblies)})` : c.dial ? ' (at once)' : ' (at the end of the turn)'), c.why ? h('div', { class: 'bf-why' }, `Not possible: ${c.why}`) : null,
+-        c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : c.imposed ? [`. You force it through: huge grievance for these ${num(souls(c.refusers))} people${c.others.length ? `, less for ${num(souls(c.others))} others who hold a veto` : ''}. `, h('button', { onclick: () => { forced.delete(s); collect() } }, 'Don’t force it')] : ['. ', h('button', { class: 'third law-through', title: 'They obey, but those whose veto you ignore will resent it hugely, and the other holders of a veto less', onclick: () => { forced.add(s); collect() } }, 'Force through veto')]) : null, c.overridden?.length && !c.assembly ? h('div', { class: 'muted' }, `Two thirds of the vote override the weak veto of ${names(c.overridden)}.`) : null, c.assembly && !c.refusers.length ? inAssembly(c, s) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
++        c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : c.imposed ? [`. You force it through: ${c.mild.length === c.refusers.length ? 'some' : 'huge'} grievance for these ${num(souls(c.refusers))} people${c.mild.length && c.mild.length < c.refusers.length ? ' (much less for the weak vetoes)' : ''}${c.others.length ? `, less for ${num(souls(c.others))} others who hold a veto` : ''}. `, h('button', { onclick: () => { forced.delete(s); collect() } }, 'Don’t force it')] : ['. ', h('button', { class: 'third law-through', title: forceHint(c.refusers.length, c.mild.length), onclick: () => { forced.add(s); collect() } }, 'Force through veto')]) : null, c.overridden?.length && !c.assembly ? h('div', { class: 'muted' }, `Two thirds of the vote override the weak veto of ${names(c.overridden)}.`) : null, c.assembly && !c.refusers.length ? inAssembly(c, s) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
+       live.length ? h('button', { title: 'Keeps these laws in the list and clears the choices, so that you can set other laws for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
+     foot.replaceChildren(h('button', { class: 'yes', id: 'law-enact', disabled: !acts.length || !!bad, onclick: () => enact(acts) }, acts.length > 1 ? `Enact ${acts.length} laws` : 'Enact'), h('button', { class: 'no', onclick: close }, 'Cancel'), h('span', { class: 'bf-why' }, bad ? `${bad} of the chosen laws can not pass. Change it, take it out or force it through.` : ''))
+     if (!acts.length || bad) { ui.forecast.stop(); return result.replaceChildren(acts.length ? h('p', { class: 'muted' }, 'The consequences are shown once every law can pass.') : '') }
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+index 37c1d3e1acfef8ea7b202b0c16e3fbb4eedffa77..fc1cb103e130c3440335eda1197100966c9a8ae9 100644
+--- a/src/ui/views/mobilize.js
++++ b/src/ui/views/mobilize.js
+@@ -4,6 +4,7 @@ import { app, openDraft, renderAll } from '../app.js'
+ import { minimap } from '../minimap.js'
+ import { scopeLabel } from '../scope.js'
+ import { count } from '../bundleForm.js'
++import { forceHint } from '../sayPanel.js'
+ const coin = x => `${fmt(x, 1)} coin`, pct = share => Math.round(share * 100), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), regionScope = region => ({ kind: 'region', region })
+ const queuedFor = (orders, scope, type) => orders.filter(o => o.type === type && o.actor.country === app.me() && same(o.params.scope, scope))
+ const shareOf = o => o.params.share ?? 1
+@@ -46,7 +47,7 @@ export async function openMobilize(mode, scopes) {
+   const before = up ? scopes.map(s => queuedFor(orders, s, mode)[0]) : [], d = { all: 1, armor: before.find(Boolean)?.params.armor ?? 0 }
+   const rows = scopes.map((scope, i) => ({ scope, own: before[i] ? shareOf(before[i]) : null })), share = r => r.own ?? d.all
+   // who refuses does not depend on the share, so it is asked once
+-  const holders = new Set(); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) pv.holders.forEach(k => holders.add(String(k).split('|').join(' \u00b7 '))) }
++  const holders = new Set(), mild = new Set(), who = k => String(k).split('|').join(' \u00b7 '); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) { pv.holders.forEach(k => holders.add(who(k))); pv.mild.forEach(k => mild.add(who(k))) } }
+   const close = () => host.replaceChildren(), total = h('div', { id: 'mob-total' }), foot = h('div', { class: 'neg-foot' })
+   /** Slider and box in per cent; every movement counts at once. */
+   const slider = (value, set, label, id) => { const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label, id }), box = h('input', { type: 'number', class: 'bf-num', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label })
+@@ -73,7 +74,7 @@ export async function openMobilize(mode, scopes) {
+       close(); app.ui.mobPick?.clear(); app.ui.trayOpen = true; await renderAll() }
+     const names = [...holders], off = none || stops.length > 0
+     foot.replaceChildren(stops.length ? h('div', { class: 'bf-why' }, `Confirm is off: ${stops.join('; ')}.`) : '', veto ? h('div', { class: 'bf-why' }, `Refused by ${few(names)}.`) : '',
+-      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', class: 'no', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'third', disabled: off, title: 'They obey, but those whose veto you ignore will resent it hugely, and the other holders of a veto less', onclick: send(true) }, 'Force through veto') : null,
++      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', class: 'no', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'third', disabled: off, title: forceHint(holders.size, mild.size), onclick: send(true) }, 'Force through veto') : null,
+         h('button', { id: 'mob-go', class: 'yes', disabled: off || veto, title: 'Queue the order for this turn', onclick: send(false) }, up ? `Mobilize ${count(t.men)} men` : `Send ${count(t.field)} men home`))) }
+   const head = up ? ['Region', 'In the field', 'Share of the levy', 'Men', 'Cold Weapons', 'Upkeep per turn', '', ''] : ['Region', 'Men in the field', 'Upkeep saved per turn']
+   for (const r of rows) { const c = r.cells; r.line.append(h('td', null, scopeLabel(r.scope)), c.field, ...(up ? [h('td', null, r.slide.el), c.men, c.weapons, c.upkeep, c.note, h('td', null, r.back)] : [c.upkeep])) }
+diff --git a/tests/assemblies.test.js b/tests/assemblies.test.js
+index 2ad2c37e60942152dca0437dab343e7bf06b4d74..72b5a598fa556acaabb10976c200903e45319934 100644
+--- a/tests/assemblies.test.js
++++ b/tests/assemblies.test.js
+@@ -153,3 +153,15 @@ test('obligatory decisions are part of the seat: stored, judged, read back, and
+   await c.submit(act('CouncilNational', { binding: true })); await c.endTurn(); assert.equal(law(c).rights.CouncilNational.find(e => e.scope.estate === 'nobility').binding, true); assert.ok(t.impact(c.viewCtx(), act('CouncilNational'), k).cost > 0)
+   assert.equal(editOf(act('CouncilNational', { binding: true }), { cells: [], raisers: new Set(), forms: {} }).values['bind.CouncilNational'], true)
+ })
++
++test('where no Council or Assembly speaks, both Vetoes can be forced through, and ignoring a weak one costs much less', async () => {
++  const run = async (level, body) => { const c = await noVeto(), [r1, r2] = [...new Set(own(c).map(x => x.region))], at = region => ({ kind: 'estateRegion', estate: 'nobility', region }), pick = r => cellsAt(c, 'nobility').filter(k => k.endsWith(`|${r}`))[0]
++    if (!body) { delete law(c).assemblies; delete law(c).rights.CouncilNational }
++    law(c).rights['Veto.taxLaw'] = entry(at(r1), level); law(c).rights['Veto.war'] = entry(at(r2), 'strong'); fresh(c); const mine = pick(r1), other = pick(r2)
++    const plain = await c.query('preview', { order: { actor: gov, ...tax(0.95, NOBLES) } }); assert.equal(plain.blocked, true, 'it blocks as long as it is not forced')
++    await c.submit({ actor: gov, ...tax(0.95, NOBLES), forceThroughControl: true }); await c.endTurn(); assert.equal(c.viewCtx().derive.polity.duty(mine, 'Taxation', {}).market, 0.95)
++    return { mine: mods(c, mine, 'veto.'), other: mods(c, other, 'veto.'), mild: plain.mild.length } }
++  const strong = await run('strong', false), weak = await run('weak', false), heard = await run('weak', true)
++  assert.equal(strong.mild, 0); assert.ok(weak.mild > 0); assert.ok(weak.mine > 0 && weak.mine < 0.4 * strong.mine, `${weak.mine} ${strong.mine}`); assert.ok(weak.other > 0 && weak.other < weak.mine)
++  assert.equal(heard.mild, 0); assert.equal(heard.mine, strong.mine, 'with a Council the vote could have overridden it: the full price')
++})
+diff --git a/tests/beaten_peace.test.js b/tests/beaten_peace.test.js
+index 143a0feb8e0ce8fd0d4f49203057e0dba6b2c8fe..d5bb5e81d3beac21237af0cac3f93180413defdb 100644
+--- a/tests/beaten_peace.test.js
++++ b/tests/beaten_peace.test.js
+@@ -50,3 +50,11 @@ test('the rule holds for the player too: no Veto, no way out, and the signed ter
+     const n = session(ctx); n.accepted = { a: false, b: false }; resolveNegotiations(ctx); assert.equal(n.state, 'concluded'); assert.ok(mine.slice(0, 3).every(p => ctx.state.world.provinces[p].owner === foe)); assert.equal(ctx.state.diplomacy.failedPeace?.W1, undefined)
+   } finally { hooks.vetoed = veto }
+ })
++
++test('the Vetoes of a beaten Country are not asked at a Peace Conference, whatever their level; with one province free they stop it', async () => {
++  const run = async (free, level) => { const { c, S, me, foe, land } = await boot(free), law = S.polity.law[foe]
++    law.rights['Veto.war'] = [{ scope: { kind: 'empire' }, value: level, declaredTurn: 0 }]; law.rights.CouncilNational = [{ scope: { kind: 'empire' }, value: true, binding: true, declaredTurn: 0 }]; law.assemblies = { empire: { since: 0 } }; c.version++; c._view = null
++    const ctx = c.ctx(); assert.equal(send(ctx, me, { war: 'W1', put: cedeAll(land, me), sign: true }).v.ok, true); const n = session(ctx), vetoed = hooks.vetoed(ctx, n, foe, [])
++    resolveNegotiations(ctx); return { state: n.state, vetoed } }
++  for (const level of ['weak', 'strong']) { assert.deepEqual(await run(0, level), { state: 'concluded', vetoed: false }, level); const held = await run(1, level); assert.equal(held.vetoed, true, level); assert.notEqual(held.state, 'concluded', level) }
++})

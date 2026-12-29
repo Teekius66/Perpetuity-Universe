@@ -1,0 +1,756 @@
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index 99fc937..749d2ba 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -218,6 +218,7 @@ The **Council** (whole Country) and the **Assemblies** (one per Region) limit th
+ - **What is considered**: a law whose domain at least one seat there speaks on. Laws are Rights and Duties, taxes, requisitions, tariffs, border policy, ruling Nations, the policy toward a Nation, limits on moving between Estates, merging Estates, changes of Regions, founding or closing assemblies. War, treaties, Control and orders to armies are not laws: there a Veto is the only limit (**proposed**).
+ - **Which assembly** (**proposed**): a law for one Region goes to that Region's Assembly if it has one, any other law to the Council. Without a Council, the Assemblies it touches decide together.
+ - **Length**: 1, 3 or 5 turns, by the Regions it touches, as for a Question. It takes no slot from Questions.
++- **Taking a Veto away** is considered only where a seat there makes decisions on that domain obligatory, and Veto holders without a seat have no vote on it (designer, 2026-12-29; `internal_politics__kb.md`, Council seats, Vetoes and assemblies).
+ - **Voters**: the seats that speak on the domain, and its Veto holders. The Petition Right gives no vote on a law.
+ - **Outcome**
+ 
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 6bdb7c5..776ad97 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -355,9 +355,12 @@ Council seats and Vetoes: next section. (The rule of 2026-12-21, by which a seat
+   - **Forcing through a Veto** (designer, 2026-12-28): the Government can force any decision through the Vetoes of its own estates, never through that of another Country; a Country that is beaten in a war (every province occupied, no ally left in it) must sign any terms at a Peace Conference, whatever its Veto holders say (`war__kb.md`, Rule 46b). The grievance is huge for the cells whose Veto is ignored (besides what the act itself takes from them), significant for the other holders of a strong Veto, slightly less for the holders of a weak one, and none for cells without a Veto. "Other holders" means a Veto on any domain (**proposed**). Several acts on one domain in one turn count once.
+   - **Without a Council or Assembly** that speaks on the domain, a strong and a weak Veto can both be forced through; ignoring a weak one causes much less grievance (designer, 2026-12-28): 30% of the usual for its holders, and, when only weak ones are ignored, for the other holders of a Veto too (**proposed**).
+   - A weak Veto that two thirds override has been heard: nobody resents it.
+-  - A Veto guards itself: a law that changes a Veto is judged by the holders of that Veto (**proposed**).
++  - **Taking a Veto away** (designer, 2026-12-29; replaces "a Veto guards itself"): no Veto of any kind stops a law that only takes Vetoes away or makes them weak. Only the Council or an Assembly can bar it, and only where some seat there on that domain is **obligatory**; then the body debates the law and its seats alone vote, by simple majority. With consultative seats, or none, the law is in force at once. Granting a Veto, or making one strong, is judged by its holders as before.
++  - **A bundle of laws** is judged on every domain it touches, not only on its first (2026-12-29).
++  - **Military veto** (domain retinue; the name is the designer's, 2026-12-29) covers laws on retinues and calls to arms: mobilizing, fielding units, the share of standing troops. **In time of war** its holders let calls to arms pass more easily (designer, 2026-12-29): the better they think of the Government, the more so (**proposed**). Those who think badly of it may still refuse.
+ - **Assemblies** exist by law, for the Country and for each Region. They take the Government's laws into consideration (`administration__kb.md`, Assemblies and laws under consideration).
+ - **Claim to an Assembly**: cells with an Assembly seat in a Region without an Assembly raise one Request per Country, attitude **Claim**, to establish it. Until then they miss a little of Identity/Autonomy (**proposed**), so the grievance can grow into a Question. A Council seat without a Council claims nothing.
++- **A Council or an Assembly nobody sits in** (designer, 2026-12-29): founding or closing it changes nobody's Opinion. Instead the people it is for, the whole Country or that Region, raise a Request for seats in it. Refusing it costs nothing.
+ - Older games: the former Council seat stays a Council seat on its domains, and the Council exists.
+ 
+ ### Effects of Rights and Duties (designer, 2026-12-28)
+@@ -650,11 +653,12 @@ Request, one per (Country, need) without a live Question on that need:
+ | Superiority | becoming a titular Nation; Immunity from courts; a larger Retinue; Freedom from tariffs |
+ | Pleasure | no external tariff on the missing goods; Freedom from tariffs; less housing of troops |
+ | Claim to an Assembly | the Assembly |
++| Assembly seats, Council seats (a body nobody sits in) | the seat |
+ | Demobilization | sending the levy home |
+ 
+ - A demand is made only where it still gives the raisers something: nobody asks for a Right they hold. "Lighter" = half of today's, and never more than anyone else in the same scope bears today.
+ - Sending the levy home stays the last usual demand of any issue the army weighs on (see Requests above).
+-- **Free choice only after that**: if all the usual demands together would not settle the issue, the raisers also ask for the two other Rights or lighter Duties that would give them most, for example a Council seat. Never for a Veto. The Claim to an Assembly and Demobilization ask for nothing else.
++- **Free choice only after that**: if all the usual demands together would not settle the issue, the raisers also ask for the two other Rights or lighter Duties that would give them most, for example a Council seat. Never for a Veto. The Claim to an Assembly, the Requests for seats and Demobilization ask for nothing else.
+ - **Would it settle the issue?** With the demands in force, at least half of the raisers' Weight would come to rest at a grievance their compliance covers (for a Request: at one too small to raise a Request). Laws are judged by what they change in the need; hits that fade by themselves are left out. For material needs the goods the Government holds and the tax they keep count. What the game cannot foresee, such as a subsidy's effect on supply, counts as no help.
+ 
+ ### Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index cecf09e..dfc4b6b 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -50,6 +50,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+   it draws on; release or renew in place.
+ - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
+   - **Only the player's own affairs** (designer, 2026-12-28): the feed shows what directly concerns the player's Country and nothing else: its own orders carried out, impossible or refused; battles it fights in or that are fought on its land; its laws; the losses of its people's Vetoes; diplomacy addressed to it. An order refused in another Country is not shown and does not stop a run of turns. After a change of Country the feed is that Country's.
++  - **A law that is debated first** (designer, 2026-12-29) gets a line of its own when the Council or an Assembly takes it up, passes it or lets it lapse: tagged **Council** in blue or **Assembly** in purple. Its button opens that list in Polity, Council.
+   - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
+   - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
+ - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
+@@ -68,7 +69,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ ```
+ Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
+ Map       — lens picker; renderings: map | regions | table | detail
+-Polity    — tabs: Ledgers | Laws | Questions | Estates | Nations | Apparatus | Government
++Polity    — tabs: Ledgers | Laws | Council | Questions | Estates | Nations | Apparatus | Government
+             Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
+ Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
+ World     — tabs: Countries | Relations | Treaties | Negotiations | War
+@@ -412,6 +413,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
++- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**.
+ - *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+@@ -429,7 +431,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - "Lay a Levy Duty" on the Mobilization tab opens the window of the levy. The map of the target groups takes clicks wherever it stands: a click chooses the Region.
+   - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
+   - *Say in government* (designer, 2026-12-28): the Council seat stands first, the Assembly seat below it, each with ticks for its domains and the choice whether its decisions are consultative or obligatory. "Council and Assemblies" founds and closes the Council and, by Region, the Assemblies (Regions with a claim are marked). **Veto** opens every kind of Veto in one window, one entry per domain with Strong / Weak / None (designer, 2026-12-28; it does not unfold). The matrix has one Veto row, whose button and cells open that window.
+-  - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates, with the button **Overrule** and what that costs.
++  - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates and in Polity, Council, with the button **Overrule** and what that costs.
+   - All of this is listed under **Rights** (designer, 2026-12-28), in the matrix, the list and debates. Founding holds for the Country, whatever the target groups.
+   - *A law that the Council or an Assembly takes up* says which one, for how long, and how the vote would fall now. A tick imposes it by Control. The consequences are then those of the turn in which it is in force.
+   - *Consequences next turn*, of the whole bunch and worked out by the real turn: per Estate and in all, burden (taxes and goods taken), grievance, Opinion, output and Wealth, each with the part that comes from these laws, and how many people petition, refuse or are ready to take up arms. One button enacts everything.
+diff --git a/package.json b/package.json
+index 605b70d..b451635 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/army_food.test.js tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js tests/trade_with.test.js tests/messages.test.js tests/law_windows.test.js tests/usual_demands.test.js tests/workshops.test.js",
++    "test": "node --test tests/army_food.test.js tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/council_screen.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js tests/trade_with.test.js tests/messages.test.js tests/law_windows.test.js tests/usual_demands.test.js tests/workshops.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
+diff --git a/spec/administration__spec.md b/spec/administration__spec.md
+index fdd0b81..b17a9c5 100644
+--- a/spec/administration__spec.md
++++ b/spec/administration__spec.md
+@@ -187,6 +187,8 @@ polity.debate['<country>|law|<billId>'] = {since, duration, scope, assembly, ass
+ setAssembly {level: 'empire' | 'region', regions?: [Region], on}      // event, domain administration
+ ```
+ - `mustConsider`: a Government act in `LAWS` that is not an answer, was not through a Veto draft (`vetoSettled`) and is not a forecast (`considered`), when `assembliesFor` is not empty.
++- `assembliesFor`: the bodies competent on `domainsOfAct`; without one, on `freeDomainsOf`, but only with a binding seat on it. `votersOf`: seats on either, Veto holders on the first only (2026-12-29).
++- `setAssembly.axisShift` is empty when nobody has a seat in the bodies named (`affectedCells`), so no Opinion follows (2026-12-29).
+ - `bills(ctx)` shapes the records like Questions (tier `law`), so the slate, `proposeAnswer`, `extendDebates` and the Debate Screen read them unchanged. `votersOf` leaves out the Petition Right when `bill` is set.
+ - The vote runs in step 6 of the turn in which the law is declared; a passed law executes at the next step 2 as an answer.
+ - **2026-12-28, Council and Veto in tandem**
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 9faf9b2..d92e2d5 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -147,7 +147,10 @@ mildVetoes(ctx, ignored, act) -> [cell]        // behaviour.js: the ignored weak
+ breakLaw(ctx, cell, source)                    // behaviour.js: fairnessMods and disobeyMods `unlawful.<turn>`; compliance x (1 - sum of disobeyMods)
+ ```
+ - Used by the engine `gate` (result also `overridden`, `weak`, `strong` = who refuses, `weakOnly`) and by treaty ratification.
+-- `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x. Prestige weight: regional seat 1, national 2.
++- `lawSize`: a weak Veto counts half in `lawImpact`, Prestige and `lawChangeCost`. `domainOf('Veto.x')` = x, the matter a law is about. Prestige weight: regional seat 1, national 2.
++- **2026-12-29 (designer)**: `reformRightsDuties.gateDomains` = the domains of every entry, less those `endsVeto` finds only take Vetoes away or weaken them (compared cell by cell); these are its `freeDomains`. Engine: `domainsOfAct`, `freeDomainsOf`; `gate` judges each domain and joins the verdicts (one strong refusal makes `weakOnly` false).
++- `veto.warLenience` 0.12 (**proposed**) x (1 + opinionGov) / 2 is added to the self-interest of a holder of `Veto.retinue` in `mobilize`, `fieldUnits`, `setStandingShare` while its Country has a war (`stanceFns`).
++- `seatWishes`: `{need: 'assembly_seat' | 'council_seat', tier: 'request'}` for every living cell under a body without a seat holder (`SEAT_WISH`), size `assembly.claimGap`.
+ - `NEED_DOMAINS` (**proposed**): the domains in which each need can be answered; a seat alone can only open Questions that match (`mayRaise`, queue.js).
+ - Claim: `assemblyClaims` adds `{need: 'regional_assembly', tier: 'request'}` to `requests()`; factor `assemblyClaim` of `identity_autonomy`.
+ - Numbers (`SAY_DEFAULTS`, placeholders, overridden by tuning keys of the same name): `assembly.claim` 0.04, `assembly.claimGap` 0.2, `assembly.worth` 0.3, `assembly.bindingWorth` 0.5, `assembly.unlawful` 0.5, `assembly.disobey` 0.25, `veto.weakMajority` 2/3, `veto.force.ignored` 1, `veto.force.strong` 0.5, `veto.force.weak` 0.4, `veto.force.mild` 0.3 (a factor). The unfairness and disobedience modifiers decay with `opinion.modDecay`.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index cb5e0b3..c5a7b81 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -239,6 +239,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ - **Polity — tax rows (2026-12-28)**: `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+ - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `bind.<seat>` = true for obligatory decisions, `decisionsDue` (client/debateScreen.js; button Overrule in views/polity.js), `assemblyEntry` / `assemblyActs`, the panel `rights:Assembly` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden`, `others` (who else holds a Veto) and `assembly {assemblies, turns, share, need, weak, passes, against, bound}`. The matrix has one Veto row, `#veto-row`, which opens `rights:Veto` (values 'strong' | 'weak' | 'remove').
++- **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+ - **Polity — the law windows (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; tests `tests/laws.test.js`, `tests/law_windows.test.js`)**
+ ```js
+diff --git a/src/client/councilScreen.js b/src/client/councilScreen.js
+new file mode 100644
+index 0000000..85496b7
+--- /dev/null
++++ b/src/client/councilScreen.js
+@@ -0,0 +1,34 @@
++// client/councilScreen.js — the matters before the Council and the Assemblies (ui__kb, Polity > Council): one row per Question, petition or law, with its state, who cares about it, and whether it is the Empire's or a Region's. Derived only, no DOM.
++import { parseCellKey } from '../kernel/ids.js'
++import { assemblyOf, debateLength, questionScope } from '../modules/administration/step.js'
++import { voteOn } from '../modules/administration/assembly.js'
++import { actsOf, debateAct, isPersuasion } from '../modules/administration/decision.js'
++import { hasAssembly, seatDomains } from '../modules/polity/say.js'
++import { issueStates } from './debateScreen.js'
++
++const sum = a => a.reduce((s, x) => s + x, 0), pct = x => `${Math.round(x * 100)}%`, turnsText = n => (n <= 1 ? 'ends this turn' : `${n} turns left`)
++const isLawKey = key => key.split('|')[1] === 'law'
++
++/** The people behind a matter as Nation and Estate, the most numerous first: [{nation, estate, population, regions, yes, no}]; `yes` and `no` = people for and against, where there is something to vote on. */
++export function groupsOf(ctx, keys, voters = null) {
++  const by = new Map(), says = new Map((voters ?? []).map(v => [v.cell, v.yes]))
++  for (const k of keys) { const c = ctx.state.polity.cells[k]; if (!(c?.population > 0)) continue
++    const { nation, estate, region } = parseCellKey(k), id = `${nation}|${estate}`, g = by.get(id) ?? { nation, estate, population: 0, regions: new Set(), yes: 0, no: 0 }
++    g.population += c.population; g.regions.add(region); if (says.has(k)) g[says.get(k) ? 'yes' : 'no'] += c.population; by.set(id, g) }
++  return [...by.values()].map(g => ({ ...g, regions: [...g.regions].sort() })).sort((a, b) => b.population - a.population || (a.nation + a.estate < b.nation + b.estate ? -1 : 1)) }
++
++/** What stands before the bodies of a Country: {empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}; `seats` = people with a seat there.
++ *  Row: {key, need, law, petition, state: 'debate' | 'passed' | 'lapsed' | 'decided' | 'waiting', why, share, needed, scope: {kind: 'empire' | 'region', regions}, groups, order}. Open debates come first, then what was decided, then what waits. */
++export function councilScreen(client, country) {
++  const ctx = client.viewCtx(), P = ctx.state.polity, turn = ctx.state.meta.turn, states = issueStates(client, country), waiting = new Set((ctx.state.admin?.answers ?? []).map(a => a.id)), out = { empire: [], region: [] }
++  for (const q of ctx.derive.polity.topics()) { if (q.country !== country) continue
++    const d = P.debate?.[q.key] ?? null, bodies = d ? d.assemblies ?? [d.assembly].filter(Boolean) : [], list = bodies.length ? bodies : [assemblyOf(ctx, q, questionScope(ctx, q))], kind = list[0].startsWith('empire') ? 'empire' : 'region', open = !!d?.assembly && !d.decided && !d.expired
++    const acts = d?.proposal && !d.proposal.draft ? actsOf(d.proposal).filter(a => !isPersuasion(a)) : [], V = open && acts.length ? voteOn(ctx, d, acts.map(a => debateAct(country, q.key, a))) : null
++    const passed = !!d?.decided?.ids?.some(id => waiting.has(id)), left = open ? Math.max(0, d.since + debateLength(ctx, d) - turn) : 0
++    const [state, why] = open ? ['debate', turnsText(left)] : passed ? ['passed', 'takes effect when you end the turn'] : d?.decided ? ['decided', 'in force'] : d?.expired ? ['lapsed', 'no majority in time'] : ['waiting', states[q.key]?.why ?? 'not in debate']
++    out[kind].push({ key: q.key, need: q.need, law: q.law ?? null, petition: q.tier === 'request', state, why, share: V?.voters.length ? V.share : null, needed: V?.voters.length ? V.need : null, vote: V?.voters.length ? `${pct(V.share)} in favour, ${pct(V.need)} needed` : '',
++      scope: { kind, regions: kind === 'region' ? list.map(x => x.slice(7)) : [...new Set(q.cells.map(k => parseCellKey(k).region))].sort() }, groups: groupsOf(ctx, q.cells, V?.voters) }) }
++  const ORDER = ['debate', 'passed', 'decided', 'lapsed', 'waiting'], rank = r => ORDER.indexOf(r.state) * 10 + (isLawKey(r.key) ? 0 : r.petition ? 2 : 1), sorted = l => l.sort((a, b) => rank(a) - rank(b) || (a.key < b.key ? -1 : 1))
++  const own = Object.keys(P.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country), regions = [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).filter(id => hasAssembly(ctx, { kind: 'region', id }))
++  const seats = (kind, at) => Math.round(sum(own.filter(k => at(parseCellKey(k).region) && seatDomains(ctx, k, kind)?.length).map(k => P.cells[k].population)))
++  return { empire: { exists: hasAssembly(ctx, { kind: 'empire', country }), seats: seats('empire', () => true), rows: sorted(out.empire) }, region: { exists: regions, seats: seats('region', r => regions.includes(r)), rows: sorted(out.region) } } }
+diff --git a/src/client/debateScreen.js b/src/client/debateScreen.js
+index 302422f..c3d4d85 100644
+--- a/src/client/debateScreen.js
++++ b/src/client/debateScreen.js
+@@ -3,7 +3,7 @@ import { stance, approves } from '../kernel/stance.js'
+ import { parseCellKey } from '../kernel/ids.js'
+ import { addressed, debateLength } from '../modules/administration/step.js'
+ import { LAW_TIER, bindsFor, voteOn } from '../modules/administration/assembly.js'
+-import { CLAIM, sits, vetoLevel } from '../modules/polity/say.js'
++import { CLAIM, SEAT_WISH, sits, vetoLevel } from '../modules/polity/say.js'
+ import { parseAssembly } from '../modules/administration/queue.js'
+ import { votersOf, entitlementSize, actsOf, addresses, debateAct, isPersuasion, vetoOf } from '../modules/administration/decision.js'
+ import { liveQuestion, persuasionCost } from '../modules/administration/actions.js'
+@@ -32,7 +32,7 @@ export function decisionsDue(client, country) {
+ /** Debates answered by one package: the same deadline, but a law under consideration is always decided by itself. */
+ const packageOf = (ctx, q) => { const d = ctx.state.polity.debate[q.key]; return d.bill ? q.key : dueOf(ctx, d) }
+ /** The topic of a debate in words. */
+-export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: an Assembly' : need.replaceAll('_', ' '))
++export const topicName = need => (need === LAW_TIER ? 'your law' : need === CLAIM ? 'claim: an Assembly' : need === SEAT_WISH.region ? 'Assembly seats' : need === SEAT_WISH.empire ? 'Council seats' : need.replaceAll('_', ' '))
+ const openOf = (ctx, country) => ctx.derive.polity.topics().filter(q => q.country === country && isOpen(ctx, q))
+ 
+ /** The state of every Question and petition of a Country, for the lists: {key: {addressed, why}}. Addressed = decided, being debated, or handled as routine; also when the package that answers it is accepted and waits for the end of the turn. */
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+index c5e1240..43bdc08 100644
+--- a/src/client/lawWords.js
++++ b/src/client/lawWords.js
+@@ -12,7 +12,7 @@ export const RIGHT = {
+   'Veto.market': right(0, 'Veto over markets', 'They can refuse requisitions, border rules and limits on trade.'),
+   'Veto.skilledLabour': right(0, 'Veto over skilled labour', 'They can refuse laws on skilled trades.'),
+   'Veto.administration': right(0, 'Veto over administration', 'They can refuse changes to seats, levies, local courts, moving between estates and regions.'),
+-  'Veto.retinue': right(0, 'Veto over retinues', 'They can refuse laws on retinues, and calling up an army.'),
++  'Veto.retinue': right(0, 'Military veto', 'They can refuse laws on retinues, and calling up an army. In a war they refuse less often.'),
+   'Veto.autonomyTitular': right(0, 'Veto: National autonomy', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
+   MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
+   ForeignTradeAccess: right(1, 'Trade abroad', 'Their goods may leave the country and they may buy foreign goods. Without it they trade at home only. In a shortage their goods can leave too.'),
+diff --git a/src/client/messages.js b/src/client/messages.js
+index 1cdb9a8..937c62d 100644
+--- a/src/client/messages.js
++++ b/src/client/messages.js
+@@ -37,10 +37,10 @@ export function turnMessages(state, report, turn, me, actText) {
+     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
+   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
+   for (const [key, d] of Object.entries(state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== me) continue
+-    const what = actText(d.bill.law), now = turn - 1, seats = [d.assemblies].flat().filter(x => x?.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me)
+-    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`, place)
+-    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, place, true)
+-    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, place, true) }
++    const what = actText(d.bill.law), now = turn - 1, list = [d.assemblies ?? d.assembly].flat().filter(Boolean), kind = list[0]?.startsWith('empire') ? 'Council' : 'Assembly', seats = list.filter(x => x.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me), at = { tab: 'Council', sub: kind }
++    if (d.decided?.turn === now && !d.decided.accepted) add(kind, 'Polity', `The ${bodyName(list)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Council`, place, false, at)
++    else if (d.ended === now) add(kind, 'Polity', `Your law found no majority in the ${bodyName(list)} and lapsed: ${what}`, place, true, at)
++    else if (!d.decided && d.bill.turn === now) add(kind, 'Polity', `The ${bodyName(list)} takes up your law and debates it first: ${what}`, place, true, at) }
+   for (const x of report.entitlementLosses ?? []) { const cells = (x.holders ?? []).filter(k => held.has(String(k).split('|')[2])); if (cells.length) add('entitlement', 'Polity', `Veto overridden: ${who(cells, N)}`, placeOfCells(cells)) }
+   return out }
+ /** The first two holders of a Veto by name, and how many more. */
+diff --git a/src/client/termWords.js b/src/client/termWords.js
+index ca361f2..3985093 100644
+--- a/src/client/termWords.js
++++ b/src/client/termWords.js
+@@ -5,7 +5,7 @@ export const treatyType = t => (t.kind === 'MilitaryAccess' ? 'Passage' : isNeut
+ export const TIER = { BenevolentNeutrality: 'benevolent neutrality', Defensive: 'a defensive pact', StandingOffensive: 'a standing offensive alliance', Coalition: 'a coalition', Guarantee: 'a guarantee' }
+ export const LAW = {
+   CouncilRegional: 'a seat in the Assembly of their region', CouncilNational: 'a seat in the Council', 'Veto.war': 'a veto over war and peace', 'Veto.autonomyTitular': 'a veto over national autonomy', 'Veto.market': 'a veto over market rules', 'Veto.skilledLabour': 'a veto over skilled labour rules', 'Veto.administration': 'a veto over administration',
+-  'Veto.retinue': 'a veto over retinues', 'Veto.treaty': 'a veto over foreign policy', 'Veto.taxLaw': 'a veto over taxes', LocalJurisdiction: 'their own local courts', Petition: 'the right to petition', Retinue: 'a retinue', MarriageAutonomy: 'freedom to marry', MovementAutonomy: 'freedom to move',
++  'Veto.retinue': 'a military veto', 'Veto.treaty': 'a veto over foreign policy', 'Veto.taxLaw': 'a veto over taxes', LocalJurisdiction: 'their own local courts', Petition: 'the right to petition', Retinue: 'a retinue', MarriageAutonomy: 'freedom to marry', MovementAutonomy: 'freedom to move',
+   LegalImmunity: 'immunity from the courts', SkilledLabourPermissions: 'access to skilled trades', MarketAccess: 'access to markets', ForeignTradeAccess: 'the right to trade abroad', Minting: 'the right to mint coin', Lending: 'the right to lend money', TradeInfraConstruction: 'the right to build trade routes',
+   Settlement: 'the right to settle new land', TariffExemption: 'freedom from tariffs', EstateMobility: 'movement between estates',
+   Taxation: 'their taxes', Levy: 'their levy of soldiers', SkilledLabourDuty: 'their skilled labour duty', Requisition: 'the goods taken from them', Corvee: 'their Corvee', RoadWork: 'their road building', Hospitality: 'their duty to house the army', LoyaltyOath: 'their oath of loyalty', Demotion: 'the lowering of their estate' }
+diff --git a/src/client/usualDemands.js b/src/client/usualDemands.js
+index d825503..81ec67f 100644
+--- a/src/client/usualDemands.js
++++ b/src/client/usualDemands.js
+@@ -4,7 +4,7 @@ import { parseCellKey } from '../kernel/ids.js'
+ import { covers, resolveEntry } from '../kernel/scope.js'
+ import { scopeCtx } from '../modules/administration/module.js'
+ import { debateAct, entitlementSize } from '../modules/administration/decision.js'
+-import { CLAIM, NEED_DOMAINS, SEAT, claimsAssembly, hasAssembly } from '../modules/polity/say.js'
++import { CLAIM, NEED_DOMAINS, SEAT, SEAT_WISH, claimsAssembly, hasAssembly } from '../modules/polity/say.js'
+ import { DEMOB } from '../modules/polity/demobilize.js'
+ import { REQUEST_MIN, needFactors } from '../modules/polity/derive.js'
+ import { oathGrievance } from '../modules/polity/lawEffects.js'
+@@ -26,9 +26,9 @@ export const USUAL = {
+   faith_cosmology: ['ways', 'immunity', 'oath'],
+   superiority: ['titular', 'immunity', 'retinue', 'tariffFree'],
+   pleasure: ['tariff', 'tariffFree', 'quartering'],
+-  [CLAIM]: ['assembly'], [DEMOB]: [] }
++  [CLAIM]: ['assembly'], [SEAT_WISH.region]: ['assemblySeat'], [SEAT_WISH.empire]: ['councilSeat'], [DEMOB]: [] }
+ /** Matters that ask for one thing only: nothing else is ever asked for. */
+-const SINGLE = new Set([CLAIM, DEMOB])
++const SINGLE = new Set([CLAIM, DEMOB, ...Object.values(SEAT_WISH)])
+ /** Placeholders: a lighter Duty or tax is this share of today's; how many turns goods are asked for; how much more of a sized Right; how many Nations, goods and further demands are named at most. */
+ export const DEMAND_SIZE = { lighter: 0.5, turns: 5, right: 0.25, nations: 3, goods: 2, further: 2 }
+ 
+@@ -93,6 +93,7 @@ export const DEMAND = {
+   autonomy: (ctx, q) => checked(ctx, q, byPeople(ctx, q, x => x.nation).map(nation => ({ type: 'answerAutonomy', params: { nation, grant: true } }))),
+   titular: (ctx, q) => { const now = ctx.derive.nations.titularOf(q.country), next = byPeople(ctx, q, x => x.nation).find(n => !now.includes(n)); return next ? checked(ctx, q, [{ type: 'setTitularNations', params: { nations: [...now, next] } }]) : [] },
+   /** Seats in the Assembly of their Region, and the Assembly itself where there is none: a seat without an Assembly would only be a new grievance. */
++  assemblySeat: grant(SEAT.region, true), councilSeat: grant(SEAT.empire, true),
+   assembly: (ctx, q) => { const seats = SINGLE.has(q.need) ? [] : lawFor(ctx, q, scope => law('rights', SEAT.region, scope, true, { domains: NEED_DOMAINS[q.need] }))
+     const regions = [...new Set(q.cells.filter(k => (seats.length ? !hasAssembly(ctx, { kind: 'region', id: parseCellKey(k).region }) : claimsAssembly(ctx, k))).map(k => parseCellKey(k).region))].sort()
+     return [...seats, ...(regions.length ? checked(ctx, q, [{ type: 'setAssembly', params: { level: 'region', regions, on: true } }]) : [])] },
+diff --git a/src/engine/engine.js b/src/engine/engine.js
+index ede078d..07141ec 100644
+--- a/src/engine/engine.js
++++ b/src/engine/engine.js
+@@ -42,8 +42,21 @@ export function runDue(ctx, step) {
+ }
+ 
+ // ---- gating (derived, never stored)
++/** The Veto domains an act falls under: `gateDomains` where one act can touch several (a bundle of laws), else its one `gateDomain`. */
++export const domainsOfAct = (ctx, a) => { const t = ctx.registry.get(a.type); return t.gateDomains?.(ctx, a) ?? [t.gateDomain?.(ctx, a)].filter(Boolean) }
++/** The matters of an act on which no Veto counts, only a Council or an Assembly whose decisions are obligatory: taking a Veto away. */
++export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(ctx, a) ?? []
++/** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
+ export function gate(ctx, a) {
+-  const t = ctx.registry.get(a.type), domain = t.gateDomain?.(ctx, a) ?? null
++  const domains = domainsOfAct(ctx, a)
++  if (domains.length <= 1) return gateOn(ctx, a, domains[0] ?? null)
++  const all = domains.map(d => gateOn(ctx, a, d)), join = f => [...new Set(all.flatMap(g => f(g) ?? []))], strong = join(g => g.strong), weak = join(g => g.weak).filter(k => !strong.includes(k)), foreign = join(g => g.foreign), overridden = join(g => g.overridden)
++  const verdicts = [...new Map(all.flatMap(g => g.verdicts ?? []).sort((x, y) => y.s - x.s).map(v => [v.cell, v])).values()].sort((x, y) => (x.cell < y.cell ? -1 : 1))
++  if (!all.some(g => g.blocked)) return {blocked: false, verdicts, weak, strong, ...(overridden.length ? {overridden} : {})}
++  return {blocked: true, ...(foreign.length ? {foreign} : {weakOnly: !strong.length}), holders: join(g => (g.blocked ? g.holders : null)), verdicts, weak, strong}
++}
++function gateOn(ctx, a, domain) {
++  const t = ctx.registry.get(a.type)
+   if (!domain) return {blocked: false}
+   const holders = ctx.module('polity').gateHolders(ctx, a.actor, domain).filter(c => !t.gateFilter || t.gateFilter(ctx, a, c)), foreign = ctx.module('diplomacy')?.foreignVetoes?.(ctx, a, domain) ?? []      // DomainVeto grantees (Countries) also hold a Veto
+   if (!holders.length && !foreign.length) return {blocked: false}
+diff --git a/src/modules/administration/assembly.js b/src/modules/administration/assembly.js
+index c6da6a2..88f9722 100644
+--- a/src/modules/administration/assembly.js
++++ b/src/modules/administration/assembly.js
+@@ -2,7 +2,7 @@
+ // A law the Government declares on a domain some seat speaks on is not enacted at once: the competent assembly takes it into consideration. That is a debate like any other (`polity.debate[key]`, decision.js), but called by the
+ // Government: the record carries `bill`, its proposal is the law itself, its voters are the seats that speak on the domain and the Veto holders. It ends enacted (vote or Accept), withdrawn, or lapsed.
+ import { parseCellKey } from '../../kernel/ids.js'
+-import { gate } from '../../engine/engine.js'
++import { domainsOfAct, freeDomainsOf, gate } from '../../engine/engine.js'
+ import { stance, approves } from '../../kernel/stance.js'
+ import { SEAT, hasAssembly, seatBinding, seatDomains, sits, sayKey } from '../polity/say.js'
+ import { parseAssembly } from './queue.js'
+@@ -27,19 +27,20 @@ function landOf(a) {
+   return out }
+ /** The assemblies that take up this law, none when no seat there speaks on its domain. A law for one Region goes to that Region's assembly if it exists; any other to the imperial assembly; without one, to the assemblies of the Regions it touches together. */
+ export function assembliesFor(ctx, a) {
+-  const country = a.actor?.country, domain = LAWS.has(a.type) ? ctx.registry.get(a.type).gateDomain?.(ctx, a) ?? null : null
+-  if (!domain || !ctx.state.polity.law[country]?.assemblies) return []
+-  return competent(ctx, country, landOf(a), domain) }
++  const country = a.actor?.country, domains = LAWS.has(a.type) ? domainsOfAct(ctx, a) : [], free = LAWS.has(a.type) ? freeDomainsOf(ctx, a) : []
++  if (!(domains.length || free.length) || !ctx.state.polity.law[country]?.assemblies) return []
++  const land = landOf(a), list = competent(ctx, country, land, domains); if (list.length || !free.length) return list
++  return competent(ctx, country, land, free, true) }      // a Veto is taken away at once, unless some seat there makes decisions on the matter obligatory (designer 2026-12-29)
+ /** The bodies that decide on a matter of this land (null = the whole Country); none when no seat there speaks on it. */
+-function competent(ctx, country, land, domain) {
++function competent(ctx, country, land, domains, bindingOnly = false) {
+   const own = [...(land ?? regionsOf(ctx, country))].filter(id => hasAssembly(ctx, { kind: 'region', id })), empire = hasAssembly(ctx, { kind: 'empire', country })
+   const list = land?.size === 1 && own.length ? own.map(r => `region:${r}`) : empire ? [`empire:${country}`] : own.sort().map(r => `region:${r}`)
+-  return list.some(asm => { const s = parseAssembly(asm); return cellsOf(ctx, country).some(k => sits(ctx, k, s)?.includes(domain)) }) ? list : [] }
++  return list.some(asm => { const s = parseAssembly(asm); return cellsOf(ctx, country).some(k => sits(ctx, k, s)?.some(d => domains.includes(d)) && (!bindingOnly || seatBinding(ctx, k, s.kind))) }) ? list : [] }
+ /** Who votes when an act is put to the competent body: the voters of the debate it answers, else of the Council or Assembly that covers it, whether or not the act is a law (a war or a treaty is not debated, but its support counts against a weak Veto). null = no body speaks on it. */
+ export function votersFor(ctx, a, domain) {
+   const d = a.answerOf ? ctx.state.polity.debate?.[a.answerOf] : null; if (d?.assembly) return votersOf(ctx, d, a, domain)
+   const country = a.actor?.country ?? ctx.derive.worldmap.regionOwner(parseCellKey(a.actor.key).region); if (!ctx.state.polity.law[country]?.assemblies) return null
+-  const list = competent(ctx, country, landOf(a), domain); return list.length ? votersOf(ctx, { assembly: list[0], assemblies: list, bill: true }, a, domain) : null }
++  const list = competent(ctx, country, landOf(a), [domain]); return list.length ? votersOf(ctx, { assembly: list[0], assemblies: list, bill: true }, a, domain) : null }
+ /** Must the law wait for an assembly? Not when it answers a debate or has been through one, nor when the forecast asks what it will do once in force (`considered`). */
+ export const mustConsider = (ctx, a) => (a.actor?.kind !== 'government' || a.answerOf || a.vetoSettled || a.considered || !LAWS.has(a.type) ? [] : assembliesFor(ctx, a))
+ /** One Region: 1 turn; several: 3; more than half of the Country's: 5 (the same lengths as a Question's). */
+@@ -102,9 +103,10 @@ export function settleBills(ctx, keep) {
+ 
+ export function registerAssemblyActions(reg) {
+   const no = m => ({ ok: false, reasons: [m] })
++  const seated = (ctx, a) => cellsOf(ctx, a.actor.country).filter(k => (a.params.level === 'empire' || a.params.regions.includes(parseCellKey(k).region)) && ctx.derive.polity.right(k, SEAT[a.params.level]) === true)      // who has a seat in the bodies named
+   // setAssembly {level: 'empire' | 'region', regions?: [Region], on}: founds or closes the assembly of the Country or of some of its Regions.
+   reg.register({ id: 'setAssembly', module: 'administration', class: 'event', gateDomain: () => 'administration', defaultVisibility: 'public', costs: () => [], axisLoads: {},
+-    axisShift: (ctx, a) => ({ extraction_investment: a.params?.on ? -1 : 1 }),
++    axisShift: (ctx, a) => (seated(ctx, a).length ? { extraction_investment: a.params?.on ? -1 : 1 } : {}),      // a body nobody sits in gives nobody anything (designer 2026-12-29)
+     validate: (ctx, a) => { const p = a.params ?? {}, country = a.actor?.country
+       if (a.actor?.kind !== 'government') return no('a Government order is required')
+       if (!['empire', 'region'].includes(p.level) || typeof p.on !== 'boolean') return no('level (empire or region) and on are required')
+@@ -115,7 +117,7 @@ export function registerAssemblyActions(reg) {
+     impact: (ctx, a, key) => { const { level, regions = [], on } = a.params, worth = sayKey(ctx, 'assembly.worth'), id = parseCellKey(key).region
+       const touched = ctx.derive.polity.right(key, SEAT[level]) === true && (seatDomains(ctx, key, level)?.length ?? 0) > 0 && (level === 'empire' ? !hasAssembly(ctx, { kind: 'empire', country: a.actor.country }) === on : regions.includes(id) && !hasAssembly(ctx, { kind: 'region', id }) === on)
+       return { cost: touched && !on ? worth : 0, relief: touched && on ? worth : 0 } },
+-    affectedCells: (ctx, a) => cellsOf(ctx, a.actor.country).filter(k => (a.params.level === 'empire' || a.params.regions.includes(parseCellKey(k).region)) && ctx.derive.polity.right(k, SEAT[a.params.level]) === true),
++    affectedCells: seated,
+     apply: (ctx, a) => { const { level, regions, on } = a.params, L = (ctx.state.polity.law[a.actor.country] ??= { rights: {}, duties: {} }), A = (L.assemblies ??= {}), since = ctx.state.meta.turn
+       if (level === 'empire') { if (on) A.empire = { since }; else delete A.empire }
+       else { A.regions ??= {}; for (const r of regions) if (!on) delete A.regions[r]; else A.regions[r] ??= { since } } } }) }
+diff --git a/src/modules/administration/decision.js b/src/modules/administration/decision.js
+index ea88641..a7f1d17 100644
+--- a/src/modules/administration/decision.js
++++ b/src/modules/administration/decision.js
+@@ -7,7 +7,7 @@
+ import { expiryModifier } from '../polity/step.js'
+ import { scopeCtx } from './module.js'
+ import { covers } from '../../kernel/scope.js'
+-import { gate } from '../../engine/engine.js'
++import { domainsOfAct, freeDomainsOf, gate } from '../../engine/engine.js'
+ import { stance, approves } from '../../kernel/stance.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { addressed, factionOf, countryOf, debateLength } from './step.js'
+@@ -77,8 +77,8 @@ export function rightConcession(ctx, a, keys) {
+  *  An act of no domain is open to every seat that speaks on anything. */
+ export function votersOf(ctx, d, act, about) {
+   const asms = (d.assemblies ?? [d.assembly]).map(parseAssembly), inside = (asm, k) => (asm.kind === 'empire' ? ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === asm.country : parseCellKey(k).region === asm.id)
+-  const domain = about ?? ctx.registry.get(act.type).gateDomain?.(ctx, act) ?? null, vetoes = domain ? ctx.module('polity').gateHolders(ctx, act.actor, domain) : []
+-  const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const on = sits(ctx, k, asm); return (domain ? on?.includes(domain) : on?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
++  const domains = about ? [about] : domainsOfAct(ctx, act), on = about ? domains : [...domains, ...freeDomainsOf(ctx, act)], vetoes = domains.flatMap(x => ctx.module('polity').gateHolders(ctx, act.actor, x))
++  const heard = k => asms.some(asm => { if (!inside(asm, k)) return false; const says = sits(ctx, k, asm); return (on.length ? on.some(x => says?.includes(x)) : says?.length > 0) || (!d.bill && !!ctx.derive.polity.right(k, 'Petition')) })
+   return [...new Set([...Object.keys(ctx.state.polity.cells).filter(heard), ...vetoes])].sort() }
+ 
+ /** Step 6 (before the queue opens new debates, so a freed slot is used at once). Debates of one Country with the same deadline and the same measures are ONE package with ONE vote. Returns the keys decided this turn. */
+diff --git a/src/modules/polity/behaviour.js b/src/modules/polity/behaviour.js
+index b15081c..3c01199 100644
+--- a/src/modules/polity/behaviour.js
++++ b/src/modules/polity/behaviour.js
+@@ -1,6 +1,7 @@
+ // polity/behaviour.js — acceptance, entitlement loss, gating hooks, cell action choice, factions.
+ import { still, once } from '../../kernel/still.js'
+ import { cellsOfCountry } from '../worldmap/regions.js'
++import { domainsOfAct } from '../../engine/engine.js'
+ import { stance, approves } from '../../kernel/stance.js'
+ import { scopeCtx } from '../administration/module.js'
+ import { covers } from '../../kernel/scope.js'
+@@ -31,16 +32,21 @@ export function gateHolders(ctx, actor, domain) {                      // cells
+   return cellsOfCountry(ctx, country).map(([k]) => k).filter(k => vetoLevel(ctx, k, domain)).sort() }
+ export function stanceFns(ctx, type) {
+   const t = ctx.registry.get(type)
+-  return { selfInterest: (key, a) => { const { cost = 0, relief = 0 } = t.impact?.(ctx, a, key) ?? {}; return acceptance(ctx, key, a, cost) + relief - cost },
++  return { selfInterest: (key, a) => { const { cost = 0, relief = 0 } = t.impact?.(ctx, a, key) ?? {}; return acceptance(ctx, key, a, cost) + relief - cost + warLenience(ctx, key, a) },
+            modifier: (key, a) => alignment(ctx, key, t.axisLoads) } }
++/** Calls to arms: what the Military veto (`Veto.retinue`) stops besides laws on retinues. */
++const TO_ARMS = new Set(['mobilize', 'fieldUnits', 'setStandingShare'])
++/** While their Country is at war the holders of a Military veto let calls to arms pass more easily, the more so the better they think of the Government (designer 2026-12-29). */
++const warLenience = (ctx, key, a) => { if (!TO_ARMS.has(a.type)) return 0
++  const country = a.actor?.country ?? countryOf(ctx, key); return (ctx.state.war?.wars ?? []).some(w => w.a === country || w.b === country) && vetoLevel(ctx, key, 'retinue') ? sayKey(ctx, 'veto.warLenience') * clamp01((1 + ctx.derive.polity.opinionGov(key)) / 2) : 0 }
+ export const alignment = (ctx, key, loads) => Math.max(0, 1 + ctx.T('stance.align') * sum(Object.entries(loads ?? {}).map(([ax, sg]) => Math.sign(sg) * effectivePref(cells(ctx)[key], ax))))
+ export function entitlementLoss(ctx, holders, a) {                     // forced through Control: same acceptance function as any loss; no bespoke penalty
+   const t = ctx.registry.get(a.type)
+   for (const k of holders) imposeLoss(ctx, k, t.impact?.(ctx, a, k)?.cost ?? 0, a) }
+ /** Of the ignored holders, those with a weak Veto where no Council or Assembly speaks on the matter: no vote could have overridden them, and being passed over costs much less (designer 2026-12-28). */
+ export function mildVetoes(ctx, ignored, a) {
+-  const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (!domain || ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, domain)) return []      // a debate on an Issue may have voters without a Council or Assembly
+-  return ignored.filter(k => k.includes('|') && vetoLevel(ctx, k, domain) === 'weak') }
++  const domains = domainsOfAct(ctx, a); if (!domains.length || domains.some(x => ctx.module('administration')?.votersFor?.(ctx, { ...a, answerOf: undefined }, x))) return []      // a debate on an Issue may have voters without a Council or Assembly
++  return ignored.filter(k => k.includes('|') && domains.some(x => vetoLevel(ctx, k, x) === 'weak') && !domains.some(x => vetoLevel(ctx, k, x) === 'strong')) }
+ /** The Government forces its act through a Veto (designer 2026-12-28): huge unfairness for those whose Veto is ignored, less for every other holder of a strong Veto on any matter, a little less still for a weak one; cells without a Veto don't mind.
+  *  Several acts of one turn on the same matter count once. Returns the other holders. */
+ export function overruleVeto(ctx, ignored, a) {
+diff --git a/src/modules/polity/derive.js b/src/modules/polity/derive.js
+index 1794f61..09b38a0 100644
+--- a/src/modules/polity/derive.js
++++ b/src/modules/polity/derive.js
+@@ -6,7 +6,7 @@ import { value as stackValue } from '../../kernel/modifiers.js'
+ import { scopeCtx } from '../administration/module.js'
+ import { alignmentParts } from './portrait.js'
+ import { demobClaims } from './demobilize.js'
+-import { assemblyClaims, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
++import { assemblyClaims, seatWishes, claimsAssembly, holdsSeat, lawSize, seatsMark, sayKey } from './say.js'
+ import { requisitionShares, controlReach, courtReach, oathCompliance, lawFactors } from './lawEffects.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x)), sigmoid = x => 1 / (1 + Math.exp(-x))
+ const cell = (ctx, k) => ctx.state.polity.cells[k]
+@@ -132,6 +132,7 @@ export function requests(ctx) {
+     const comp = ctx.derive.polity.compliance(k).total
+     for (const id of asks) if (c.grievance[id] <= comp) claims.push({ cell: k, need: id, gap: c.grievance[id], tier: 'request' }) }
+   claims.push(...assemblyClaims(ctx))                       // a regional seat claims an assembly to sit in (say.js)
++  claims.push(...seatWishes(ctx))                           // an Assembly or a Council nobody sits in (say.js)
+   claims.push(...demobClaims(ctx))                          // in peace the levied ask to go home (demobilize.js)
+   return factionsOf(ctx, claims, (country, need) => `${country}|${need}|request`) }
+ /** Everything that can be debated: the Questions, then the Requests, then the laws an assembly has under consideration. */
+diff --git a/src/modules/polity/remaining.js b/src/modules/polity/remaining.js
+index 58b71bd..3fe200e 100644
+--- a/src/modules/polity/remaining.js
++++ b/src/modules/polity/remaining.js
+@@ -23,7 +23,15 @@ export const remainingHandlers = { 'polity.converge': runConvergence }       //
+ const DOMAIN = { Taxation: 'taxLaw', Requisition: 'market', MarketAccess: 'market', ForeignTradeAccess: 'market', SkilledLabourPermissions: 'skilledLabour', SkilledLabourDuty: 'skilledLabour',
+   Retinue: 'retinue', EstateMobility: 'administration', Demotion: 'administration', Levy: 'administration', LocalJurisdiction: 'administration', CouncilRegional: 'administration', CouncilNational: 'administration',
+   TariffExemption: 'taxLaw', MarriageAutonomy: 'administration', LegalImmunity: 'administration', Corvee: 'administration', RoadWork: 'administration', Hospitality: 'administration', LoyaltyOath: 'administration' }
+-const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // a Veto guards itself: its holders judge its own removal
++const domainOf = id => DOMAIN[id] ?? (id.startsWith('Veto.') ? id.slice(5) : null)      // the matter a law is about
++/** Does the entry only take Vetoes away or weaken them? Then no Veto stops it, not even its own; only a body whose decisions are obligatory can (designer 2026-12-29). */
++export function endsVeto(ctx, country, e) {
++  if (e.kind !== 'rights' || !e.id.startsWith('Veto.')) return false
++  if (e.value === false) return true
++  if (e.value === true || e.value === 'strong') return false
++  const sc = scopeCtx(ctx, country), scope = e.scope ?? { kind: 'empire' }, at = JSON.stringify(scope), list = ctx.state.polity.law[country]?.rights?.[e.id] ?? [], after = list.filter(x => JSON.stringify(x.scope) !== at)
++  if (e.value !== null) after.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: Infinity })
++  return sc.cellKeys().every(k => lawSize(resolveState(after, k, sc) ?? false) <= lawSize(resolveState(list, k, sc) ?? false)) }
+ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.values(v).reduce((a, b) => a + b, 0) : lawSize(v)); return n(after) - n(before) }
+ 
+ /** Set scoped Rights/Duties entries (most specific scope wins at read); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
+@@ -69,6 +77,8 @@ export function registerRemainingActions(reg) {
+   // Generic Rights/Duties reform bundle: sets scoped entries (most specific scope wins at read). value === null removes the entry for that scope.
+   reg.register({ id: 'reformRightsDuties', module: 'polity', class: 'event', defaultVisibility: 'public', costs: () => [], axisLoads: { conservatism_reformism: -1 },
+     gateDomain: (ctx, a) => (a.params.entries ?? []).map(e => domainOf(e.id)).find(Boolean) ?? null,
++    gateDomains: (ctx, a) => [...new Set((a.params.entries ?? []).filter(e => !endsVeto(ctx, a.actor?.country, e)).map(e => domainOf(e.id)).filter(Boolean))],
++    freeDomains: (ctx, a) => [...new Set((a.params.entries ?? []).filter(e => endsVeto(ctx, a.actor?.country, e)).map(e => domainOf(e.id)))],      // matters no Veto counts in
+     validate: (ctx, a) => { const es = a.params?.entries; if (!Array.isArray(es) || !es.length) return { ok: false, reasons: ['entries required'] }
+       for (const e of es) if (!['rights', 'duties'].includes(e.kind) || !ctx.ruleset[e.kind]?.[e.id]) return { ok: false, reasons: [`unknown ${e.kind}.${e.id}`] }
+       for (const e of es) if (e.domains !== undefined && !(SEATS.includes(e.id) && Array.isArray(e.domains) && e.domains.every(d => ctx.ruleset.rights?.[`Veto.${d}`])))
+diff --git a/src/modules/polity/say.js b/src/modules/polity/say.js
+index cf461c8..2492cc5 100644
+--- a/src/modules/polity/say.js
++++ b/src/modules/polity/say.js
+@@ -10,10 +10,10 @@ import { scopeCtx } from '../administration/module.js'
+ export const SEAT = { region: 'CouncilRegional', empire: 'CouncilNational' }, SEATS = Object.values(SEAT)
+ export const DOMAINS = ['war', 'treaty', 'taxLaw', 'market', 'skilledLabour', 'administration', 'retinue', 'autonomyTitular']
+ /** The domains a need can be answered in: a seat lets its holders put a Question of that need on the agenda only when it covers one of them. Placeholder table (proposed). */
+-export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'],
++export const NEED_DOMAINS = { subsistence: ['market', 'taxLaw'], comfort: ['market', 'taxLaw'], luxury: ['market', 'taxLaw'], pleasure: ['market'], fairness: ['taxLaw', 'administration'], identity_autonomy: ['autonomyTitular', 'administration'], regional_assembly: ['administration'], assembly_seat: ['administration'], council_seat: ['administration'],
+   solidarity: ['administration'], purpose_meaning: ['skilledLabour', 'administration'], faith_cosmology: ['administration', 'autonomyTitular'], security: ['war', 'treaty', 'retinue'], demobilization: ['war', 'administration'], excellence: ['skilledLabour', 'administration'], superiority: ['war', 'treaty'] }
+ export const SAY_DEFAULTS = { 'assembly.claim': 0.04, 'assembly.claimGap': 0.2, 'assembly.worth': 0.3, 'assembly.bindingWorth': 0.5, 'assembly.unlawful': 0.5, 'assembly.disobey': 0.25,
+-  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4, 'veto.force.mild': 0.3 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one; the share of all that when a weak one is ignored where no Council or Assembly speaks on the matter
++  'veto.weakMajority': 2 / 3, 'veto.force.ignored': 1, 'veto.force.strong': 0.5, 'veto.force.weak': 0.4, 'veto.force.mild': 0.3, 'veto.warLenience': 0.12 }      // placeholders: Identity shortfall of a regional seat without an assembly; the size its Claim is shown and ranked with; what founding or closing an assembly is worth to its seat holders; what obligatory decisions are worth, as a share of a seat; the unfairness and the disobedience when an obligatory decision is overruled; the vote that overrides a weak Veto; the unfairness of forcing through a Veto, for those ignored and for the other holders of a strong or a weak one; the share of all that when a weak one is ignored where no Council or Assembly speaks on the matter; how much more willing the holders of a Military veto are to let a call to arms pass while the Country is at war (the call costs them 0.05), at the best Opinion of the Government; half of it at a neutral one
+ export const sayKey = (ctx, k) => ctx.ruleset.tuning?.[k]?.value ?? SAY_DEFAULTS[k]
+ const ownerOf = (ctx, key) => ctx.derive.worldmap.regionOwner(parseCellKey(key).region)
+ 
+@@ -58,6 +58,16 @@ export const claimsAssembly = (ctx, key) => ctx.state.polity.cells[key]?.populat
+ /** One claim per cell that may sit in a regional assembly which does not exist: together they are ONE Request per Country (attitude Claim), key `country|regional_assembly|request`. */
+ export const assemblyClaims = ctx => Object.keys(ctx.state.polity.cells).filter(k => claimsAssembly(ctx, k)).map(cell => ({ cell, need: CLAIM, gap: sayKey(ctx, 'assembly.claimGap'), tier: 'request' }))
+ 
++// ---- the petition for seats (designer 2026-12-29): a Council or an Assembly nobody sits in makes the people it is for ask for seats
++export const SEAT_WISH = { region: 'assembly_seat', empire: 'council_seat' }
++/** One wish per cell under a body without any seat holder: together ONE Request per Country and kind of body, key `country|assembly_seat|request`. Ignoring it costs nothing. */
++export function seatWishes(ctx) {
++  const out = [], alive = Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0), add = (cells, kind) => { if (!cells.some(k => seatDomains(ctx, k, kind)?.length)) for (const cell of cells) out.push({ cell, need: SEAT_WISH[kind], gap: sayKey(ctx, 'assembly.claimGap'), tier: 'request' }) }
++  for (const [country, { assemblies: A }] of Object.entries(ctx.state.polity.law)) { const regions = Object.keys(A?.regions ?? {}); if (!A?.empire && !regions.length) continue
++    const own = alive.filter(k => ownerOf(ctx, k) === country); if (A.empire) add(own, 'empire')
++    for (const r of regions) add(own.filter(k => parseCellKey(k).region === r), 'region') }
++  return out }
++
+ // ---- older games and scenarios
+ /** The Oath is given or not (designer 2026-12-28): an older one of any size above 0 is a full one. */
+ const sworn = v => (typeof v === 'number' ? v > 0 : v)
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index 153949f..5cfe227 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -43,15 +43,17 @@ export async function diploNews(app, turn) {
+   return fresh.length > 0 }
+ export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
+ export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
+-const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; read(app, m.ws); await renderAll() }
++const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; if (m.sub) app.ui.tab[m.tab] = m.sub; read(app, m.ws); await renderAll() }
+ /** A click on a message shows its place on the map; without one it opens the tab the message belongs to, which also has a button of its own. */
+ const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await focusPlace(app, m.place)) await openTab(app, m) }
+ const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
++/** Laws taken up by the Council are blue lines, by an Assembly purple ones (designer 2026-12-29). */
++const BODY_TONE = { Council: 'council', Assembly: 'assembly' }
+ export function feedList(app, battleCard) {
+   const list = feedOf(app), N = namer(app.client.state); if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
+   const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
+-  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
+-    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: 'link', title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
++  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
++    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: `link ${BODY_TONE[m.kind] ?? ''}`, title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
+     { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => { m.unread = false; return openTab(app, m) } }, `Open ${m.tab ?? m.ws}`)) }], list) }
+ 
+ // ---- End Turn Preflight: advisory, never blocks
+diff --git a/src/ui/sayPanel.js b/src/ui/sayPanel.js
+index 9cc75e2..95696ee 100644
+--- a/src/ui/sayPanel.js
++++ b/src/ui/sayPanel.js
+@@ -39,6 +39,6 @@ export function assemblyActs(V) {
+   const at = v => Object.keys(V).filter(k => k.startsWith('asm.region:') && V[k] === v).map(k => k.slice(11)).sort(), act = params => ({ type: 'setAssembly', params })
+   return [...(V['asm.empire'] ? [act({ level: 'empire', on: V['asm.empire'] === 'on' })] : []), ...['on', 'off'].filter(v => at(v).length).map(v => act({ level: 'region', regions: at(v), on: v === 'on' }))] }
+ 
+-export const VETO_HELP = 'Strong: they can block any decision, yours or that of the other estates. Weak: they can block it unless two thirds of the Council or Assembly are in favour. You can force a decision through a veto: those you ignore will resent it hugely, the other holders of a veto less. Where no Council or Assembly speaks on the matter, ignoring a weak veto costs much less.'
++export const VETO_HELP = 'Strong: they can block any decision, yours or that of the other estates. Weak: they can block it unless two thirds of the Council or Assembly are in favour. You can force a decision through a veto: those you ignore will resent it hugely, the other holders of a veto less. Where no Council or Assembly speaks on the matter, ignoring a weak veto costs much less. No veto stops you from taking a veto away or making it weak; only a Council or an Assembly whose decisions are obligatory can.'
+ /** The price of forcing a decision through, as the hint of its button; `mild` of the `all` ignored holders have a weak veto that no Council or Assembly could override. */
+ export const forceHint = (all, mild) => (mild && mild === all ? 'They obey. Their veto is weak and no Council or Assembly speaks on this, so they and the other holders of a veto will resent it only a little' : `They obey, but those whose veto you ignore will resent it hugely${mild ? ' (those with a weak veto much less)' : ''}, and the other holders of a veto less`)
+diff --git a/src/ui/style.css b/src/ui/style.css
+index b5eefed..23500c6 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -117,3 +117,4 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
+ #goods-measures button:disabled{opacity:.45;cursor:not-allowed}
+ /* Build workshops */
+ #draft .sheet#workshops{width:min(1240px,96vw)}#workshops .neg-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}#workshops th,#workshops td{white-space:normal;vertical-align:top}#workshops .neg-body>div:first-child td:nth-child(3){min-width:120px}
++.badge.council{background:color-mix(in srgb,#2f6fd0 35%,transparent)} .badge.assembly{background:color-mix(in srgb,#8a4fc4 35%,transparent)} a.link.council{color:color-mix(in srgb,#2f6fd0 75%,var(--fg))} a.link.assembly{color:color-mix(in srgb,#8a4fc4 75%,var(--fg))}
+diff --git a/src/ui/views/council.js b/src/ui/views/council.js
+new file mode 100644
+index 0000000..1218143
+--- /dev/null
++++ b/src/ui/views/council.js
+@@ -0,0 +1,30 @@
++// ui/views/council.js — Polity > Council (ui__kb): the matters before the Council and before the Assemblies, each in a list of its own.
++import { h, card, tabs, table, badge, fmt } from '../dom.js'
++import { renderAll } from '../app.js'
++import { councilScreen } from '../../client/councilScreen.js'
++import { decisionsDue, topicName } from '../../client/debateScreen.js'
++import { actText, openDebateScreen } from './debate.js'
++import { openLaw } from './laws.js'
++
++const TONE = { debate: 'warn', passed: 'ok', decided: 'ok', lapsed: 'bad', waiting: 'muted' }, STATE = { debate: 'in debate', passed: 'passed', decided: 'decided', lapsed: 'lapsed', waiting: 'waiting' }
++const listed = (l, n = 3) => (l.length > n ? `${l.slice(0, n).join(', ')} and ${l.length - n} more` : l.join(', '))
++const people = x => fmt(x, 0)
++/** The first three groups by name; the rest, and how each would vote, in the hint. */
++function groupsText(r) {
++  const voted = r.share !== null, side = g => (!voted || !(g.yes + g.no) ? '' : g.no <= 0 ? ' (for)' : g.yes <= 0 ? ' (against)' : ' (divided)'), name = g => `${g.nation} ${g.estate}${side(g)}`
++  return h('span', { title: r.groups.map(g => `${name(g)}: ${people(g.population)} people in ${listed(g.regions, 5)}`).join('\n') }, listed(r.groups.map(name))) }
++const scopeText = r => (r.scope.kind === 'empire' ? 'Empire' : `Region ${listed(r.scope.regions)}`)
++
++/** `dueRow(app, x)` draws a decision that takes effect when the turn ends (views/polity.js). */
++export function councilTab(app, dueRow) {
++  const me = app.me(), at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', S = councilScreen(app.client, me), empire = at === 'Council', B = empire ? S.empire : S.region, exists = empire ? B.exists : B.exists.length > 0
++  const due = decisionsDue(app.client, me).filter(x => (x.assemblies[0] ?? '').startsWith('empire') === empire)
++  const note = empire ? (exists ? `The Council sits for the whole country. ${people(B.seats)} people have a seat in it.` : 'You have no Council, so nobody votes on these matters for the whole country except those with the right to petition.')
++    : exists ? `There is an Assembly in ${listed(B.exists, 6)}. ${people(B.seats)} people have a seat there.` : 'None of your regions has an Assembly, so nobody votes on their matters except those with the right to petition.'
++  return h('div', null, h('div', { class: 'row toolbar', id: 'council-tabs' }, tabs(['Council', 'Assembly'], at, async t => { app.ui.tab.Council = t; await renderAll() })),
++    due.length ? card(`Decided (${due.length})`, due.map(x => dueRow(app, x))) : null,
++    card(`${empire ? 'Matters before the Council' : 'Matters before the Assemblies'} (${B.rows.length})`, h('p', { class: 'muted' }, note), h('div', { class: 'row' }, h('button', { onclick: () => openLaw('rights:Assembly') }, 'Council and Assemblies'), h('button', { onclick: () => openLaw(empire ? 'rights:CouncilNational' : 'rights:CouncilRegional') }, empire ? 'Council seat' : 'Assembly seat')),
++      table([{ key: 'open', label: '', render: r => (r.state === 'debate' ? h('button', { onclick: () => openDebateScreen(r.key) }, 'open debate') : ''), sort: r => Number(r.state === 'debate') },
++        { key: 'what', label: 'question', render: r => (r.law ? `Your law: ${actText(r.law)}` : `${topicName(r.need)}${r.petition ? ' (petition)' : ''}`), sort: r => (r.law ? '0' : topicName(r.need)) },
++        { key: 'state', label: 'state', render: r => h('span', null, badge(STATE[r.state], TONE[r.state]), h('span', { class: 'muted' }, ` ${r.why}`), r.vote ? h('div', { class: 'muted' }, r.vote) : null), sort: r => r.state },
++        { key: 'groups', label: 'interested groups', render: groupsText, sort: r => r.groups[0] ? `${r.groups[0].nation} ${r.groups[0].estate}` : '' }, { key: 'scope', label: 'scope', render: r => h('span', { title: r.scope.regions.length ? `Regions: ${r.scope.regions.join(', ')}` : '' }, scopeText(r)), sort: scopeText }], B.rows, { id: `council-${at}`, empty: empire ? 'Nothing is before the Council.' : 'Nothing is before an Assembly.' }))) }
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 8ac2003..e1fa276 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -15,7 +15,7 @@ import { parseCellKey } from '../../kernel/ids.js'
+ import { PANELS, LAW_IDS, inRules, openPanel, whoCard, blankEditor } from './measures.js'
+ import { DEMOB } from '../../modules/polity/demobilize.js'
+ import { lawsNamed } from '../../modules/administration/assembly.js'
+-import { CLAIM } from '../../modules/polity/say.js'
++import { CLAIM, SEAT_WISH } from '../../modules/polity/say.js'
+ import { isPersuasion } from '../../modules/administration/decision.js'
+ import { minimap } from '../minimap.js'
+ 
+@@ -154,8 +154,8 @@ async function draw() {
+     if (!acts.length) run.base.onChange = f => { run.base = run.end = f; show() }
+     show() }
+   const issues = card(`Issues in this package (${d.issues.length})`, d.issues.map(i => { const x = i.header
+-    return h('details', { open: i.key === ui.key }, h('summary', null, law ? `Law under consideration: ${actText(law)}` : i.need === CLAIM ? `Claim: ${count(i.overall.population)} people hold Assembly seats but have no Assembly` : i.need === DEMOB ? `Demobilization: a petition of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a petition, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
+-      law ? h('p', { class: 'muted' }, 'You put this law forward; the seats that may speak on it debate and vote.') : i.need === CLAIM ? h('p', { class: 'muted' }, 'They want an Assembly to sit in. Refusing costs nothing by itself, but as long as they have none they miss self-rule, and that grievance grows.') : i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a petition costs nothing.') : null,
++    return h('details', { open: i.key === ui.key }, h('summary', null, law ? `Law under consideration: ${actText(law)}` : i.need === CLAIM ? `Claim: ${count(i.overall.population)} people hold Assembly seats but have no Assembly` : Object.values(SEAT_WISH).includes(i.need) ? `${topicName(i.need)}: a petition of ${count(i.overall.population)} people` : i.need === DEMOB ? `Demobilization: a petition of ${count(i.overall.population)} people, ${pct(i.overall.gap)} of them under arms` : x.request ? `${i.need}: a petition, grievance ${pct(i.overall.gap)}, ${count(i.overall.population)} people` : `${i.need}: ${pct(i.overall.gap)} over compliance, ${count(i.overall.population)} people`),
++      law ? h('p', { class: 'muted' }, 'You put this law forward; the seats that may speak on it debate and vote.') : i.need === CLAIM ? h('p', { class: 'muted' }, 'They want an Assembly to sit in. Refusing costs nothing by itself, but as long as they have none they miss self-rule, and that grievance grows.') : Object.values(SEAT_WISH).includes(i.need) ? h('p', { class: 'muted' }, `Nobody sits in the ${i.need === SEAT_WISH.empire ? 'Council' : 'Assembly'} you founded, so these people ask for seats there. Refusing costs nothing.`) : i.need === DEMOB ? h('p', { class: 'muted' }, 'There is peace and no country threatens you, so these people want their men back at work. Refusing costs nothing.') : x.request ? h('p', { class: 'muted' }, 'These people comply, but ask for a better life. Ignoring or refusing a petition costs nothing.') : null,
+       h('p', { class: 'muted' }, `${law ? '' : `Raised by ${x.name.replace(/^[^:]+: /, '')}${x.petition ? ', by Petition Right' : ''}. `}Debated in the ${bodyName(x.assemblies ?? x.assembly)}.`),
+       d.open && !x.request ? h('div', { class: 'row' }, button('Extend', () => openDraft('extendDebates', { questionKey: i.key }))) : null,
+       law ? null : h('details', null, h('summary', null, `Why: by Region (${i.why.length})`), h('div', { class: 'deb-scroll' }, i.why.map(r => h('details', null, h('summary', null, h('span', null, r.region), bar(r.gap, { tone: 'bad' }), h('span', { class: 'muted' }, `${r.population} people`)),
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index c59b13d..b9f05dc 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -10,9 +10,10 @@ import { grantsCard } from './grants.js'
+ import { grievanceDebug } from './debugGrievance.js'
+ import { openLaw, openLaws } from './laws.js'
+ import { render as apparatus } from './apparatus.js'
++import { councilTab } from './council.js'
+ import { bodyName, lawWord } from '../../client/lawWords.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+-const TABS = ['Ledgers', 'Laws', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
++const TABS = ['Ledgers', 'Laws', 'Council', 'Questions', 'Estates', 'Nations', 'Apparatus', 'Government']
+ export async function render(app, { ests }) {
+   const u = app.ui, tab = u.tab.Polity ?? 'Ledgers', rows = ests.filter(e => matchesFilter(e, u.filter)), me = app.me()
+   const head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Polity = t; await renderAll() }))
+@@ -22,6 +23,7 @@ export async function render(app, { ests }) {
+       { key: 'momentum', label: 'momentum', num: true, render: r => r.momentum ?? '\u2014' }, { key: 'rung', label: 'rung', num: true, render: r => r.rung ?? '\u2014' }, { key: 'stamp', label: 'seen', render: r => (r.stamp === 'stale' ? `stale (turn ${r.asOfTurn})` : r.stamp ?? 'live') }, { key: 'population', label: 'pop', num: true }], vis, { onRow: async r => { await select('question', r.key); await renderAll() }, selected: r => u.selected?.id === r.key, empty: 'No live Questions.' }) : h('p', { class: 'muted' }, 'No live Questions: every cell\'s grievance is below its compliance.'), h('p', { class: 'muted' }, q.note)),
+       card(`Petitions (${asks.length})`, h('p', { class: 'muted' }, 'People who comply but ask for a better life. A petition may be debated when nothing urgent is open; ignoring or refusing it costs nothing. Everybody may petition: the Petition Right is another matter, it brings Questions to the council sooner.'),
+         asks.length ? table([{ key: 'debate', label: '', render: r => (debated.has(r.key) ? h('button', { onclick: () => openDebateScreen(r.key) }, 'open debate') : '') }, state, { key: 'need', label: 'asks for', render: r => topicName(r.need) }, { key: 'cells', label: 'cells', num: true, render: r => r.cells.length, sort: r => r.cells.length }, { key: 'grievance', label: 'grievance', num: true, render: r => bar(r.grievance), sort: r => r.grievance }, { key: 'population', label: 'pop', num: true, render: r => fmt(r.population, 0) }], asks) : h('p', { class: 'muted' }, 'Nobody asks for anything.'))) }
++  if (tab === 'Council') return h('div', null, head, councilTab(app, dueRow))
+   if (tab === 'Nations') return h('div', null, head, await nationsTab(app))
+   if (tab === 'Ledgers') { const empires = await app.q('empires'), col = (key, label) => ({ key, label, num: true })
+     const empireCard = card(`Empire ledger (${empires.length})`, table([{ key: 'name', label: 'Empire' }, col('population', 'population'), col('grievance', 'grievance'), col('compliance', 'compliance'), col('opinion', 'opinion'), col('wealth', 'wealth'), col('strength', 'military strength'), col('regions', 'regions'), col('nations', 'nations'), col('provinces', 'provinces'), col('cells', 'cells')], empires, { sortKey: 'population' }))
+diff --git a/tests/assemblies.test.js b/tests/assemblies.test.js
+index 16988c5..3a1b291 100644
+--- a/tests/assemblies.test.js
++++ b/tests/assemblies.test.js
+@@ -10,6 +10,8 @@ import { debateGroups, debateScreen, decisionsDue } from '../src/client/debateSc
+ import { RIGHT, bodyName } from '../src/client/lawWords.js'
+ import { editOf } from '../src/client/measureEdit.js'
+ import { DOMAINS, upgradeLaw, upgradeRules } from '../src/modules/polity/say.js'
++import { demandsOf } from '../src/client/usualDemands.js'
++import { parseCellKey } from '../src/kernel/ids.js'
+ import { retargetLaws } from '../src/modules/worldmap/reorg.js'
+ 
+ const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), pkg = await readPackage(readJson, 'scenarios/demo'), rules = await readJson('data/ruleset.json')
+@@ -70,9 +72,41 @@ test('a strong Veto blocks; a weak one is overridden by two thirds of the body,
+   law(c).rights.CouncilNational = entry(PEASANTS, true); delete law(c).assemblies; assert.equal(verdict('weak').blocked, true, 'without a Council nobody can override it')
+ })
+ 
+-test('a Veto guards itself: its holders judge the law that takes it away; only strong, weak and none are Vetoes', async () => {
+-  const c = await noVeto(), off = v => ({ type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id: 'Veto.taxLaw', scope: NOBLES, value: v }] } }), t = c.registry.get('reformRightsDuties')
+-  assert.equal(t.gateDomain(c.viewCtx(), { actor: gov, ...off(false) }), 'taxLaw'); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...off('huge') }).ok, false); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...off('weak') }).ok, true)
++const VETO = (value, scope = NOBLES, id = 'Veto.taxLaw') => ({ kind: 'rights', id, scope, value }), reforms = (...entries) => ({ type: 'reformRightsDuties', params: { entries } })
++test('no Veto stops the law that takes a Veto away or weakens it; granting one is still judged; only strong, weak and none are Vetoes', async () => {
++  const c = await noVeto(), t = c.registry.get('reformRightsDuties'), blocked = act => gate(c.viewCtx(), { actor: gov, ...act }).blocked
++  assert.equal(t.gateDomain(c.viewCtx(), { actor: gov, ...reforms(VETO(false)) }), 'taxLaw'); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...reforms(VETO('huge')) }).ok, false); assert.equal(t.validate(c.viewCtx(), { actor: gov, ...reforms(VETO('weak')) }).ok, true)
++  law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c); for (const v of [false, 'weak', null]) { assert.equal(blocked(reforms(VETO(v))), false, String(v)); assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO(v)) }), []) }
++  assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO('strong', PEASANTS)) }), ['taxLaw']); assert.deepEqual(t.gateDomains(c.viewCtx(), { actor: gov, ...reforms(VETO('weak', EMPIRE)) }), ['taxLaw'], 'weaker for some, new for others')
++})
++
++test('taking a Veto away is in force at once with consultative seats, and debated by the seats alone where a seat is obligatory', async () => {
++  const c = await noVeto(); law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c); await c.submit({ actor: gov, ...reforms(VETO(false)) }); const r = (await c.endTurn()).report
++  assert.equal(r.considered.length, 0); assert.equal(r.refused.length, 0); assert.equal(law(c).rights['Veto.taxLaw'][0].value, false)
++  const d = await noVeto(); law(d).rights['Veto.taxLaw'] = [...entry(NOBLES, 'strong'), ...entry(PEASANTS, 'strong')]; for (const e of law(d).rights.CouncilNational) e.binding = true; fresh(d)
++  const [w] = await checkLaws(d, { country: me, acts: [reforms(VETO(false))] }); assert.equal(w.refusers.length, 0); assert.equal(w.assembly.weak.length, 0); assert.ok(w.assembly.need <= 0.5); assert.ok(w.assembly.against.every(k => k.includes('|nobility|')), 'peasants have a Veto but no seat')
++  await d.submit({ actor: gov, ...reforms(VETO(false)) }); assert.equal((await d.endTurn()).report.considered.length, 1); assert.equal(law(d).rights['Veto.taxLaw'][0].value, 'strong')
++})
++
++test('a bundle of laws is judged on every matter it touches', async () => {
++  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); law(c).rights['Veto.market'] = entry(NOBLES, 'weak'); fresh(c)
++  const less = { kind: 'rights', id: 'Retinue', scope: NOBLES, value: 0 }, shut = { kind: 'rights', id: 'MarketAccess', scope: NOBLES, value: false }, t = c.registry.get('reformRightsDuties'), ctx = c.viewCtx()
++  assert.deepEqual(t.gateDomains(ctx, { actor: gov, ...reforms(shut, less) }).sort(), ['market', 'retinue'])
++  const one = gate(ctx, { actor: gov, ...reforms(less) }), both = gate(ctx, { actor: gov, ...reforms(shut, less) }); if (one.blocked) { assert.equal(both.blocked, true); assert.equal(both.weakOnly, false) }
++})
++
++test('in a war the holders of a Military veto refuse calls to arms less often, those who like the Government least of all', async () => {
++  const c = await noVeto(); law(c).rights['Veto.retinue'] = entry(NOBLES, 'strong'); fresh(c); assert.equal(RIGHT['Veto.retinue'].name, 'Military veto')
++  const call = { actor: gov, type: 'mobilize', params: { scope: EMPIRE } }, at = () => { fresh(c); const x = c.viewCtx(); return Object.fromEntries(gate(x, call).verdicts.map(v => [v.cell, { s: v.s, liking: x.derive.polity.opinionGov(v.cell) }])) }
++  c.state.war.wars = []; const peace = at(); c.state.war.wars = [{ id: 'w1', a: me, b: 'kerinia', aims: [] }]; const war = at(), keys = Object.keys(peace); assert.ok(keys.length)
++  for (const k of keys) assert.ok(war[k].s >= peace[k].s, k); assert.ok(keys.some(k => war[k].s > peace[k].s))
++})
++
++test('an Assembly nobody sits in gives no Opinion, but its people ask for seats there', async () => {
++  const c = await noVeto(), region = own(c)[0].region; delete law(c).rights.CouncilRegional; delete law(c).assemblies; fresh(c); const found = { actor: gov, type: 'setAssembly', params: { level: 'region', regions: [region], on: true } }, t = c.registry.get('setAssembly')
++  assert.deepEqual(t.axisShift(c.viewCtx(), found), {}); await c.submit(found); await c.endTurn(); const q = () => c.viewCtx().derive.polity.requests().find(x => x.key === `${me}|assembly_seat|request`)
++  assert.ok(q().cells.length && q().cells.every(k => k.endsWith(`|${region}`))); const { usual, further } = demandsOf(c.viewCtx(), q(), () => c.ctx()); assert.equal(usual[0].act.params.entries[0].id, 'CouncilRegional'); assert.equal(further.length, 0)
++  law(c).rights.CouncilRegional = entry({ kind: 'estateRegion', estate: parseCellKey(q().cells[0]).estate, region }, true); fresh(c); assert.equal(q(), undefined, 'somebody sits there now'); assert.deepEqual(t.axisShift(c.viewCtx(), { ...found, params: { ...found.params, on: false } }), { extraction_investment: 1 })
+ })
+ 
+ test('a regional seat without an assembly claims one; founding it ends the claim, and laws for that region go there', async () => {
+diff --git a/tests/council_screen.test.js b/tests/council_screen.test.js
+new file mode 100644
+index 0000000..20fef30
+--- /dev/null
++++ b/tests/council_screen.test.js
+@@ -0,0 +1,30 @@
++// Polity > Council (client/councilScreen.js) and the lines of the message log about laws taken to the Council or an Assembly (client/messages.js). On the demo package.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { councilScreen } from '../src/client/councilScreen.js'
++import { turnMessages } from '../src/client/messages.js'
++
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), me = 'vantiria', gov = { kind: 'government', country: me }
++const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); const L = c.state.polity.law[me]; for (const id of Object.keys(L.rights)) if (id.startsWith('Veto.')) delete L.rights[id]; c.version = (c.version ?? 0) + 1; c._view = null; return c }
++const tax = (market, scope = { kind: 'empire' }) => ({ actor: gov, type: 'setTaxLaw', params: { scope, market, wealth: market > 0.5 ? market : 0 } }), said = (c, r) => turnMessages(c.state, r.report, c.state.meta.turn, me, a => a.type)
++
++test('a law before the Council: listed with its state, vote, groups and scope, and told in the log', async () => {
++  const c = await boot(); await c.submit(tax(0.95)); const r = await c.endTurn(), S = councilScreen(c, me), row = S.empire.rows[0], m = said(c, r).find(x => x.kind === 'Council')
++  assert.equal(S.empire.exists, true); assert.ok(S.empire.seats > 0); assert.equal(row.law.type, 'setTaxLaw'); assert.equal(row.state, 'debate'); assert.ok(row.share < row.needed); assert.equal(row.scope.kind, 'empire')
++  assert.ok(row.groups.length && row.groups.every(g => g.no > 0 || g.yes > 0)); assert.ok(m.text.startsWith('The Council takes up')); assert.deepEqual([m.tab, m.sub], ['Council', 'Council']); assert.ok(!S.region.rows.some(x => x.law))
++})
++
++test('a law for one Region goes to the list of the Assemblies, and a passed one says so', async () => {
++  const c = await boot(), region = Object.values(c.state.polity.cells).find(x => x.estate === 'nobility' && c.viewCtx().derive.worldmap.regionOwner(x.region) === me).region, L = c.state.polity.law[me]
++  L.rights.CouncilRegional = [{ scope: { kind: 'estateRegion', estate: 'nobility', region }, value: true, declaredTurn: 0 }]; (L.assemblies ??= {}).regions = { [region]: { since: 0 } }; c.version++; c._view = null
++  await c.submit(tax(0.01, { kind: 'region', region })); const r = await c.endTurn(), S = councilScreen(c, me), row = S.region.rows.find(x => x.law); assert.deepEqual(S.region.exists, [region]); assert.deepEqual(row.scope, { kind: 'region', regions: [region] })
++  assert.equal(row.state, 'passed'); assert.ok(said(c, r).some(x => x.kind === 'Assembly' && x.sub === 'Assembly' && x.text.includes('passed your law')))
++})
++
++test('Questions and petitions stand in exactly one of the two lists', async () => {
++  const c = await boot(); for (let i = 0; i < 3; i++) await c.endTurn(); const S = councilScreen(c, me), keys = [...S.empire.rows, ...S.region.rows].map(r => r.key)
++  assert.equal(new Set(keys).size, keys.length); assert.deepEqual([...keys].sort(), c.viewCtx().derive.polity.topics().filter(q => q.country === me).map(q => q.key).sort())
++})
+diff --git a/tests/usual_demands.test.js b/tests/usual_demands.test.js
+index d45a9c5..b5cc262 100644
+--- a/tests/usual_demands.test.js
++++ b/tests/usual_demands.test.js
+@@ -8,7 +8,7 @@ import { debateScreen, debateGroups, issueStates } from '../src/client/debateScr
+ import { DEMAND, USUAL, demandsOf, scopesOf, settles } from '../src/client/usualDemands.js'
+ import { persuasionCost } from '../src/modules/administration/actions.js'
+ import { voteOn } from '../src/modules/administration/assembly.js'
+-import { CLAIM } from '../src/modules/polity/say.js'
++import { CLAIM, SEAT_WISH } from '../src/modules/polity/say.js'
+ import { DEMOB } from '../src/modules/polity/demobilize.js'
+ 
+ const me = 'vantiria', gov = { kind: 'government', country: me }
+@@ -25,7 +25,7 @@ const talk = (w, amount = 0.3) => ({ type: 'persuade', params: { questionKey: w.
+ 
+ test('every need and every other matter of debate has its own list, made of demands that exist', async () => {
+   const needs = Object.keys(JSON.parse(await fs.readFile('data/ruleset.json', 'utf8')).needs)
+-  assert.deepEqual(Object.keys(USUAL).sort(), [...needs, CLAIM, DEMOB].sort()); for (const [need, list] of Object.entries(USUAL)) { assert.equal(new Set(list).size, list.length, need); for (const id of list) assert.equal(typeof DEMAND[id], 'function', id) }
++  assert.deepEqual(Object.keys(USUAL).sort(), [...needs, CLAIM, DEMOB, ...Object.values(SEAT_WISH)].sort()); for (const [need, list] of Object.entries(USUAL)) { assert.equal(new Set(list).size, list.length, need); for (const id of list) assert.equal(typeof DEMAND[id], 'function', id) }
+   assert.equal(USUAL.identity_autonomy[0], 'ways'); assert.ok(!Object.values(USUAL).flat().includes('council'), 'a Council seat is nowhere a usual demand')
+ })
+ 

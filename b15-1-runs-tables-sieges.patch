@@ -1,0 +1,513 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index cab13dc..ce77cff 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -39,7 +39,7 @@ Shell = { TopBar, ScopePicker, OrdersTray, CommitmentsLedger, MessageFeed, Docke
+ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced vs committed),
+            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
+            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
+-// ∞ is the position after 100: turns run until Stop. Any multi-turn run stops on an urgent message, diplomacy news and a war declared on the player included.
++// ∞ is the position after 100: turns run until Stop. Only this endless run stops on an urgent message, diplomacy news and a war declared on the player included (2026-12-29).
+ // Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
+ // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
+ ```
+@@ -53,7 +53,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+   - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
+   - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
+ - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
+-- **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). Running stops early at the first turn that produces a message requiring attention (new existential Question, war declared on you, refused order) and says so. **(proposed early-stop)**
++- **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). **A run of 1 to 100 turns is never paused by a message** (designer, 2026-12-29): it goes on to its last turn or to Stop, and the messages wait in the feed. Only the ∞ run ends at the first turn with a message requiring attention (war declared on you, refused order, new terms); for a Country named "observer" not even that.
+ - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
+ - **End Turn Preflight**: pressing End Turn first shows advisory warnings from
+   `preview` (Actions); they never block. Warnings: **projected Ledger shortfall**
+@@ -161,6 +161,7 @@ This replaces the earlier movement control. An adjacent target is a single move;
+ ### Occupation and Siege Display (2026-11-10, confirmed)
+ Derived from War's `control_state`, `siege_readout` and `occupation_readout` (`war__kb.md`) — no new state; read-only, no occupation rule changes.
+ - **Map**: the occupation hatch above; a **siege ring** around the fortress triangle showing `siege_progress` against the capture threshold; the Military lens adds supply-cut marks.
++- **Army in a hostile province** (designer, 2026-12-29): its card and its tooltip on the map show **Siege progress** (0-100% of a capture) and **Siege speed** a turn, of all armies of its Country there, with the turns left. The figures are those of a siege beginning or going on this turn, also when the army is about to march on (War, Siege forecast); the line says so, and it says when enemy armies have to be beaten first or the garrison is cut off.
+ - **Province card while besieged**: siege progress vs. capture threshold, besieger strength, garrison vs. maximum, both sides' Supply, an Assault action with its expected effect. Each figure links to what drives it.
+ - **Province card once occupied**: controller, occupation garrison required (derived) vs. present, martial-law Control cost, and per occupied cell Grievance: Occupation or liberator sympathy and the uprising threshold. A **two-ways-to-hold** line shows the garrison requirement met by troops or by Control (interchangeable, War).
+ - Visibility follows the stamp rule: foreign sieges show only what Observation/Espionage reveals.
+@@ -586,6 +587,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
+ 59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
+ 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
++61. **A table keeps the sorting the player chose (2026-12-29)**, and its page, when a row is clicked, the turn changes or the tab is left and opened again; the default holds only until the first click on a heading. The heading sorted by carries an arrow. Tables with the same columns side by side are sorted each on its own. Every column of Diplomacy > Relations sorts by a click.
+ 
+ ## Cross-references
+ - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 5f6d748..0ca89d3 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -549,6 +549,12 @@ occupation_readout(province) = { occupation garrison required (derived) vs prese
+                                  martial-law Control cost, per occupied cell:
+                                  Grievance: Occupation or liberator sympathy, uprising threshold }
+ ```
++**Siege forecast (designer, 2026-12-29)**, for any army standing in a province held by someone it is at war with:
++```
++siege_forecast(army) = { progress and speed per turn as shares of the capture threshold, the army's own part of the speed,
++                         turns left (none if the garrison holds), begun, garrison cut off, enemy armies to beat first, leaving }
++```
++It uses the rule of Siege State with today's garrison and supply, and assumes that the army stays, whatever its orders. Assaults are not in it.
+ Control passes to the besieger when `siege_progress` reaches the capture threshold or an Assault succeeds; occupation then applies as above. Hold-by-troops vs. hold-by-Control is shown as the two interchangeable ways to meet the derived garrison requirement. Occupation **rules** are unchanged; the designer asked to be consulted before any revision of them.
+ 
+ ### Civil-war martial law (settled 2026-11-02)
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index e876955..8e95d18 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -27,7 +27,7 @@ OrdersTray: orders = client.orders; each row = actor + describeOrder + preview v
+ CommitmentsLedger: readout `commitments(country)` → armies + standing commitments from state.commitments; only a propaganda commitment has a release button
+ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
+ ```
+-- **(code-led)** pool meters, Ledger/net flow, alert counts, Message Feed (non-modal, one message per event), attention badges, and the End Turn Preflight were listed as **not in code** (partly stale: see below); (2026-12-25) the slider is in code; `run(n)` with n > 1 calls `client.runTurns`, repaints after every turn, offers Stop, locks orders and the Country selector, and stops at the first urgent message. The report modal is the pre-2026-11-09 Turn Report.
++- **(code-led)** pool meters, Ledger/net flow, alert counts, Message Feed (non-modal, one message per event), attention badges, and the End Turn Preflight were listed as **not in code** (partly stale: see below); (2026-12-25) the slider is in code; `run(n)` with n > 1 calls `client.runTurns`, repaints after every turn, offers Stop, locks orders and the Country selector, and stops at the first urgent message only when n = Infinity (`newsEndRun(turns, watching)` in `client/messages.js`, 2026-12-29). The report modal is the pre-2026-11-09 Turn Report.
+ - **Message Feed (2026-12-28)**: `client/messages.js` (pure). `turnMessages(state, report, turn, me, actText)` -> `[{turn, country, kind, ws, text, urgent, place, battle?}]`, only what concerns `me`; `ui/extras.js` files them (`collect`, `diploNews`), `feedOf(app)` = those of the Country played now, used by the list, the counts and the badges. `app.ui.feedOpen` is changed only by `#feedtoggle` (class `urgent`), a Battle Report's state is kept on its message (`open`). Tests: `tests/messages.test.js`.
+ - **(code-led, 2026-11-21)** the Commitments ledger reads `state.commitments`, so the Government's `extendDebates`, `freeColonization` and (2026-11-28) `declareEmergencyPowers` commitments appear as rows; only a propaganda commitment has a release button (the debate extension is lifted from the slate card's form `liftExtendDebates`, the free colonization from `liftFreeColonization`, the Emergency Powers from the Apparatus card's Lift button, which opens `liftEmergencyPowers`; `app.js`'s `LIFT` table maps propaganda, freeColonization and extendDebates to their lift forms, re-read 2026-12-08).
+ - **(target, spec decisions)**: `messages(country)` readout built from `TurnReport` plus Decision Log entries visible to the player (kind tag, pipeline order, link to source); `badges(country)` readout (counts of unopened items, read markers UI-local); `preflight(orders)` readout = engine `preview` over queued orders (see `actions__spec.md`); slider with `runTurns` stopping at the first message that requires attention.
+@@ -80,6 +80,7 @@ Code: `ui/views/map.js` (`cv.onclick`), `ui/forms.js` (`orderMove`), `ui/views/d
+ 
+ ### Occupation and Siege Display (2026-11-10, confirmed)
+ Code: `client/readouts.js` (`provinceCard.controller`, `military.occupations`), `ui/views/world.js` (Occupations chips)
++- (2026-12-29) `military` gives each army `siege` = `siegeForecast(ctx, army)` or null; `siegeLines` (`ui/maptip.js`) words it for the army card and the tooltip.
+ - Shown: the province card lists Owner and Controller (the occupier from `state.war.occupations`); the Military tab lists occupations as chips; the Claims lens counts an occupation as 1. **Not in code**: hatch, siege ring, siege/garrison figures, martial-law and occupied-cell readouts, two-ways-to-hold line (War's `siege_readout`/`occupation_readout` do not exist: `war__spec.md`).
+ 
+ ### Battle Report message (2026-11-10)
+@@ -307,7 +308,7 @@ Code: `ui/app.js` and the views above
+ - In code: set Scope (filters, slice order), toggle lens and parameter, switch Map/Table/Detail, click province/row/node → docked card, open and queue drafts, remove/clear orders, Commitments ledger (release for propaganda), End Turn, Run 5, Debug toggle; **Persuade / Extend debate / Lift from the slate card (2026-11-21/22); Declare / Replace / Lift from the Emergency Powers card (2026-11-29); the Negotiation, Peace Conference and Foreign Action screens (2026-12-27); since 2026-12-07 the `defaultDebt` draft from the Draft menu (a creditor select since 2026-12-08)**. **Not in code**: Scope Back/Forward, army-then-province click, Mobilize, standing-share dial, group/aggregate dial editing, a dedicated Peace Conference stack editor (the card's table is it), Run N slider, Message Feed, bar breakdown, View Raw per element (only per card), proposing an answer from the slate card (the form is in the Draft menu) and voting on it.
+ 
+ ## Rules
+-2026-12-25 (kb rules 56-59): `ui/app.js` slider position 101 = `Infinity`; `ui/extras.js` `diploNews` (seen keys per player Country; urgent, so it stops a run); `client/readouts.js` `strengthOf`. Rule 56: the Negotiation Screen. Rule 53: `ACTION_MENU.Foreign` = the two screens (2026-12-27). Diplomacy lens: `client/readouts.js` `diplomacyLens`, `ui/views/map.js` (fill, stripes, legend).
++2026-12-25 (kb rules 56-59): `ui/app.js` slider position 101 = `Infinity`; `ui/extras.js` `diploNews` (seen keys per player Country; urgent, so it stops an endless run); `client/readouts.js` `strengthOf`. Rule 56: the Negotiation Screen. Rule 53: `ACTION_MENU.Foreign` = the two screens (2026-12-27). Diplomacy lens: `client/readouts.js` `diplomacyLens`, `ui/views/map.js` (fill, stripes, legend).
+ 2026-12-27, round 6: `ui/app.js` `isObserver(name)` (trimmed, case-insensitive) on the name of the played Country in the package; with n = Infinity `runMany` then ignores urgent messages and `diploNews`. `svg()` in `ui/dom.js` takes functions as listeners (`onclick`), which the Ties graph needs. `#country` calls `client.switchPlayer(id)`, or `client.observe()` for `isObserver` (2026-12-28). `#land-whole` on the Peace Conference takes every free province of the side itself (not of its dependencies).
+ Code: per-rule notes
+ 1. Scope is global: the filter is read by Polity tables, Laws, Estates, drafts and `scopeTree`; the Map lens ignores it (no highlight).
+@@ -335,13 +336,15 @@ Code: per-rule notes
+ 28. The withdraw draft shows the restart-from-scratch warning in its help text before it can be queued (in code since 2026-12-01; not a separate confirmation step).
+ 29. **A Peace Conference row shows White Peace with its explanation whenever the readout's `whitePeace` is true, never an empty list; signing is a tick on the Peace Conference, blocked with the holders when the `war` gate refuses it (2026-12-27).**
+ 30. Disclosure: `dom.card` folds (state by title, UI-local), `dom.table` pages by 6, `forms.ACTION_MENU` + `app.actionMenu` give category > topic > action (replaces the Draft select). Every Government ActionType has a form except the internal `ratifyTreaty`, `aiMemo` and the AI-only `setStance`. Borders: `views/map.js drawBorders`.
+-31. `ui/extras.js`: Message Feed (tray, non-modal) and badges, Preflight sheet, Allocation Dial widget, `explore` tree, Region card, Nations tab; queries `route`, `regionCard`, `nations`. Click army then province queues `orderMove`; Scope Back/Forward and treemap drill-down; Run 1-100 stops on an urgent message.
++31. `ui/extras.js`: Message Feed (tray, non-modal) and badges, Preflight sheet, Allocation Dial widget, `explore` tree, Region card, Nations tab; queries `route`, `regionCard`, `nations`. Click army then province queues `orderMove`; Scope Back/Forward and treemap drill-down; Run 1-100 is not stopped by messages (2026-12-29).
+ 32. `proposeAnswer` takes a queued order as the act. `ui/pickers.js`: `pick` replaces text/JSON fields, `TIPS` + `dom.h` give every button a tooltip. Also: occupation hatch, siege ring, capital circle, fortress triangle, army arrow, scope dimming, Why?, flow chain, threshold meter (covert ops), Veto factors and force-through, pending-law outline, spending dial. JSON concessions/treaties of the one-shot peace are no longer offered (use the Peace Conference). Visibility stamps excluded by the designer.
+ 33. Readouts `forces`, `countries`, `balance`; `views/military.js`; workspaces Map, Apparatus, Polity, Economy, Military, Diplomacy (`views/world.js`); `dom.table` paginates by 50. Strength = men x cohesion x supply; coin = upkeep goods at base value x price level; Country 'output' = last output of its provinces; 'working' = free labour of a pool some good of the Region employs (display only, the engine's commitment is unchanged).
+ 34. `economy.lastProduced` (step.js) + `balance` readout: stock, production, demand; `buildFortress` uses a `rose` field and the engine now stores edge ends `a`/`b` (without them a fort on a plain border was not drawn).
+ 35. kb Rules 38-47: `views/map.js` `pick` (single click: `selected` = province, `filter` = own Region; double click within `DOUBLE_CLICK_MS`: `selected` = Region; army only by its marker); `#back-to-empire` in `renderScopePicker`; `war/forts.js` `fortController` colours `drawEdges`; `buildFortress` under Economy › Building; `views/military.js` Forts tab (`forts` readout); `views/plans.js` Plans tab (`plans` readout, queued orders overlaid, HTML5 drag and drop); `countries` readout = mean Leverage over other Countries (table and Country card); `scope.js` `dominantNations`; `empires` readout = Empire ledger.
+ 36. kb Rules 48-49: `views/plans.js` objectives (tick lists for `eliminate`); `app.js` `wall` field for `buildFortress` (rose toggles borders); `hexmap.js` draws the wall segment; `forts` readout groups borders by `fort`.
+ 
++37. kb Rule 61: `dom.sorting(id, columns, sortKey)` -> `{key, dir, at, page(at), rows(rows), heads(draw)}` keeps the chosen sorting and page in memory by `id`; `dom.table` uses it (option `id`, else the keys of the columns), and so does the Relations table (`'relations'`). Give an `id` to tables whose columns come and go, or that stand beside one with the same columns.
++
+ ### UI pass 2026-12-24 (kb rules 50-55)
+ - `EngineClient.submit` applies a `dial` at once (`applyDial`: validate, gate, apply, Decision Log) on a copy of the state; invalid, refused or costed dials stay queued.
+ - `ui/views/plans.js` (2026-12-27): `goalBar` is the goal filter in the title of every plan and of New battle plan; a complete change is saved at once, one without a target waits in `app.ui.planEdits[planId]`; `pickList` is the drop-down tick list (`app.ui.planOpen`); `#plan-auto` calls `splitArmies` (`ui/split.js`); `defend_country` ticks `planDraft.defend`.
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index db9f34f..de5af83 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -317,6 +317,7 @@ Code: `src/modules/war/readouts.js` (2026-12-12, tested in `tests/war_readouts.t
+ ```js
+ derive.war.controlState(p)      = {owner, controller, contested}             // controller via controller(); contested = siege in progress or enemy army present
+ derive.war.siegeReadout(p)      = {progress, capture, besiegerStrength, garrison, maxCapacity, defenderSupply, besiegerSupply, supplyCut, assaultAvailable}
++siegeForecast(ctx, army)        = {province, holder, begun, progress, speed, own, turns | null, cutOff, fight, leaving} | null      // 2026-12-29; shares of war.siege.capture; `siegePace` (step.js) is the one formula of the siege step and the forecast
+ derive.war.occupationReadout(p) = {garrisonRequired, present, martialLawControlCost, perCell: [{key, occupationGrievance|liberatorSympathy, uprisingThreshold}]}
+ ```
+ - Read-only; nothing stored. Control passes at `progress ≥ capture` or a successful Assault. Occupation rules are unchanged; the designer asked to be consulted before any revision.
+diff --git a/src/client/messages.js b/src/client/messages.js
+index e95b634..1cdb9a8 100644
+--- a/src/client/messages.js
++++ b/src/client/messages.js
+@@ -56,3 +56,6 @@ export function provincesOfPlace(map, place, { values = {}, armies = [] } = {})
+   if (kind === 'nation') return all(p => (values[p] === id ? id : null))
+   if (kind === 'good') return all(p => (values[p] >= 1 ? id : null))
+   return {} }
++
++/** Whether news end a run of `turns` turns: only an endless run, and not the one of a player who only watches the world (`watching`). */
++export const newsEndRun = (turns, watching) => turns === Infinity && !watching
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index a5e30e0..2ad0374 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -8,6 +8,7 @@ import { needOf } from '../modules/war/logistics.js'
+ import { mobilizationPlan } from '../modules/war/mobilization.js'
+ import { findPath } from '../modules/war/graph.js'
+ import { enemiesOf } from '../modules/war/plans.js'
++import { siegeForecast } from '../modules/war/readouts.js'
+ import { fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
+ import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
+ import { covers } from '../kernel/scope.js'
+@@ -140,7 +141,7 @@ export const readouts = {
+     const W = ctx.state.war, armies = Object.values(W.armies).map(a => ({ id: a.id, owner: a.owner, position: a.position, destination: a.destination, prev: a.prev, tactic: a.tactic, ...(a.tactics ? { tactics: { ...a.tactics } } : {}), stance: a.stance,
+       men: Math.round(sum(a.units.map(u => W.units[u].n))), cohesion: r2(sum(a.units.map(u => W.units[u].cohesion)) / (a.units.length || 1)), supply: r2(sum(a.units.map(u => W.units[u].supply)) / (a.units.length || 1)),
+       units: a.units.map(u => ({ id: u, pool: W.units[u].pool, n: Math.round(W.units[u].n) })),
+-      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])) }))
++      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])), siege: siegeForecast(ctx, a) }))
+     return { armies, mine: armies.filter(a => a.owner === country), wars: W.wars.filter(w => [w.a, w.b].includes(country) || w.chained).map(w => ({ ...structuredClone(w) })), blocs: Object.values(W.blocs ?? {}).map(b => ({ ...structuredClone(b), recognisers: ctx.state.diplomacy.recognition[b.id]?.recognizers ?? [] })),
+       occupations: Object.entries(W.occupations).map(([p, o]) => ({ province: p, ...o })), exhaustion: r2(ctx.derive.war.countryExhaustion(country) ?? 0), score: W.score.slice(-12) } },
+   commitments(client, ctx, { country }) {
+diff --git a/src/modules/war/readouts.js b/src/modules/war/readouts.js
+index 8546b1e..7dc7abf 100644
+--- a/src/modules/war/readouts.js
++++ b/src/modules/war/readouts.js
+@@ -1,6 +1,7 @@
++import { controller } from './internal.js'
+ // war/readouts.js — derived readouts over existing state; nothing is stored (kb war__kb.md: Occupation and siege readouts, confirmed 2026-11-10, no rule change; spec war__spec.md).
+ // `occupationReadout` is NOT here: the occupation garrison claim and martial-law cost on occupied cells are not in code (the readout would show costs the game does not charge).
+-import { siegeStrength, fortressCount, atWar, armyStrength } from './step.js'
++import { siegeStrength, fortressCount, atWar, armyStrength, besieges, siegePace, enemyArmies } from './step.js'
+ import { garrisonStrength, garrisonCapacity } from './forts.js'
+ const W = ctx => ctx.state.war, sum = a => a.reduce((s, x) => s + x, 0)
+ const armiesAt = (ctx, p) => Object.values(W(ctx).armies).filter(a => a.position === p && armyStrength(ctx, a) > 0).sort((a, b) => (a.id < b.id ? -1 : 1))
+@@ -18,6 +19,13 @@ export function siegeReadout(ctx, p) {
+   const besiegers = armiesAt(ctx, p).filter(a => a.owner === s.besieger), defenders = armiesAt(ctx, p).filter(a => a.owner !== s.besieger), bSup = supplyOf(ctx, besiegers)
+   return { besieger: s.besieger, progress: s.progress, capture: ctx.T('war.siege.capture'), since: s.since, besiegerStrength: sum(besiegers.map(a => siegeStrength(ctx, a))),
+     garrison: garrisonStrength(ctx, p) * fortressCount(ctx, p), maxCapacity: garrisonCapacity(ctx, p) * fortressCount(ctx, p), defenderSupply: supplyOf(ctx, defenders), besiegerSupply: bSup, supplyCut: bSup !== null && bSup < 0.5, assaultAvailable: false } }
++/** The siege an army lays, or would lay if it stayed, in the hostile province it stands in; null anywhere else. Shares of what a capture takes: `progress` now, `speed` a turn of all its Country's armies there
++ *  (`own` = this army's part), and `turns` left at that speed (null = never). An estimate from the garrison and supply of today. `fight` = enemy armies there must be beaten first; `begun` = the siege is under way; `leaving` = it has orders to march on. */
++export function siegeForecast(ctx, army) {
++  const p = army.position; if (!besieges(ctx, army)) return null
++  const need = ctx.T('war.siege.capture'), pace = a => siegePace(ctx, a, p), { cutOff, gain } = pace(army), s = W(ctx).sieges[p], progress = Math.min(1, (s?.progress ?? 0) / need)
++  const speed = (gain + sum(armiesAt(ctx, p).filter(a => a.owner === army.owner && a.id !== army.id).map(a => pace(a).gain))) / need
++  return { province: p, holder: controller(ctx, p), begun: Boolean(s), progress, speed, own: gain / need, turns: speed > 1e-6 ? Math.max(1, Math.ceil((1 - progress) / speed - 1e-9)) : null, cutOff, fight: enemyArmies(ctx, army, p).length > 0, leaving: Boolean(army.destination && army.destination !== p) } }
+ 
+ // ---- Occupation garrison (soft, substitutable; kb war__kb.md Occupation garrison, settled 2026-11-02) and the occupation readout. Alpha forms are (spec decision), awaiting OK.
+ // Demand = war.garrison.perPop x the province's population x (1 + the occupied cells' mean war-attributable grievance, presence-weighted: `warHarm` stands in for "Grievance: Occupation").
+diff --git a/src/modules/war/step.js b/src/modules/war/step.js
+index 21f189e..0dc5c38 100644
+--- a/src/modules/war/step.js
++++ b/src/modules/war/step.js
+@@ -20,7 +20,7 @@ export const atWar = (ctx, a, b) => W(ctx).wars.some(w => w.active && ((w.a ===
+ export const armyStrength = (ctx, army) => sum(army.units.map(id => W(ctx).units[id].n))
+ const speedOf = (ctx, army) => Math.min(...army.units.map(id => unitSpeed(ctx, W(ctx).units[id], army)))
+ const statsOf = (army, u) => tacticStats(tacticOf(army, detachmentOf(u)))
+-const enemyArmies = (ctx, army, p) => Object.values(W(ctx).armies).filter(o => o.owner !== army.owner && o.position === p && atWar(ctx, army.owner, o.owner) && armyStrength(ctx, o) > 0)
++export const enemyArmies = (ctx, army, p) => Object.values(W(ctx).armies).filter(o => o.owner !== army.owner && o.position === p && atWar(ctx, army.owner, o.owner) && armyStrength(ctx, o) > 0)
+ 
+ function moveArmies(ctx) {
+   for (const army of Object.values(W(ctx).armies).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+@@ -106,6 +106,14 @@ export const siegeStrength = (ctx, army) => sum(army.units.map(id => { const u =
+ export const fortressCount = (ctx, p) => 1 + new Set(Object.entries(ctx.state.world.edges).filter(([k, e]) => e.fortress && k.split(/[~|]/).includes(p) && (!e.owner || fortController(e, P(ctx), W(ctx).occupations) === controller(ctx, p))).map(([k, e]) => e.fort ?? k)).size
+ /** The defence a besieger must overcome at `p`. */
+ const defenceOf = (ctx, p, garrison) => ctx.T('war.siege.defRate') * garrison * fortressCount(ctx, p) * 10
++/** Whether the army lays siege to the province it stands in, enemy armies there aside: land held by someone it is at war with. */
++export const besieges = (ctx, army, p = army.position) => { const ctl = P(ctx)[p] && controller(ctx, p); return Boolean(ctl) && ctl !== army.owner && atWar(ctx, army.owner, ctl) }
++/** What one army does to the siege of `p` in a turn: `gain` = the progress it adds (below 0 the garrison wins ground), out of `war.siege.capture`. */
++export function siegePace(ctx, army, p) {
++  const ctl = controller(ctx, p), garrison = garrisonStrength(ctx, p)
++  const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
++  const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
++  return { garrison, cutOff, def, ratio, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio } }      // ~`turns` turns when the besieger clearly dominates
+ /** A hard Fortress edge is reduced from the province in front of it by an army with a detachment on the `siege` tactic. */
+ function reduceForts(ctx, army) {
+   if (!['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return
+@@ -125,13 +133,10 @@ function sieges(ctx) {
+   sallies(ctx)
+   for (const army of Object.values(W(ctx).armies)) {
+     reduceForts(ctx, army)
+-    const p = army.position, prov = P(ctx)[p], ctl = prov && controller(ctx, p); if (!prov || ctl === army.owner || !atWar(ctx, army.owner, ctl) || enemyArmies(ctx, army, p).length || W(ctx).occupations[p]?.occupier === army.owner) continue
++    const p = army.position; if (!besieges(ctx, army) || enemyArmies(ctx, army, p).length) continue
++    const prov = P(ctx)[p], ctl = controller(ctx, p)
+     const s = (W(ctx).sieges[p] ??= { besieger: army.owner, progress: 0, since: ctx.state.meta.turn })
+-    const garrison = garrisonStrength(ctx, p)
+-    const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
+-    const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army)
+-    const ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
+-    s.progress += ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio                                      // ~`turns` turns when the besieger clearly dominates
++    const { garrison, def, ratio, gain } = siegePace(ctx, army, p); s.progress += gain
+     if (s.assault === army.id) { delete s.assault                                                                    // Assault: spends Siege Corps for a jump in progress
+       const engines = army.units.map(id => W(ctx).units[id]).filter(u => ctx.ruleset.pools[u.pool].combat.siege)
+       s.progress += ctx.T('war.siege.capture') * tk(ctx, 'war.assault.gain') * Math.min(1, ctx.T('war.siege.rate') * sum(engines.map(u => u.n * ctx.ruleset.pools[u.pool].combat.siege * u.supply)) / (def + 1e-9))
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 2b56361..717d7e8 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -24,6 +24,7 @@ import { forceHint } from './sayPanel.js'
+ import { dockContent } from './views/dock.js'
+ import { orderText } from '../client/termWords.js'
+ import { namer } from '../client/negotiationScreen.js'
++import { newsEndRun } from '../client/messages.js'
+ 
+ const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+@@ -75,12 +76,12 @@ export const isObserver = name => name?.trim().toLowerCase() === 'observer'
+ /** Run N: the page stays usable (look, pan, switch views; orders are locked), shows each turn as it arrives and can be stopped. */
+ async function runMany(n) {
+   const stop = h('button', { id: 'run-stop', onclick: () => app.client.stop() }, 'Stop'), locked = ['run5', 'runN', 'end', 'country'].map($); let rep, done = 0
+-  const watching = n === Infinity && isObserver(app.pkg.countries.countries[app.me()]?.name)                 // the observer's endless run: no news ends it, only the Stop button
++  const pausing = newsEndRun(n, isObserver(app.pkg.countries.countries[app.me()]?.name))                 // a run of 1 to 100 turns and the observer's endless run go on whatever the news; Stop always works
+   const progress = () => { $('status').textContent = `resolving turn ${done + 1} of ${n === Infinity ? '∞' : n}…` }
+   locked.forEach(e => { e.disabled = true }); $('status').after(stop); progress()
+   try { await app.client.runTurns(n, { onTurn: async (report, turn) => { rep = report; done++
+-    const urgent = X.collect(app, report, turn)
+-    if ((await X.diploNews(app, turn) || urgent) && !watching) return true
++    const urgent = X.collect(app, report, turn), news = await X.diploNews(app, turn)
++    if (pausing && (news || urgent)) return true
+     if (done < n) { progress(); await renderAll({ quiet: true }) } } }) } finally { stop.remove(); locked.forEach(e => { e.disabled = false }) }
+   return rep }
+ const runAhead = () => { if ((navigator.hardwareConcurrency ?? 0) >= 4) app.client.setRunAhead(app.ui.runN) }      // the second worker needs a core to spare
+diff --git a/src/ui/dom.js b/src/ui/dom.js
+index bdac4a7..6acf59b 100644
+--- a/src/ui/dom.js
++++ b/src/ui/dom.js
+@@ -24,20 +24,32 @@ export function bar(value, { min = 0, max = 1, tone = 'accent', title, signed =
+ export const badge = (text, tone = 'muted') => h('span', { class: `badge ${tone}` }, text)
+ export const tierTone = t => ({ existential: 'bad', structural: 'warn', routine: 'muted', Grievance: 'muted', Rights: 'warn', Sovereignty: 'bad', Existential: 'bad' })[t] ?? 'muted'
+ 
++/** The sorting and the page the player chose for a table, kept while the page is open (ui__kb, Rule 61): a click on a row or a new turn draws the table anew, but not in another order. `id` names the table. */
++const chosen = new Map()
++export function sorting(id, columns, sortKey = null) {
++  const kept = chosen.get(id) ?? {}, known = columns.some(c => c.key === kept.key), S = { key: known ? kept.key : sortKey, dir: known ? kept.dir : -1, at: kept.at ?? 0 }
++  const keep = () => chosen.set(id, { ...(known || S.picked ? { key: S.key, dir: S.dir } : {}), at: S.at })
++  S.page = at => { S.at = at; keep() }
++  S.rows = rows => { const rs = [...rows]; if (!S.key) return rs
++    const f = columns.find(c => c.key === S.key)?.sort ?? (r => r[S.key]); return rs.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * S.dir }) }
++  /** The heading cells: a click sorts, a second click turns the order round. */
++  S.heads = draw => { const cells = columns.map(c => h('th', { class: c.num ? 'num' : '', onclick: () => { S.dir = S.key === c.key ? -S.dir : -1; S.key = c.key; S.picked = true; keep(); mark(); draw() } }, c.label)), mark = () => cells.forEach((e, i) => { const on = columns[i].key === S.key; e.setAttribute('aria-sort', !on ? 'none' : S.dir < 0 ? 'descending' : 'ascending') }); mark(); return cells }
++  return S }
++
+ /** Sortable table: columns [{key,label,render?(row),num?,sort?(row)}]; rows are plain objects; onRow(row) makes rows selectable; onHover(row | null) follows the cursor.
+- *  Long tables are drawn `page` rows at a time (sorting still covers every row); `max` cuts the table off instead. */
+-export function table(columns, rows, { onRow, onHover, selected, sortKey, empty = 'nothing to show', max, page = 50 } = {}) {
+-  let key = sortKey ?? null, dir = -1, at = 0; const body = h('tbody'), head = h('tr')
++ *  Long tables are drawn `page` rows at a time (sorting still covers every row); `max` cuts the table off instead.
++ *  `id` keeps its sorting apart from that of another table with the same columns. */
++export function table(columns, rows, { onRow, onHover, selected, sortKey, empty = 'nothing to show', max, page = 50, id = '' } = {}) {
++  const S = sorting(id || String(columns.map(c => c.key)), columns, sortKey), body = h('tbody')
+   const draw = () => { body.replaceChildren()
+-    let rs = [...rows]; if (key) { const c = columns.find(c => c.key === key), f = c?.sort ?? (r => r[key]); rs.sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))) * dir }) }
++    let rs = S.rows(rows)
+     if (max) rs = rs.slice(0, max)
+     if (!rs.length) body.append(h('tr', null, h('td', { colspan: columns.length, class: 'muted' }, empty)))
+-    const total = rs.length, pages = Math.ceil(total / page); at = Math.max(0, Math.min(at, pages - 1)); rs = rs.slice(at * page, (at + 1) * page)
++    const total = rs.length, pages = Math.ceil(total / page), at = Math.max(0, Math.min(S.at, pages - 1)); rs = rs.slice(at * page, (at + 1) * page)
+     for (const r of rs) body.append(h('tr', { class: `${onRow ? 'click' : ''} ${selected && selected(r) ? 'sel' : ''}`, onclick: onRow ? () => onRow(r) : null, onmouseenter: onHover ? () => onHover(r) : null, onmouseleave: onHover ? () => onHover(null) : null }, columns.map(c => h('td', { class: c.num ? 'num' : '' }, c.render ? c.render(r) : fmt(r[c.key])))))
+-    const turn = (label, d) => h('button', { disabled: at + d < 0 || at + d >= pages, title: `${label} page`, onclick: () => { at += d; draw() } }, label)
++    const turn = (label, d) => h('button', { disabled: at + d < 0 || at + d >= pages, title: `${label} page`, onclick: () => { S.page(at + d); draw() } }, label)
+     if (pages > 1) body.append(h('tr', null, h('td', { colspan: columns.length }, turn('Previous', -1), ` page ${at + 1} of ${pages} (${total} rows) `, turn('Next', 1)))) }
+-  for (const c of columns) head.append(h('th', { class: c.num ? 'num' : '', onclick: () => { dir = key === c.key ? -dir : -1; key = c.key; draw() } }, c.label))
+-  draw(); return h('table', { class: 'grid' }, h('thead', null, head), body) }
++  const head = h('tr', null, S.heads(draw)); draw(); return h('table', { class: 'grid' }, h('thead', null, head), body) }
+ export const tabs = (names, active, onChange) => h('div', { class: 'tabs' }, names.map(n => h('button', { class: n === active ? 'tab on' : 'tab', onclick: () => onChange(n) }, n)))
+ // Disclosure (ui__kb, Rule 30): a titled card folds; what the player opened or closed survives re-renders (UI-local).
+ const folded = new Map()
+diff --git a/src/ui/maptip.js b/src/ui/maptip.js
+index 6f05268..df7899c 100644
+--- a/src/ui/maptip.js
++++ b/src/ui/maptip.js
+@@ -5,6 +5,13 @@ import { beliefPct } from '../client/foreignActs.js'
+ import { STATE } from './views/world.js'
+ const pct = x => `${Math.round((x ?? 0) * 100)}%`, count = x => Math.round(x).toLocaleString('en'), signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`
+ 
++/** The siege an army lays or would lay (`siegeForecast`), as [label, value] pairs; none outside a hostile province. */
++export function siegeLines(s) {
++  if (!s) return []
++  const share = x => `${x < 0 ? '−' : ''}${+Math.abs(x * 100).toFixed(1)}%`, plus = x => `${x > 0 ? '+' : ''}${share(x)}`
++  return [['Siege progress', share(s.progress)], ['Siege speed', `${plus(s.speed)} a turn${Math.abs(s.speed - s.own) > 1e-6 ? ` (this army ${plus(s.own)})` : ''}, ${s.turns ? `captured in about ${s.turns} ${s.turns === 1 ? 'turn' : 'turns'}` : 'the garrison holds'}`],
++    ...(s.fight ? [['Siege waits', 'enemy armies here must be beaten first']] : s.leaving ? [['Estimate', 'if the army stayed; it has orders to march on']] : !s.begun ? [['Estimate', 'the siege begins this turn']] : []), ...(s.cutOff ? [['Garrison', 'cut off, half its defence']] : [])] }
++
+ /** The tooltip of one map: `show(hit, x, y)` at a point of the window, `hide()`. `hit` = `hitAt`'s answer. The figures are asked for at the first hover, so a map nobody points at costs nothing. */
+ export function mapTip(app, map, armies, lens) {
+   const el = h('div', { id: 'maptip', role: 'tooltip', hidden: true }), me = app.me(), N = namer(app.client.state)
+@@ -15,7 +22,7 @@ export function mapTip(app, map, armies, lens) {
+   const nation = (id, f) => { if (!id) return h('b', null, 'Unclaimed land'); if (id === me) return [h('b', null, N(id)), ' · your country']
+     const [word, tone] = STATE[f.states[id]] ?? ['Neutral', 'muted'], v = f.views[id]
+     return [h('b', null, map.countries[id] ? N(id) : 'Rebels'), map.countries[id] ? [' · ', badge(word, tone), v != null ? line('Opinion of you', signed(v)) : null] : null] }
+-  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null)
++  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null, siegeLines(a.siege).map(([k, v]) => line(k, v)))
+   const fort = ([a, b], f) => { const r = f.forts.find(x => x.edges.some(e => e[0] === a && e[1] === b)); if (!r) return null
+     const built = r.builders.filter(x => !r.holders.includes(x))
+     return [h('div', null, 'Fortress'), r.holders.map(x => h('div', null, nation(x, f))), built.length ? line('Built by', built.map(N).join(', ')) : null, line('Strength', `${fmt(r.strength, 1)} of ${fmt(r.capacity, 1)}`), r.men ? line('Garrison', `${count(r.men)} men`) : null,
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 45bf360..b5eefed 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -19,6 +19,7 @@ dl.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0} dl.kv d
+ /* Main map: tooltip; Messages: a mark for urgent ones, since the log is opened by the player only */
+ #maptip{position:fixed;z-index:20;max-width:280px;pointer-events:none;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:6px 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}#maptip[hidden]{display:none}.tip-part+.tip-part{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+ #feedtoggle.urgent{border-color:var(--bad);color:var(--bad);font-weight:600}button.chip{padding:0 8px;border-radius:10px}button.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
++th[aria-sort=descending]::after{content:' \25BE'} th[aria-sort=ascending]::after{content:' \25B4'}
+ #mapview{height:calc(100vh - 290px);min-height:320px;overflow:hidden;resize:vertical} #mapview canvas{width:100%;height:100%;touch-action:none;cursor:grab} #mapview canvas:active{cursor:grabbing}
+ .tm{display:flex;flex-wrap:wrap;gap:2px;min-height:30px} .tm.d1,.tm.d2{margin-top:2px} .tmnode{border:1px solid var(--line);border-radius:3px;padding:2px;min-width:70px;flex-basis:60px} .tmnode.hot{border-color:var(--bad)} .tmlabel{font-size:11px;display:block}
+ table.laws td.lawcell{cursor:pointer;text-align:center} td.lawcell.ov{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:600} td.lawcell.mixed{font-style:italic;color:var(--warn)} td.lawcell:hover{outline:1px solid var(--accent)} table.laws td.veto-n{text-align:center}
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index 061ae9e..8bc7cbd 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -7,6 +7,7 @@ import { goodsFilters, goodsFiltersShown, qty } from './goods.js'
+ import { tradeMapCard, tradeShown } from './trade.js'
+ import { talkButton, warWith } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
++import { siegeLines } from '../maptip.js'
+ import { belief } from './world.js'
+ import { treatyText, CAUSE } from '../../client/termWords.js'
+ import { namer } from '../../client/negotiationScreen.js'
+@@ -14,7 +15,7 @@ import { namer } from '../../client/negotiationScreen.js'
+ function tradeSection(t) {
+   const pct = x => (x === null ? '\u2014' : x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`), money = x => (x > 0 && x < 0.05 ? '<0.1' : fmt(x, 1)), num = (key, label, f) => ({ key, label, num: true, render: r => f(r[key]) })
+   const rows = (list, sold, share) => table([{ key: 'good', label: 'good' }, num('qty', 'amount', qty), num('ours', 'your tariff', pct), num('theirs', 'their tariff', pct), ...(sold ? [num('sold', 'from sales', money)] : [num('value', 'paid for it', money)]),
+-    { key: 'gain', label: 'from tariffs', num: true, render: r => h('span', { title: r.localGain > 0 ? `${money(r.localGain)} of it goes to your people with a local court` : null }, money(r.gain)) }, num('share', share, pct)], list, { sortKey: 'value', page: 12 })
++    { key: 'gain', label: 'from tariffs', num: true, render: r => h('span', { title: r.localGain > 0 ? `${money(r.localGain)} of it goes to your people with a local court` : null }, money(r.gain)) }, num('share', share, pct)], list, { id: sold ? 'trade-with:out' : 'trade-with:in', sortKey: 'value', page: 12 })
+   const kind = (title, list, sold, share, none) => [h('h4', null, title), list.length ? h('div', { class: 'scroll-x trade-with' }, rows(list, sold, share)) : h('p', { class: 'muted' }, none)]
+   return h('details', { class: 'trade-with-country', open: true }, h('summary', null, h('b', null, 'Trade between your countries')), !t.recorded ? h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.') : [
+     kv({ 'Your people earned from sales': money(t.totals.sold), 'Tariffs brought you': money(t.totals.tariffs), 'Your people paid for their goods': money(t.totals.spent) }),
+@@ -57,6 +58,6 @@ export async function dockContent(app, sel) {
+       trade ? tradeSection(trade) : null,
+       h('div', { class: 'row' }, talkButton(sel.id), h('button', { onclick: () => openActs(sel.id) }, 'Unilateral act\u2026'), warWith(sel.id) ? null : h('button', { class: 'no', onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
+   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
+-    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
++    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege)) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
+       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }
+   return card('Details', h('p', { class: 'muted' }, 'nothing selected')) }
+diff --git a/src/ui/views/goods.js b/src/ui/views/goods.js
+index e3108ea..3c80f4f 100644
+--- a/src/ui/views/goods.js
++++ b/src/ui/views/goods.js
+@@ -138,5 +138,5 @@ function needs(d, good, by) {
+     { key: 'badlyOff', label: 'people under half of the need', num: true, render: r => n0(r.badlyOff) }]
+   return h('div', null,
+     d.needs.length ? h('p', { class: 'muted' }, `People spent ${qty(T.used)}${T.need ? ` of the ${qty(T.need)} needed` : ''}. Decent: at least 95% of the need is met. Short: at least half. Below half it is starvation for a subsistence need, a severe shortage for the others.`) : null,
+-    d.needs.map(n => card(`${TIER[n.tier] ?? n.tier} need: ${n.any.join(' or ')}`, table(cols.filter(c => (c.key !== 'other' || n.any.length > 1) && (c.key !== 'granted' || n.rows.some(r => r.granted > 0))), n.rows, { empty: 'Nothing recorded here.' }))),
++    d.needs.map(n => card(`${TIER[n.tier] ?? n.tier} need: ${n.any.join(' or ')}`, table(cols.filter(c => (c.key !== 'other' || n.any.length > 1) && (c.key !== 'granted' || n.rows.some(r => r.granted > 0))), n.rows, { id: `need:${n.tier}:${n.any}`, empty: 'Nothing recorded here.' }))),
+     d.armies.length ? card('Armies', table([{ key: 'region', label: 'supplied from Region' }, { key: 'qty', label: 'asked for', num: true, render: r => qty(r.qty) }, { key: 'got', label: 'received', num: true, render: r => qty(r.got) }], d.armies, { sortKey: 'qty' })) : null) }
+diff --git a/src/ui/views/ledger.js b/src/ui/views/ledger.js
+index 470c368..1fcb1d5 100644
+--- a/src/ui/views/ledger.js
++++ b/src/ui/views/ledger.js
+@@ -15,17 +15,17 @@ const when = last => (last.estimate ? 'No turn is on record yet. This is an esti
+ 
+ export function ledgerCard({ last }) {
+   const side = (title, rows) => { const total = rows.reduce((s, r) => s + r.value, 0)
+-    return h('div', null, table([{ key: 'id', label: title }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', total)], rows.map(r => ({ ...r, id: flowLabel(r.id) })), { empty: 'nothing' }), h('p', null, h('b', null, `${title} in total: ${num(total)}`))) }
++    return h('div', null, table([{ key: 'id', label: title }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', total)], rows.map(r => ({ ...r, id: flowLabel(r.id) })), { id: `ledger:${title}`, empty: 'nothing' }), h('p', null, h('b', null, `${title} in total: ${num(total)}`))) }
+   return card('Income and spending', last.estimate ? muted(when(last)) : null, h('p', null, `${last.estimate ? 'The Ledger would go' : 'Last turn the Ledger went'} from ${num(last.start)} to ${num(last.end)}.`), h('div', { class: 'led-cols' }, side('Income', last.in), side('Spending', last.out))) }
+ 
+ /** What the tax law brought in: how much of what it asks, by which tax, and who paid. */
+ export function taxCard({ last }) {
+   const t = last.tax, title = 'Taxes received'; if (!t) return card(title, last.estimate ? muted(when(last)) : null, muted('No taxes: no tax law asks for any, or nobody had sales or wealth to tax.'))
+   const all = t.paid + t.tariffs + t.internalTariffs, lost = [['Out of the Government\u2019s reach (more Control collects it)', t.uncollected.control], ['Refused by protesting people', t.uncollected.refused], ['Not there in cash', t.uncollected.cash]].filter(([, v]) => v > 0.5)
+-  const paid = { key: 'paid', label: 'paid', num: true, render: r => num(r.paid) }, who = (label, rows) => h('div', null, table([{ key: 'id', label }, paid, { key: 'due', label: 'required', num: true, render: r => num(r.due) }, share('share', t.paid), { key: 'burden', label: 'of their income', num: true, sort: r => r.paid / (r.income || 1), render: r => (r.income > 0 ? pct(r.paid / r.income) : '\u2014') }], rows, { page: 12 }))
++  const paid = { key: 'paid', label: 'paid', num: true, render: r => num(r.paid) }, who = (label, rows) => h('div', null, table([{ key: 'id', label }, paid, { key: 'due', label: 'required', num: true, render: r => num(r.due) }, share('share', t.paid), { key: 'burden', label: 'of their income', num: true, sort: r => r.paid / (r.income || 1), render: r => (r.income > 0 ? pct(r.paid / r.income) : '\u2014') }], rows, { id: `tax:${label}`, page: 12 }))
+   return card(title, last.estimate ? muted(when(last)) : null, h('p', null, h('b', null, `${num(all)} ${last.estimate ? 'expected' : 'received last turn'}`), t.due > 0 ? `. The tax law asks ${num(t.due)}; ${pct(t.paid / t.due)} of it is collected.` : '.'),
+-    h('div', { class: 'led-cols' }, h('div', null, table([{ key: 'id', label: 'Tax' }, { key: 'value', label: 'received', num: true, render: r => num(r.value) }, share('share', all)], [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }, { id: LABEL.tariffs, value: t.tariffs }, { id: LABEL.internalTariffs, value: t.internalTariffs }])),
+-      lost.length ? h('div', null, table([{ key: 'id', label: 'Not collected' }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', t.due)], lost.map(([id, value]) => ({ id, value })))) : null),
++    h('div', { class: 'led-cols' }, h('div', null, table([{ key: 'id', label: 'Tax' }, { key: 'value', label: 'received', num: true, render: r => num(r.value) }, share('share', all)], [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }, { id: LABEL.tariffs, value: t.tariffs }, { id: LABEL.internalTariffs, value: t.internalTariffs }], { id: 'tax:kinds' })),
++      lost.length ? h('div', null, table([{ key: 'id', label: 'Not collected' }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', t.due)], lost.map(([id, value]) => ({ id, value })), { id: 'tax:lost' })) : null),
+     h('div', { class: 'led-cols led-wide' }, who('Estate', t.estates), who('Nation', t.nations), who('Region', t.regions))) }
+ 
+ const scopeText = p => (p.scope ? (p.scope.kind === 'group' ? `${p.scope.cells.length} chosen cells` : scopeLabel(p.scope)) : [p.cell?.split('|').join(' · '), p.nation, p.estate, p.region].filter(Boolean).join(' · '))
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index 79bc79e..4451a81 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -29,7 +29,7 @@ export async function render(app, { ests }) {
+     const data = Object.entries(by).map(([name, cs]) => { const pop = cs.reduce((s, c) => s + c.population, 0), avg = f => +(cs.reduce((s, c) => s + f(c) * c.population, 0) / (pop || 1)).toFixed(2)
+       return { name, population: pop, grievance: avg(c => Math.max(0, ...Object.values(c.grievance))), compliance: avg(c => c.compliance.total), opinion: avg(c => c.opinion), wealth: cs.reduce((s, c) => s + c.wealth, 0), cells: cs.length } })
+     const n = (key, label) => ({ key, label, num: true })
+-    return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
++    return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { id: `ledger-of:${k}`, sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
+   if (tab === 'Estates') return h('div', null, head, u.debug ? await grievanceDebug(app) : null, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
+     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
+diff --git a/src/ui/views/world.js b/src/ui/views/world.js
+index f7fe934..854b49e 100644
+--- a/src/ui/views/world.js
++++ b/src/ui/views/world.js
+@@ -1,6 +1,6 @@
+ // ui/views/world.js — World workspace: Countries | Relations (ties, opinions with their reasons, how others see your rule) | Treaties | Negotiations (talks and Peace Conferences) | War.
+ import { onMap } from '../../modules/countries/lifecycle.js'
+-import { h, svg, card, tabs, table, bar, badge, tierTone, rose } from '../dom.js'
++import { h, svg, card, tabs, table, sorting, bar, badge, tierTone, rose } from '../dom.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { openTalks, warWith, peaceTitle } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
+@@ -26,12 +26,14 @@ function relationsCard(app, me, others, states, mirror, N) {
+   const open = (app.ui.openRelations ??= new Set()), body = h('tbody'), cbs = id => mirror.cbsAgainstMe.find(x => x.holder === id)?.cbs ?? []
+   const details = async id => { const o = await app.q('opinionBreakdown', { observer: id, country: me }), against = cbs(id)
+     return [h('h4', null, `Why ${N(id)} thinks so of you`), opinionDetails(o), h('b', null, 'Its causes for war against you'), against.length ? against.map(c => h('div', null, badge(c.tier, tierTone(c.tier)), ` ${CAUSE[c.reason] ?? c.reason}`, c.recognised === false ? ' \u00b7 others do not recognise it' : '')) : h('p', { class: 'muted' }, 'none')] }
++  const tie = r => TIER[r.tier] ?? r.tier?.toLowerCase() ?? 'Neutral', head = [['name', 'Country'], ['state', 'Relations', r => STATE[states[r.id]]?.[0] ?? ''], ['tie', 'tie', tie], ['mine', 'what you think of them', r => r.reputationOfThem], ['theirs', 'what they think of you', r => r.reputationOfMe], ['cbs', 'causes for war against you', r => cbs(r.id).length], ['power', 'share of world power']]
++  const S = sorting('relations', head.map(([key, label, sort]) => ({ key, label, sort })), 'power')
+   const draw = async () => { const rows = []
+-    for (const r of [...others].sort((x, y) => y.power - x.power)) { const on = open.has(r.id)
+-      rows.push(h('tr', { class: `click ${on ? 'sel' : ''}`, 'data-relation': r.id, 'aria-expanded': String(on), onclick: async () => { on ? open.delete(r.id) : open.add(r.id); await select('country', r.id); await draw() } }, h('td', null, `${on ? '\u25be' : '\u25b8'} ${r.name}`), h('td', null, stateBadge(states[r.id])), h('td', null, TIER[r.tier] ?? r.tier?.toLowerCase() ?? 'Neutral'), h('td', null, belief(r.reputationOfThem)), h('td', null, belief(r.reputationOfMe)), h('td', null, cbs(r.id).length ? badge(`${cbs(r.id).length}`, 'warn') : '\u2014'), h('td', null, share(Math.round(r.power * 100)))))
++    for (const r of S.rows(others)) { const on = open.has(r.id)
++      rows.push(h('tr', { class: `click ${on ? 'sel' : ''}`, 'data-relation': r.id, 'aria-expanded': String(on), onclick: async () => { on ? open.delete(r.id) : open.add(r.id); await select('country', r.id); await draw() } }, h('td', null, `${on ? '\u25be' : '\u25b8'} ${r.name}`), h('td', null, stateBadge(states[r.id])), h('td', null, tie(r)), h('td', null, belief(r.reputationOfThem)), h('td', null, belief(r.reputationOfMe)), h('td', null, cbs(r.id).length ? badge(`${cbs(r.id).length}`, 'warn') : '\u2014'), h('td', null, share(Math.round(r.power * 100)))))
+       if (on) rows.push(h('tr', { class: 'relation-more' }, h('td', { colspan: 7 }, await details(r.id)))) }
+     body.replaceChildren(...rows) }
+-  draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Country', 'Relations', 'tie', 'what you think of them', 'what they think of you', 'causes for war against you', 'share of world power'].map(t => h('th', null, t)))), body))) }
++  draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, S.heads(draw))), body))) }
+ 
+ export { STATE }
+ 
+@@ -72,7 +74,7 @@ function negotiationsCard(all, me, N, wars, peace) {
+   return card(`${peace ? 'Peace Conferences' : 'Negotiations'} (${open.length} open)`, go,
+     table([{ key: 'with', label: 'with', render: n => N(other(n)) }, { key: 'state', label: 'state', render: n => badge({ open: 'open', concluded: 'agreed', withdrawn: 'broken off' }[n.state] ?? n.state, n.state === 'open' ? 'ok' : n.state === 'concluded' ? 'muted' : 'warn') }, { key: 'terms', label: 'on the table', render: terms },
+       { key: 'signed', label: 'signed by', render: n => (n.state === 'open' ? [n.accepted[side(n)] ? 'you' : null, n.accepted[them(n)] ? N(other(n)) : null].filter(Boolean).join(', ') || 'nobody' : '') },
+-      { key: 'meter', label: 'how ready they are (100% = they sign)', render: n => (n.state === 'open' ? (n.terms.length || n.kind === 'peace' ? share(n.approval[them(n)]) : '\u2014') : ended(n)) }, { key: 'x', label: '', render: n => (n.state === 'open' ? h('button', { onclick: () => openTalks({ id: n.id }) }, 'Open') : '') }], ng, { empty: peace ? (wars.length ? 'No Peace Conference has been opened.' : 'You are at peace.') : 'No negotiations.' })) }
++      { key: 'meter', label: 'how ready they are (100% = they sign)', render: n => (n.state === 'open' ? (n.terms.length || n.kind === 'peace' ? share(n.approval[them(n)]) : '\u2014') : ended(n)) }, { key: 'x', label: '', render: n => (n.state === 'open' ? h('button', { onclick: () => openTalks({ id: n.id }) }, 'Open') : '') }], ng, { id: peace ? 'talks:peace' : 'talks', empty: peace ? (wars.length ? 'No Peace Conference has been opened.' : 'You are at peace.') : 'No negotiations.' })) }
+ const actsButton = () => h('button', { id: 'open-acts', onclick: () => openActs() }, 'Unilateral act\u2026')
+ export async function render(app) {
+   const u = app.ui, tab = u.tab.Diplomacy ?? 'Countries', me = app.me(), N = namer(app.client.state), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Diplomacy = t; await renderAll() }))
+diff --git a/tests/messages.test.js b/tests/messages.test.js
+index 0d04ec0..39d3071 100644
+--- a/tests/messages.test.js
++++ b/tests/messages.test.js
+@@ -4,9 +4,10 @@ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { EngineClient } from '../src/client/engineClient.js'
+-import { turnMessages, placeOfOrder, provincesOfPlace } from '../src/client/messages.js'
++import { turnMessages, placeOfOrder, provincesOfPlace, newsEndRun } from '../src/client/messages.js'
+ import { TurnReport } from '../src/engine/engine.js'
+ import { geometry } from '../src/ui/hexmap.js'
++import { sorting } from '../src/ui/dom.js'
+ import { focusOn, limits, toMap, hitAt } from '../src/ui/mapview.js'
+ const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+ const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
+@@ -47,3 +48,19 @@ test('the map moves to a place: it is in view, and one province is not blown up
+ test('under the cursor: armies at their marker, a fortress on its border, else the province', () => {
+   const hexes = [{ x: 4, y: 4 }, { x: 5, y: 4 }], armies = [{ id: 'a', position: 'p:4,4' }, { id: 'b', position: 'p:4,4' }], forts = [['p:4,4', 'p:5,4']], at = (x, y) => hitAt(g, 1, hexes, armies, forts, x, y), [ax, ay] = g.ctr(4, 4), [bx, by] = g.ctr(5, 4)
+   assert.deepEqual(at(ax, ay).armies.map(a => a.id), ['a', 'b']); assert.deepEqual(at((ax + bx) / 2, ay).fort, forts[0]); assert.deepEqual(at(bx, by + 5), { province: 'p:5,4' }); assert.equal(at(-500, -500), null) })
++
++test('messages never end a run of 1 to 100 turns; an endless run they do, except for the observer', () => {
++  for (const n of [1, 5, 100]) { assert.equal(newsEndRun(n, false), false); assert.equal(newsEndRun(n, true), false) }
++  assert.equal(newsEndRun(Infinity, false), true); assert.equal(newsEndRun(Infinity, true), false)
++})
++
++test('a table keeps its sorting and page when drawn anew, apart from other tables', () => {
++  const made = globalThis.document, el = () => ({ attrs: {}, on: {}, setAttribute(k, v) { this.attrs[k] = v }, addEventListener(k, f) { this.on[k] = f }, append() {}, classList: { add() {} }, style: {} })
++  globalThis.document = { createElement: el, createTextNode: String }
++  try {
++    const cols = [{ key: 'name', label: 'Name' }, { key: 'n', label: 'N', num: true }], rows = [{ name: 'a', n: 2 }, { name: 'b', n: 3 }, { name: 'c', n: 1 }], order = S => S.rows(rows).map(r => r.name).join('')
++    const first = sorting('test:one', cols, 'n'), heads = first.heads(() => {}); assert.equal(order(first), 'bac', 'the default')
++    const click = e => (e.on.click ?? e.onclick)(); click(heads[0]); assert.equal(order(first), 'cba'); click(heads[0]); assert.equal(order(first), 'abc'); first.page(2)
++    const again = sorting('test:one', cols, 'n'); assert.equal(order(again), 'abc'); assert.equal(again.at, 2); assert.equal(order(sorting('test:two', cols, 'n')), 'bac')
++  } finally { globalThis.document = made }
++})
+diff --git a/tests/war.test.js b/tests/war.test.js
+index 79e1cd0..d5c443d 100644
+--- a/tests/war.test.js
++++ b/tests/war.test.js
+@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { EngineClient } from '../src/client/engineClient.js'
++import { siegeForecast } from '../src/modules/war/readouts.js'
+ import { stepAllowed, findPath } from '../src/modules/war/graph.js'
+ const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+ const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); c.ruleset.tuning['mig.rate'] = { value: 0, status: 'test' }; return c }      // migration off: these tests assert exact stocks and casualties
+@@ -40,6 +41,16 @@ test('battle: the larger, better-supplied army wins; casualties come out of orig
+   assert.ok(c.state.polity.cells[a.cell.key].population <= popBefore)
+   const survivors = armiesOf(c, 'kerinia').filter(x => x.id === ak.id); assert.ok(survivors.length === 0 || survivors[0].units.some(id => c.state.war.units[id].cohesion < 0.9), 'loser destroyed or shaken (it lost cohesion)')
+ })
++test('siege forecast: null outside hostile land; with every army of the Country it is what the siege gains in a turn, also for an army that is leaving', async () => {
++  const c = await boot(); await war(c); await field(c, V, 'p:7,6', 0.9); const av = armiesOf(c, 'vantiria')[0], target = 'p:8,6', at = () => siegeForecast(c.ctx(), c.state.war.armies[av.id])
++  assert.equal(at(), null, 'at home there is nothing to besiege')
++  await c.submit({ actor: V, type: 'orderMove', params: { armyId: av.id, to: target } }); for (let i = 0; i < 14 && !c.state.war.sieges[target]; i++) await c.endTurn()
++  const f = at(), before = c.state.war.sieges[target].progress, need = c.ctx().T('war.siege.capture'); assert.ok(f && f.begun && f.speed > 0, JSON.stringify(f)); assert.equal(f.province, target); assert.equal(f.holder, 'kerinia')
++  assert.ok(Math.abs(f.progress - before / need) < 1e-9); assert.equal(f.turns, Math.max(1, Math.ceil((1 - f.progress) / f.speed - 1e-9))); assert.equal(f.leaving, false)
++  const ctx = c.ctx(), army = ctx.state.war.armies[av.id], state = JSON.stringify(ctx.state.war)
++  assert.equal(siegeForecast(ctx, { ...army, destination: 'p:7,6' }).leaving, true); assert.equal(siegeForecast(ctx, { ...army, destination: 'p:7,6' }).own, f.own, 'the same figures while marching off'); assert.equal(JSON.stringify(ctx.state.war), state, 'reading changes nothing')
++  await c.endTurn(); const gained = ((c.state.war.sieges[target]?.progress ?? need) - before) / need; assert.ok(Math.abs(gained - f.speed) < 0.05, `forecast ${f.speed}, gained ${gained}`)
++})
+ test('siege -> occupation -> peace: capture raises security grievance; ratified peace cedes the province and Regions re-derive with totals conserved', async () => {
+   const c = await boot(); c.ruleset.tuning['war.siege.turns'] = { value: 2, status: 'placeholder' }; await war(c)
+   await field(c, V, 'p:7,6', 0.9); const av = armiesOf(c, 'vantiria')[0]; const target = 'p:8,6'

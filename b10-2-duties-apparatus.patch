@@ -1,0 +1,468 @@
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 7d2bf9150d99e0f46dd9c9a26c725f03a0d6085d..c19a5ca61c85383178d62365c63fc6be91060915 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -366,7 +366,7 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
+ | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
+ | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
+ | Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
+-| Corvée (0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
++| Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
+ | Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not somebody holds a local court there. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
+ | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
+ | Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index baddb7ed088996f8368e7e30e46780cf796f21ca..7afaf61611e98dc91bfd2a042b91255e9409e102 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -62,10 +62,10 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ 
+ ### Workspace (top-level enum, replaces Screen)
+ ```
+-Workspace ∈ { Map, Apparatus, Polity, Economy, World }          // Apparatus before Polity
++Workspace ∈ { Map, Polity, Economy, Military, Diplomacy }       // Apparatus is a tab of Polity (designer, 2026-12-28)
+ Map       — lens picker; renderings: map | regions | table | detail
+-Apparatus — C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
+-Polity    — tabs: Questions | Estates | Nations | Laws | Government
++Polity    — tabs: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government
++            Apparatus: C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
+ Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
+ World     — tabs: Countries | Relations | Treaties | War
+ ```
+@@ -337,7 +337,7 @@ Its name in the game is **Unilateral act** (designer 2026-12-27). A modal screen
+ - An act that a Veto holder refuses is red with their names, and Send is off until it is gone.
+ 
+ ### Debate Screen (2026-12-26)
+-A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Apparatus.
++A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Polity > Apparatus.
+ - **Tabs**: one per deadline, earliest first; a tab holds every open debate ending then (the package, `administration__kb.md`).
+ - **Your package**: endorsed or added measures in **green**, an AI Government's own in **orange**; at the bottom, dotted, measures proposed for an earlier deadline and not implemented, explained on hover.
+   - **Edit** (designer 2026-12-27) opens a measure of the package with its own values: who, how much, how long. The changed measure takes its place, and vetoes, vote and prognosis are worked out again. A measure with nothing to set, or one made on another screen, has no Edit.
+@@ -394,7 +394,9 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
+   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
+   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
+-  - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Forced labour its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
++  - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Corvee its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
++  - *Names* (designer, 2026-12-28): the Duty is called **Corvee** on every screen, not "Forced labour". The two tax rates stand in the matrix as two rows, **Tax (Market)** and **Tax (Wealth)**; they are still one law, made in one place.
++  - *A window for one law* (designer, 2026-12-28): "Lay a Levy Duty" on the Mobilization tab opens only the levy with its target groups (Regions, Nations, Estates by ticks; Regions also by a click on the map), its check and its consequences. The map of the target groups takes clicks wherever it stands.
+   - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
+   - *Say in government* (designer, 2026-12-28): the Council seat and the Assembly seat, each with ticks for its domains; founding and closing the Council and, by Region, the Assemblies (Regions with a claim are marked); all Vetoes stand behind **one line, "Veto"**, which opens to one entry per domain with Strong / Weak / None. The matrix folds its Veto rows in the same way.
+   - All of this is part of **Rights** (designer, 2026-12-28), not a chapter of its own; the same in debates. Founding holds for the Country, whatever the target groups.
+@@ -413,7 +415,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+ - *Government*: Ledger summary, observed Portrait (action record), amalgam
+   readout (whose wishes the record serves), Emergency Powers status.
+ 
+-**Apparatus** — pool blend producing C/C/O (labour per pool), Allocation Dials
++**Apparatus** (a tab of Polity, before Government) — pool blend producing C/C/O (labour per pool), Allocation Dials
+ for Control and Observation, Emergency Powers commitment with its derived
+ per-turn cost, Government propaganda draw on Coordination, audit/investigation
+ events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
+@@ -587,7 +589,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Interaction Principles (2026-12-27) = 3
+   - Data Structures > Shell (persistent across workspaces) = 3
+-  - Data Structures > Workspace (top-level enum, replaces Screen) = 3
++  - Data Structures > Workspace (top-level enum, replaces Screen) = 4
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
+   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3
+@@ -608,7 +610,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+   - Data Structures > Negotiation Screen (2026-12-25) = 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2
+   - Data Structures > Debate Screen (2026-12-26) = 8
+-  - Data Structures > Workspace Specs = 18
++  - Data Structures > Workspace Specs = 19
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 2
+   - Data Structures > Actions (UI-level) = 4
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index ab9e52800a505ceabe5acd77b607c6aace692fdf..284a329005efa32e809721e97642dda973b2b431 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -36,12 +36,12 @@ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entit
+ ### Workspace (top-level enum, replaces Screen)
+ Code: `ui/app.js` (`WORKSPACES`), views in `ui/views/*.js`
+ ```js
+-WORKSPACES = {Map, Polity, Apparatus, Economy, World}      // code order; kb order puts Apparatus before Polity
++WORKSPACES = {Map, Polity, Economy, Military, Diplomacy}   // Apparatus: `views/apparatus.js`, drawn by `views/polity.js` as a tab
+ Map: lens picker + modes Map | Table | Detail (no `regions` mode)      Apparatus: one page (pool bars, Control/Observation dial tables, Spending, propaganda, and since 2026-11-21 the Question slate and debates card, since 2026-11-29 the Emergency Powers card)
+ Polity: Questions | Estates | Laws | Government (no Nations tab)       Economy: view `views/economy.js` over the `economy` readout (tab set not re-read)
+ World: Countries | Relations | Treaties | War                          every view = render(app, {ests}) → DOM node; errors render as a <pre class="err">
+ ```
+-- **(code-led)** order Map, Polity, Apparatus, Economy, World; no Nations tab, no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
++- **(code-led)** no Regions mode, Region card absent. Every non-Map view scrolls vertically; the canvas map sits in its own card.
+ - **(target)**: Nations tab readout `nations(country)` — presence by Region, core strength, Sympathy, titular status, Preference baseline vs current, Nation-level Rights/Duties summary — needs `derive.nations` (`nations__spec.md`, target).
+ 
+ ### Scope (one syntax, shared with Rights/Duties/Control/Requisition)
+@@ -221,6 +221,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
+ - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
+ - **Polity — lists of sized Duties (2026-12-28; `ui/lawPanel.js` `LISTS`)**: `field` = where the list goes (`goods` | `pools`), values `state.<good>` / `pool.<pool>` = false for what is left out; all ticked = no list, none ticked = value 0. `lawFacts` gives `stateGoods [{id, worth, on}]`, `labourPools [{id, workers, worth, on}]`, `sales`; `rules` gives `labourPools`, `skilledGoods`. `editOf` takes both to reopen a law.
++- **Polity — one law, tax rows (2026-12-28)**: `openLaws(chapter, {only})`, `only` = `<kind>:<id>`, shows `lawPanel(kind, id)` without chapters, all filters unfolded; `openDraft('reformRightsDuties', {only})` leads there. `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+ - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `vetoLine` (one `<details>` for all Vetoes, values 'strong' | 'weak' | 'remove'), `assemblyEntry` / `assemblyActs`, both part of the panel `rights` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden` and `assembly {assemblies, turns, share, passes, against}`. The matrix folds the Veto rows behind `#veto-row`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+@@ -349,7 +350,7 @@ Code: per-rule notes
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
+   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
+   - Data Structures > Shell (persistent across workspaces) = 3 / -
+-  - Data Structures > Workspace (top-level enum, replaces Screen) = 3 / -
++  - Data Structures > Workspace (top-level enum, replaces Screen) = 4 / -
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
+   - Data Structures > Map Symbols and Army Markers (2026-11-10) = 3 / -
+@@ -370,7 +371,7 @@ Code: per-rule notes
+   - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
+   - Data Structures > Debate Screen (2026-12-26) = 8 / 8
+-  - Data Structures > Workspace Specs = 18 / -
++  - Data Structures > Workspace Specs = 19 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
+   - Data Structures > Debug Mode = 1 / -
+   - Data Structures > Actions (UI-level) = 4 / -
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+index 80b463bc5c195d0b957abbf407b618e8771409a4..5bcb93dfc5d6fed5fe308f912c1853cf4cfd6e68 100644
+--- a/src/client/lawWords.js
++++ b/src/client/lawWords.js
+@@ -34,7 +34,7 @@ export const DUTY = {
+   Requisition: { name: 'Feeding the army', doc: 'In war, armies take food and goods from them. In peace it takes nothing.' },
+   Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
+   SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of the goods you choose goes from their workshops into your stock, unpaid, before anything is sold.' },
+-  Corvee: { name: 'Forced labour', doc: 'This share of the labour pools you choose works unpaid: on roads, depots and ruined fortresses, or for whoever holds the local court there.' },
++  Corvee: { name: 'Corvee', doc: 'This share of the labour pools you choose works unpaid: on roads, depots and ruined fortresses, or for whoever holds the local court there.' },
+   RoadWork: { name: 'Road building', doc: 'This share of all their work, except soldiers, builds roads in their region, unpaid. A local court does not change that.' },
+   Hospitality: { name: 'Housing officials and troops', doc: 'They feed your troops who stand in their region: up to 30% of what an army needs, at their own cost.' },
+   LoyaltyOath: { name: 'Oath of loyalty', doc: 'They obey more of their own will, but every disappointment grows larger.' },
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 5206478d9c20d3dc440b907bd9ddca37e30a483a..0fe68601d04a40b22c22827b18f534a2b3add247 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -75,7 +75,8 @@ export const readouts = {
+     for (const [kind, defs] of [['rights', ctx.ruleset.rights ?? {}], ['duties', ctx.ruleset.duties ?? {}]]) for (const [id, def] of Object.entries(defs)) {
+       const entries = law[kind]?.[id] ?? [], cs = {}
+       for (const col of cols) { const covered = cells.filter(c => covers(col.scope, c.key, sc)), vals = [...new Set(covered.map(c => JSON.stringify(kind === 'rights' ? ctx.derive.polity.right(c.key, id) : ctx.derive.polity.duty(c.key, id) ?? null)))]
+-        cs[col.key] = { value: vals.length === 1 ? JSON.parse(vals[0]) : null, mixed: vals.length > 1, overridden: entries.some(e => JSON.stringify(e.scope) === JSON.stringify(col.scope)), cells: covered.length } }
++        const overridden = entries.some(e => JSON.stringify(e.scope) === JSON.stringify(col.scope)), told = values => ({ value: values.length === 1 ? values[0] : null, mixed: values.length > 1, overridden, cells: covered.length })
++        cs[col.key] = { ...told(vals.map(v => JSON.parse(v))), ...(id === 'Taxation' ? { parts: Object.fromEntries(['market', 'wealth'].map(x => [x, told([...new Set(vals.map(v => JSON.parse(v)?.[x] ?? 0))])])) } : {}) } }
+       rows.push({ kind, id, valueType: def.valueType ?? null, silentDefault: def.silentDefault ?? null, entries: structuredClone(entries), cols: cs }) }
+     return { columns: cols, rows, convergence: convergenceCandidates(ctx), mobilityGap: structuredClone(ctx.state.polity.mobilityGap?.[country] ?? {}) } },
+   govCard(client, ctx, { country }) {
+diff --git a/src/client/readoutsBreakdown.js b/src/client/readoutsBreakdown.js
+index c294422ead9f502bc93b521aa8aa3856f4342b38..99eaa1274bf41198fdbc3b9b12db90c0438f7f76 100644
+--- a/src/client/readoutsBreakdown.js
++++ b/src/client/readoutsBreakdown.js
+@@ -12,7 +12,7 @@ const MOD = { req: g => `${g} requisitioned`, warreq: g => `${g} taken for the a
+ const FAIR = { loss: () => 'Lost Rights or new Duties', default: () => 'The debtor defaulted on them', debate: () => 'A debate ended without an answer', petition: () => 'Their petition was ignored', promise: () => 'The Government has not kept its promise' }
+ const AXIS = { extraction_investment: 'extraction or investment', homogenizing_pluralist: 'one culture or many', fervor_secular: 'faith or secular rule', ruthlessness_restraint: 'ruthlessness or restraint', conservatism_reformism: 'tradition or reform' }
+ const FACTOR = { delivery: 'Not enough delivered', fairnessGap: 'Gives more than its standing returns', nonTitular: 'Not a titular Nation', suppression: 'Its culture is suppressed', titularEase: 'Titular Nation, culture supported', accommodation: 'Its culture is accommodated', assemblyClaim: 'Has an Assembly seat, but no Assembly', dependency: 'The Country depends on another',
+-  immunity: 'No court can judge them', courtSafety: 'Safe from the courts', lawless: 'Neighbours stand above the courts', marriage: 'They may not marry freely', corvee: 'Forced labour', roadwork: 'Road building' }
++  immunity: 'No court can judge them', courtSafety: 'Safe from the courts', lawless: 'Neighbours stand above the courts', marriage: 'They may not marry freely', corvee: 'Corvee', roadwork: 'Road building' }
+ const FLOW = { subsidies: 'Production subsidies', governmentPurchases: 'Goods sold to the Government', governmentGrants: 'Promised money paid by the Government', tariffs: 'State tariffs', estateTariffs: 'Local tolls', rituals: 'Rituals performed', debtService: 'Interest and repayments', loans: 'New loans' }
+ function modLabel(ctx, id) { const [head, ...rest] = id.split('.')
+   if (head === 'att') { const e = ctx.state.polity.log.find(x => x.id === rest.join('.')); return e ? `Blamed on the Government: ${words(e.action_type)}` : 'Blamed on the Government' }
+diff --git a/src/client/termWords.js b/src/client/termWords.js
+index b25c5c018e2de27d6f2de77a1b645a1e2221f8b6..e7b575386d4f1fc385501d96d21fcf6639a0d356 100644
+--- a/src/client/termWords.js
++++ b/src/client/termWords.js
+@@ -5,7 +5,7 @@ export const LAW = {
+   'Veto.retinue': 'a veto over retinues', 'Veto.treaty': 'a veto over foreign policy', 'Veto.taxLaw': 'a veto over taxes', LocalJurisdiction: 'their own local courts', Petition: 'the right to petition', Retinue: 'a retinue', MarriageAutonomy: 'freedom to marry', MovementAutonomy: 'freedom to move',
+   LegalImmunity: 'immunity from the courts', SkilledLabourPermissions: 'access to skilled trades', MarketAccess: 'access to markets', ForeignTradeAccess: 'the right to trade abroad', Minting: 'the right to mint coin', Lending: 'the right to lend money', TradeInfraConstruction: 'the right to build trade routes',
+   Settlement: 'the right to settle new land', TariffExemption: 'freedom from tariffs', EstateMobility: 'movement between estates',
+-  Taxation: 'their taxes', Levy: 'their levy of soldiers', SkilledLabourDuty: 'their skilled labour duty', Requisition: 'the goods taken from them', Corvee: 'their forced labour', RoadWork: 'their road building', Hospitality: 'their duty to house the army', LoyaltyOath: 'their oath of loyalty', Demotion: 'the lowering of their estate' }
++  Taxation: 'their taxes', Levy: 'their levy of soldiers', SkilledLabourDuty: 'their skilled labour duty', Requisition: 'the goods taken from them', Corvee: 'their Corvee', RoadWork: 'their road building', Hospitality: 'their duty to house the army', LoyaltyOath: 'their oath of loyalty', Demotion: 'the lowering of their estate' }
+ export const DOMAINS = { war: 'war and peace', taxLaw: 'taxes', treaty: 'foreign policy', market: 'market rules', retinue: 'retinues', administration: 'administration' }
+ /** The joint spheres of a confederation. */
+ export const SPHERE = { war: { l: 'War', doc: 'Declaring war and annexing land.' }, treaty: { l: 'Foreign policy', doc: 'Treaties, sanctions and recognising rebels.' }, market: { l: 'Markets', doc: 'Rules on who may trade, and goods taken by order.' }, taxLaw: { l: 'Taxes and tariffs', doc: 'Tax law and the general tariff.' }, administration: { l: 'Administration', doc: 'Regions, control and who may move between estates.' }, retinue: { l: 'Retinues', doc: 'Retinues of the estates.' } }
+diff --git a/src/ui/app.js b/src/ui/app.js
+index e7a50d4349a5bbce4bde18e6fe56a6a8fe25a2ab..4a77834e5eb6f6aa5864b59e6222aae332dd53fa 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -12,7 +12,6 @@ import { slider } from './bundleForm.js'
+ import { mobilizeFrom } from './views/mobilize.js'
+ import * as mapView from './views/map.js'
+ import * as polityView from './views/polity.js'
+-import * as apparatusView from './views/apparatus.js'
+ import * as economyView from './views/economy.js'
+ import * as militaryView from './views/military.js'
+ import * as worldView from './views/world.js'
+@@ -27,7 +26,7 @@ import { namer } from '../client/negotiationScreen.js'
+ 
+ const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+-export const WORKSPACES = { Map: mapView, Apparatus: apparatusView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
++export const WORKSPACES = { Map: mapView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
+ const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates' }      // standing commitments the ledger can release, and the form that does it
+ export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, back: [], fwd: [], runN: 5 }, rules: null }
+ app.q = (name, args = {}) => app.client.query(name, args)
+@@ -176,7 +175,7 @@ async function draftOptions() {
+ 
+ export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+-  if (!take && LAW_CHAPTER[type]) return openLaws(LAW_CHAPTER[type])      // laws are made in one window
++  if (!take && LAW_CHAPTER[type]) return openLaws(LAW_CHAPTER[type], { only: preset.only ?? null })      // laws are made in one window
+   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+index 49e015cc01fd95d1f8e8939b022f2b27053a713e..3d73c027b77fc8f75db52eb73710b8bf091162af 100644
+--- a/src/ui/lawPanel.js
++++ b/src/ui/lawPanel.js
+@@ -29,7 +29,7 @@ const MEANS = {
+   Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
+     return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
+   RoadWork: (F, v) => { const men = sum(F.labourPools.map(p => p.workers)), known = F.labourPools.every(p => p.worth !== null), lost = known ? sum(F.labourPools.map(p => p.worth)) * v : null
+-    return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Forced labour comes first: both together never take more than all their work.` },
++    return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Corvee comes first: both together never take more than all their work.` },
+   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
+   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. An oath of this size adds ${pct(F.lawKeys['law.oath.voluntary'] * v)}, and makes each new grievance ${pct(F.lawKeys['law.oath.grievance'] * v)} larger.`,
+   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
+@@ -38,8 +38,8 @@ const MEANS = {
+ const PASSED = { Levy: 'their trained men', SkilledLabourDuty: 'these goods', Requisition: 'what is asked of them', Corvee: 'their work in these pools', RoadWork: 'their work' }
+ function passedOn(id, F, v, corvee) {
+   if (!PASSED[id] || !(v > 0)) return []
+-  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (forced labour ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the forced labour they do anyway.' : 'It comes on top of their own share.'}` : null,
+-    F.courtHolders > 0 ? 'Those with a local court pass this on to people of their region who owe both this and forced labour. You get as much as before, but from others.' : null] }
++  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
++    F.courtHolders > 0 ? `Those with a local court pass this on to people of their region ${id === 'Corvee' ? 'who owe it too' : 'who owe both this and Corvee'}. You get as much as before, but from others.` : null] }
+ /** Lines under one entry. `v` = the chosen size, null = no change. */
+ function hints(kind, id, F, v, has = () => true, corvee = 0) {
+   const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now, has)
+@@ -50,7 +50,7 @@ function hints(kind, id, F, v, has = () => true, corvee = 0) {
+ const LISTS = {
+   TariffExemption: { mark: 'free', add: 'Free from tariffs', remove: 'Pays tariffs', title: 'Goods without tariffs for them:', items: F => F.tariffGoods.map(g => ({ id: g.id, label: g.id, on: g.free })), entry: (ids, all) => (!ids.length ? { value: false } : ids.length === all.length ? { value: true } : { value: true, goods: ids }) },
+   SkilledLabourDuty: { mark: 'state', field: 'goods', title: 'Goods they make for the state:', items: F => F.stateGoods.map(g => ({ id: g.id, label: g.id, on: g.on })) },
+-  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools that are forced:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
++  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools under Corvee:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
+   SkilledLabourPermissions: { mark: 'trade', add: 'Choose the trades', remove: 'Close all', title: 'Trades open to them:', items: F => F.trades.map(t => ({ id: t.id, label: `${t.id} (${num(t.workers)})`, on: t.open })), entry: (ids, all) => ({ value: ids.length === all.length ? 'all' : ids }) },
+ }
+ /** The ticks of a list, with one tick for all of them. `changed` is called after each tick. */
+@@ -64,8 +64,9 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
+   for (const x of items) V[`${L.mark}.${x.id}`] = x.on }
+ 
+ 
+-export function lawPanel(kind) {
+-  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
++/** `only` = the one entry the panel shows (a window for a single law). */
++export function lawPanel(kind, only = null) {
++  const ids = P => P.rules[kind].filter(id => (only ? id === only : id !== 'Taxation')), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
+   function entry(P, V, F, id) {
+     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
+     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
+diff --git a/src/ui/views/apparatus.js b/src/ui/views/apparatus.js
+index b562b6ce92f35ac950c5a092dfe956fbd54b241f..4c5cdcf335f12cc8acb7e87755fd6091f1f3768c 100644
+--- a/src/ui/views/apparatus.js
++++ b/src/ui/views/apparatus.js
+@@ -1,4 +1,4 @@
+-// ui/views/apparatus.js — Apparatus workspace: the three administrative pools (Control / Coordination / Observation), the Allocation Dials, propaganda, requisitions, the Question slate, the assemblies and Emergency Powers.
++// ui/views/apparatus.js — Polity › Apparatus: the three administrative pools (Control / Coordination / Observation), the Allocation Dials, propaganda, requisitions, the Question slate, the assemblies and Emergency Powers.
+ import { h, card, kv, bar, table, fmt, badge } from '../dom.js'
+ import { dialWidget } from '../extras.js'
+ import { openDraft, renderAll } from '../app.js'
+@@ -23,7 +23,7 @@ export async function render(app) {
+   const em = sl.emergency ?? { active: false }
+   const emergency = card('Emergency Powers', em.active ? kv({ 'Relative Control boost': f2(em.magnitude), 'Control ×': f2(em.control), 'Coordination ×': f2(em.coordination), 'Observation ×': f2(em.observation), 'Needs answered': (em.addresses ?? []).join(', ') || '—', 'Crisis severity': f2(em.severity), 'Mean acceptance': f2(em.acceptance), 'Legitimacy cost per turn (Fairness modifier on every cell)': f2(em.costPerTurn, 3) }) : h('p', { class: 'muted' }, 'Not declared.'),
+     h('div', { class: 'row' }, h('button', { id: 'draft-emergency', onclick: () => openDraft('declareEmergencyPowers') }, em.active ? 'Replace the declaration' : 'Declare Emergency Powers'), em.active ? h('button', { onclick: () => openDraft('liftEmergencyPowers') }, 'Lift') : null))
+-  return h('div', null, h('div', { class: 'row toolbar' }),
++  return h('div', null,
+     card('Administrative pools (CCO)', h('div', { class: 'stack' }, pools.map(([n, v, made, t]) => h('div', { class: 'row' }, h('span', { class: 'lbl' }, n), bar(v / total, { tone: t }), `${fmt(v, 0)} (produced ${fmt(made, 0)})`))),
+       kv({ 'Control bonus (Demotion)': g.controlBonus, 'Martial-law cost': g.martialCost, 'Propaganda draw (Coordination)': g.propagandaDraw })),
+     slate, emergency,
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+index e368b92b778ba2d769fb443b48bf726ff1f17ff7..38c1318fa6d180abfe29b69a782e00f82c983b3a 100644
+--- a/src/ui/views/laws.js
++++ b/src/ui/views/laws.js
+@@ -2,11 +2,12 @@
+ import { h, badge } from '../dom.js'
+ import { app, renderAll } from '../app.js'
+ import { slider } from '../bundleForm.js'
++import { lawPanel } from '../lawPanel.js'
+ import { PANELS, whoCard, blankEditor } from './measures.js'
+ import { actText } from './debate.js'
+ import { measureFacts } from '../../client/measureFacts.js'
+ import { realmFacts, checkLaws, lawOrders, lawEffect, subjectOf, LawForecast } from '../../client/lawBook.js'
+-import { POLICY, bodyName } from '../../client/lawWords.js'
++import { POLICY, bodyName, lawWord } from '../../client/lawWords.js'
+ 
+ const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+ const given = (V, k) => V[k] !== undefined && V[k] !== ''
+@@ -45,20 +46,22 @@ const CHAPTERS = [...['rights', 'duties', 'taxes', 'requisition'].map(id => [id,
+ export const LAW_CHAPTER = { reformRightsDuties: 'rights', setAssembly: 'rights', setTaxLaw: 'taxes', placeRequisition: 'requisition', setTariff: 'tariffs', setSubsidy: 'subsidies', setPriceBand: 'priceBands', setBorderPolicy: 'border', setPlanningPosture: 'border', setTitularNations: 'nations', setAssimilationPolicy: 'nations', answerAutonomy: 'nations', setMobilityGap: 'estates', declareConvergence: 'estates' }
+ 
+ const ui = { forecast: null, client: null, run: 0 }
+-/** Opens the window. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
+-export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null } = {}) {
++/** Opens the window. `only` = 'rights:<id>' | 'duties:<id>': a window with this one law and its target groups. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
++export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null, only = null } = {}) {
++  const [oneKind, oneId] = only?.split(':') ?? [], shown = only ? [[oneKind, { [oneKind]: { title: lawWord(oneKind, oneId).name, ...lawPanel(oneKind, oneId) } }]] : CHAPTERS, sets = Object.fromEntries(shown); if (only) chapter = oneKind
+   const me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, open = new Set([chapter]), forced = new Set()
++  if (only) for (const k of ['nation', 'estate', 'region']) E.open.add(k)
+   for (const k of ['nation', 'estate', 'region']) if (scope?.[k]) E.pick[k].add(scope[k])
+   let V = {}, kept = [], bodies = {}, seen = '', checks = []
+   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
+   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
+   const who = await whoCard(d, E, () => redraw(true)), realm = realmFacts(app.client, { country: me })
+   const params = id => { const keys = who.keys(); return { rules: app.rules, relevant: new Set(), drafted: {}, refresh: () => draw(id), scope: who.scope(), keys, realm, goods: [...app.rules.goods], facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
+-  const draw = id => { const def = Object.fromEntries(CHAPTERS)[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
+-  const redraw = scopedOnly => { for (const [id, set] of CHAPTERS) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
++  const draw = id => { const def = sets[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
++  const redraw = scopedOnly => { for (const [id, set] of shown) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
+ 
+   /** The laws chosen now; a chapter that is not complete says why. */
+-  const chosen = () => { const problems = [], live = CHAPTERS.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
++  const chosen = () => { const problems = [], live = shown.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
+     try { const P = params(id); return set[id].scoped && !P.keys.length ? [] : set[id].acts(P, V) } catch (e) { problems.push(e.message); return [] } })
+     const now = new Set(live.map(subjectOf)); return { acts: [...kept.filter(a => !now.has(subjectOf(a))), ...live], problems, live } }
+   const list = h('div', { id: 'law-list' }), result = h('div', { id: 'law-effect' }), foot = h('div', { class: 'row neg-foot' })
+@@ -78,7 +81,7 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
+       h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: it is in force at once, and those against it resent it as unfair')) }
+   const show = ({ acts, problems, live }) => {
+     const bad = checks.filter(c => !c.ok).length + problems.length
+-    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
++    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, only ? 'Nothing is changed yet. Choose the target groups and move the slider.' : 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
+       ...acts.map((a, i) => { const c = checks[i], s = subjectOf(a); return h('div', { class: `deb-measure ${c.ok ? 'bf-on' : 'bf-bad'}` }, h('span', null, actText(a), h('span', { class: 'muted' }, c.assembly && !c.imposed && !c.refusers.length ? ` (to the ${bodyName(c.assembly.assemblies)})` : c.dial ? ' (at once)' : ' (at the end of the turn)'), c.why ? h('div', { class: 'bf-why' }, `Not possible: ${c.why}`) : null,
+         c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: they obey, and resent it as unfair for long')) : null, c.overridden?.length ? h('div', { class: 'muted' }, `The weak veto of ${names(c.overridden)} is outweighed.`) : null, c.assembly && !c.refusers.length ? inAssembly(c, s) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
+       live.length ? h('button', { title: 'Keeps these laws in the list and clears the choices, so that you can set other laws for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
+@@ -103,7 +106,7 @@ export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focu
+     if (queued) app.ui.trayOpen = true
+     await renderAll() }
+ 
+-  const chapters = CHAPTERS.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
+-  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
++  const chapters = shown.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return only ? bodies[id] : h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
++  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, only ? lawWord(oneKind, oneId).name : 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
+   for (const e of ['input', 'change', 'click']) left.addEventListener(e, collect)
+   host.replaceChildren(sheet); redraw(); if (focus) left.querySelector(`[data-law="${focus}"]`)?.closest('details')?.setAttribute('open', ''), left.querySelector(`[data-law="${focus}"]`)?.scrollIntoView({ block: 'center' }) }
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index 31ab6434e35c35cd37f2bcb4a01e0f7e36c96f5e..46a0e487f9bec03d8503c19902af01fa3db28973 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -17,14 +17,17 @@ export async function whoCard(d, E, onChange = () => {}) {
+   const cells = all.map(c => ({ ...c, ...parseCellKey(c.key) }))
+   const raisers = () => (E.raisers ? new Set(d.issues.flatMap(i => i.header.raisers)) : null), target = () => targetScope(cells, E.pick, raisers(), E.fixed)
+   const regionPop = {}; for (const c of cells) regionPop[c.region] = (regionPop[c.region] ?? 0) + c.population
+-  const canvas = h('canvas', { class: 'deb-map' }), summary = h('p', { class: 'muted' })
++  const boxes = new Map()
++  const canvas = h('canvas', { class: 'deb-map', title: 'Click a province to choose its Region' }), summary = h('p', { class: 'muted' })
+   const mine = Object.values(map.hexes).filter(x => map.provinces[`p:${x.x},${x.y}`]?.owner === me)
++  let regionAt = () => null
+   const paint = () => {
+     const { list } = target(), hit = {}; for (const c of list) hit[c.region] = (hit[c.region] ?? 0) + c.population
+     summary.textContent = `Applies to ${list.length} groups, ${Math.round(list.reduce((s, c) => s + c.population, 0)).toLocaleString('en')} people. Orange: affected provinces (darker = more of the Region's people).`
+     if (!mine.length) return
+     const g = geometry(map.grid), at = mine.map(x => g.ctr(x.x, x.y)), xs = at.map(p => p[0]), ys = at.map(p => p[1])
+     const x0 = Math.min(...xs) - g.s, y0 = Math.min(...ys) - g.s, w = Math.max(...xs) + g.s - x0, hgt = Math.max(...ys) + g.s - y0, k = Math.min(330 / w, 200 / hgt)
++    regionAt = (px, py) => { const at = mine.map(x => [Math.hypot(g.ctr(x.x, x.y)[0] - (px / k + x0), g.ctr(x.x, x.y)[1] - (py / k + y0)), x]).sort((a, b) => a[0] - b[0])[0]; return at && at[0] <= g.s ? map.regions[`p:${at[1].x},${at[1].y}`] : null }
+     canvas.width = Math.ceil(w * k); canvas.height = Math.ceil(hgt * k)
+     const c2 = canvas.getContext('2d'); c2.setTransform(k, 0, 0, k, -x0 * k, -y0 * k)
+     for (const x of mine) { const [cx, cy] = g.ctr(x.x, x.y), r = map.regions[`p:${x.x},${x.y}`], share = regionPop[r] ? (hit[r] ?? 0) / regionPop[r] : 0
+@@ -34,8 +37,9 @@ export async function whoCard(d, E, onChange = () => {}) {
+   const section = (id, title, ...body) => h('details', { open: E.open.has(id), ontoggle: e => (e.target.open ? E.open.add(id) : E.open.delete(id)) }, h('summary', null, title), ...body)
+   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
+   const el = card('Target groups', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
+-    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
++    h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => { const el = tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))); boxes.set(`${dim}:${v}`, el.querySelector('input')); return el })))),
+     d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
++  canvas.onclick = e => { const box = canvas.getBoundingClientRect(), region = regionAt((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height), mark = boxes.get(`region:${region}`); if (mark) mark.click() }
+   paint()
+   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
+ }
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+index 3f22b822ab7c40e5f4b36a14a0ee56abab0795a2..66de6a2fb41f8681141457beec17dcb513d3a2c6 100644
+--- a/src/ui/views/mobilize.js
++++ b/src/ui/views/mobilize.js
+@@ -36,7 +36,7 @@ export async function mobilizationTab(f) {
+   const rows = table([{ key: 'region', label: 'Region', render: tick }, { key: 'levy', label: 'levies in the field', num: true }, { key: 'potential', label: 'can still send', num: true, render: r => r.potential || h('span', { class: 'muted' }, why.get(r.region) ?? '0') }, { key: 'state', label: 'upkeep per turn', render: upkeep, sort: r => (r.levy ? r.on.coin : 0) }, { key: 'queued', label: 'ordered this turn', render: queued }], f.regions)
+   draw()
+   // a Country that never laid the Duty on anyone has no levy at all: say so and lead to the reform
+-  const idle = f.regions.every(r => /Levy Duty/.test(why.get(r.region) ?? '')) ? h('div', { class: 'row', id: 'mob-duty' }, h('span', { class: 'bf-warn' }, 'Nobody in your country owes a levy, so no one can be called up.'), h('button', { class: 'primary', onclick: () => openDraft('reformRightsDuties', { entry: 'duties:Levy', value: 0.1 }) }, 'Lay a Levy Duty\u2026')) : null
++  const idle = f.regions.every(r => /Levy Duty/.test(why.get(r.region) ?? '')) ? h('div', { class: 'row', id: 'mob-duty' }, h('span', { class: 'bf-warn' }, 'Nobody in your country owes a levy, so no one can be called up.'), h('button', { class: 'primary', onclick: () => openDraft('reformRightsDuties', { only: 'duties:Levy' }) }, 'Lay a Levy Duty\u2026')) : null
+   return h('div', null, card('Standing army', h('b', { class: 'red' }, `${f.standing.men} men: ${coin(f.standing.cost.coin)}`), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setStandingShare') }, 'Set standing share'))),
+     card('Levies by Region', h('p', { class: 'muted' }, 'Tick the Regions here or on the map. How much of each levy to call up is chosen in the next step.'), idle, buttons, h('div', { class: 'split' }, rows, side))) }
+ 
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index 50eed7e4c3fa31012a217223073c09614b2ff949..ef32a3d9c3b5b0a7d2f349fb53d77f3b2071948c 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -1,4 +1,4 @@
+-// ui/views/polity.js — Polity workspace: Questions | Estates | Laws | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
++// ui/views/polity.js — Polity workspace: Ledgers | Questions | Estates | Nations | Laws | Apparatus | Government. Estates/Laws/Questions respect the global Scope; Laws edits are Event Drafts for a chosen Scope.
+ import { h, card, tabs, table, fmt, bar, badge, tierTone, kv, rawView } from '../dom.js'
+ import { nationsTab } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+@@ -9,9 +9,10 @@ import { ordersCard } from './orders.js'
+ import { grantsCard } from './grants.js'
+ import { grievanceDebug } from './debugGrievance.js'
+ import { openLaws } from './laws.js'
++import { render as apparatus } from './apparatus.js'
+ import { lawWord } from '../../client/lawWords.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+-const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
++const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Apparatus', 'Government']
+ export async function render(app, { ests }) {
+   const u = app.ui, tab = u.tab.Polity ?? 'Ledgers', rows = ests.filter(e => matchesFilter(e, u.filter)), me = app.me()
+   const head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Polity = t; await renderAll() }))
+@@ -34,14 +35,15 @@ export async function render(app, { ests }) {
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+   if (tab === 'Laws') { const L = await app.q('laws', { country: me }), cols = L.columns, sc = app.scope()
+     const pend = []; for (const o of (await app.q('orders')).filter(o => o.type === 'reformRightsDuties')) { const pv = await app.q('preview', { order: o }); for (const e of o.params.entries) pend.push({ ...e, ok: pv.valid && !pv.blocked }) }
+-    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key], v = x.mixed ? 'varies' : lawValue(x.value)
+-      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawWord(r.kind, r.id).name} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaws(r.id === 'Taxation' ? 'taxes' : r.kind, { scope: c.scope, focus: `${r.kind}:${r.id}` }) }, v) }
+-    const lawRow = r => h('tr', null, h('td', { title: lawWord(r.kind, r.id).doc }, lawWord(r.kind, r.id).name), cols.map(c => cell(r, c))), vetoes = L.rows.filter(r => r.id.startsWith('Veto.'))      // every Veto stands behind one line
++    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key].parts?.[r.part] ?? r.cols[c.key], v = x.mixed ? 'varies' : lawValue(x.value)
++      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawName(r)} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaws(r.id === 'Taxation' ? 'taxes' : r.kind, { scope: c.scope, focus: `${r.kind}:${r.id}` }) }, v) }
++    const lawRow = r => h('tr', null, h('td', { title: r.part ? TAX_ROWS[r.part].doc : lawWord(r.kind, r.id).doc }, lawName(r)), cols.map(c => cell(r, c))), vetoes = L.rows.filter(r => r.id.startsWith('Veto.'))      // every Veto stands behind one line
+     const vetoRow = h('tr', { id: 'veto-row' }, h('td', null, h('button', { title: 'Show or hide every kind of Veto', onclick: () => { u.vetoRows = !u.vetoRows; return renderAll() } }, u.vetoRows ? 'Veto ▾' : 'Veto ▸')), cols.map(c => { const n = vetoes.filter(r => { const x = r.cols[c.key]; return x.mixed || x.value }).length; return h('td', { class: 'muted veto-n' }, n ? `${n} of ${vetoes.length}` : '—') }))
+-    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).flatMap(r => (!r.id.startsWith('Veto.') ? [lawRow(r)] : [r === vetoes[0] ? vetoRow : null, u.vetoRows ? lawRow(r) : null].filter(Boolean)))])))
++    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).flatMap(r => (r.id === 'Taxation' ? Object.keys(TAX_ROWS).map(part => lawRow({ ...r, part })) : !r.id.startsWith('Veto.') ? [lawRow(r)] : [r === vetoes[0] ? vetoRow : null, u.vetoRows ? lawRow(r) : null].filter(Boolean)))])))
+     return h('div', null, head, card('Laws · click a cell to change that law', h('div', { class: 'row' }, h('button', { class: 'primary', id: 'open-laws', onclick: () => openLaws() }, 'Change laws')), h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Highlighted cells have a law of their own; the others follow the law of a wider group.')),
+       card('Moving between estates and merging them', h('p', null, L.convergence.length ? `${L.convergence.length} pairs of estates have the same Rights and Duties and may merge: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
+         h('p', null, 'Limits on moving: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openLaws('estates') }, 'Change')))) }
++  if (tab === 'Apparatus') return h('div', null, head, await apparatus(app))
+   const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
+   return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': share(g.upkeepFraction), 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
+     ledgerCard(book), taxCard(book), await ordersCard(app, book), grantsCard(app), obligationsCard(app, book),
+@@ -53,6 +55,9 @@ export async function render(app, { ests }) {
+     g.autonomy?.length ? card('Demands for autonomy', h('ul', null, g.autonomy.map(d => h('li', null, `${d.nation}: ${d.status} (since turn ${d.since})`)))) : null,
+     g.requisitions.length ? card('Requisitions', h('ul', null, g.requisitions.map(r => h('li', null, `${r.target?.good ?? r.good} ${r.amount}`)))) : null)
+ }
++/** The tax law has two rates; the matrix gives each a row of its own. */
++const TAX_ROWS = { market: { name: 'Tax (Market)', doc: 'The share of what they sell that you take.' }, wealth: { name: 'Tax (Wealth)', doc: 'The share of their wealth that you take each turn.' } }
++const lawName = r => (r.part ? TAX_ROWS[r.part].name : lawWord(r.kind, r.id).name)
+ /** The value of a law in one cell of the matrix. */
+ const lawValue = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? '—' : Array.isArray(v) ? `${v.length} open` : v === true || v === 'all' ? '✓' : v === false ? '✗' : typeof v === 'number' ? share(v) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${share(x)}`).join(', ') : String(v))
+ const share = x => `${+((x ?? 0) * 100).toFixed(1)}%`
+diff --git a/tests/ui.test.js b/tests/ui.test.js
+index 3c1f8c07ed5e800853fff39a0228874d1557a0c6..bcf0bf845c6139b22e25cf4b271d6c8720dab781 100644
+--- a/tests/ui.test.js
++++ b/tests/ui.test.js
+@@ -6,6 +6,7 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { EngineClient } from '../src/client/engineClient.js'
+ import { scopeOf, scopeLabel, matchesFilter } from '../src/ui/scope.js'
+ import { FORMS, buildOrder, defaults } from '../src/ui/forms.js'
++import { lawWord } from '../src/client/lawWords.js'
+ const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+ const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (const law of Object.values(c.state.polity.law)) delete law.assemblies; return c }      // laws at once: assemblies are tested in assemblies.test.js
+ const V = { kind: 'government', country: 'vantiria' }, sum = a => a.reduce((s, x) => s + x, 0)
+@@ -61,3 +62,8 @@ test('world readouts: pair sheet, mirror and treaties reflect Diplomacy State',
+   const p = await c.query('pair', { a: 'vantiria', b: 'kerinia' }); assert.equal(p.treaties.length, 1); assert.deepEqual(Object.keys(p.leverage).sort(), ['cultural', 'diplomatic', 'economic', 'military'])
+   const t = await c.query('treaties', { country: 'vantiria' }); assert.equal(t.active.length, 1); assert.ok(t.axes.length > 5)
+ })
++test('laws: the tax law gives its two rates apart, each mixed on its own; the Duty is called Corvee', async () => {
++  const c = await boot(), law = c.state.polity.law[c.state.player] ??= { rights: {}, duties: {} }, estate = e => ({ kind: 'estate', estate: e })
++  law.duties.Taxation = [{ scope: { kind: 'empire' }, value: { market: 0.05, wealth: 0.02 }, declaredTurn: 0, seq: 0 }, { scope: estate('peasants'), value: { market: 0.1, wealth: 0.02 }, declaredTurn: 0, seq: 1 }]; c.version = (c.version ?? 0) + 1; c._view = null
++  const { parts } = (await c.query('laws', { country: c.state.player })).rows.find(r => r.id === 'Taxation').cols.empire
++  assert.equal(parts.market.mixed, true); assert.equal(parts.wealth.mixed, false); assert.equal(parts.wealth.value, 0.02); assert.equal(lawWord('duties', 'Corvee').name, 'Corvee') })
+diff --git a/tools/ui_smoke.py b/tools/ui_smoke.py
+index d7ab651edfa6c23f0933a5d8d2224c66297a9182..48f57712d5abb0abf633bd267ec03e798c89a74a 100644
+--- a/tools/ui_smoke.py
++++ b/tools/ui_smoke.py
+@@ -15,7 +15,7 @@ try:
+         pg.goto('http://localhost:8766/index.html'); pg.wait_for_selector('#map', timeout=20000)
+         ev = lambda js: pg.evaluate(js)
+         # 1 every workspace/tab renders without a view error
+-        for ws, tabs in {'Map': [], 'Polity': ['Questions', 'Estates', 'Laws', 'Government'], 'Apparatus': [], 'Economy': ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money'], 'Military': ['Armies', 'Strength', 'Mobilization', 'Wars'], 'Diplomacy': ['Countries', 'Relations', 'Treaties', 'Mirror']}.items():
++        for ws, tabs in {'Map': [], 'Polity': ['Questions', 'Estates', 'Laws', 'Apparatus', 'Government'], 'Economy': ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money'], 'Military': ['Armies', 'Strength', 'Mobilization', 'Wars'], 'Diplomacy': ['Countries', 'Relations', 'Treaties', 'Mirror']}.items():
+             pg.click(f'#ws-{ws}'); pg.wait_for_timeout(250)
+             for t in tabs: pg.click(f'button.tab:text-is("{t}")'); pg.wait_for_timeout(200)
+             check(f'{ws} renders ({len(tabs)} tabs)', pg.locator('pre.err').count() == 0, pg.locator('pre.err').first.inner_text() if pg.locator('pre.err').count() else '')

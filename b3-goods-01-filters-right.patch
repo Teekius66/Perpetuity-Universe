@@ -1,0 +1,140 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index ca5960e..6fd1ffe 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -293,7 +293,7 @@ Decision Log visibility (public / covert).
+   - **White Peace (2026-12-03, designer)**: when the table holds no obligatory term and no accepted optional term, the row is headed **White Peace** instead of an empty list, with the explanation: *"Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."* It can be signed off like any other table. A table that holds only optional terms reads **White Peace unless an optional term is accepted**. The label is drawn from War's derived `white_peace` readout; the UI never shows this case as a lack of terms and never explains the shared session mechanic (Rule 13).
+ 
+ ### Scope Breakdown (2026-12-27)
+-Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in the **right window**, on the Map and in **Polity > Estates**, never above the Estates table (nothing selected: the global Scope; a province: the people of its Region; a Region; a cell).
++Designer: when looking at a cell, a Region or the whole Empire, the player sees what exactly makes up its needs, Opinion and income. Shown in the **right window**, on the Map and in **Polity > Estates**, never above the Estates table (nothing selected: the global Scope, but on the Map with the whole Empire in Scope, as when the game opens, the window only asks the player to select a province; a province: the people of its Region; a Region; a cell).
+ - **Needs**: a material need lists every good it consumes as *got / required*, which alternative was eaten, and why the rest is missing (sold out, could not afford, no market access). A non-material need lists what raises or eases it. A need that nothing in the game moves yet is named as **not simulated**, never shown as satisfied.
+ - **Opinion**: the 5 causes that raise it most and the 5 that lower it most; they are parts of the real value, not estimates.
+ - **Income**: gross income of the last turn by good sold and by other source; **taxes paid as an amount and as a share of income**, against what the law requires, and as a share of the Country's tax revenue; other spending. New loans are not income.
+@@ -385,7 +385,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ **Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
+ - *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people consumed and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab.
+ - *Supply & Demand*:
+-  - **What to show** stays at the top of the screen while the page scrolls: the good (or all goods), the Regions (any number; none = the whole Empire), what the details are listed by (cell, Nation, Estate, Region), and a **minimap** of the Country with the shown Regions highlighted; clicking a Region on it ticks it.
++  - **What to show** sits in the **right window**, in place of Details, while this tab is open: the good (or all goods), the Regions (any number; none = the whole Empire), what the details are listed by (cell, Nation, Estate, Region), and a **minimap** of the Country with the shown Regions highlighted; clicking a Region on it ticks it.
+   - **Breakdown table**, one row per good: total, produced, consumed, internal trade, external trade, wealth generated, wealth taxed. Total = produced − consumed + trade **(proposed reading)**. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
+   - Clicking a good makes it the active filter: the table shows it alone, and the details list who produces it, who consumes it (need, amount, what is missing, its cause and a state), workshops and armies, and who else sells it in the same zones.
+   - **Internal trade** and **External trade** boxes at the bottom: one row per route between two trade zones, and for external trade also between two Countries. Trade both ways is netted into one row pointing the way the balance goes, with both sides shown: by amount for one good, by Wealth for all goods.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 22fbee9..ce7e4ec 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -211,7 +211,7 @@ slate(country) = derive.administration.slate(country) + {heldShare, controlSuppl
+   Every number comes from the `slate` readout (Rule 4); the card computes nothing. **Not in code**: a Threshold Meter or above/below line drawn for the slate, the agenda holders' shares per assembly as bars, the answer a debate votes on and its vote tally (the `proposeAnswer` form exists, the display does not), a cost preview for Persuade.
+ - **Apparatus — Emergency Powers card (2026-11-29, `src/ui/views/apparatus.js`)**: reads `slate.emergency` (`derive.administration.emergency(country)`: `{active: false, …factors}` or `{active: true, magnitude, control, coordination, observation, addresses, severity, acceptance, costPerTurn}`). Active: rows Relative Control boost, Control ×, Coordination ×, Observation ×, Needs answered (or `—`), Crisis severity, Mean acceptance, Legitimacy cost per turn (a number prints `—` if the readout is not numeric); inactive: "Not declared". Buttons: Declare Emergency Powers (or Replace the declaration) opens `declareEmergencyPowers`; Lift (shown only while active) opens `liftEmergencyPowers`. Not in code: a preview of the legitimacy cost before declaring.
+ - **Economy**: `economy` readout (pools total/committed/free, goods × zones with stock/demand/price, zones, zone edges with cap and `cross`, price level, coinage, obligations, Ledger) rendered by `views/economy.js` (**not read**; the kb's six tabs and the Flow diagram are not verified). **The readout's `obligations` list only obligations that involve one of the Country's cells (re-read 2026-12-08), so the Government's own `gov:<country>` debts are not in it**; the coinage has an `issuers` record since 2026-11-29: whether the view copes was not checked. The Government's sell / grant / Mint / Borrow / Default drafts are in the Draft menu (since 2026-12-01; Default since 2026-12-07), not on this view (the kb's Ledger & Credit tab would hold the Borrow/Default drafts and the obligation records).
+-- **Economy — Goods & Prices (2026-12-27, `ui/views/goods.js`, `ui/minimap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: tabs Balance and Supply & Demand from `app.ui.goods = {view, good: null|good, regions: Set, by}`. The What to show card is `position: sticky` in `#main`; ticking a Region keeps the scroll position.
++- **Economy — Goods & Prices (2026-12-27, `ui/views/goods.js`, `ui/minimap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: tabs Balance and Supply & Demand from `app.ui.goods = {view, good: null|good, regions: Set, by}`. The What to show card is `goodsFilters(app)`, returned by `dockContent` while `goodsFiltersShown(app.ui)` (any selection waits behind it); ticking a Region keeps the scroll position.
+ ```js
+ balance({country, province?, region?}) -> [{id, tier, stock, production, demand, diff, price}]      // demand = demandByRegion(ctx) (a lack is booked on the good `spreadDemand` books it on); prices over the zones of lastTrade
+ goodsBreakdown({country, regions?, good?}) -> {recorded, regions /*all own*/, picked, rows: [{id, tier, total, produced, consumed, internal, internalMoved, external, externalMoved, generated, taxed}],
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 986dab9..6ea14c5 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -102,7 +102,7 @@ function renderScopePicker(ests) {
+ 
+ export function select(kind, id) { app.ui.selected = { kind, id }; return renderDock() }
+ async function renderDock() {
+-  const d = $('dock'), s = app.ui.selected; d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
++  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected; d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
+ async function clearFocus() { app.ui.selected = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
+ 
+ // ---- Orders tray + Commitments ledger
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index 085761b..11215ca 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -3,9 +3,12 @@ import { h, card, kv, bar, badge, radar, fmt, rawView, tierTone } from '../dom.j
+ import { explore, regionCard } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { breakdown, breakdownTitle } from './breakdown.js'
++import { goodsFilters, goodsFiltersShown } from './goods.js'
+ export async function dockContent(app, sel) {
+-  if (!sel) { const hint = card('Details', h('p', { class: 'muted' }, 'Select a province on the Map, a row in Estates, or a Country in World to see its card here.'))
+-    return app.ui.workspace === 'Map' || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
++  if (goodsFiltersShown(app.ui)) return goodsFilters(app)
++  if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)
++    const hint = card('Details', h('p', { class: 'muted' }, onMap ? 'Select a province on the map to see its details here. The needs, opinion and income of the whole Empire are in Polity, Estates.' : 'Select a province on the Map, a row in Estates, or a Country in Diplomacy to see its card here.'))
++    return (onMap && scoped) || (app.ui.workspace === 'Polity' && app.ui.tab.Polity === 'Estates') ? h('div', null, card(breakdownTitle(app.ui.filter), await breakdown(app, { country: app.me(), ...app.ui.filter })), hint) : hint }
+   const dbg = app.ui.debug
+   if (sel.kind === 'region') return regionCard(app, sel.id)
+   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
+diff --git a/src/ui/views/economy.js b/src/ui/views/economy.js
+index af91582..1d0794f 100644
+--- a/src/ui/views/economy.js
++++ b/src/ui/views/economy.js
+@@ -2,6 +2,7 @@
+ import { h, card, tabs, table, fmt, bar, kv, badge } from '../dom.js'
+ import { renderAll } from '../app.js'
+ import { render as goodsView } from './goods.js'
++export { goodsFiltersShown as filtersInDock } from './goods.js'
+ const TABS = ['Pools', 'Goods & Prices', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money']
+ export async function render(app) {
+   const u = app.ui, tab = u.tab.Economy ?? 'Pools', e = await app.q('economy', { country: app.me() }), head = h('div', { class: 'row toolbar' }, tabs(TABS, tab, async t => { u.tab.Economy = t; await renderAll() }))
+diff --git a/src/ui/views/goods.js b/src/ui/views/goods.js
+index 9b9e683..9031ee4 100644
+--- a/src/ui/views/goods.js
++++ b/src/ui/views/goods.js
+@@ -17,31 +17,34 @@ const signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${qty(Math.abs(x))}`
+ const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
+ const colour = x => h('b', { class: tone(x) }, signed(x))
+ 
++/** The tab whose filters sit in the right window. */
++export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && u.goods?.view === VIEWS[1]
++const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
++const activeGood = (app, G) => (app.rules.goods.includes(G.good) ? G.good : null)
++/** Changes the filters and redraws; ticking keeps the place on the page. */
++const shower = app => async (patch, { keepScroll = false } = {}) => { Object.assign(stateOf(app.ui), patch); const main = document.getElementById('main'), at = keepScroll ? main?.scrollTop ?? 0 : 0; await renderAll({ quiet: keepScroll }); if (main) main.scrollTop = at }
++
+ export async function render(app) {
+-  const u = app.ui, G = (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
+-  const show = async (patch, { keepScroll = false } = {}) => { Object.assign(G, patch); const main = document.getElementById('main'), at = keepScroll ? main?.scrollTop ?? 0 : 0; await renderAll({ quiet: keepScroll }); if (main) main.scrollTop = at }
+-  const head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
++  const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
+   if (G.view !== VIEWS[1]) return h('div', null, head, await balance(app, show))
+-  const goods = app.rules.goods, good = goods.includes(G.good) ? G.good : null, args = { country: app.me(), good, regions: [...G.regions], by: G.by }
+-  const [d, map, made, used] = await Promise.all([app.q('goodsBreakdown', args), app.q('map'), good ? app.q('goodSupply', args) : null, good ? app.q('goodDemand', args) : null])
+-  for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
+-  const parts = [head, picker(app, G, d, map, good, show)]
+-  if (!d.recorded) parts.push(card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
+-  else parts.push(breakdown(d, good, show), good ? details(app, made, used, good, G.by) : null, trade(app, d, good))
+-  return h('div', null, parts) }
++  const good = activeGood(app, G), args = { country: app.me(), good, regions: [...G.regions], by: G.by }
++  const [d, made, used] = await Promise.all([app.q('goodsBreakdown', args), good ? app.q('goodSupply', args) : null, good ? app.q('goodDemand', args) : null])
++  if (!d.recorded) return h('div', null, head, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
++  return h('div', null, head, breakdown(d, good, show), good ? details(app, made, used, good, G.by) : null, trade(app, d, good)) }
+ 
+-/** Stays at the top of the screen while the page scrolls under it. */
+-function picker(app, G, d, map, good, show) {
+-  const toggle = r => { G.regions.has(r) ? G.regions.delete(r) : G.regions.add(r); return show({}, { keepScroll: true }) }, box = card('What to show', h('div', { style: { display: 'flex', gap: '16px', alignItems: 'flex-start' } },
+-    h('div', { style: { flex: '1', minWidth: '0' } }, h('div', { class: 'row toolbar' },
+-      h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value || null }) }, h('option', { value: '', selected: !good }, 'All goods'), [...app.rules.goods].sort().map(g => h('option', { value: g, selected: g === good }, g)))),
+-      good ? h('button', { id: 'goods-all', onclick: () => show({ good: null }) }, 'All goods') : null,
+-      h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))),
+-      h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }, { keepScroll: true }) }, 'Whole Empire')),
+-      h('div', { class: 'multi', id: 'goods-regions', style: { maxHeight: '90px', overflow: 'auto' } }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: () => toggle(r) }), r))),
+-      h('p', { class: 'muted', style: { margin: '4px 0 0' } }, G.regions.size ? `Showing ${G.regions.size} of ${d.regions.length} Regions.` : 'Showing the whole Empire. Tick Regions, or click them on the map, to narrow it.')),
+-    minimap(map, app.me(), new Set(d.picked), { onRegion: r => d.regions.includes(r) && toggle(r) })))
+-  Object.assign(box.style, { position: 'sticky', top: '0', zIndex: '5', boxShadow: '0 4px 12px rgba(0,0,0,.18)' }); return box }
++/** What to show: the filters of Supply & Demand, drawn in the right window (views/dock.js). */
++export async function goodsFilters(app) {
++  const G = stateOf(app.ui), show = shower(app), good = activeGood(app, G), [d, map] = await Promise.all([app.q('goodsBreakdown', { country: app.me(), good, regions: [...G.regions] }), app.q('map')])
++  for (const r of [...G.regions]) if (!d.regions.includes(r)) G.regions.delete(r)                   // another Country, or a Region that is gone
++  const toggle = r => { G.regions.has(r) ? G.regions.delete(r) : G.regions.add(r); return show({}, { keepScroll: true }) }
++  return card('What to show',
++    h('div', { class: 'row toolbar' }, h('label', null, 'Good ', h('select', { id: 'goods-good', onchange: e => show({ good: e.target.value || null }) }, h('option', { value: '', selected: !good }, 'All goods'), [...app.rules.goods].sort().map(g => h('option', { value: g, selected: g === good }, g)))),
++      good ? h('button', { id: 'goods-all', onclick: () => show({ good: null }) }, 'All goods') : null),
++    h('div', { class: 'row toolbar' }, h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l))))),
++    h('h4', null, 'Regions'), minimap(map, app.me(), new Set(d.picked), { width: 300, height: 220, onRegion: r => d.regions.includes(r) && toggle(r) }),
++    h('p', { class: 'muted' }, G.regions.size ? `Showing ${G.regions.size} of ${d.regions.length} Regions. ` : 'Showing the whole Empire. Tick Regions, or click them on the map, to narrow it.'),
++    h('div', { class: 'multi', id: 'goods-regions' }, d.regions.map(r => h('label', null, h('input', { type: 'checkbox', value: r, checked: G.regions.has(r), onchange: () => toggle(r) }), r))),
++    h('button', { id: 'goods-empire', disabled: !G.regions.size, title: 'Clear the ticks: every Region of the Empire', onclick: () => show({ regions: new Set() }, { keepScroll: true }) }, 'Whole Empire')) }
+ 
+ async function balance(app, show) {
+   const u = app.ui, sel = u.selected?.kind === 'province' ? u.selected.id : null, region = sel ? null : u.filter.region, rows = await app.q('balance', { country: app.me(), province: sel, region })

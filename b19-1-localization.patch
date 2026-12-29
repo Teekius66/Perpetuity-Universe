@@ -1,0 +1,591 @@
+diff --git a/README.md b/README.md
+index bfc7980..77b854d 100644
+--- a/README.md
++++ b/README.md
+@@ -7,6 +7,7 @@ Hosting target is GitHub Pages: everything is static files; the simulation engin
+ ```
+ python3 serve.py            # then open http://localhost:8000/   (any static server works; file:// does not, because of fetch)
+ node tools/headless.mjs demo 20     # same engine, no browser: 20 turns, one summary line per turn
++# language files: turn on Debug, choose or type a language, press "Generate localization"; serve.py saves localization/<language>.txt
+ npm run build:data          # regenerates data/ruleset.json and scenarios/demo/*.json
+ ```
+ **Editor**: open `http://localhost:8000/editor.html` — edit the demo or a blank scenario (map tools, tables, generators, validation, headless playtest), then *Launch in game*.
+diff --git a/index.html b/index.html
+index c15bd2d..eb5d579 100644
+--- a/index.html
++++ b/index.html
+@@ -4,7 +4,8 @@
+ <body>
+ <header id="top"><strong class="brand">Elental</strong><span id="scn" class="muted"></span><span>Turn <b id="turn">0</b></span>
+  <label>Country <select id="country"></select></label><nav id="workspaces"></nav><span id="top-actions"></span>
+- <label class="dbg"><input type="checkbox" id="debug"> Debug</label><a class="muted" href="debug.html">raw shell</a>
++ <label class="pick">Language <span id="language-box" translate="no"></span></label>
++ <label class="dbg"><input type="checkbox" id="debug"> Debug</label><button id="generate-localization" hidden>Generate localization</button><a class="muted" href="debug.html">raw shell</a>
+  <span class="grow"></span><span id="status" class="muted"></span><button id="next-problem" disabled>Next problem</button><button id="run5">Run 5</button><button id="end" class="primary">End Turn</button></header>
+ <div id="scope" class="scopebar"></div>
+ <div id="body"><main id="main"></main><aside id="dock"></aside></div>
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index ffd20cb..f54e0a9 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -539,6 +539,21 @@ Adds a **View Raw** control to every panel/card/dashboard element, exposing the
+ exact live object already rendering it as formatted JSON — never a separate
+ copy. Visibility-only, no gameplay effect, except the acts marked Debug (declare war at once; **raise grievance**, 2026-12-27: a slider in Polity > Estates that sets the grievance over one need for the global Scope, with the compliance it has to pass). Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
+ 
++### Localization (2026-12-29)
++Designer. The interface can be shown in any language; the game brings the mechanism, the player or designer brings the words.
++```
++Language = 'English' | <name>            // English is the default and has no file
++LanguageFile = localization/<name>.txt   // one line per text: <key>=<localization>; key = the English text
++```
++- **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
++- **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
++- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
++- **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
++- **Names of a scenario** (Countries, Nations, Regions, characters) are not listed (proposed). A line added by hand for one of them works too.
++- The game never translates by itself: a text the file does not have is shown in English.
++- **Saving**: the game writes the file into its own folder when it is run with `serve.py`, on the same computer. On any other server (GitHub Pages) the browser downloads the file, and it has to be put into `localization/` by hand.
++- Only the game screens (`index.html`) are localized; the Editor and the raw shell are not (proposed).
++
+ ### Actions (UI-level)
+ Set Scope / SliceOrder · Scope Back / Forward · Toggle Lens (domain, metric, parameter) · Switch render
+ (map/regions/table/detail) · Click province/Region/army/cell/Country → Docked Detail
+@@ -611,6 +626,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
+ 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
+ 61. **A table keeps the sorting the player chose (2026-12-29)**, and its page, when a row is clicked, the turn changes or the tab is left and opened again; the default holds only until the first click on a heading. The heading sorted by carries an arrow. Tables with the same columns side by side are sorted each on its own. Every column of Diplomacy > Relations sorts by a click.
++62. **Every text of the interface can be localized (2026-12-29)**: code writes English and compares ids or English, never what is on the screen; see Localization.
+ 
+ ## Cross-references
+ - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).
+@@ -644,6 +660,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ - **2026-12-27 — designer input (Debate Screen rev 4)**: prognosis for the next turn, estates' opinion first and on a mini-map, expandable groups, numbers to go by in every measure, Requests. Built.
+ - **2026-12-27 — designer input, round 5 (Workspace Specs, Rule 53a)**: Mirror merged into Relations as rows that open, opinion from −100% to 100%, War tab in Diplomacy. Built. Proposed: the weights of the balance of power.
+ - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
++- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Proposed: the choice is kept; scenario names, the Editor and the raw shell are left out.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Interaction Principles (2026-12-27) = 3
+   - Data Structures > Shell (persistent across workspaces) = 8
+@@ -671,7 +688,8 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+   - Data Structures > Workspace Specs = 22
+   - Data Structures > Docked Detail Panel (live from owning module) = 2
+   - Data Structures > Debug Mode = 2
++  - Data Structures > Localization (2026-12-29) = 1
+   - Data Structures > Actions (UI-level) = 4
+   - Data Structures > Map Tooltips (2026-12-28) = 2
+   - Data Structures > Map Focus and Highlight (2026-12-28) = 1
+-  - Rules = 19
++  - Rules = 20
+diff --git a/package.json b/package.json
+index bc5f870..3a748d6 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/economics_prices.test.js tests/economics_shortages.test.js tests/economics_workshop_demand.test.js tests/economics_export_work.test.js tests/battle_field.test.js tests/army_food.test.js tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/council_screen.test.js tests/apparatus_filters.test.js tests/worldmap_clearing.test.js tests/fair_offers.test.js tests/rebel_peace.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js tests/trade_with.test.js tests/messages.test.js tests/law_windows.test.js tests/usual_demands.test.js tests/workshops.test.js",
++    "test": "node --test tests/economics_prices.test.js tests/economics_shortages.test.js tests/economics_workshop_demand.test.js tests/economics_export_work.test.js tests/battle_field.test.js tests/army_food.test.js tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/council_screen.test.js tests/apparatus_filters.test.js tests/worldmap_clearing.test.js tests/fair_offers.test.js tests/rebel_peace.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js tests/trade_with.test.js tests/messages.test.js tests/law_windows.test.js tests/usual_demands.test.js tests/workshops.test.js tests/localization.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
+diff --git a/serve.py b/serve.py
+index c8636ff..d05cebd 100644
+--- a/serve.py
++++ b/serve.py
+@@ -1,5 +1,22 @@
+ # python3 serve.py  ->  http://localhost:8000/   (fetch needs http, not file://)
+-import http.server, socketserver
++# Saves language files (ui__kb, Localization): PUT /localization/<language>.txt, from this computer only. Nothing else can be written.
++import http.server, json, os, re, socketserver, urllib.parse
++ROOT = os.path.dirname(os.path.abspath(__file__)); FOLDER = os.path.join(ROOT, 'localization'); LIMIT = 8_000_000
++LOCAL = {'localhost', '127.0.0.1', '[::1]'}
+ class H(http.server.SimpleHTTPRequestHandler):
++    def __init__(self, *a, **k): super().__init__(*a, directory=ROOT, **k)
+     def end_headers(self): self.send_header('Cache-Control', 'no-store'); super().end_headers()
+-with socketserver.TCPServer(('', 8000), H) as s: print('Elental on http://localhost:8000/'); s.serve_forever()
++    def do_PUT(self):
++        m = re.fullmatch(r'/localization/([^/\\:*?"<>|.\x00-\x1f]{1,40})\.txt', urllib.parse.unquote(self.path)); size = int(self.headers.get('Content-Length') or 0)
++        host = re.sub(r':\d+$', '', self.headers.get('Host') or ''); origin = self.headers.get('Origin')
++        if self.client_address[0] not in ('127.0.0.1', '::1') or host not in LOCAL or (origin and urllib.parse.urlsplit(origin).netloc != self.headers.get('Host')): return self.answer(403)
++        if not m or not 0 < size <= LIMIT: return self.answer(400)
++        body = self.rfile.read(size); os.makedirs(FOLDER, exist_ok=True); path = os.path.join(FOLDER, m[1] + '.txt')
++        with open(path + '.part', 'wb') as f: f.write(body)
++        os.replace(path + '.part', path)
++        names = json.dumps(sorted(f[:-4] for f in os.listdir(FOLDER) if f.endswith('.txt')), ensure_ascii=False) + '\n'      # for servers that show no folders
++        with open(os.path.join(FOLDER, 'languages.json'), 'w', encoding='utf-8', newline='\n') as f: f.write(names)
++        self.answer(204)
++    def answer(self, code): self.close_connection = True; self.send_response(code); self.end_headers()
++if __name__ == '__main__':
++    with socketserver.TCPServer(('', 8000), H) as s: print('Elental on http://localhost:8000/'); s.serve_forever()
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 1fa6a58..93f0f70 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -312,6 +312,21 @@ Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj
+ **Debug war (2026-12-26)**: with Debug ticked, World > Countries has a checkbox per other Country and the button `#debug-war`. `EngineClient.debugDeclareWar(targets)` (`client/debugWar.js`) takes effect at once: it ends the active treaties that forbid that war (Confederation, non-aggression Alliance) with no breach, CB or reputation mark, then applies `declareWar` with no goals, past validation, Veto gates and costs. Sanctions and other treaties stay. Hostilities start on the normal schedule.
+ - A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). Free-text values in law drafts are gone since 2026-12-28.
+ 
++### Localization (2026-12-29)
++Code: `ui/language.js` (selector, button, page), `client/localization.js` (file, translation; pure), `client/uiTexts.js` (texts of the source files; pure), `serve.py` (saving)
++```js
++startLanguage(app) -> draw()                          // called once by boot; draw() again when Debug is switched. app.ui.language = the chosen name
++gatherTexts(read, {ruleset, names}) -> [{section, keys}]   // section = a source file or 'names: …'; each key once
++updateLanguage(old | null, sections, name) -> {text, total, added, removed, localized};  readLanguage(text) -> Map(key -> text)
++translator(map, estates) -> (english) => text;  languageName(typed) -> name | null
++```
++- **No screen calls a translation function.** Screens write English; a `MutationObserver` translates text nodes and the attributes in `TEXT_ATTRIBUTES` before they are painted, and keeps the English behind each, so a change of language needs no redraw. In English nothing is observed. Left alone: `pre`, `textarea`, and anything inside `translate="no"`. An `option` without a `value` gets its English text as `value`.
++- **Finding texts**: "Generate localization" reads the game's own files from `src/ui/app.js` along the imports; a small tokenizer finds strings and templates, and the place each stands in (argument, field, comparison) tells a text from an id. There is no list to keep up: **a new screen needs nothing**, as long as its texts are literals. A text put together by `replace` or from pieces of words is not found. `src/ui` and `src/client` give all texts, the rules (`src/modules`, `engine`, `kernel`) only sentences.
++- **Translating**: whole text; else the pattern that leaves the fewest letters English, its values translated in turn; else sentences, lists, a known beginning. 'MarketAccess' and 'market access' are one key. Results are kept.
++- **File**: UTF-8; `#` starts a note; in a key `=` is `\=`, a leading `#` is `\#`; a line break is `\n`. An update keeps lines, notes, order and line ends, and adds new keys to their section.
++- **serve.py** takes `PUT /localization/<name>.txt` from this computer only (address, Host and Origin are checked) and writes `localization/languages.json`, the list for servers that show no folders. Where PUT fails the file is downloaded.
++- Tests: `tests/localization.test.js`.
++
+ ### Actions (UI-level)
+ Code: `ui/app.js` and the views above
+ - **World, 2026-12-28, round 14**: tab Negotiations = `negotiationsCard(all, me, N, wars, peace)` twice (talks, Peace Conferences), incoming proposals and offers outside the talks; the ids `open-negotiation`, `open-peace`, `open-acts` stay. `treatyType(t)` and `isNeutrality` (`termWords.js`) name the type on screen; the State keeps `kind: 'Alliance'`. `relationState` returns `military` for benevolent neutrality; the offer `neutrality` stands beside `alliance` in `termCatalog.js`. Country card: query `tradeWith {country, other}` (`readoutsDiplomacy.js`) = `{recorded, out, in, totals}` from the routes of `tradeRoutes`. Tests: `tests/trade_with.test.js`.
+@@ -408,7 +423,8 @@ Code: per-rule notes
+   - Data Structures > Workspace Specs = 22 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
+   - Data Structures > Debug Mode = 1 / -
++  - Data Structures > Localization (2026-12-29) = 1 / 1
+   - Data Structures > Actions (UI-level) = 4 / -
+   - Data Structures > Map Tooltips (2026-12-28) = 2 / 2
+   - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1
+-  - Rules = 19 / -
++  - Rules = 20 / -
+diff --git a/src/client/localization.js b/src/client/localization.js
+new file mode 100644
+index 0000000..5257da7
+--- /dev/null
++++ b/src/client/localization.js
+@@ -0,0 +1,106 @@
++// client/localization.js — language files and the translation of what the screens show (ui__kb, Localization). Pure: no DOM.
++// The code speaks English. A language file holds one line per English text, `<key>=<localization>`; the key is the English text itself.
++export const ENGLISH = 'English'
++export const languageFile = name => `localization/${name}.txt`
++/** The name of a language as a file can bear it, or null: letters, digits, spaces, '-', '_' and '()' only. */
++export const languageName = s => { const t = String(s ?? '').normalize('NFC').trim().replace(/ +/g, ' '); return /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} _()-]{0,39}$/u.test(t) ? t : null }
++
++// ---- The file: lines `key=text`, notes that start with '#'. In a key '=' is written '\=', a leading '#' '\#', a line break '\n', '\' '\\'
++const escape = s => s.replace(/\\/g, '\\\\').replace(/\n/g, '\\n'), escapeKey = s => escape(s).replace(/=/g, '\\=').replace(/^#/, '\\#')
++const unescape = s => s.replace(/\\([\\n=#])/g, (_, c) => (c === 'n' ? '\n' : c))
++/** One line as {key, text}, or null for a note, an empty line or a line without '='. */
++function readLine(line) {
++  if (!line.trim() || line.startsWith('#')) return null
++  const m = /^((?:\\.|[^\\=])+)=(.*)$/.exec(line); return m ? { key: unescape(m[1]).trim(), text: unescape(m[2]).trim() } : null }
++const linesOf = text => String(text ?? '').replace(/^\uFEFF/, '').split(/\r?\n/)
++/** Map key -> text. A text left empty counts as not localized. */
++export function readLanguage(text) { const out = new Map(); for (const l of linesOf(text)) { const x = readLine(l); if (x) out.set(x.key, x.text || x.key) } return out }
++
++const head = name => [`# ${name}: texts of the interface. One line per text: English text = text to show.`, '# Change only what stands after the first "=". {1}, {2} ... are values the game fills in: keep them, in any order.', '# Lines that start with "#" are notes; they tell which part of the game a text is from. Save the file as UTF-8.']
++/**
++ * The language file brought up to date with `sections` ([{section, keys}], see uiTexts.js). `old` = the file as it is, or null.
++ * What is in the file stays as it is, notes and order included; new keys are added to their section with the English text.
++ * A key the game no longer has goes, unless it is localized. Gives {text, total, added, removed, localized}.
++ */
++export function updateLanguage(old, sections, name) {
++  const current = new Set(sections.flatMap(s => s.keys)), kept = [], had = new Set(); let removed = 0
++  for (const line of old == null ? head(name) : linesOf(old)) { const x = readLine(line)
++    if (!x) { kept.push(line); continue }
++    const same = !x.text || x.text === x.key
++    if (same && !current.has(x.key)) { removed++; continue }
++    had.add(x.key); kept.push(same ? `${escapeKey(x.key)}=${escape(x.key)}` : line) }
++  while (kept.length && !kept.at(-1).trim()) kept.pop()
++  let added = 0; const fresh = new Map()
++  for (const { section, keys } of sections) { const list = keys.filter(k => !had.has(k)); if (list.length) { fresh.set(`# ${section}`, list.map(k => `${escapeKey(k)}=${escape(k)}`)); added += list.length } }
++  const out = []; let open = null; const close = () => { if (!open) return; let n = out.length; while (n && !out[n - 1].trim()) n--; out.splice(n, 0, ...fresh.get(open)); fresh.delete(open); open = null }
++  for (const line of kept) { if (line.startsWith('# ') && (sections.some(s => `# ${s.section}` === line.trim()))) { close(); open = fresh.has(line.trim()) ? line.trim() : null } out.push(line) }
++  close(); for (const [title, lines] of fresh) out.push('', title, ...lines)
++  const text = out.join(/\r\n/.test(old ?? '') ? '\r\n' : '\n') + (/\r\n/.test(old ?? '') ? '\r\n' : '\n'), all = readLanguage(text)
++  return { text, total: current.size, added, removed, localized: [...current].filter(k => all.get(k) !== k).length } }
++
++// ---- Translating what is on the screen
++const LETTER = /\p{L}/u, VALUE = /\{\d+\}/
++/** An id and its plain words are one text: 'MarketAccess', 'market access'. */
++const alike = s => s.replace(/_/g, ' ').replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase()
++const small = s => /^\p{Ll}/u.test(s)
++/**
++ * The values of a text that fits the pattern, or null. Where it fits in several ways ("Oath of loyalty of Venz" as '{1} of {2}'), the way with the most values that `known` knows;
++ * else the shortest values, from left to right.
++ */
++function valuesIn(text, parts, known) {
++  const first = parts[0], last = parts.at(-1); if (!text.startsWith(first) || !text.endsWith(last) || text.length < first.length + last.length) return null
++  const end = text.length - last.length, inner = parts.slice(1, -1); let best = null, most = -1, tried = 0
++  const go = (at, i, out) => { if (tried >= 12) return
++    if (i === inner.length) { tried++; const all = [...out, text.slice(at, end)], n = tried === 1 && !inner.length ? 0 : all.filter(known).length; if (n > most) { most = n; best = all } return }
++    for (let x = text.indexOf(inner[i], at); x >= 0 && x + inner[i].length <= end; x = text.indexOf(inner[i], x + 1)) go(x + inner[i].length, i + 1, [...out, text.slice(at, x)]) }
++  go(first.length, 0, []); return best }
++/** What parts a list or a remark from the rest: a text nobody knows as a whole is taken apart at the first of them it holds. The words among them are translated too. */
++const PARTINGS = [/(\n)/, /(; )/, /( · )/, /( )(?=\()/, /(, )/, /(: )/, /( → )/, /( \/ )/, /(\|)/, /( or )/, /( and )/], SENTENCE = /(?<=[.!?…]) +(?=[\p{Lu}\d])/u
++/** Signs and figures around a text: '(…)', '12 …', '… 40%'. */
++const EDGES = /^([^\p{L}{]*)([\s\S]*?)([^\p{L}]*)$/u
++const letters = s => s.match(/\p{L}/gu)?.length ?? 0
++/**
++ * A function from an English text on the screen to the text of the language. It looks for the text itself; else for a pattern it fits, whose values are translated in turn;
++ * else it takes the text apart: sentences, lists, words around a name. Of several ways it takes the one that leaves the fewest letters English. What the file does not know stays English.
++ * `estates` = the ids of the Estates, found in names of groups like 'vantir peasants r1'.
++ */
++export function translator(language, estates = []) {
++  const people = new Set(estates), loose = new Map(), patterns = [], done = new Map(), KEPT = 20000
++  for (const [key, text] of language) { if (!VALUE.test(key)) { const a = alike(key); if (!loose.has(a) || text !== key) loose.set(a, { key, text }); continue }
++    const parts = key.split(/\{\d+\}/), fixed = [...parts].sort((a, b) => b.length - a.length)[0]; if (LETTER.test(parts.join(''))) patterns.push({ parts, text, names: key.match(/\{\d+\}/g), fixed, size: parts.join('').length }) }
++  patterns.sort((a, b) => b.size - a.size)                                    // the most telling pattern first
++  /** The text as the file has it, or undefined. */
++  const known = s => { if (!LETTER.test(s)) return s
++    if (language.has(s)) return language.get(s)
++    const like = loose.get(alike(s)); return !like ? undefined : like.text === like.key ? s : small(s) && !small(like.key) ? like.text.replace(/^./u, c => c.toLowerCase()) : like.text }
++  const isKnown = s => known(s.trim()) !== undefined
++  // Every step below gives {to: the text, lost: the letters nobody knew}.
++  const best = ways => ways.filter(Boolean).reduce((a, b) => (a && a.lost <= b.lost ? a : b), null), same = s => ({ to: s, lost: letters(s) })
++  const joined = list => ({ to: list.map(x => x.to).join(''), lost: list.reduce((n, x) => n + x.lost, 0) }), around = (before, x, after) => ({ to: before + x.to + after, lost: x.lost })
++  /** The patterns that `s` fits. One that would swallow the end of a sentence or a line does not count. */
++  const fits = (s, depth) => { const out = []; for (const p of patterns) { if (out.length >= 5) break; if (!s.includes(p.fixed)) continue; const values = valuesIn(s, p.parts, isKnown); if (!values || values.some(v => SENTENCE.test(v) || v.includes('\n'))) continue
++    const got = values.map(v => part(v, depth + 1)), by = new Map(p.names.map((n, i) => [n, got[i].to])); out.push({ to: p.text.replace(/\{\d+\}/g, n => by.get(n) ?? n), lost: got.reduce((n, x) => n + x.lost, 0) }) } return out }
++  /** The text as a whole, with or without the signs and figures around it; null when neither is in the file. */
++  const whole = (s, depth) => { const [, before, middle, after] = EDGES.exec(s), ways = [['', s, ''], ['', before + middle, after], [before, middle + after, ''], [before, middle, after]].filter(([, x], i) => !i || x !== s)
++    for (const [b, x, a] of ways) { const k = known(x); if (k !== undefined) return { to: b + k + a, lost: 0 } }
++    return best(ways.flatMap(([b, x, a]) => fits(x, depth).map(f => around(b, f, a)))) }
++  /** As many sentences at a time as the file knows together. */
++  const sentences = (s, depth) => { const said = s.split(SENTENCE), out = []; if (said.length < 2) return null
++    for (let i = 0; i < said.length;) { let n = said.length - i, t = null; for (; n > 1 && !t; n--) if (n < said.length) t = whole(said.slice(i, i + n).join(' '), depth)
++      n = t ? n + 1 : 1; if (i) out.push({ to: ' ', lost: 0 }); out.push(t ?? part(said[i], depth + 1)); i += n }
++    return joined(out) }
++  const list = (s, depth) => { const sign = PARTINGS.find(x => x.test(s)); return sign ? joined(s.split(sign).map((x, i) => (i % 2 ? (LETTER.test(x) ? { to: ` ${known(x.trim()) ?? x.trim()} `, lost: 0 } : { to: x, lost: 0 }) : part(x, depth + 1)))) : null }
++  /** A group of people (Nation, Estate, Region), or a known beginning and a name: 'refused by Venz'. */
++  const named = (s, depth) => { const words = s.split(' '); if (words.length < 2 || words.length > 5) return null
++    if (words.some(x => people.has(x))) return joined(words.flatMap((x, i) => [{ to: i ? ' ' : '', lost: 0 }, people.has(x) && known(x) !== undefined ? { to: known(x), lost: 0 } : same(x)]))
++    for (let n = words.length - 1; n > 0; n--) { const start = words.slice(0, n).join(' '); if (LETTER.test(start) && isKnown(start)) return around(`${known(start)} `, part(words.slice(n).join(' '), depth + 1), '') }
++    return null }
++  const look = (s, depth) => { const k = known(s); if (k !== undefined) return { to: k, lost: 0 }
++    if (depth > 8) return same(s)
++    const w = whole(s, depth); if (w?.lost === 0) return w
++    return best([w, sentences(s, depth), list(s, depth)]) ?? named(s, depth) ?? same(s) }
++  /** Blanks around a text are not part of it. */
++  const part = (s, depth) => { const t = s.trim(); if (!t || !LETTER.test(t)) return { to: s, lost: 0 }
++    let out = done.get(t); if (!out) { out = look(t, depth); if (done.size > KEPT) done.clear(); done.set(t, out) }
++    return t === s ? out : around(s.slice(0, s.indexOf(t)), out, s.slice(s.indexOf(t) + t.length)) }
++  return s => part(s, 0).to }
+diff --git a/src/client/uiTexts.js b/src/client/uiTexts.js
+new file mode 100644
+index 0000000..fc2f6d5
+--- /dev/null
++++ b/src/client/uiTexts.js
+@@ -0,0 +1,126 @@
++// client/uiTexts.js — finds the texts of the interface in the game's own source files (ui__kb, Localization): the list "Generate localization" writes to a language file. Pure: no DOM; the caller reads the files.
++// A text with values in it, `Battle at ${x}: ${y} won`, becomes one pattern: 'Battle at {1}: {2} won'. No list of texts is kept anywhere, so a new screen is in the list as soon as it is in the code.
++
++// ---- Reading JavaScript: strings, templates and what stands around them
++const WORD = /[A-Za-z_$][\w$]*/y, NUMBER = /\d[\w.]*/y, BEFORE_REGEX = new Set(['return', 'typeof', 'case', 'in', 'of', 'delete', 'void', 'throw', 'new', 'else', 'do', 'await'])
++const ESCAPE = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' }
++/** Tokens of `src` from `at` up to its end, or to the brace that closes a `${`. Token: {t: 'word'|'num'|'str'|'tpl'|'regex'|'op', v, exprs?}. */
++export function tokens(src, at = 0, inTemplate = false) {
++  const out = []; let i = at, depth = 0
++  const push = (t, v, more) => out.push({ t, v, ...more })
++  const escape = () => { const c = src[++i]; i++                                    // at a backslash: the character it stands for
++    if (c === 'u') { const m = src[i] === '{' ? /\{([\da-f]+)\}/iy : /([\da-f]{4})/iy; m.lastIndex = i; const x = m.exec(src); i = m.lastIndex; return String.fromCodePoint(parseInt(x[1], 16)) }
++    if (c === 'x') { i += 2; return String.fromCharCode(parseInt(src.slice(i - 2, i), 16)) }
++    if (c === '\r' && src[i] === '\n') i++
++    return c === '\n' || c === '\r' ? '' : ESCAPE[c] ?? c }
++  while (i < src.length) { const c = src[i]
++    if (/\s/.test(c)) { i++; continue }
++    if (c === '/' && src[i + 1] === '/') { const e = src.indexOf('\n', i); i = e < 0 ? src.length : e; continue }
++    if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue }
++    if (c === "'" || c === '"') { let s = ''; i++; while (i < src.length && src[i] !== c) s += src[i] === '\\' ? escape() : src[i++]; i++; push('str', s); continue }
++    if (c === '`') { const parts = [''], exprs = []; i++
++      while (i < src.length && src[i] !== '`') {
++        if (src[i] === '$' && src[i + 1] === '{') { const inner = tokens(src, i + 2, true); exprs.push(inner.list); parts.push(''); i = inner.end; continue }
++        parts[parts.length - 1] += src[i] === '\\' ? escape() : src[i++] }
++      i++; push('tpl', parts, { exprs }); continue }
++    if (c === '/') { const p = out.at(-1), value = p && (p.t === 'num' || p.t === 'str' || p.t === 'tpl' || p.t === 'regex' || (p.t === 'word' && !BEFORE_REGEX.has(p.v)) || [')', ']', '}'].includes(p.v))
++      if (!value) { let set = false, j = i + 1; while (j < src.length && (set || src[j] !== '/')) { if (src[j] === '\\') j++; else if (src[j] === '[') set = true; else if (src[j] === ']') set = false; j++ }
++        j++; while (/[a-z]/.test(src[j] ?? '')) j++
++        push('regex', src.slice(i, j)); i = j; continue } }
++    WORD.lastIndex = i; let m = WORD.exec(src); if (m) { push('word', m[0]); i = WORD.lastIndex; continue }
++    NUMBER.lastIndex = i; m = NUMBER.exec(src); if (m) { push('num', m[0]); i = NUMBER.lastIndex; continue }
++    if (inTemplate && c === '}' && !depth) return { list: out, end: i + 1 }
++    if (c === '{') depth++; else if (c === '}') depth--
++    const op = ['...', '===', '!==', '=>', '==', '!=', '&&', '||', '??', '?.', '++', '--', '+=', '-='].find(o => src.startsWith(o, i)) ?? c
++    push('op', op === '?.' && /\d/.test(src[i + 2] ?? '') ? '?' : op); i += out.at(-1).v.length }
++  return inTemplate ? { list: out, end: i } : out }
++
++// ---- Telling a text from an id: by the place a string stands in
++/** What a place says about the strings in it: YES = shown on the screen; NO = never shown; LIST = a table of names, where one small word is a name too; NAMED = an id, which may be a title at the same time; null = not known, so the string itself has to look like a text. */
++const YES = 'yes', NO = 'no', LIST = 'list', NAMED = 'named'
++/** Functions whose strings are ids or patterns, and functions that show what they are given (from that argument on). */
++const HIDDEN = new Set(['q', 'query', '$', 'querySelector', 'querySelectorAll', 'closest', 'getElementById', 'includes', 'indexOf', 'has', 'get', 'startsWith', 'endsWith', 'split', 'replace', 'replaceAll', 'addEventListener', 'removeEventListener', 'dispatchEvent', 'Event', 'CustomEvent', 'toggle', 'getAttribute', 'setAttribute', 'removeAttribute', 'matches', 'localeCompare', 'toLocaleString', 'padStart', 'padEnd', 'URL', 'Set', 'Map', 'fetch', 'Error', 'warn', 'RegExp', 'getContext', 'createElement', 'createElementNS', 'getItem', 'setItem', 'removeItem', 'setProperty', 'getData', 'setData', 'open', 'require', 'log', 'postMessage', 'hue', 'stream', 'hash'])
++const SHOWS = { join: 0, sel: 1, opt: 1, opts: 0, form: 1, h: 2, svg: 2, badge: 0, card: 0, button: 0, bar: 9, tick: 0, fold: 0 }
++/** Fields of objects: those that hold a text, those that never do, and the attributes of an element that are read by the player. */
++const TEXT_FIELD = new Set(['title', 'label', 'l', 'doc', 'text', 'help', 'missing', 'note', 'hint', 'empty', 'error', 'blank', 'lo', 'hi', 'reason']), ID_FIELD = new Set(['class', 'id', 'type', 'kind', 'style', 'v', 'key', 'tone', 'color', 'ws', 'tab', 'sub', 'screen', 'action', 'domain', 'place', 'pool', 'default', 'axis', 'sortKey', 'mode'])
++export const TEXT_ATTRIBUTES = ['title', 'placeholder', 'aria-label', 'label', 'alt']
++const EQUALS = new Set(['===', '!==', '==', '!=']), OBJECT_AFTER = new Set(['(', '[', ',', '=', ':', '?', '&&', '||', '??', '...', 'return', '{']), NO_CALL = new Set(['if', 'for', 'while', 'switch', 'return', 'catch', 'typeof', 'await', 'in', 'of', 'new', 'case', 'else', 'throw'])
++/** Small words that name a colour of a mark or an event, not a text. */
++const STYLE = new Set(['muted', 'bad', 'warn', 'accent', 'primary', 'sel', 'click', 'readonly', 'readwrite', 'modal', 'pointerup', 'pointerdown', 'pointermove', 'pointercancel', 'function', 'object', 'string', 'number', 'undefined', 'true', 'false'])
++const LETTERS = /\p{L}{2}/u, bare = s => s.replace(/\{\d+\}/g, ' ')
++const looksCode = s => /\[[\w-]+=/.test(s) || /^[\w$-]*[:#./|=<][^\s]*$/.test(s) || /^[a-z]+([A-Z_-][\w-]*)+$/.test(s) || /^\w+_\w+$/.test(s) || /^#?[\da-f]{3,8}$/i.test(s) && /\d/.test(s) || /^[.#[]\S/.test(s) || /^(rgb|hsl)a?\(/.test(s) || /\b\d*(px|fr)\b|var\(--/.test(s)
++/** Whether a string (or pattern) in a place of this sort is a text for the player. */
++function isText(s, place) {
++  const t = s.trim(), w = bare(t).trim(); if (place === NO || STYLE.has(t) || !LETTERS.test(w)) return false
++  if (place === YES) return !/^[a-z]+([A-Z]\w*)+$/.test(t) && !/^\S+:\S+$/.test(t)
++  if (place === NAMED && !/^\p{Lu}\S* /u.test(t)) return false
++  if (looksCode(t) || /^[a-z]+(-[a-z]+)+( [a-z-]+)*$/.test(t)) return false
++  if (/\{\d+\}/.test(t)) return / /.test(t) && /(^|[\s(])\p{L}{2,}/u.test(w) || /^\p{Lu}\p{Ll}+/u.test(w)
++  return /\p{L}.* .*\p{L}/u.test(t) ? !/^[a-z]+( [a-z]+)? ?$/.test(t) || place === LIST || / .* /.test(t) || !/^(btn|deb|neg|bf|grid|tab|sheet|muted|row|col|card|chip|badge)\b/.test(t) : place === LIST ? /^\p{L}[\p{L}’'-]{2,}$/u.test(t) : /^\p{L}\p{Ll}{2,}[:.…]?$/u.test(t) }
++
++/** The texts in the source of one file, in the order they stand there. */
++export function textsOf(src) {
++  const found = new Set(), add = (s, place) => { const t = s.replace(/^[\s·,;]+/, '').trim(); if (isText(t, place)) found.add(t) }
++  const walk = (list, outer) => {
++    const frames = [{ open: '', place: outer }], top = () => frames.at(-1), pairs = new Map(), stack = []
++    list.forEach((x, i) => { if (x.t !== 'op') return; if ('([{'.includes(x.v)) stack.push(i); else if (')]}'.includes(x.v)) pairs.set(stack.pop(), i) })
++    /** The place of whatever stands at this point of the frame. */
++    const placeIn = f => {
++      if (f.sort === 'object') { if (f.props) return TEXT_ATTRIBUTES.includes(f.key) ? YES : /^on/.test(f.key) ? null : NO
++        return TEXT_FIELD.has(f.key) ? YES : ['id', 'key', 'v', 'tab', 'sub'].includes(f.key) ? NAMED : ID_FIELD.has(f.key) ? NO : f.place }
++      if (f.sort === 'call') { const from = SHOWS[f.callee]; return HIDDEN.has(f.callee) ? NO : from !== undefined && f.arg >= from && !(f.callee === 'badge' && f.arg) ? YES : from !== undefined ? NO : f.place === NO ? NO : null }
++      return f.sort === 'block' ? f.names ?? null : f.names ?? f.place }
++    list.forEach((x, i) => { const f = top(), prev = list[i - 1], next = list[i + 1]
++      if (x.t === 'op' && '([{'.includes(x.v)) { const here = placeIn(f), after = list[pairs.get(i) + 1], called = list[pairs.get(i) + 2]
++        const named = prev && (prev.t === 'word' ? !NO_CALL.has(prev.v) : [')', ']', '?.'].includes(prev.v)), g = { open: x.v, arg: 0, key: null, place: here }
++        if (x.v === '(') { g.sort = named ? 'call' : 'group'; g.callee = prev?.t === 'word' ? prev.v : null; if (prev?.v === 'if' || prev?.v === 'switch') g.place = null }
++        else if (x.v === '[') { if (named || (prev?.t === 'str' && f.sort !== 'list')) g.place = NO; else if (after?.v === '.' && ['includes', 'indexOf'].includes(called?.v)) g.place = NO; g.sort = 'list' }
++        else { g.sort = prev && OBJECT_AFTER.has(prev.v) && !(prev.v === '{' && f.sort === 'block') ? 'object' : 'block'; g.props = g.sort === 'object' && f.sort === 'call' && ['h', 'svg'].includes(f.callee) && f.arg === 1; if (g.sort === 'block') g.place = null }
++        g.keysShown = g.sort === 'object' && f.sort === 'call' && f.callee === 'kv'
++        frames.push(g); return }
++      if (x.t === 'op' && ')]}'.includes(x.v)) { if (frames.length > 1) frames.pop(); return }
++      if (x.v === ',' && x.t === 'op') { f.arg++; f.key = null; return }
++      if (x.v === ';' || ['const', 'let', 'export', 'function'].includes(x.v)) { f.names = undefined; f.key = null }
++      const starts = f.sort === 'object' && (prev?.v === '{' || (prev?.v === ',' && f.key === null))
++      if (starts && next?.v === ':' && ['word', 'str', 'num'].includes(x.t)) { f.key = String(x.v); if (f.keysShown) add(f.key, YES); else if (placeIn({ ...f, key: null }) === LIST && /^\p{L}\p{Ll}{2,}$/u.test(f.key)) add(f.key, LIST); return }
++      if (x.t === 'word') { if (next?.v === '=' && f.sort !== 'object' && f.sort !== 'call') f.names = /^[A-Z][A-Z_]{2,}$/.test(x.v) ? LIST : undefined; return }
++      if (x.t !== 'str' && x.t !== 'tpl') return
++      const compared = EQUALS.has(prev?.v) || EQUALS.has(next?.v) || prev?.v === 'case' || next?.v === 'in' || ['from', 'import'].includes(prev?.v) || (next?.v === '.' && list[i + 2]?.v === 'split'), place = compared ? NO : placeIn(f)
++      if (x.t === 'str') { if (LETTERS.test(x.v)) add(`${prev?.v === '+' ? '{1}' : ''}${x.v}${next?.v === '+' ? `{${prev?.v === '+' ? 2 : 1}}` : ''}`, place); return }
++      let s = x.v[0], n = 0; x.v.slice(1).forEach(part => { if (!/\{\d+\}$/.test(s)) s += `{${++n}}`; s += part })      // values with nothing between them count as one
++      if (n && next?.v === '+' && !/\{\d+\}$/.test(s)) s += `{${++n}}`
++      if (n) add(s, place); else add(x.v[0], place)
++      x.exprs.forEach(e => walk(e, place)) }) }
++  walk(tokens(src), null)
++  return [...found] }
++
++/** The files a source file imports by a relative path. */
++export const importsOf = src => { const list = tokens(src), out = []
++  list.forEach((x, i) => { if (x.t === 'str' && /^\.{1,2}\//.test(x.v) && (['from', 'import'].includes(list[i - 1]?.v) || (list[i - 1]?.v === '(' && list[i - 2]?.v === 'import'))) out.push(x.v) }); return out }
++
++/** The texts of a page: what stands between the tags, and the attributes a player can read. */
++export const textsOfPage = html => { const s = html.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '').replace(/^[\s\S]*<body[^>]*>/, ''), out = [...s.matchAll(/>([^<>]+)</g), ...s.matchAll(/\b(?:title|placeholder|aria-label)="([^"]+)"/g)].map(m => m[1].trim())
++  return [...new Set(out.filter(t => LETTERS.test(t)))] }
++
++/** The start of the game's code, the folders whose texts count, and the files that only name texts of others. */
++const START = 'src/ui/app.js', SCREENS = /^src\/(ui|client)\//, RULES = /^src\/(modules|engine|kernel)\//, SKIP = new Set(['src/client/uiTexts.js'])
++const resolve = (from, to) => { const p = from.split('/').slice(0, -1); for (const x of to.split('/')) if (x === '..') p.pop(); else if (x !== '.') p.push(x); return p.join('/') }
++/** Names the rules give to things, which the screens show as they are. */
++const RULE_NAMES = ['goods', 'pools', 'needs', 'terrain', 'rights', 'duties']
++/**
++ * Every text of the interface: [{section, keys}], each key once. `read(path)` gives the text of a file of the game; `names` = {title: ids} are ids the screens show that no ruleset lists.
++ * From the rules (src/modules) only sentences are taken: they say why something is not possible.
++ */
++export async function gatherTexts(read, { ruleset = {}, names = {} } = {}) {
++  const seen = new Set(), out = [], put = (section, keys) => { const fresh = keys.filter(k => !seen.has(k) && seen.add(k)); if (fresh.length) out.push({ section, keys: fresh }) }
++  put('index.html', textsOfPage(await read('index.html')).filter(t => !/\d/.test(t)))
++  const files = new Map(), visit = async path => { if (files.has(path)) return; files.set(path, ''); const src = await read(path); files.set(path, src); await Promise.all(importsOf(src).map(x => visit(resolve(path, x)))) }
++  await visit(START)
++  const paths = [...files.keys()].sort()
++  for (const p of paths) if (SCREENS.test(p) && !SKIP.has(p)) put(p, textsOf(files.get(p)))
++  for (const k of RULE_NAMES) put(`names: ${k}`, Object.keys(ruleset[k] ?? {}).map(plain))
++  put('names: kinds of goods and work', [...Object.values(ruleset.goods ?? {}).map(x => x.tier), ...Object.values(ruleset.pools ?? {}).map(x => x.kind)].filter(Boolean))
++  for (const [k, list] of Object.entries(names)) put(`names: ${k}`, [...list].map(plain))
++  for (const p of paths) if (RULES.test(p)) put(p, textsOf(files.get(p)).filter(t => /\p{L}\S* \S*\p{L}/u.test(t)))
++  return out }
++const plain = id => id.replace(/_/g, ' ')
+diff --git a/src/ui/app.js b/src/ui/app.js
+index f650345..05c2c17 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -29,6 +29,7 @@ import { dockContent } from './views/dock.js'
+ import { orderText } from '../client/termWords.js'
+ import { namer } from '../client/negotiationScreen.js'
+ import { newsEndRun } from '../client/messages.js'
++import { startLanguage } from './language.js'
+ 
+ const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+@@ -39,6 +40,7 @@ app.q = (name, args = {}) => app.client.query(name, args)
+ app.me = () => app.ui.country
+ app.scope = () => scopeOf(app.ui.filter)
+ const $ = id => document.getElementById(id)
++let drawLanguage = () => {}
+ 
+ export async function boot(root = document) {
+   let pkg, ruleset
+@@ -49,7 +51,7 @@ export async function boot(root = document) {
+   runAhead()
+   await X.diploNews(app, 0)
+   window.elental = app                                  // handle for tests and the console (read-only use)
+-  $('scn').textContent = pkg.manifest.name; buildTop(); await renderAll(); return app }
++  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll(); return app }
+ 
+ function buildTop() {
+   const cs = Object.entries(app.pkg.countries.countries)
+@@ -62,7 +64,7 @@ function buildTop() {
+   r5.before(h('input', { type: 'range', id: 'runN', min: 1, max: 101, value: Math.min(app.ui.runN, 101), oninput: e => { app.ui.runN = +e.target.value > 100 ? Infinity : +e.target.value; r5.textContent = label() }, onchange: runAhead }))
+   window.addEventListener('unhandledrejection', e => { if (!/being resolved/.test(e.reason?.message)) return; e.preventDefault(); $('status').textContent = 'orders are locked while turns are resolving' })
+   document.addEventListener('keydown', async e => { if (e.key !== 'Escape') return; closeContextMenu(); if (app.ui.paint) { app.ui.paint = null; return renderAll() } if (!$('draft').firstChild) await clearFocus() })
+-  $('debug').onchange = async e => { app.ui.debug = e.target.checked; await renderAll() }
++  $('debug').onchange = async e => { app.ui.debug = e.target.checked; drawLanguage(); await renderAll() }
+   $('workspaces').replaceChildren(...Object.keys(WORKSPACES).map(n => h('button', { class: 'ws', id: `ws-${n}`, onclick: async () => { app.ui.workspace = n; X.read(app, n); await renderAll() } }, n)))
+   mapView.hookHighlight()
+   $('traytoggle').onclick = async () => { app.ui.trayOpen = !app.ui.trayOpen; await renderTray() }
+diff --git a/src/ui/language.js b/src/ui/language.js
+new file mode 100644
+index 0000000..7dd776e
+--- /dev/null
++++ b/src/ui/language.js
+@@ -0,0 +1,85 @@
++// ui/language.js — the language of the interface (ui__kb, Localization): the selector in the top bar, "Generate localization", and the translation of the page.
++// The screens are written in English and never ask for a language. Whatever they put on the page is translated right after, before it is painted.
++import { ENGLISH, languageFile, languageName, readLanguage, translator, updateLanguage } from '../client/localization.js'
++import { gatherTexts, TEXT_ATTRIBUTES } from '../client/uiTexts.js'
++import { PORTRAIT_AXES } from '../client/readouts.js'
++import { RITUALS } from '../modules/economics/ritual.js'
++import { h } from './dom.js'
++const $ = id => document.getElementById(id), KEPT = 'elental.language'
++/** The Estates the scenarios know; those of the open scenario are added. */
++const ESTATES = ['burghers', 'clergy', 'nobility', 'overlords', 'peasants', 'slaves']
++
++// ---- The page
++/** What is never translated: raw data, what the player types, names of languages. */
++const LEFT = 'pre, textarea, script, style, [translate=no]'
++const shown = new WeakMap()                              // text node, or element -> attribute -> {from, to}: the English behind a translation
++let translate = null
++const turn = (now, was) => { if (was && now === was.to) return was; return { from: now, to: translate(now) } }
++function doText(node) {
++  const x = turn(node.data, shown.get(node)); shown.set(node, x); if (x.to === node.data) return
++  const box = node.parentNode; if (box?.nodeName === 'OPTION' && !box.hasAttribute('value')) box.setAttribute('value', box.value)      // the choice stays the English one
++  node.data = x.to }
++function doAttribute(el, name) { const now = el.getAttribute(name); if (now == null) return
++  const all = shown.get(el) ?? {}, x = turn(now, all[name]); all[name] = x; shown.set(el, all); if (x.to !== now) el.setAttribute(name, x.to) }
++function walk(root, text, attribute) {
++  if (root.nodeType === 3) return root.parentElement?.closest(LEFT) ? undefined : text(root)
++  if (root.nodeType !== 1 || root.closest(LEFT)) return
++  const it = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, n => (n.nodeType === 1 && n.matches(LEFT) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT))
++  for (let n = root; n; n = it.nextNode()) if (n.nodeType === 3) text(n); else for (const a of TEXT_ATTRIBUTES) if (n.hasAttribute(a)) attribute(n, a) }
++const watch = typeof MutationObserver === 'function' ? new MutationObserver(list => { for (const m of list)
++  if (m.type === 'childList') m.addedNodes.forEach(n => { if (n.isConnected) walk(n, doText, doAttribute) })
++  else if (m.target.isConnected && !(m.target.parentElement ?? m.target).closest(LEFT)) { if (m.type === 'attributes') doAttribute(m.target, m.attributeName); else doText(m.target) } }) : null
++/** Shows the page in the language of `map` (key -> text); null = English, which costs nothing: nothing is watched. */
++function show(map, estates) {
++  watch.disconnect()
++  if (translate) walk(document.body, n => { const x = shown.get(n); if (x && n.data === x.to) n.data = x.from; shown.delete(n) }, (el, a) => { const x = shown.get(el)?.[a]; if (x) { if (el.getAttribute(a) === x.to) el.setAttribute(a, x.from); delete shown.get(el)[a] } })
++  translate = map && translator(map, estates); if (!translate) return
++  walk(document.body, doText, doAttribute)
++  watch.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: TEXT_ATTRIBUTES }) }
++
++// ---- Files
++const readText = async path => { const r = await fetch(encodeURI(path), { cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw new Error(`${path}: ${r.status}`); return r.text() }
++/** The languages there are files for: read off the folder, or off languages.json where the server shows no folders. */
++async function languages() {
++  const names = html => [...(html ?? '').matchAll(/href="([^"?#]+)\.txt"/g)].map(m => decodeURIComponent(m[1]).split('/').pop()).filter(languageName)
++  let list = names(await readText('localization/').catch(() => null))
++  if (!list.length) list = await readText('localization/languages.json').then(t => (t ? JSON.parse(t) : [])).catch(() => [])
++  return [...new Set(list)].filter(n => n !== ENGLISH).sort((a, b) => a.localeCompare(b)) }
++/** Puts the file into the game's folder; false when the server cannot write (only serve.py can). */
++const save = async (name, text) => { try { return (await fetch(encodeURI(languageFile(name)), { method: 'PUT', body: text })).ok } catch { return false } }
++function download(name, text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })), download: `${name}.txt` }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000) }
++
++// ---- The top bar
++/** `app.ui.language` = the language chosen. `draw` is called when Debug is switched. */
++export async function startLanguage(app) {
++  const say = text => { $('status').textContent = text }
++  let list = await languages()
++  const estates = () => [...new Set([...ESTATES, ...Object.values(app.client.state.polity.cells).map(c => c.estate)])].sort()
++  const same = (a, b) => a.toLowerCase() === b.toLowerCase(), remember = name => { try { localStorage.setItem(KEPT, name) } catch { /* not kept */ } }
++  /** Turns to a language. One without a file shows English, and can be generated. */
++  const choose = async name => { const file = name === ENGLISH ? null : await readText(languageFile(name)); app.ui.language = name; remember(name); show(file == null ? null : readLanguage(file), estates()); draw(); return file != null || name === ENGLISH }
++  const pick = async typed => { const name = languageName(typed), known = name && [ENGLISH, ...list].find(n => same(n, name))
++    if (!name) { say('A language name has letters, digits, spaces and hyphens only'); return draw() }
++    try { say(await choose(known ?? name) ? '' : 'There is no file for this language yet: press Generate localization') } catch (e) { say(`The language file cannot be read: ${e.message}`); draw() } }
++  function draw() {
++    const now = app.ui.language, all = [ENGLISH, ...new Set([...list, ...(now === ENGLISH ? [] : [now])])], options = all.map(n => h('option', { value: n, selected: n === now }, n))
++    $('language-box').replaceChildren(...(app.ui.debug
++      // with Debug: a field to type into; it empties when entered, so that the whole list is offered
++      ? [h('input', { id: 'language', list: 'languages', value: now, autocomplete: 'off', size: 12, onfocus: e => { e.target.value = '' }, onblur: e => { if (!e.target.value.trim()) e.target.value = app.ui.language }, onchange: e => { if (e.target.value.trim()) pick(e.target.value) } }), h('datalist', { id: 'languages' }, options)]
++      : [h('select', { id: 'language', onchange: e => pick(e.target.value) }, options)]))
++    const b = $('generate-localization'); b.hidden = !app.ui.debug; b.disabled = now === ENGLISH
++    b.title = now === ENGLISH ? 'Choose or type a language first: English needs no file' : 'Creates the file of this language, or adds the texts it lacks. What is localized already stays.' }
++  $('generate-localization').onclick = async () => { const name = app.ui.language, b = $('generate-localization'); b.disabled = true; say('Collecting the texts of the interface…')
++    try {
++      const names = { estates: estates(), ideals: PORTRAIT_AXES, rituals: Object.keys(RITUALS), 'words of the rules': ['routine', 'consulted', 'debated', 'ignored', 'hard', 'soft'] }, sections = await gatherTexts(async path => { const t = await readText(path); if (t == null) throw new Error(`${path}: 404`); return t }, { ruleset: app.client.ruleset, names })
++      const r = updateLanguage(await readText(languageFile(name)), sections, name), saved = await save(name, r.text)
++      if (!saved) download(name, r.text)
++      if (!list.some(n => same(n, name))) list = [...list, name]
++      if (app.ui.language === name) show(readLanguage(r.text), estates())
++      const count = `${r.total} texts, ${r.added} new, ${r.localized} localized`
++      say(saved ? `Saved ${languageFile(name)}: ${count}` : `Downloaded ${name}.txt: ${count}. Put it into the folder "localization" of the game (npm run serve saves it there by itself)`)
++    } catch (e) { say(`The language file was not made: ${e.message}`); console.error(e) } finally { draw() } }
++  app.ui.language = ENGLISH; draw()
++  let kept = null; try { kept = localStorage.getItem(KEPT) } catch { /* not kept */ }
++  if (kept && list.includes(kept)) await choose(kept).catch(e => say(`The language file cannot be read: ${e.message}`))
++  return draw }
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+index 8db344f..d951089 100644
+--- a/src/ui/views/laws.js
++++ b/src/ui/views/laws.js
+@@ -34,7 +34,7 @@ const OWN = {
+     body: ({ realm: R }, V) => R.nations.map(n => nationLine(n, h('label', null, h('input', { type: 'checkbox', checked: V[`rule:${n.nation}`] ?? n.titular, onchange: e => { if (e.target.checked === n.titular) delete V[`rule:${n.nation}`]; else V[`rule:${n.nation}`] = e.target.checked } }), ' The country is theirs'), hint(n.titular ? 'Losing this hurts their standing and their view of you.' : 'Gaining this raises their Prestige and their view of you.'))),
+     acts: ({ realm: R }, V) => (R.nations.some(n => V[`rule:${n.nation}`] !== undefined) ? [{ type: 'setTitularNations', params: { nations: R.nations.filter(n => V[`rule:${n.nation}`] ?? n.titular).map(n => n.nation) } }] : []) },
+   policy: { title: 'Policy toward a Nation', help: 'How you treat each nation of the country.',
+-    body: ({ realm: R }, V) => R.nations.map(n => nationLine(n, choices(V, `policy:${n.nation}`, n.policy, POLICY.map(o => (o.v === 'accommodate' ? { ...o, doc: `${o.doc.replace('some', num(R.impact.coordination))}` } : o))))),
++    body: ({ realm: R }, V) => R.nations.map(n => nationLine(n, choices(V, `policy:${n.nation}`, n.policy, POLICY.map(o => (o.v === 'accommodate' ? { ...o, doc: `They feel safer in their identity. It holds ${num(R.impact.coordination)} of your Coordination every turn.` } : o))))),
+     acts: ({ realm: R }, V) => R.nations.filter(n => V[`policy:${n.nation}`]).map(n => ({ type: 'setAssimilationPolicy', params: { nation: n.nation, policy: V[`policy:${n.nation}`] } })) },
+   autonomy: { title: 'Answer a demand for autonomy', help: 'No answer counts as a refusal after a few turns.',
+     body: ({ realm: R }, V) => { const asking = R.nations.filter(n => n.demand); return asking.length ? asking.map(n => nationLine(n, choices(V, `auto:${n.nation}`, 'later', [{ v: 'later', l: 'Answer later', doc: 'They go on waiting.' }, { v: 'yes', l: 'Grant', doc: 'They get a strong veto over national autonomy, and are content.' }, { v: 'no', l: 'Refuse', doc: 'Their rebels turn toward independence.' }]))) : h('p', { class: 'muted' }, 'No nation demands autonomy now.') },
+diff --git a/tests/localization.test.js b/tests/localization.test.js
+new file mode 100644
+index 0000000..f11553d
+--- /dev/null
++++ b/tests/localization.test.js
+@@ -0,0 +1,43 @@
++// Localization (ui__kb): the texts found in the code, the language file, and the translation of what the screens show.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { textsOf, textsOfPage, importsOf, gatherTexts } from '../src/client/uiTexts.js'
++import { languageName, readLanguage, updateLanguage, translator } from '../src/client/localization.js'
++const file = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
++
++test('texts are told from ids by the place they stand in', () => {
++  const src = `import { h } from './dom.js' // 'a remark' is no text
++    const NAMES = { war: 'taxes' }, re = /'not a string/g
++    if (kind === 'secret') h('p', { class: 'muted small', title: 'A hint' }, 'word', x ? \`\${n} men at \${place}\${more}\` : 'none', ' · ', q('estates'))
++    const row = { label: 'Largest army', id: 'maxMen', doc: 'It\\'s "big"' }; $('status').textContent = 'saved as ' + name`
++  assert.deepEqual(textsOf(src).sort(), ['war', 'taxes', 'A hint', 'word', '{1} men at {2}', 'none', 'Largest army', 'It\'s "big"', 'saved as {1}'].sort())
++  assert.deepEqual(importsOf(src), ['./dom.js'])
++  assert.deepEqual(textsOfPage('<head><title>x</title></head><body><button title="Go on">End <b>Turn</b></button><script>let a = "no"</script></body>'), ['End', 'Turn', 'Go on']) })
++
++test('the list of the whole interface: every text once, patterns instead of values, reasons from the rules', async () => {
++  const sections = await gatherTexts(async p => file(p), { ruleset: JSON.parse(file('data/ruleset.json')), names: { estates: ['peasants'] } }), keys = sections.flatMap(s => s.keys), all = new Set(keys)
++  assert.equal(all.size, keys.length)
++  for (const k of ['End Turn', 'Generate localization', 'Economy', 'Battle at {1}: {2} won against {3}', 'Not possible: {1} ({2})', 'Messages:', 'Military levy', 'Preserved Food', 'peasants', 'not your army']) assert.ok(all.has(k), k)
++  for (const k of ['muted', 'warn', 'setTaxLaw', 'vantiria', 'Orders (0)']) assert.ok(!all.has(k), k) })
++
++test('a language file is made, read back and brought up to date without losing anything', () => {
++  const tricky = ['a = b', '# note', 'two\nlines', 'back\\slash', '{1} of {2}'], first = updateLanguage(null, [{ section: 'one', keys: tricky }], 'Test')
++  assert.equal(first.added, 5); assert.deepEqual([...readLanguage(first.text)], tricky.map(k => [k, k]), 'texts not localized yet hold the English one')
++  const edited = '\uFEFF' + first.text.replace('a \\= b=a = b', '# mine\r\na \\= b=x = y').replace(/\r?\n/g, '\r\n')
++  const next = updateLanguage(edited, [{ section: 'one', keys: ['a = b', 'new'] }, { section: 'two', keys: ['other'] }], 'Test'), map = readLanguage(next.text)
++  assert.deepEqual([...map], [['a = b', 'x = y'], ['new', 'new'], ['other', 'other']]); assert.deepEqual([next.added, next.removed, next.localized, next.total], [2, 4, 1, 3])
++  assert.ok(next.text.includes('# mine\r\n')); assert.ok(!/[^\r]\n/.test(next.text), 'line ends stay as they were')
++  assert.equal(updateLanguage(next.text, [{ section: 'one', keys: ['a = b', 'new'] }, { section: 'two', keys: ['other'] }], 'Test').text, next.text, 'a second time changes nothing')
++  assert.equal(readLanguage(updateLanguage(next.text, [], 'Test').text).get('a = b'), 'x = y', 'a localized text stays even when the game lost it')
++  assert.equal(readLanguage('Close=').get('Close'), 'Close') })
++
++test('what the screens show is translated: whole texts, patterns, values in them, lists, sentences', () => {
++  const t = translator(new Map(Object.entries({ 'Battle at {1}: {2} won': '{2} gana en {1}', 'Oath of loyalty': 'Juramento', '{1} of {2}': '{1} de {2}', 'Grain': 'Grano', 'and': 'y', 'Close': 'Cerrar', 'MarketAccess': 'Mercado', 'It costs {1}.': 'Cuesta {1}.', 'Nobody refuses.': 'Nadie se niega.', 'peasants': 'campesinos', 'refused by': 'rechazado por', 'Done: {1}': 'Hecho: {1}' })), ['peasants'])
++  assert.equal(t('Battle at p:1,2: Venz won'), 'Venz gana en p:1,2'); assert.equal(t(' Close '), ' Cerrar '); assert.equal(t('close'), 'cerrar'); assert.equal(t('market access'), 'mercado')
++  assert.equal(t('Oath of loyalty of Venz'), 'Juramento de Venz'); assert.equal(t('Grain 40%, Wool 3 and Grain'), 'Grano 40%, Wool 3 y Grano'); assert.equal(t('It costs 5. Nobody refuses.'), 'Cuesta 5. Nadie se niega.')
++  assert.equal(t('vantir peasants r1'), 'vantir campesinos r1'); assert.equal(t('refused by Venz'), 'rechazado por Venz'); assert.equal(t('Done: Grain'), 'Hecho: Grano'); assert.equal(t('12 / 40%'), '12 / 40%'); assert.equal(t('Unknown words here'), 'Unknown words here') })
++
++test('the name of a language is a safe file name', () => {
++  assert.equal(languageName('  Português  (Brasil) '), 'Português (Brasil)'); assert.equal(languageName('Українська'), 'Українська')
++  for (const bad of ['', '../x', 'a/b', 'a.txt', '-x', 'x'.repeat(41)]) assert.equal(languageName(bad), null) })

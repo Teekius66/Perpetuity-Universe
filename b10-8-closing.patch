@@ -1,0 +1,1080 @@
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index df78a03f5590542a3662c9268f817f7cbb79bcfa..bf835cf2ee54af82ab012cd562deae48bade5a0f 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,15 +1,15 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":355},
+-  {"l":2,"t":"Data Structures","s":50,"e":278},
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":359},
++  {"l":2,"t":"Data Structures","s":50,"e":282},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":149},
+   {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":150,"e":213},
+-  {"l":3,"t":"Assemblies and laws under consideration (designer, 2026-12-28)","s":214,"e":233},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":234,"e":249},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":250,"e":259},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":260,"e":278},
+-  {"l":2,"t":"Rules","s":279,"e":305},
+-  {"l":2,"t":"Cross-references","s":306,"e":315},
+-  {"l":2,"t":"Status","s":316,"e":355}
++  {"l":3,"t":"Assemblies and laws under consideration (designer, 2026-12-28)","s":214,"e":237},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":238,"e":253},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":254,"e":263},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":264,"e":282},
++  {"l":2,"t":"Rules","s":283,"e":309},
++  {"l":2,"t":"Cross-references","s":310,"e":319},
++  {"l":2,"t":"Status","s":320,"e":359}
+ ]}
+diff --git a/.outline/administration__spec.md.json b/.outline/administration__spec.md.json
+index 618e4858ea0da6ad33038ca4f1500cf2fd37d664..a55231d05f5b7f16c3fda260f9cc1e6457810713 100644
+--- a/.outline/administration__spec.md.json
++++ b/.outline/administration__spec.md.json
+@@ -1,14 +1,14 @@
+ {"file":"spec/administration__spec.md","headings":[
+-  {"l":1,"t":"Administration — Specification","s":1,"e":296},
+-  {"l":2,"t":"Data Structures","s":5,"e":246},
++  {"l":1,"t":"Administration — Specification","s":1,"e":305},
++  {"l":2,"t":"Data Structures","s":5,"e":255},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":26,"e":38},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":39,"e":59},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":60,"e":134},
+   {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":135,"e":179},
+-  {"l":3,"t":"Assemblies and laws under consideration (designer, 2026-12-28)","s":180,"e":194},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":195,"e":204},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02; in code 2026-11-28, tests written, not yet run)","s":205,"e":225},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":226,"e":246},
+-  {"l":2,"t":"Rules","s":247,"e":273},
+-  {"l":2,"t":"Status","s":274,"e":296}
++  {"l":3,"t":"Assemblies and laws under consideration (designer, 2026-12-28)","s":180,"e":203},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":204,"e":213},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02; in code 2026-11-28, tests written, not yet run)","s":214,"e":234},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":235,"e":255},
++  {"l":2,"t":"Rules","s":256,"e":282},
++  {"l":2,"t":"Status","s":283,"e":305}
+ ]}
+diff --git a/.outline/ai_diplomacy__kb.md.json b/.outline/ai_diplomacy__kb.md.json
+index aa3064fb24e141ac3b8d71b27527d4983b347932..f45ec66985578a337430be3b7fee887702a13275 100644
+--- a/.outline/ai_diplomacy__kb.md.json
++++ b/.outline/ai_diplomacy__kb.md.json
+@@ -1,5 +1,5 @@
+ {"file":"kb/ai_diplomacy__kb.md","headings":[
+-  {"l":1,"t":"AI — Diplomacy — Knowledge Base","s":1,"e":92},
++  {"l":1,"t":"AI — Diplomacy — Knowledge Base","s":1,"e":98},
+   {"l":2,"t":"Data Structures","s":5,"e":53},
+   {"l":3,"t":"Principles","s":7,"e":11},
+   {"l":3,"t":"Posture(A → B) (derived)","s":12,"e":22},
+@@ -7,7 +7,7 @@
+   {"l":3,"t":"Leverage weights (decision-time)","s":33,"e":35},
+   {"l":3,"t":"Contested Asset (derived readout)","s":36,"e":46},
+   {"l":3,"t":"Action Score","s":47,"e":53},
+-  {"l":2,"t":"Rules","s":54,"e":70},
+-  {"l":2,"t":"Cross-references","s":71,"e":77},
+-  {"l":2,"t":"Status","s":78,"e":92}
++  {"l":2,"t":"Rules","s":54,"e":75},
++  {"l":2,"t":"Cross-references","s":76,"e":82},
++  {"l":2,"t":"Status","s":83,"e":98}
+ ]}
+diff --git a/.outline/ai_diplomacy__spec.md.json b/.outline/ai_diplomacy__spec.md.json
+index a69ade651b887d6431feadb8f686490246fb3007..1dd820318cedaabe07a711407a03af07fdea01ca 100644
+--- a/.outline/ai_diplomacy__spec.md.json
++++ b/.outline/ai_diplomacy__spec.md.json
+@@ -1,5 +1,5 @@
+ {"file":"spec/ai_diplomacy__spec.md","headings":[
+-  {"l":1,"t":"AI — Diplomacy — Specification","s":1,"e":112},
++  {"l":1,"t":"AI — Diplomacy — Specification","s":1,"e":117},
+   {"l":2,"t":"Data Structures","s":5,"e":77},
+   {"l":3,"t":"Principles","s":7,"e":36},
+   {"l":3,"t":"Posture(A → B) (derived)","s":37,"e":45},
+@@ -7,6 +7,6 @@
+   {"l":3,"t":"Leverage weights (decision-time)","s":58,"e":62},
+   {"l":3,"t":"Contested Asset (derived readout)","s":63,"e":70},
+   {"l":3,"t":"Action Score","s":71,"e":77},
+-  {"l":2,"t":"Rules","s":78,"e":96},
+-  {"l":2,"t":"Status","s":97,"e":112}
++  {"l":2,"t":"Rules","s":78,"e":101},
++  {"l":2,"t":"Status","s":102,"e":117}
+ ]}
+diff --git a/.outline/countries__kb.md.json b/.outline/countries__kb.md.json
+index 71e7f2767360366bfca02ce8a7595711f8cdcaa7..be46922183eed76924625b35065896cd18d5cedd 100644
+--- a/.outline/countries__kb.md.json
++++ b/.outline/countries__kb.md.json
+@@ -1,13 +1,13 @@
+ {"file":"kb/countries__kb.md","headings":[
+-  {"l":1,"t":"Countries — Knowledge Base","s":1,"e":158},
+-  {"l":2,"t":"Data Structures","s":11,"e":117},
++  {"l":1,"t":"Countries — Knowledge Base","s":1,"e":159},
++  {"l":2,"t":"Data Structures","s":11,"e":118},
+   {"l":3,"t":"Country","s":13,"e":28},
+   {"l":3,"t":"RelationState (per country-pair, bilateral, no global tension metric)","s":29,"e":44},
+   {"l":3,"t":"Sovereignty & Dependency (freeform social-contract model)","s":45,"e":75},
+   {"l":3,"t":"Confederation (settled 2026-11-02)","s":76,"e":82},
+-  {"l":3,"t":"Country Lifecycle","s":83,"e":106},
+-  {"l":3,"t":"Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01)","s":107,"e":117},
+-  {"l":2,"t":"Rules","s":118,"e":130},
+-  {"l":2,"t":"Cross-references","s":131,"e":139},
+-  {"l":2,"t":"Status","s":140,"e":158}
++  {"l":3,"t":"Country Lifecycle","s":83,"e":107},
++  {"l":3,"t":"Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01)","s":108,"e":118},
++  {"l":2,"t":"Rules","s":119,"e":131},
++  {"l":2,"t":"Cross-references","s":132,"e":140},
++  {"l":2,"t":"Status","s":141,"e":159}
+ ]}
+diff --git a/.outline/countries__spec.md.json b/.outline/countries__spec.md.json
+index a034999e4fa2e37236d8c5d887d0ac73abae5c71..0ed9ee6f5d5c08fea9ffe4ad4ff03a443a88e06d 100644
+--- a/.outline/countries__spec.md.json
++++ b/.outline/countries__spec.md.json
+@@ -1,12 +1,12 @@
+ {"file":"spec/countries__spec.md","headings":[
+-  {"l":1,"t":"Countries — Specification","s":1,"e":177},
+-  {"l":2,"t":"Data Structures","s":5,"e":147},
++  {"l":1,"t":"Countries — Specification","s":1,"e":178},
++  {"l":2,"t":"Data Structures","s":5,"e":148},
+   {"l":3,"t":"Country","s":19,"e":32},
+   {"l":3,"t":"RelationState (per country-pair, bilateral, no global tension metric)","s":33,"e":58},
+   {"l":3,"t":"Sovereignty & Dependency (freeform social-contract model)","s":59,"e":73},
+   {"l":3,"t":"Confederation (settled 2026-11-02)","s":74,"e":79},
+-  {"l":3,"t":"Country Lifecycle","s":80,"e":135},
+-  {"l":3,"t":"Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01)","s":136,"e":147},
+-  {"l":2,"t":"Rules","s":148,"e":161},
+-  {"l":2,"t":"Status","s":162,"e":177}
++  {"l":3,"t":"Country Lifecycle","s":80,"e":136},
++  {"l":3,"t":"Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01)","s":137,"e":148},
++  {"l":2,"t":"Rules","s":149,"e":162},
++  {"l":2,"t":"Status","s":163,"e":178}
+ ]}
+diff --git a/.outline/diplomacy__kb.md.json b/.outline/diplomacy__kb.md.json
+index 52513e03714200b7cef9fbae7582c35d8424a4bf..89cea0b0f3482b6a5b8beffa14c392485d88bcd2 100644
+--- a/.outline/diplomacy__kb.md.json
++++ b/.outline/diplomacy__kb.md.json
+@@ -1,19 +1,21 @@
+ {"file":"kb/diplomacy__kb.md","headings":[
+-  {"l":1,"t":"Diplomacy — Knowledge Base","s":1,"e":484},
+-  {"l":2,"t":"Data Structures","s":37,"e":373},
++  {"l":1,"t":"Diplomacy — Knowledge Base","s":1,"e":520},
++  {"l":2,"t":"Data Structures","s":37,"e":405},
+   {"l":3,"t":"Casus Belli (CB)","s":39,"e":81},
+   {"l":3,"t":"Reputational Leverage","s":82,"e":94},
+-  {"l":3,"t":"Great-power backing (derived — replaces \"Concert\", 2026-11-03)","s":95,"e":99},
+-  {"l":3,"t":"Government-to-Government standing (settled 2026-11-03)","s":100,"e":102},
+-  {"l":3,"t":"Leverage (general)","s":103,"e":107},
+-  {"l":3,"t":"Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03)","s":108,"e":138},
+-  {"l":3,"t":"Negotiation Session (2026-11-10)","s":139,"e":220},
+-  {"l":3,"t":"Sanction / Dependency / Alliance","s":221,"e":263},
+-  {"l":3,"t":"Cooperation / Facilitation Grant","s":264,"e":270},
+-  {"l":3,"t":"Diplomacy/Espionage Action Threshold (settled 2026-11-02)","s":271,"e":281},
+-  {"l":3,"t":"Action Catalogue (2026-11-10)","s":282,"e":354},
+-  {"l":3,"t":"Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01)","s":355,"e":373},
+-  {"l":2,"t":"Rules","s":374,"e":430},
+-  {"l":2,"t":"Cross-references","s":431,"e":443},
+-  {"l":2,"t":"Status","s":444,"e":484}
++  {"l":3,"t":"Suspicion (2026-12-28)","s":95,"e":114},
++  {"l":3,"t":"The price of cooperation (2026-12-28)","s":115,"e":126},
++  {"l":3,"t":"Great-power backing (derived — replaces \"Concert\", 2026-11-03)","s":127,"e":131},
++  {"l":3,"t":"Government-to-Government standing (settled 2026-11-03)","s":132,"e":134},
++  {"l":3,"t":"Leverage (general)","s":135,"e":139},
++  {"l":3,"t":"Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03)","s":140,"e":170},
++  {"l":3,"t":"Negotiation Session (2026-11-10)","s":171,"e":252},
++  {"l":3,"t":"Sanction / Dependency / Alliance","s":253,"e":295},
++  {"l":3,"t":"Cooperation / Facilitation Grant","s":296,"e":302},
++  {"l":3,"t":"Diplomacy/Espionage Action Threshold (settled 2026-11-02)","s":303,"e":313},
++  {"l":3,"t":"Action Catalogue (2026-11-10)","s":314,"e":386},
++  {"l":3,"t":"Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01)","s":387,"e":405},
++  {"l":2,"t":"Rules","s":406,"e":463},
++  {"l":2,"t":"Cross-references","s":464,"e":476},
++  {"l":2,"t":"Status","s":477,"e":520}
+ ]}
+diff --git a/.outline/diplomacy__spec.md.json b/.outline/diplomacy__spec.md.json
+index 28e39d48c99fb92da3d653cef7f4f852fafd1942..ce462d772bad7e5bce86ccf0c69a57e5564fc2fd 100644
+--- a/.outline/diplomacy__spec.md.json
++++ b/.outline/diplomacy__spec.md.json
+@@ -1,19 +1,21 @@
+ {"file":"spec/diplomacy__spec.md","headings":[
+-  {"l":1,"t":"Diplomacy — Specification","s":1,"e":353},
+-  {"l":2,"t":"Data Structures","s":5,"e":280},
++  {"l":1,"t":"Diplomacy — Specification","s":1,"e":368},
++  {"l":2,"t":"Data Structures","s":5,"e":293},
+   {"l":3,"t":"Casus Belli (CB)","s":18,"e":45},
+   {"l":3,"t":"Reputational Leverage","s":46,"e":56},
+-  {"l":3,"t":"Great-power backing (derived — replaces \"Concert\", 2026-11-03)","s":57,"e":64},
+-  {"l":3,"t":"Government-to-Government standing (settled 2026-11-03)","s":65,"e":71},
+-  {"l":3,"t":"Leverage (general)","s":72,"e":75},
+-  {"l":3,"t":"Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03)","s":76,"e":90},
+-  {"l":3,"t":"Negotiation Session (2026-11-10)","s":91,"e":166},
+-  {"l":3,"t":"Axis Bundle (shared substrate — Sanctions/Dependency/Alliance)","s":167,"e":194},
+-  {"l":3,"t":"Sanction / Dependency / Alliance","s":195,"e":218},
+-  {"l":3,"t":"Cooperation / Facilitation Grant","s":219,"e":227},
+-  {"l":3,"t":"Diplomacy/Espionage Action Threshold (settled 2026-11-02)","s":228,"e":239},
+-  {"l":3,"t":"Action Catalogue (2026-11-10)","s":240,"e":262},
+-  {"l":3,"t":"Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01)","s":263,"e":280},
+-  {"l":2,"t":"Rules","s":281,"e":319},
+-  {"l":2,"t":"Status","s":320,"e":353}
++  {"l":3,"t":"Suspicion (2026-12-28)","s":57,"e":62},
++  {"l":3,"t":"The price of cooperation (2026-12-28)","s":63,"e":69},
++  {"l":3,"t":"Great-power backing (derived — replaces \"Concert\", 2026-11-03)","s":70,"e":77},
++  {"l":3,"t":"Government-to-Government standing (settled 2026-11-03)","s":78,"e":84},
++  {"l":3,"t":"Leverage (general)","s":85,"e":88},
++  {"l":3,"t":"Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03)","s":89,"e":103},
++  {"l":3,"t":"Negotiation Session (2026-11-10)","s":104,"e":179},
++  {"l":3,"t":"Axis Bundle (shared substrate — Sanctions/Dependency/Alliance)","s":180,"e":207},
++  {"l":3,"t":"Sanction / Dependency / Alliance","s":208,"e":231},
++  {"l":3,"t":"Cooperation / Facilitation Grant","s":232,"e":240},
++  {"l":3,"t":"Diplomacy/Espionage Action Threshold (settled 2026-11-02)","s":241,"e":252},
++  {"l":3,"t":"Action Catalogue (2026-11-10)","s":253,"e":275},
++  {"l":3,"t":"Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01)","s":276,"e":293},
++  {"l":2,"t":"Rules","s":294,"e":332},
++  {"l":2,"t":"Status","s":333,"e":368}
+ ]}
+diff --git a/.outline/economics__kb.md.json b/.outline/economics__kb.md.json
+index c5b1b9152baa278fab0f5d78c593cf05be9f12ba..7df53752e7c773a54e85bb708258a670d5f53eee 100644
+--- a/.outline/economics__kb.md.json
++++ b/.outline/economics__kb.md.json
+@@ -1,24 +1,24 @@
+ {"file":"kb/economics__kb.md","headings":[
+-  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":413},
+-  {"l":2,"t":"Data Structures","s":28,"e":297},
++  {"l":1,"t":"Economics — Knowledge Base","s":1,"e":417},
++  {"l":2,"t":"Data Structures","s":28,"e":301},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":30,"e":41},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":42,"e":51},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":52,"e":67},
+-  {"l":3,"t":"Consumption Tiers","s":68,"e":107},
+-  {"l":3,"t":"Non-Material Consumption Channel","s":108,"e":126},
+-  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":127,"e":152},
+-  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":153,"e":163},
+-  {"l":3,"t":"Money (settled 2026-11-02)","s":164,"e":180},
+-  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":181,"e":200},
+-  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":201,"e":210},
+-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":211,"e":215},
+-  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":216,"e":221},
+-  {"l":3,"t":"Trade-Zone Network","s":222,"e":228},
+-  {"l":3,"t":"Trade-Zone Edges","s":229,"e":250},
+-  {"l":3,"t":"Laws in the market (designer, 2026-12-28)","s":251,"e":258},
+-  {"l":3,"t":"Estate-Tariffs","s":259,"e":277},
+-  {"l":3,"t":"Warehousing (per province)","s":278,"e":297},
+-  {"l":2,"t":"Rules","s":298,"e":351},
+-  {"l":2,"t":"Cross-references","s":352,"e":367},
+-  {"l":2,"t":"Status","s":368,"e":413}
++  {"l":3,"t":"Consumption Tiers","s":68,"e":111},
++  {"l":3,"t":"Non-Material Consumption Channel","s":112,"e":130},
++  {"l":3,"t":"Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue)","s":131,"e":156},
++  {"l":3,"t":"Land (ownership share — settled 2026-11-02)","s":157,"e":167},
++  {"l":3,"t":"Money (settled 2026-11-02)","s":168,"e":184},
++  {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":185,"e":204},
++  {"l":3,"t":"Prices (settled shape 2026-11-02)","s":205,"e":214},
++  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":215,"e":219},
++  {"l":3,"t":"Paying demand and goods flows (2026-12-26, agreed, not built)","s":220,"e":225},
++  {"l":3,"t":"Trade-Zone Network","s":226,"e":232},
++  {"l":3,"t":"Trade-Zone Edges","s":233,"e":254},
++  {"l":3,"t":"Laws in the market (designer, 2026-12-28)","s":255,"e":262},
++  {"l":3,"t":"Estate-Tariffs","s":263,"e":281},
++  {"l":3,"t":"Warehousing (per province)","s":282,"e":301},
++  {"l":2,"t":"Rules","s":302,"e":355},
++  {"l":2,"t":"Cross-references","s":356,"e":371},
++  {"l":2,"t":"Status","s":372,"e":417}
+ ]}
+diff --git a/.outline/economics__spec.md.json b/.outline/economics__spec.md.json
+index a1f663eafced7db9b5564c82a5c5d7569300dd79..3e340fb4b5c2f2cb755866941359782e5aabd4ff 100644
+--- a/.outline/economics__spec.md.json
++++ b/.outline/economics__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/economics__spec.md","headings":[
+-  {"l":1,"t":"Economics — Specification","s":1,"e":422},
+-  {"l":2,"t":"Data Structures","s":5,"e":353},
++  {"l":1,"t":"Economics — Specification","s":1,"e":423},
++  {"l":2,"t":"Data Structures","s":5,"e":354},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
+@@ -15,8 +15,8 @@
+   {"l":3,"t":"Trade-Zone Network","s":235,"e":253},
+   {"l":3,"t":"Trade-Zone Edges","s":254,"e":280},
+   {"l":3,"t":"Estate-Tariffs","s":281,"e":300},
+-  {"l":3,"t":"Warehousing (per province)","s":301,"e":346},
+-  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":347,"e":353},
+-  {"l":2,"t":"Rules","s":354,"e":385},
+-  {"l":2,"t":"Status","s":386,"e":422}
++  {"l":3,"t":"Warehousing (per province)","s":301,"e":347},
++  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":348,"e":354},
++  {"l":2,"t":"Rules","s":355,"e":386},
++  {"l":2,"t":"Status","s":387,"e":423}
+ ]}
+diff --git a/.outline/internal_politics__kb.md.json b/.outline/internal_politics__kb.md.json
+index ee23d1b2e6f4f7ef201286e46b87e8f346984a57..784046ad2b52c5ef758946a4a65a9fb1242a4629 100644
+--- a/.outline/internal_politics__kb.md.json
++++ b/.outline/internal_politics__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/internal_politics__kb.md","headings":[
+-  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":885},
+-  {"l":2,"t":"Data Structures","s":39,"e":743},
++  {"l":1,"t":"Internal Politics — Knowledge Base","s":1,"e":891},
++  {"l":2,"t":"Data Structures","s":39,"e":749},
+   {"l":3,"t":"Actor (base unit)","s":41,"e":70},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":71,"e":91},
+   {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":92,"e":104},
+@@ -16,26 +16,26 @@
+   {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":285,"e":318},
+   {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":319,"e":326},
+   {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":327,"e":339},
+-  {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":340,"e":357},
+-  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":358,"e":376},
+-  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":377,"e":391},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":392,"e":402},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":403,"e":410},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":411,"e":419},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":420,"e":426},
+-  {"l":3,"t":"Duty compliance","s":427,"e":435},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":436,"e":443},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":444,"e":476},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":477,"e":489},
+-  {"l":3,"t":"Subinfeudation","s":490,"e":497},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":498,"e":548},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":549,"e":564},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":565,"e":577},
+-  {"l":3,"t":"Pressure and Question queue","s":578,"e":622},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":623,"e":645},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":646,"e":676},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":677,"e":743},
+-  {"l":2,"t":"Rules","s":744,"e":802},
+-  {"l":2,"t":"Cross-references","s":803,"e":817},
+-  {"l":2,"t":"Status","s":818,"e":885}
++  {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":340,"e":362},
++  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":363,"e":382},
++  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":383,"e":397},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":398,"e":408},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":409,"e":416},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":417,"e":425},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":426,"e":432},
++  {"l":3,"t":"Duty compliance","s":433,"e":441},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":442,"e":449},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":450,"e":482},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":483,"e":495},
++  {"l":3,"t":"Subinfeudation","s":496,"e":503},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":504,"e":554},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":555,"e":570},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":571,"e":583},
++  {"l":3,"t":"Pressure and Question queue","s":584,"e":628},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":629,"e":651},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":652,"e":682},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":683,"e":749},
++  {"l":2,"t":"Rules","s":750,"e":808},
++  {"l":2,"t":"Cross-references","s":809,"e":823},
++  {"l":2,"t":"Status","s":824,"e":891}
+ ]}
+diff --git a/.outline/internal_politics__spec.md.json b/.outline/internal_politics__spec.md.json
+index 029e597694103bdd3f59c446ea240cd0699b9459..0f7c27328bd829f06286d239515f79ecc9bd5fb2 100644
+--- a/.outline/internal_politics__spec.md.json
++++ b/.outline/internal_politics__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/internal_politics__spec.md","headings":[
+-  {"l":1,"t":"Internal Politics — Specification","s":1,"e":457},
+-  {"l":2,"t":"Data Structures","s":5,"e":369},
++  {"l":1,"t":"Internal Politics — Specification","s":1,"e":461},
++  {"l":2,"t":"Data Structures","s":5,"e":373},
+   {"l":3,"t":"Actor (base unit)","s":25,"e":30},
+   {"l":3,"t":"Government and Ledger (resource-holder, not a will — settled 2026-11-02)","s":31,"e":36},
+   {"l":3,"t":"Government values and Government-to-Government standing (settled 2026-11-03)","s":37,"e":44},
+@@ -14,25 +14,25 @@
+   {"l":3,"t":"Awareness and attributed discontent (settled shape 2026-11-01)","s":109,"e":118},
+   {"l":3,"t":"Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01)","s":119,"e":128},
+   {"l":3,"t":"Rights checklist (universal, per-cell configurable)","s":129,"e":135},
+-  {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":136,"e":152},
+-  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":153,"e":169},
+-  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":170,"e":180},
+-  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":181,"e":189},
+-  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":190,"e":193},
+-  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":194,"e":196},
+-  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":197,"e":203},
+-  {"l":3,"t":"Duty compliance","s":204,"e":209},
+-  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":210,"e":212},
+-  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":213,"e":232},
+-  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":233,"e":249},
+-  {"l":3,"t":"Subinfeudation","s":250,"e":252},
+-  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":253,"e":270},
+-  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":271,"e":283},
+-  {"l":3,"t":"Compliance (per Actor cell, per need)","s":284,"e":293},
+-  {"l":3,"t":"Pressure and Question queue","s":294,"e":305},
+-  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":306,"e":322},
+-  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":323,"e":340},
+-  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":341,"e":369},
+-  {"l":2,"t":"Rules","s":370,"e":405},
+-  {"l":2,"t":"Status","s":406,"e":457}
++  {"l":3,"t":"Council seats, Vetoes and assemblies (designer, 2026-12-28)","s":136,"e":155},
++  {"l":3,"t":"Effects of Rights and Duties (designer, 2026-12-28)","s":156,"e":173},
++  {"l":3,"t":"Duties passed on (designer, 2026-12-28)","s":174,"e":184},
++  {"l":3,"t":"Estate Mobility (bottom-up, gradual, individual/family-scale)","s":185,"e":193},
++  {"l":3,"t":"Duties checklist (universal, per-cell configurable)","s":194,"e":197},
++  {"l":3,"t":"Wealth flow (per Actor, per turn)","s":198,"e":200},
++  {"l":3,"t":"Prestige (derived, recomputed/turn)","s":201,"e":207},
++  {"l":3,"t":"Duty compliance","s":208,"e":213},
++  {"l":3,"t":"Skilled-labour Duty — make vs. buy","s":214,"e":216},
++  {"l":3,"t":"Requisition Duty (settled 2026-11-01)","s":217,"e":236},
++  {"l":3,"t":"Credit default consequences (settled 2026-11-15)","s":237,"e":253},
++  {"l":3,"t":"Subinfeudation","s":254,"e":256},
++  {"l":3,"t":"Grouping / Faction computation (Question-time only, never persisted)","s":257,"e":274},
++  {"l":3,"t":"Faction escalation state (settled 2026-11-02)","s":275,"e":287},
++  {"l":3,"t":"Compliance (per Actor cell, per need)","s":288,"e":297},
++  {"l":3,"t":"Pressure and Question queue","s":298,"e":309},
++  {"l":3,"t":"Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket)","s":310,"e":326},
++  {"l":3,"t":"Government Portrait (Country-level root trait bundle)","s":327,"e":344},
++  {"l":3,"t":"Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed)","s":345,"e":373},
++  {"l":2,"t":"Rules","s":374,"e":409},
++  {"l":2,"t":"Status","s":410,"e":461}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index da57169a5d37a277967d9ce6fc657cfcf6c81e93..e0c220f72064f9a1ba3b8d57e0fe142c9c734320 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,34 +1,34 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":616},
+-  {"l":2,"t":"Data Structures","s":17,"e":489},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":620},
++  {"l":2,"t":"Data Structures","s":17,"e":493},
+   {"l":3,"t":"Interaction Principles (2026-12-27)","s":19,"e":35},
+-  {"l":3,"t":"Shell (persistent across workspaces)","s":36,"e":62},
+-  {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":63,"e":75},
+-  {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":76,"e":102},
+-  {"l":3,"t":"Lens System (Map workspace — togglable, instant, non-destructive)","s":103,"e":134},
+-  {"l":3,"t":"Map Symbols and Army Markers (2026-11-10)","s":135,"e":149},
+-  {"l":3,"t":"Army Orders (click-to-move — 2026-11-10)","s":150,"e":156},
+-  {"l":3,"t":"Occupation and Siege Display (2026-11-10, confirmed)","s":157,"e":163},
+-  {"l":3,"t":"Battle Report message (2026-11-10)","s":164,"e":170},
+-  {"l":3,"t":"Mobilization and Standing Army controls (2026-11-10)","s":171,"e":177},
+-  {"l":3,"t":"Veto Factors Panel (2026-11-10)","s":178,"e":182},
+-  {"l":3,"t":"Grid (rendering)","s":183,"e":189},
+-  {"l":3,"t":"Edge Rendering (structural, identical across lenses)","s":190,"e":194},
+-  {"l":3,"t":"Habitability Visual States / Resource Iconography","s":195,"e":199},
+-  {"l":3,"t":"Visibility Stamp (on every political, covert or foreign readout)","s":200,"e":209},
+-  {"l":3,"t":"Allocation Dial (the generic dial widget — settled 2026-11-03)","s":210,"e":253},
+-  {"l":3,"t":"Threshold Meter (fixed-threshold actions)","s":254,"e":263},
+-  {"l":3,"t":"Event Draft (staged pipeline for events)","s":264,"e":277},
+-  {"l":3,"t":"Analysis Widgets","s":278,"e":299},
+-  {"l":3,"t":"Scope Breakdown (2026-12-27)","s":300,"e":308},
+-  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":309,"e":327},
+-  {"l":3,"t":"Foreign Action Screen (2026-12-27)","s":328,"e":338},
+-  {"l":3,"t":"Debate Screen (2026-12-26)","s":339,"e":379},
+-  {"l":3,"t":"Workspace Specs","s":380,"e":467},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":468,"e":474},
+-  {"l":3,"t":"Debug Mode","s":475,"e":482},
+-  {"l":3,"t":"Actions (UI-level)","s":483,"e":489},
+-  {"l":2,"t":"Rules","s":490,"e":554},
+-  {"l":2,"t":"Cross-references","s":555,"e":565},
+-  {"l":2,"t":"Status","s":566,"e":616}
++  {"l":3,"t":"Shell (persistent across workspaces)","s":36,"e":63},
++  {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":64,"e":76},
++  {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":77,"e":103},
++  {"l":3,"t":"Lens System (Map workspace — togglable, instant, non-destructive)","s":104,"e":135},
++  {"l":3,"t":"Map Symbols and Army Markers (2026-11-10)","s":136,"e":150},
++  {"l":3,"t":"Army Orders (click-to-move — 2026-11-10)","s":151,"e":157},
++  {"l":3,"t":"Occupation and Siege Display (2026-11-10, confirmed)","s":158,"e":164},
++  {"l":3,"t":"Battle Report message (2026-11-10)","s":165,"e":171},
++  {"l":3,"t":"Mobilization and Standing Army controls (2026-11-10)","s":172,"e":178},
++  {"l":3,"t":"Veto Factors Panel (2026-11-10)","s":179,"e":183},
++  {"l":3,"t":"Grid (rendering)","s":184,"e":190},
++  {"l":3,"t":"Edge Rendering (structural, identical across lenses)","s":191,"e":195},
++  {"l":3,"t":"Habitability Visual States / Resource Iconography","s":196,"e":200},
++  {"l":3,"t":"Visibility Stamp (on every political, covert or foreign readout)","s":201,"e":210},
++  {"l":3,"t":"Allocation Dial (the generic dial widget — settled 2026-11-03)","s":211,"e":254},
++  {"l":3,"t":"Threshold Meter (fixed-threshold actions)","s":255,"e":264},
++  {"l":3,"t":"Event Draft (staged pipeline for events)","s":265,"e":278},
++  {"l":3,"t":"Analysis Widgets","s":279,"e":300},
++  {"l":3,"t":"Scope Breakdown (2026-12-27)","s":301,"e":309},
++  {"l":3,"t":"Negotiation Screen (2026-12-25)","s":310,"e":328},
++  {"l":3,"t":"Foreign Action Screen (2026-12-27)","s":329,"e":339},
++  {"l":3,"t":"Debate Screen (2026-12-26)","s":340,"e":380},
++  {"l":3,"t":"Workspace Specs","s":381,"e":471},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":472,"e":478},
++  {"l":3,"t":"Debug Mode","s":479,"e":486},
++  {"l":3,"t":"Actions (UI-level)","s":487,"e":493},
++  {"l":2,"t":"Rules","s":494,"e":558},
++  {"l":2,"t":"Cross-references","s":559,"e":569},
++  {"l":2,"t":"Status","s":570,"e":620}
+ ]}
+diff --git a/.outline/ui__spec.md.json b/.outline/ui__spec.md.json
+index baae8f3512c767428b129c6e0048d868c2ae17b4..b585ca1d56f377ca9ab590ccbc8dea28fdc481dd 100644
+--- a/.outline/ui__spec.md.json
++++ b/.outline/ui__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/ui__spec.md","headings":[
+-  {"l":1,"t":"UI — Specification","s":1,"e":378},
+-  {"l":2,"t":"Data Structures","s":5,"e":290},
++  {"l":1,"t":"UI — Specification","s":1,"e":380},
++  {"l":2,"t":"Data Structures","s":5,"e":292},
+   {"l":3,"t":"Interaction Principles (2026-12-27)","s":17,"e":21},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":22,"e":35},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":36,"e":46},
+@@ -24,11 +24,11 @@
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":165,"e":175},
+   {"l":3,"t":"Foreign Action Screen (2026-12-27)","s":176,"e":181},
+   {"l":3,"t":"Debate Screen (2026-12-27)","s":182,"e":212},
+-  {"l":3,"t":"Workspace Specs","s":213,"e":274},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":275,"e":278},
+-  {"l":3,"t":"Debug Mode","s":279,"e":284},
+-  {"l":3,"t":"Actions (UI-level)","s":285,"e":290},
+-  {"l":2,"t":"Rules","s":291,"e":333},
+-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":327,"e":333},
+-  {"l":2,"t":"Status","s":334,"e":378}
++  {"l":3,"t":"Workspace Specs","s":213,"e":275},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":276,"e":279},
++  {"l":3,"t":"Debug Mode","s":280,"e":285},
++  {"l":3,"t":"Actions (UI-level)","s":286,"e":292},
++  {"l":2,"t":"Rules","s":293,"e":335},
++  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":329,"e":335},
++  {"l":2,"t":"Status","s":336,"e":380}
+ ]}
+diff --git a/.outline/war__kb.md.json b/.outline/war__kb.md.json
+index 3e2e089bccae6ad2050a8aac9789d42b5817c077..911817268aa70448e4acfc198feda75ddbb26740 100644
+--- a/.outline/war__kb.md.json
++++ b/.outline/war__kb.md.json
+@@ -1,5 +1,5 @@
+ {"file":"kb/war__kb.md","headings":[
+-  {"l":1,"t":"War — Knowledge Base","s":1,"e":778},
++  {"l":1,"t":"War — Knowledge Base","s":1,"e":779},
+   {"l":2,"t":"Data Structures","s":55,"e":650},
+   {"l":3,"t":"Technology Tier","s":57,"e":68},
+   {"l":3,"t":"Army Roster","s":69,"e":84},
+@@ -36,7 +36,7 @@
+   {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":570,"e":589},
+   {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":590,"e":605},
+   {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":606,"e":650},
+-  {"l":2,"t":"Rules","s":651,"e":703},
+-  {"l":2,"t":"Cross-references","s":704,"e":715},
+-  {"l":2,"t":"Status","s":716,"e":778}
++  {"l":2,"t":"Rules","s":651,"e":704},
++  {"l":2,"t":"Cross-references","s":705,"e":716},
++  {"l":2,"t":"Status","s":717,"e":779}
+ ]}
+diff --git a/.outline/war__spec.md.json b/.outline/war__spec.md.json
+index 7f5914f3a51dec528114ea9f5751d0ce9eb1edac..e8df0c30df5f50a69faa1b1fdf7864b0518bddfb 100644
+--- a/.outline/war__spec.md.json
++++ b/.outline/war__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/war__spec.md","headings":[
+-  {"l":1,"t":"War — Specification","s":1,"e":508},
+-  {"l":2,"t":"Data Structures","s":5,"e":392},
++  {"l":1,"t":"War — Specification","s":1,"e":510},
++  {"l":2,"t":"Data Structures","s":5,"e":394},
+   {"l":3,"t":"Technology Tier","s":17,"e":20},
+   {"l":3,"t":"Army Roster","s":21,"e":25},
+   {"l":3,"t":"Fielded Unit (Standing Commitment)","s":26,"e":42},
+@@ -27,17 +27,17 @@
+   {"l":3,"t":"Fortress holder and length (kb Fortress rev 5)","s":266,"e":272},
+   {"l":3,"t":"Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01)","s":273,"e":280},
+   {"l":3,"t":"Show of Force (formerly Troop Training — 2026-11-10)","s":281,"e":291},
+-  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":292,"e":303},
+-  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":304,"e":312},
+-  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":313,"e":321},
+-  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":322,"e":326},
+-  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":327,"e":331},
+-  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":332,"e":343},
+-  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":344,"e":351},
+-  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":352,"e":356},
+-  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":357,"e":392},
+-  {"l":2,"t":"Rules","s":393,"e":459},
+-  {"l":3,"t":"Gap closing (2026-12-13)","s":444,"e":454},
+-  {"l":3,"t":"Plan areas and merging (2026-12-24)","s":455,"e":459},
+-  {"l":2,"t":"Status","s":460,"e":508}
++  {"l":3,"t":"Occupation (canonical — War-triggered, consequences owned elsewhere)","s":292,"e":305},
++  {"l":3,"t":"Occupation garrison (soft, substitutable — settled 2026-11-02)","s":306,"e":314},
++  {"l":3,"t":"Occupation and siege readouts (2026-11-10, confirmed — no rule change)","s":315,"e":323},
++  {"l":3,"t":"Civil-war martial law (settled 2026-11-02)","s":324,"e":328},
++  {"l":3,"t":"Naval scope (alpha — settled 2026-11-02)","s":329,"e":333},
++  {"l":3,"t":"Internal armed conflict — sizing and resolution (settled 2026-11-02)","s":334,"e":345},
++  {"l":3,"t":"War Score (computed ledger, not spendable — revised 2026-11-01)","s":346,"e":353},
++  {"l":3,"t":"War Exhaustion (derived, per-cell — revised 2026-11-01)","s":354,"e":358},
++  {"l":3,"t":"Peace Conference (capability assessment, not War Score arithmetic)","s":359,"e":394},
++  {"l":2,"t":"Rules","s":395,"e":461},
++  {"l":3,"t":"Gap closing (2026-12-13)","s":446,"e":456},
++  {"l":3,"t":"Plan areas and merging (2026-12-24)","s":457,"e":461},
++  {"l":2,"t":"Status","s":462,"e":510}
+ ]}
+diff --git a/.outline/world_map__kb.md.json b/.outline/world_map__kb.md.json
+index d5fe6bf6b36827ec95536033e508dda84d539491..299cacdb9730ec9d1582454bfbec3b4b13d11d97 100644
+--- a/.outline/world_map__kb.md.json
++++ b/.outline/world_map__kb.md.json
+@@ -1,19 +1,20 @@
+ {"file":"kb/world_map__kb.md","headings":[
+-  {"l":1,"t":"World Map — Knowledge Base","s":1,"e":224},
+-  {"l":2,"t":"Data Structures","s":8,"e":159},
++  {"l":1,"t":"World Map — Knowledge Base","s":1,"e":236},
++  {"l":2,"t":"Data Structures","s":8,"e":170},
+   {"l":3,"t":"Grid","s":10,"e":16},
+   {"l":3,"t":"Elental scenario map","s":17,"e":38},
+-  {"l":3,"t":"Province (hex)","s":39,"e":52},
+-  {"l":3,"t":"Terrain Types (10)","s":53,"e":57},
+-  {"l":3,"t":"Forestation","s":58,"e":74},
+-  {"l":3,"t":"Starting population (worldgen anchors, 2026-11-10)","s":75,"e":84},
+-  {"l":3,"t":"Resource Extraction","s":85,"e":104},
+-  {"l":3,"t":"Edges (not hex attributes)","s":105,"e":114},
+-  {"l":3,"t":"Population dynamics (settled shape 2026-11-02)","s":115,"e":124},
+-  {"l":3,"t":"Region (administrative region, 2026-11-09)","s":125,"e":145},
+-  {"l":3,"t":"Megaregion (derived, scale-conditional)","s":146,"e":149},
+-  {"l":3,"t":"Water provinces and water source (substrate summary)","s":150,"e":159},
+-  {"l":2,"t":"Rules","s":160,"e":183},
+-  {"l":2,"t":"Cross-references","s":184,"e":194},
+-  {"l":2,"t":"Status","s":195,"e":224}
++  {"l":3,"t":"Balance of power scenario (designer, 2026-12-28)","s":39,"e":49},
++  {"l":3,"t":"Province (hex)","s":50,"e":63},
++  {"l":3,"t":"Terrain Types (10)","s":64,"e":68},
++  {"l":3,"t":"Forestation","s":69,"e":85},
++  {"l":3,"t":"Starting population (worldgen anchors, 2026-11-10)","s":86,"e":95},
++  {"l":3,"t":"Resource Extraction","s":96,"e":115},
++  {"l":3,"t":"Edges (not hex attributes)","s":116,"e":125},
++  {"l":3,"t":"Population dynamics (settled shape 2026-11-02)","s":126,"e":135},
++  {"l":3,"t":"Region (administrative region, 2026-11-09)","s":136,"e":156},
++  {"l":3,"t":"Megaregion (derived, scale-conditional)","s":157,"e":160},
++  {"l":3,"t":"Water provinces and water source (substrate summary)","s":161,"e":170},
++  {"l":2,"t":"Rules","s":171,"e":194},
++  {"l":2,"t":"Cross-references","s":195,"e":205},
++  {"l":2,"t":"Status","s":206,"e":236}
+ ]}
+diff --git a/.outline/world_map__spec.md.json b/.outline/world_map__spec.md.json
+index 8f1e4fab2436c04842d7808c7ffbb384e3c3bd89..733f54f8c8639faf3a5bea6fa828d9b75b62f4ea 100644
+--- a/.outline/world_map__spec.md.json
++++ b/.outline/world_map__spec.md.json
+@@ -1,5 +1,5 @@
+ {"file":"spec/world_map__spec.md","headings":[
+-  {"l":1,"t":"World Map — Specification","s":1,"e":253},
++  {"l":1,"t":"World Map — Specification","s":1,"e":254},
+   {"l":2,"t":"Data Structures","s":5,"e":191},
+   {"l":3,"t":"Grid","s":23,"e":32},
+   {"l":3,"t":"Elental scenario map","s":33,"e":36},
+@@ -14,5 +14,5 @@
+   {"l":3,"t":"Megaregion (derived, scale-conditional)","s":185,"e":187},
+   {"l":3,"t":"Water provinces and water source (substrate summary)","s":188,"e":191},
+   {"l":2,"t":"Rules","s":192,"e":217},
+-  {"l":2,"t":"Status","s":218,"e":253}
++  {"l":2,"t":"Status","s":218,"e":254}
+ ]}
+diff --git a/.outline/worldgen__spec.md.json b/.outline/worldgen__spec.md.json
+index 5b8c40c391f420c85bc31e1351f506fe048de2e2..31f9dea96660f50a976d169e4b62b8b6d3589aa3 100644
+--- a/.outline/worldgen__spec.md.json
++++ b/.outline/worldgen__spec.md.json
+@@ -1,12 +1,13 @@
+ {"file":"spec/worldgen__spec.md","headings":[
+-  {"l":1,"t":"World Generation Pipeline — Specification","s":1,"e":233},
+-  {"l":2,"t":"Data Structures","s":7,"e":200},
++  {"l":1,"t":"World Generation Pipeline — Specification","s":1,"e":248},
++  {"l":2,"t":"Data Structures","s":7,"e":215},
+   {"l":3,"t":"1. Pipeline framework (`src/worldgen/`)","s":9,"e":72},
+   {"l":3,"t":"2. Stages (reads → writes, algorithm, parameters)","s":73,"e":174},
+   {"l":3,"t":"Traced maps (2026-12-22)","s":175,"e":178},
+-  {"l":3,"t":"3. Hand edits survive re-generation (provenance)","s":179,"e":182},
+-  {"l":3,"t":"4. Parameter catalogue (`ruleset.worldgen`, all `placeholder`)","s":183,"e":200},
+-  {"l":2,"t":"Rules","s":201,"e":213},
+-  {"l":2,"t":"Cross-references","s":214,"e":220},
+-  {"l":2,"t":"Status","s":221,"e":233}
++  {"l":3,"t":"Scenario plans (2026-12-28)","s":179,"e":193},
++  {"l":3,"t":"3. Hand edits survive re-generation (provenance)","s":194,"e":197},
++  {"l":3,"t":"4. Parameter catalogue (`ruleset.worldgen`, all `placeholder`)","s":198,"e":215},
++  {"l":2,"t":"Rules","s":216,"e":228},
++  {"l":2,"t":"Cross-references","s":229,"e":235},
++  {"l":2,"t":"Status","s":236,"e":248}
+ ]}
+diff --git a/changelog/2026-12-27.md b/changelog/2026-12-27.md
+index df1b149da91fb5b4722bd386c07af188bbbb39dd..a1a574841f46dca66d559694ce1a7c8dbb9638ba 100644
+--- a/changelog/2026-12-27.md
++++ b/changelog/2026-12-27.md
+@@ -1,5 +1,57 @@
+ # Changelog — 2026-12-27 (partition 2026-12-27; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-22.md)
+ 
++## Diplomacy: competition, the price of alliances — 2026-12-28
++
++- Designer: how Countries decide in diplomacy is tuned to competition and conflict, in every scenario. All numbers are proposed placeholders in `data/ruleset.json` (`rival.*`, `price.*`, `ai.rival.*`, `ai.review.*`, `ai.dip.strike.{odds, rest, grace}`, `war.peace.drag*`); a scenario may override each.
++- kb Diplomacy, Suspicion (new): standing reasons for distrust (border, strength, claims, a shared nation, ideals, an enemy's friend), derived, eased by a common danger. The opinion shown, the state of affairs and the AI's Posture include it; Leverage and foreign Vetoes do not.
++- kb Diplomacy, The price of cooperation (new): each promise weighs against the next, distrust and the partner's quarrels count, goodwill helps. Alliances cost a share of income each turn (ledger: Upkeep of alliances); an unpaid ally thinks worse of the debtor.
++- kb AI — Diplomacy, Rules 15 to 19 (new): tariffs and embargoes on rivals, few and chosen allies, a review of alliances, war on a rival at good odds, rebels abroad guaranteed by one rival of their Country at most.
++- kb War, Rule 46c (new): a war that drags on makes both sides readier for peace.
++- UI: reasons for distrust in Relations; the word Neutral where there is no tie (designer); the cost of an Alliance and what weighs against a treaty on the Negotiation Screen.
++- AI-only games: before, nearly every pair was allied after 60 turns and there was no war between Countries. On elental_balance now about 40 rivalries, 40 alliances (nearly all Benevolent Neutrality) and up to 4 wars at a time over 80 turns.
++- Tests: `tests/rivalry.test.js` (12). Suite: only the 19 failures already on indev.
++- The numbers of this part are also in `scenarios/alpha/tuning.defaults.json`, from which `tools/buildRuleset.mjs` writes the ruleset.
++
++## Scenario "Elental: Balance of power" — 2026-12-28
++
++- Designer (round 10): a play-testing scenario on the Elental map, `index.html?scenario=elental_balance`; it departs from the setting on purpose. Venz, two more empires (Morvane, Calvessa) and 16 small states, two tensions in each, five estate matrices after Venz, Family, Alatyr, Retlaytiland and Yuku, fortresses in ten Countries, a Country "observer" without land. kb World Map, Balance of power scenario.
++- Only in this scenario: every land province can be reached, water is crossed without ships, tensions come to a head sooner (`overrides.json`).
++- The continent makes about 100% of what it needs, each Country at the start 85 to 100% of its subsistence (designer: fine).
++- It is built from one table, `scenarios/elental_balance/plan.json`, with `npm run build:balance`.
++- **For every scenario**: workshops use all the alternatives of an input (clothes stayed at 40% where one fibre ran out); a Country may be `landless`; the Country picked at the top becomes the player's and the AI takes over the former one.
++- New tuning keys, 0 unless a scenario sets them: `law.levy.fear`, `law.hosting.fear`, `law.trades.ambition`.
++- Seventy turns without a player: revolts in 12 Countries, 8 wars between Countries, needs about 100% covered.
++- Code: `worldgen/plan.js`, `tools/makeElentalBalance.mjs`, `countries/lifecycle.js`, `economics/step.js`, `polity/lawEffects.js`. Tests: `tests/scenario_plan.test.js` (10).
++
++## Council and Veto in tandem — 2026-12-28
++
++- Designer (round 10).
++- **Votes**: the Council and the Assemblies decide by a simple majority of the voting Weight, no longer by two thirds. When a holder of a weak Veto refuses, two thirds are needed. A strong Veto blocks whatever the vote. Also in debates raised by Questions.
++- **Weak Veto**: the two thirds of the Council or Assembly replace the comparison of political Weight. A law that only a weak Veto stops is debated instead of being refused at once.
++- **Force through veto**: button in the law window, the Debate Screen, the order window and the mobilization window. Fairness shortfall 1 for those ignored, 0.5 for other holders of a strong Veto, 0.4 for holders of a weak one, none for the rest; it wears off by a tenth a turn. A foreign Veto can not be forced.
++- **Consultative or obligatory**: a choice on the Council seat and the Assembly seat (`binding: true` on the law entry). The Government can overrule both; overruling an obligatory decision adds a Fairness shortfall of 0.5 and lowers all compliance of these people by a quarter, both wearing off.
++- **Overrule**: a decision that passed can be set aside in the turn before it takes effect (Polity, Questions, Debates; order `overruleDecision`).
++- **Screens**: the Veto opens in a window of its own, from the law window, the debate and the Laws matrix. The Council seat stands above the Assembly seat.
++- Older saves and scenario packages load: the seats are consultative, a majority of two thirds in old tuning becomes one half.
++- **Vetoes without a Council or Assembly (designer, 2026-12-28).** Where no Council or Assembly speaks on the matter, both a weak and a strong Veto can be forced through; ignoring a weak one costs 30% of the usual grievance (`veto.force.mild`, **proposed**), for its holders and, when only weak ones are ignored, for the other holders of a Veto. The hints of **Force through veto** say so. Confirmed by the designer: existing seats are consultative; a passed decision can be overruled only before it takes effect.
++- **A beaten Country's Vetoes (Rule 46b).** Another Country's Veto cannot be forced, except that a beaten Country signs any peace. The code already did this; a test now covers weak and strong Vetoes with a Council.
++
++## Corvee, tax rows, levy window, Apparatus in Polity — 2026-12-28
++
++- Designer (round 10). **Corvee** has its name back on every screen. It was never removed: the round 5 law window showed it as "Forced labour". Rules are unchanged, duties passed on included.
++- The Laws matrix shows the tax law as two rows, **Tax (Market)** and **Tax (Wealth)**; it is still one law.
++- **"Lay a Levy Duty"** opens a window with only the levy and its target groups (Nations, Estates, Regions, map), its check and consequences.
++- The map of the target groups takes clicks (one click = one Region), in law and debate windows alike.
++- **Apparatus** is a tab of Polity, before Government.
++- Code: `ui/app.js`, `ui/lawPanel.js`, `ui/views/{polity,laws,mobilize,measures,apparatus}.js`, `client/{readouts,lawWords,termWords,readoutsBreakdown}.js`; `tools/ui_smoke.py`. Test: `tests/ui.test.js`.
++- **Requisition** has its name back as a Duty (it was shown as "Feeding the army"): goods taken by force for the Government's own purposes. The hint says what its size does (war) and that goods for the stock are set in the chapter Requisition. No rule changes.
++
++## Economy: Trade under Goods & Prices, no Trade Zones tab — 2026-12-28
++
++- Designer: Trade is the third subtab of Goods & Prices, its content unchanged; the Trade Zones tab is removed. kb UI, Workspace Specs.
++- No longer shown anywhere: the number of provinces in each zone, the link capacities between zones, and links that carried nothing last turn. The `economy` query still returns them.
++- Screens only; no rule changed. Full suite: only the 19 failures already on indev.
++
+ ## Duties passed on, road building — 2026-12-28
+ 
+ - Designer (round 9). Holders of a local court make others of their Region, who owe forced labour, fulfil their Duties for them: skilled work, forced labour, levy, requisition and road building. Only a Duty those people carry themselves, up to forced labour × that Duty. The Government gets the same amount.
+diff --git a/index.md b/index.md
+index c0210179facfe51a11c65ee810931619aba0545d..9d43a173f53ca8a5d824c79a23f623e9a9c0eb6a 100644
+--- a/index.md
++++ b/index.md
+@@ -139,7 +139,7 @@ Code status as of 2026-11-25: the full suite (`npm test`) was **green on 2026-11
+ 
+ | # | Module | doc | kb | spec | Load for a session on this module (outline first) |
+ |---|---|---|---|---|---|
+-| 01 | World Map | ✅ populated | ✅ populated (2026-12-22) | ✅ (2026-12-22) | `world_map__kb.md`; **2026-12-22: `elental` scenario, 77×65 traced map**; 2026-11-02: population growth/migration/settlement shape, Region re-derivation timing; cataclysm post-alpha; 2026-11-09: administrative Regions + Reorganization Event, resettlement/expulsion, Sea provinces (10th terrain); 2026-11-10: lakes as playable water provinces, starting population anchors, stored Region capital; **2026-11-19: migration, settlement, resettlement and Expulsion details settled, free colonization a standing commitment (Population dynamics rev 2, Rules rev 2)**; spec `world_map__spec.md` (2026-11-19; code covers the odd-r grid, Mountain-edge rule, automatic Region derivation with split/merge by presence, natural population growth, the stored Region capital (`setRegionCapital`, a dial), the Reorganization Event (`reorganizeRegions`; capitals named inside the ops), **gradual migration (`stepMigration`), settlement (`moveCohort`, Wasteland → Frontier → Settled, the `settle` cell action), direct resettlement, Expulsion and free colonization (`directResettlement`, `expel`, `freeColonization`, `liftFreeColonization`; queued in `world.pendingMoves`, applied at step 8), green in the run of 2026-11-20**; **slice 3c started 2026-11-25: the terrain generator `src/worldgen/terrain.js` (every hex a province, Sea with lakes, ten terrains, forestation, water source, starting-population anchors; spec `worldgen__spec.md` rewritten) is written and tested in the sandbox only; the data-model half of 3c is still a target: `world.json` with every hex a province, `ruleset.terrain.Sea`, traversal and settlement-capability rows, loaders/validators, UI colours (`tools/makeDemo.mjs` still writes the old `surface: sea|lake|land` world)**; the 2026-11-19 decisions are confirmed except the free-colonization payment details, listed in the spec Status; UI forms for all of these since 2026-11-21) |
++| 01 | World Map | ✅ populated | ✅ populated (2026-12-22) | ✅ (2026-12-22) | `world_map__kb.md`; **2026-12-22: `elental` scenario, 77×65 traced map**; **2026-12-28: `elental_balance`, a play-testing scenario on the same map**; 2026-11-02: population growth/migration/settlement shape, Region re-derivation timing; cataclysm post-alpha; 2026-11-09: administrative Regions + Reorganization Event, resettlement/expulsion, Sea provinces (10th terrain); 2026-11-10: lakes as playable water provinces, starting population anchors, stored Region capital; **2026-11-19: migration, settlement, resettlement and Expulsion details settled, free colonization a standing commitment (Population dynamics rev 2, Rules rev 2)**; spec `world_map__spec.md` (2026-11-19; code covers the odd-r grid, Mountain-edge rule, automatic Region derivation with split/merge by presence, natural population growth, the stored Region capital (`setRegionCapital`, a dial), the Reorganization Event (`reorganizeRegions`; capitals named inside the ops), **gradual migration (`stepMigration`), settlement (`moveCohort`, Wasteland → Frontier → Settled, the `settle` cell action), direct resettlement, Expulsion and free colonization (`directResettlement`, `expel`, `freeColonization`, `liftFreeColonization`; queued in `world.pendingMoves`, applied at step 8), green in the run of 2026-11-20**; **slice 3c started 2026-11-25: the terrain generator `src/worldgen/terrain.js` (every hex a province, Sea with lakes, ten terrains, forestation, water source, starting-population anchors; spec `worldgen__spec.md` rewritten) is written and tested in the sandbox only; the data-model half of 3c is still a target: `world.json` with every hex a province, `ruleset.terrain.Sea`, traversal and settlement-capability rows, loaders/validators, UI colours (`tools/makeDemo.mjs` still writes the old `surface: sea|lake|land` world)**; the 2026-11-19 decisions are confirmed except the free-colonization payment details, listed in the spec Status; UI forms for all of these since 2026-11-21) |
+ | 02 | World Map (Graphics) | — retired | — | — | **Merged into UI (2026-09-13)** — rendering/lens ownership now lives entirely in `ui__kb.md`; this module no longer exists separately. |
+ | 03 | Countries | ✅ populated | ✅ populated | ✅ (2026-11-29) | `countries__kb.md`; last update at 2026-11-29 |
+ | 04 | Economics | ✅ populated | ✅ populated | ✅ (2026-11-24) | `economics__kb.md` — **2026-12-19: supply response (Teaching, natural re-skilling, market re-focus, market tilt) confirmed and built in `economics/adapt.js`; Government levers (planning tilt, price band, subsidy) confirmed, not built (Skilled Labor Pools rev 2, Rules rev 5)**; overhaul pass 2026-11-01 (Requisition, contribution valuation, propaganda pools); contribution valuation settled 2026-11-02 (Teaching; Meteomancy rituals at authored relative prices); 2026-11-02 (later): credit as obligation records, prices, minting fineness, `trade_infrastructure_level`, Land share bookkeeping, Teaching permanent loss settled; 2026-11-09: Government sells/grants goods, calibration target, pool wiring audit (open); 2026-11-13: Trade-Zone Network and Resolution order rev 2 (per-pool unmet upkeep written by the Ledger step); 2026-11-14: Capability Envelope per committed unit and linear (rev 2); **2026-11-15: border openness = the share of goods that can cross, with a floor (Trade-Zone Network rev 4); the creditor's Opinion and Fairness hits on a credit default (Credit rev 2)**; spec `economics__spec.md` (2026-11-24 text, Sync revs as of kb 2026-11-15; split out of `economics_polity__spec.md`; code covers extraction, processing, price pass, cascade, taxation, credit, Land split, Teaching, the linear envelope, **the cross-border `hubOf` pull by openness, the `poolUnmet` writer and the requisition/default hand-offs to polity, and (written 2026-11-21, not yet run) `produceCCOByRegion`, the envelope of one Region's pools for the assembly queue, now described in this spec**; Mint, Ritual, Government buy/sell/grant, tariffs, warehouse spoilage, planning posture are targets; a Sea-crossing rule for trade-zone pull is not defined (3c note in the spec)) |
+diff --git a/kb/actions__kb.md b/kb/actions__kb.md
+index 99675333388461607f8479b99a7751f93c0d454f..cb6f92f985ef20618fc31651914c13967eaaeb62 100644
+--- a/kb/actions__kb.md
++++ b/kb/actions__kb.md
+@@ -247,7 +247,7 @@ as the saved one would, and keeps the numbers it was started with.
+   - Data Structures > Cell actions (cells are actors — settled 2026-11-03) = 1
+   - Data Structures > Turn pipeline (simultaneous planning, fixed resolution order) = 3
+   - Data Structures > War declaration timing (settled 2026-11-02) = 1
+-  - Data Structures > Gating (derived, never stored) = 4
++  - Data Structures > Gating (derived, never stored) = 5
+   - Data Structures > Shared pools = 1
+   - Data Structures > Decision Log write path = 2
+   - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index f5c058348fb9cbe39f99ab95adf762684c451711..5d812e2ce07ea9356ed7b5df9830f234bc3817a1 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -350,9 +350,9 @@ The cost lands as the usual decaying Opinion/Fairness modifier. When crisis seve
+   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 2
+   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2
+   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8
+-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 12
+-  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 2
++  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 13
++  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 3
+   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1
+   - Data Structures > Emergency Powers (settled 2026-11-02) = 1
+   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6
+-  - Rules = 7
++  - Rules = 8
+diff --git a/kb/ai_diplomacy__kb.md b/kb/ai_diplomacy__kb.md
+index 1cc99af4b3e41e1497919a3c32abf5be3d2f569d..4a61881612db24b9714e93c523e4f010db1276d9 100644
+--- a/kb/ai_diplomacy__kb.md
++++ b/kb/ai_diplomacy__kb.md
+@@ -89,9 +89,9 @@ The Decision Log is read as evidence (what has already been tried, what worked,
+ - **Not yet done**: code for the not-yet-implemented catalogue actions (see `ai_diplomacy__spec.md`), tests run, `ui__kb.md` hooks, `.outline/`.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
+   - Data Structures > Principles = 1
+-  - Data Structures > Posture(A → B) (derived) = 2
++  - Data Structures > Posture(A → B) (derived) = 3
+   - Data Structures > Campaign (stored, cached intent) = 1
+   - Data Structures > Leverage weights (decision-time) = 1
+   - Data Structures > Contested Asset (derived readout) = 2
+   - Data Structures > Action Score = 1
+-  - Rules = 6
++  - Rules = 7
+diff --git a/kb/countries__kb.md b/kb/countries__kb.md
+index c956a9623d225aaff76da7c6b2c01bbc7122afb8..b89ac017445aaaf6991e9c661ee909cd8142f7c9 100644
+--- a/kb/countries__kb.md
++++ b/kb/countries__kb.md
+@@ -153,6 +153,6 @@ for display only.
+   - Data Structures > RelationState (per country-pair, bilateral, no global tension metric) = 2
+   - Data Structures > Sovereignty & Dependency (freeform social-contract model) = 3
+   - Data Structures > Confederation (settled 2026-11-02) = 2
+-  - Data Structures > Country Lifecycle = 8
++  - Data Structures > Country Lifecycle = 9
+   - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 3
+   - Rules = 4
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index 004b7473197b6aab58327fe9a3c5f3cc22c6dc0f..b40f6f55d606c1d75b74628ea81d4e006d41acc9 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -503,6 +503,8 @@ deniability cost.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
+   - Data Structures > Casus Belli (CB) = 3
+   - Data Structures > Reputational Leverage = 1
++  - Data Structures > Suspicion (2026-12-28) = 1
++  - Data Structures > The price of cooperation (2026-12-28) = 1
+   - Data Structures > Great-power backing (derived — replaces "Concert", 2026-11-03) = 1
+   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
+   - Data Structures > Leverage (general) = 1
+@@ -514,4 +516,4 @@ deniability cost.
+   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1
+   - Data Structures > Action Catalogue (2026-11-10) = 5
+   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1
+-  - Rules = 13
++  - Rules = 14
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 56e1859218b57ae403f54fea57ee27345b6b6c46..61caafd00a941705815040e1d9bf7450db624a84 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -399,7 +399,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
+-  - Data Structures > Consumption Tiers = 4
++  - Data Structures > Consumption Tiers = 5
+   - Data Structures > Non-Material Consumption Channel = 3
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index d06883eff48972ca3cfb12aadedde64eb5319473..769341f3d84489d3b1a9f8663f7163367900ad3a 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -868,8 +868,8 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2
+   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1
+   - Data Structures > Rights checklist (universal, per-cell configurable) = 4
+-  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 2
+-  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 3
++  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 3
++  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 4
+   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1
+   - Data Structures > Duties checklist (universal, per-cell configurable) = 1
+   - Data Structures > Wealth flow (per Actor, per turn) = 1
+@@ -878,13 +878,13 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+   - Data Structures > Skilled-labour Duty — make vs. buy = 2
+   - Data Structures > Requisition Duty (settled 2026-11-01) = 4
+   - Data Structures > Credit default consequences (settled 2026-11-15) = 1
+-  - Data Structures > Duties passed on (designer, 2026-12-28) = 1
++  - Data Structures > Duties passed on (designer, 2026-12-28) = 2
+   - Data Structures > Subinfeudation = 1
+   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3
+   - Data Structures > Faction escalation state (settled 2026-11-02) = 2
+   - Data Structures > Compliance (per Actor cell, per need) = 4
+   - Data Structures > Pressure and Question queue = 5
+-  - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3
++  - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 4
+   - Data Structures > Government Portrait (Country-level root trait bundle) = 4
+   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4
+   - Rules = 6
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 44cb452be526b7f91da418bf7373dc3a0b6cecb7..c00042df08bad8652c614283dca5d4f85932843b 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -590,7 +590,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Interaction Principles (2026-12-27) = 3
+-  - Data Structures > Shell (persistent across workspaces) = 3
++  - Data Structures > Shell (persistent across workspaces) = 4
+   - Data Structures > Workspace (top-level enum, replaces Screen) = 4
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
+@@ -611,7 +611,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+   - Data Structures > Scope Breakdown (2026-12-27) = 3
+   - Data Structures > Negotiation Screen (2026-12-25) = 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2
+-  - Data Structures > Debate Screen (2026-12-26) = 8
++  - Data Structures > Debate Screen (2026-12-26) = 9
+   - Data Structures > Workspace Specs = 19
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 2
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 0b9fe215d99e6bcd8a977736d3b37fe3c2c92fde..3e7c6ff98c33d723bd831fa52a70afdc69aa8e7f 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -775,4 +775,4 @@ Stack(side) = list of Proposals defined by that side; no size limit
+   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1
+   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1
+   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9
+-  - Rules = 10
++  - Rules = 11
+diff --git a/kb/world_map__kb.md b/kb/world_map__kb.md
+index 9f8290563deb82d46127b80036b9ce8f20c07638..dee28bdc2863fb2a7b0a68a111ae305538dfa7ce 100644
+--- a/kb/world_map__kb.md
++++ b/kb/world_map__kb.md
+@@ -221,6 +221,7 @@ Water provinces (sea and lake) carry population, owner and warehouse fields like
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Grid = 4
+   - Data Structures > Elental scenario map = 2
++  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 1
+   - Data Structures > Province (hex) = 1
+   - Data Structures > Terrain Types (10) = 1
+   - Data Structures > Forestation = 1
+diff --git a/spec/actions__spec.md b/spec/actions__spec.md
+index 06601fb071038d4b7fa70cf29ffcb18925f648dc..4d51049d3b96115991ebd9ed7b1ec2e0c56caacd 100644
+--- a/spec/actions__spec.md
++++ b/spec/actions__spec.md
+@@ -385,7 +385,7 @@ Code: `src/engine/engine.js`, `src/kernel/*` (per-rule notes)
+   - Data Structures > Cell actions (cells are actors — settled 2026-11-03) = 1 / 1
+   - Data Structures > Turn pipeline (simultaneous planning, fixed resolution order) = 3 / 2
+   - Data Structures > War declaration timing (settled 2026-11-02) = 1 / 1
+-  - Data Structures > Gating (derived, never stored) = 4 / 4
++  - Data Structures > Gating (derived, never stored) = 5 / 5
+   - Data Structures > Shared pools = 1 / -
+   - Data Structures > Decision Log write path = 2 / 2
+   - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 4 / 4
+diff --git a/spec/administration__spec.md b/spec/administration__spec.md
+index 4ce94fb79f25fc5ae280365eac6391b8cf766fdd..7f4c55f44671d0251bf31a2dd9a9b5b5d3b9adff 100644
+--- a/spec/administration__spec.md
++++ b/spec/administration__spec.md
+@@ -296,9 +296,9 @@ Code: per-rule notes
+   - Data Structures > Control Allocation (settled; Allocation Dial semantics settled 2026-11-03) = 1 / -
+   - Data Structures > Observation Allocation (settled 2026-11-01; detection settled 2026-11-02) = 2 / 2
+   - Data Structures > Question Active Slate (attention commitment — revised 2026-11-02) = 8 / 8
+-  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 12 / 12
+-  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 2 / 2
++  - Data Structures > Assembly Queue and Question Resolution Time (2026-11-10) = 13 / 13
++  - Data Structures > Assemblies and laws under consideration (designer, 2026-12-28) = 3 / 3
+   - Data Structures > Government upkeep (execution side — settled 2026-11-02) = 1 / 1
+   - Data Structures > Emergency Powers (settled 2026-11-02) = 1 / 1
+   - Data Structures > Administration actions (execution layer; classes per `actions__kb.md`) = 6 / 6
+-  - Rules = 7 / -
++  - Rules = 8 / -
+diff --git a/spec/ai_diplomacy__spec.md b/spec/ai_diplomacy__spec.md
+index 15f4d4cb58f1c60362889a1636341c650ff7e2d0..08c6ab5c2ffd50af732ace0187d67b127a9087a2 100644
+--- a/spec/ai_diplomacy__spec.md
++++ b/spec/ai_diplomacy__spec.md
+@@ -108,9 +108,9 @@ Turn procedure (per non-player Country; the player is read as an ordinary B): `s
+ - **Not yet done**: `modules__spec.md` pointer, `.outline/`, tuning into the JSON.
+ - **Sync:** (`<section> = <kb rev> / <code rev>`)
+   - Data Structures > Principles = 1 / 1
+-  - Data Structures > Posture(A → B) (derived) = 2 / 2
++  - Data Structures > Posture(A → B) (derived) = 3 / 3
+   - Data Structures > Campaign (stored, cached intent) = 1 / 1
+   - Data Structures > Leverage weights (decision-time) = 1 / 1
+   - Data Structures > Contested Asset (derived readout) = 2 / 2
+   - Data Structures > Action Score = 1 / 1
+-  - Rules = 6 / 6
++  - Rules = 7 / 7
+diff --git a/spec/countries__spec.md b/spec/countries__spec.md
+index e0ddabfcaa182b5ed832e4171fe965c1a1069b12..8e36ac62de6cbec45def2fd3e01603ad611acba8 100644
+--- a/spec/countries__spec.md
++++ b/spec/countries__spec.md
+@@ -172,6 +172,6 @@ Code: per-rule notes
+   - Data Structures > RelationState (per country-pair, bilateral, no global tension metric) = 2 / 2
+   - Data Structures > Sovereignty & Dependency (freeform social-contract model) = 3 / 3
+   - Data Structures > Confederation (settled 2026-11-02) = 2 / 2
+-  - Data Structures > Country Lifecycle = 8 / 8
++  - Data Structures > Country Lifecycle = 9 / 9
+   - Data Structures > Government (Triangle retired; Institutional↔Personalistic derived — 2026-11-01) = 3 / 3
+   - Rules = 4 / -
+diff --git a/spec/diplomacy__spec.md b/spec/diplomacy__spec.md
+index f8347c9b0a84656239305cfa9c0c292c624b37eb..e82ab8b576cf3501faf51b7ec772e07c815f817b 100644
+--- a/spec/diplomacy__spec.md
++++ b/spec/diplomacy__spec.md
+@@ -351,6 +351,8 @@ Code: per-rule notes
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
+   - Data Structures > Casus Belli (CB) = 3 / 2
+   - Data Structures > Reputational Leverage = 1 / 1
++  - Data Structures > Suspicion (2026-12-28) = 1 / 1
++  - Data Structures > The price of cooperation (2026-12-28) = 1 / 1
+   - Data Structures > Great-power backing (derived — replaces "Concert", 2026-11-03) = 1 / 1
+   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1
+   - Data Structures > Leverage (general) = 1 / -
+@@ -362,4 +364,4 @@ Code: per-rule notes
+   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1 / 1
+   - Data Structures > Action Catalogue (2026-11-10) = 5 / -
+   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1 / 1
+-  - Rules = 13 / 13
++  - Rules = 14 / 14
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 76ba2c23cab4fe0b5edc2a804f99d001d2bc5995..2cc084711c493211a6ba8ed6e21c0a51cea754c2 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -406,7 +406,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
+-  - Data Structures > Consumption Tiers = 4 / 4
++  - Data Structures > Consumption Tiers = 5 / 5
+   - Data Structures > Non-Material Consumption Channel = 2 / 2
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2 / 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 8b397dc0d05cc82679da05f8aaed1b8127d3d117..8fad3592d7b5b44a91979a61b8ceccedcd0cdf1c 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -438,8 +438,8 @@ Code: per-rule notes
+   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2 / 2
+   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
+   - Data Structures > Rights checklist (universal, per-cell configurable) = 4 / 4
+-  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 2 / 2
+-  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 3 / 3
++  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 3 / 3
++  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 4 / 4
+   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
+   - Data Structures > Duties checklist (universal, per-cell configurable) = 1 / 1
+   - Data Structures > Wealth flow (per Actor, per turn) = 1 / 1
+@@ -448,13 +448,13 @@ Code: per-rule notes
+   - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
+   - Data Structures > Requisition Duty (settled 2026-11-01) = 4 / 4
+   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
+-  - Data Structures > Duties passed on (designer, 2026-12-28) = 1 / 1
++  - Data Structures > Duties passed on (designer, 2026-12-28) = 2 / 2
+   - Data Structures > Subinfeudation = 1 / -
+   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
+   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
+   - Data Structures > Compliance (per Actor cell, per need) = 3 / 3
+   - Data Structures > Pressure and Question queue = 5 / 5
+-  - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 3 / 2
++  - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 4 / 2
+   - Data Structures > Government Portrait (Country-level root trait bundle) = 4 / 4
+   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4 / 4
+   - Rules = 3 / -
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 9bd5f8bc5ad8b444341a0942a694372285aeb348..e72a0be7441ea7027e610e57a170c0e10cb56675 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -350,7 +350,7 @@ Code: per-rule notes
+ - **2026-12-27**: diplomacy rework (Interaction Principles, Negotiation Screen, Foreign Action Screen). The forms, meter and card of 2026-12-01 to 2026-12-08 named in the older Status lines above that concern talks, treaties and sanctions no longer exist.
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
+   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
+-  - Data Structures > Shell (persistent across workspaces) = 3 / -
++  - Data Structures > Shell (persistent across workspaces) = 4 / -
+   - Data Structures > Workspace (top-level enum, replaces Screen) = 4 / -
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
+@@ -371,7 +371,7 @@ Code: per-rule notes
+   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
+   - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
+-  - Data Structures > Debate Screen (2026-12-26) = 8 / 8
++  - Data Structures > Debate Screen (2026-12-26) = 9 / 9
+   - Data Structures > Workspace Specs = 19 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
+   - Data Structures > Debug Mode = 1 / -
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index 892cf21444da9204d21f8c4d7c66e0f98cf8688b..c2b02502430a61da8492fd88d5c808914f1bc336 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -506,4 +506,4 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
+   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1 / 1
+   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1 / 1
+   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9 / 9
+-  - Rules = 10 / -
++  - Rules = 11 / -
+diff --git a/spec/world_map__spec.md b/spec/world_map__spec.md
+index 764b158882a729ebdbdc2217277a7f7d6184e468..58b3a71deffb2bd8e335c8d9e337ec689ffd9244 100644
+--- a/spec/world_map__spec.md
++++ b/spec/world_map__spec.md
+@@ -239,6 +239,7 @@ Names (kb Rule 22, post-alpha): not built. Planned shape: an optional `name` on
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests; `1` = code and a test file present, names not re-verified; revs set on tests written but not yet run are provisional)
+   - Data Structures > Grid = 4 / 4
+   - Data Structures > Elental scenario map = 2 / 2
++  - Data Structures > Balance of power scenario (designer, 2026-12-28) = 1 / 1
+   - Data Structures > Province (hex) = 1 / 1
+   - Data Structures > Terrain Types (10) = 1 / 1
+   - Data Structures > Forestation = 1 / 1

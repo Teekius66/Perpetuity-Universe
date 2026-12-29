@@ -1,0 +1,707 @@
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index f4471d7..8b1798b 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -222,7 +222,7 @@ production → **Land split** → Requisition (pre-cascade) → consumption casc
+ ### Trade-Zone Network
+ - Provinces form a graph via World Map adjacency.
+ - Membership **derived, not stored**: `trade-gravity = production_output × trade_infrastructure_level`; resolves to strongest-pulling neighbor hub. No separate hysteresis rule (settled 2026-11-02): membership is always derived at read time (Rule 7) and the slow-moving `trade_infrastructure_level` stock damps hub switching.
+-- Not bounded by Country borders (settled 2026-11-13, shape confirmed 2026-11-14 for alpha): the hub climb crosses owner boundaries like any other edge. A border separates zones only where foreign trade is very heavily restricted — the restriction cuts the trade volume the pull reads, and the zones split through that same derived calculation (no border flag, no bespoke rule). A neighbour's pull seen across a border is multiplied by that border's trade openness (Diplomacy gating: 1 unrestricted, lowered by tariffs and restrictions, 0 under embargo); inside one Country the factor is 1. Post-alpha nuance (not designed): an agreement may open the border for border provinces only and keep it closed for the rest. No entity is specially "a capital" — just the highest-gravity province.
++- Not bounded by Country borders (settled 2026-11-13, shape confirmed 2026-11-14 for alpha): the hub climb crosses owner boundaries like any other edge. A border separates zones only where foreign trade is very heavily restricted — the restriction cuts the trade volume the pull reads, and the zones split through that same derived calculation (no border flag, no bespoke rule). A neighbour's pull seen across a border is multiplied by that border's trade openness (Diplomacy gating: 1 unrestricted, lowered by tariffs and restrictions, 0 under embargo); inside one Country the factor is 1, lowered across a Region border by its internal tariff (Estate-Tariffs). Post-alpha nuance (not designed): an agreement may open the border for border provinces only and keep it closed for the rest. No entity is specially "a capital" — just the highest-gravity province.
+ - **Border openness, alpha shape (settled 2026-11-15)**: Diplomacy supplies a border's openness as a number in [0, 1], the **share of goods that can cross it** — a ResourceExportBan closes that good, an embargo closes every good, and a border with every good banned reads 0. (Tariffs lower openness by design; their alpha shape is not designed yet.) Economics counts a border as **closed** (factor 0) when its openness falls below a floor (tuning key `zone.openFloor`, placeholder 0.1); at or above the floor the pull is multiplied by the openness itself. **Unowned land and water never pull across an owner boundary.** Openness is symmetric between two Countries and 1 inside one.
+ - `trade_infrastructure_level` is an Economics-owned **per-province stock** (commercial institutions: markets, banks), **distinct** from World Map's `infrastructure_level` (roads/logistics) — settled 2026-11-02: built with Builders + Wealth by **any cell including the Government unless forbidden** (Rights checklist: Trade-infrastructure construction, default permitted); decays without upkeep; **no Trade/Commerce labour cap**. **No builder return (settled 2026-11-02)**: it is a costly public investment whose payoff is the increased flow of goods that benefits everyone if built at the proper time.
+ 
+@@ -238,7 +238,8 @@ zone's provinces and the Country whose tariffs apply to it; what each Region
+ put on that market (and which cell made it); what its workshops used up; what
+ the armies supplied from it asked for and received; the tariffs its people
+ paid per good; the value of each flow between zones; the export and import
+-rate on each flow and what was paid; what each zone's Estate-tariff took and
++rate on each flow and what was paid, the internal rate too; what the State tariffs
++brought on trade inside zones; what each zone's Estate-tariff took and
+ which cells received it. Together with `current_flow` this tells internal trade (both
+ zones under one Country) from external trade. It changes no result.
+ **Not recorded**: the Country where goods were first made once they have passed
+@@ -260,6 +261,14 @@ shipment_value_realized = base_value − State_tariff(origin) − Σ estate_tari
+ ```
+ **Alpha form (2026-12-13)**: State tariffs only, one rate per Country in [0, 1] (a dial, `taxLaw` Veto). On goods crossing its border between zones the rate cuts throughput and the zone hub pull; the origin zone's sellers and the destination zone's people pay it from Wealth into the two Ledgers.
+ 
++**Internal and external tariffs (designer, 2026-12-28)**: a Government sets two State tariffs, each for all goods and, in its place, for a single good. The **external** tariff is due on goods that pass between two Countries, the **internal** one on goods that pass between two Regions of its own Country. Both start at 0. The rest of this block is **proposed**:
++- *Where*: wherever goods change hands so, between trade zones **and inside one**. A zone is one market, so what passed between its Regions is worked out: a Region that put in more than its people, workshops and armies took out supplies those that took out more, its own Country's first, other Countries' after that, each in proportion. What left for or came from another zone is taken off first, so nothing pays twice for one move. The external tariff therefore also holds inside a zone shared by several Countries (until 2026-12-28 it did not).
++- *Who pays*: the internal tariff is due once, from the Wealth of the people of the Region that receives the goods, shared by population, into the Ledger. The external one stays as it was: the sellers pay the exporter's rate, the buyers the importer's.
++- *Effect on trade*: between zones the internal rate cuts throughput, like the external one. Inside a zone the amount does not change, but the mean internal rate weakens the pull of a hub across a Region border (factor 1 − rate, closed under `zone.openFloor`), so high internal tariffs break zones up along the Regions' borders. A middling rate brings the most; at 100% almost nothing moves and nothing is earned.
++- *Freedom from tariffs* covers both kinds, for the goods ticked.
++- *Local courts* go on levying their Estate-tariff on goods entering their zone, beside either State tariff.
++- *Treaties*: tariff ceilings, exemptions and Impose Tariff concern external tariffs only. The Veto over taxes covers both.
++
+ **Per-good tariffs (designer 2026-12-27)**: a Government may set a rate for a single good; it replaces the Country-wide rate for that good.
+ **Estate-tariffs, alpha form (designer, 2026-12-14)**: cells holding Local Jurisdiction levy on goods **entering the zone where they rule**: 5% of the inbound value, paid from Wealth by the zone's other cells, shared by population. Throughput is unchanged.
+ Levied by any Actor/Estate-cell holding Local Jurisdiction over a transited
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index ff85ce1..0535501 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -361,7 +361,7 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
+ | Entry | Effect | Price |
+ |---|---|---|
+ | Foreign trade access | without it their goods stay in the Country, they get no share of the gain from exports, and they share only home-made goods of a kind that is also imported | with it goods can leave during a shortage |
+-| Tariff exemption | names the goods (all, or a chosen list) on which they pay no State import tariff | the Government loses that income: it is not moved to the others. Those who pay feel it through Fairness (standing) |
++| Tariff exemption | names the goods (all, or a chosen list) on which they pay no State tariff as buyers, neither on imports nor between Regions (internal tariff, 2026-12-28) | the Government loses that income: it is not moved to the others. Those who pay feel it through Fairness (standing) |
+ | Marriage autonomy | without it one unit of Control goes further on them (they need a quarter less), they are unhappier (Identity/Autonomy), and half as many change Estate | |
+ | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
+ | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index e8e6bed..84c0b89 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -348,7 +348,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - **Sliders** for taxes, tariffs, requisitions and sized Rights and Duties, starting at the rule in force. An untouched one, or **Don't change**, leaves the rule alone. Subsidies have a slider and an exact field; price limits are number fields beside today's values, empty = don't change.
+   - **Numbers to go by** (designer 2026-12-27): every measure with an amount shows what the amount is chosen against, and what the chosen one does. What the game does not compute is said, not guessed.
+     - Taxes: what the people sell and own, what the tax brought, the most the new rate brings, how many groups already lack money to survive.
+-    - Tariffs: price, what crossed the border last turn, what the rate brings and how much of it the own people pay.
++    - Tariffs: two sliders per good, **External tariff** and **Internal tariff** (2026-12-28). External: price, what crossed the border last turn, what the rate brings and how much of it the own people pay. Internal: what passed between the own Regions last turn and what the rate brings. The Trade tab lists the goods that passed between Regions inside a zone, and the ledger books the two tariffs apart.
+     - Price limits: price, amount made, the share of the need that is missing and why, the price at which those short of money could buy all of it (half missing = half the price), the treasury share they may use.
+     - Subsidies: what people would pay and what the makers would get, how much of the demand these makers cover, the subsidy at which those short of money could buy all they need, cost per turn, the treasury share (`economics__kb.md`, Government levers). Where the market has sold out, the screen says that a lower price does not help.
+     - Requisition: what the people made and what the share takes. Levy: the men who can be called up. Duties without an effect beyond Prestige say so.
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 6f6a7e0..b978526 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -270,7 +270,9 @@ state.economy.lastTrade = {                                       // written by
+   cells:  Record<CellKey, Record<good, qty>>,                     // `supply` by cell
+   usedBy: Record<CellKey, Record<good, qty>>,                     // `used` by cell
+   home:   Record<CellKey, hub>,                                   // the zone each cell trades in
+-  duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}}>>,   // collectTariffs (trade.js); only flows between two Countries' zones
++  duties: Record<`${from}~${to}`, Record<good, {export?: {rate, paid}, import?: {rate, paid}, internal?: {rate, paid}}>>,   // collectTariffs (trade.js): flows between zones; internal = inside one Country
++  inner:  Record<hub, Record<RegionId, Record<good, {rate, value, paid}>>>,              // internal tariff on goods a Region received from others of its Country in the zone
++  shared: Record<hub, Record<`${from}~${to}` /*Countries*/, Record<good, {export, import: {rate, paid}}>>>,   // external tariffs inside a shared zone
+   levies: Record<hub, {rate, value /*inbound*/, paid, to: Record<CellKey, wealth>}> }              // collectEstateTariffs (ritual.js): who received the Estate-tariff
+ state.economy.currentFlow = Record<`${from}~${to}`, Record<good, qty>>   // pricePass, one step per edge
+ ```
+@@ -282,6 +284,11 @@ Code: none (target)
+ realised(shipment) = baseValue − stateTariff(origin) − Σ estateTariff(transit provinces) − stateTariff(destination)          // value only; never throughput_cap
+ estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity Right) ; stateTariff = Diplomacy action Impose Tariff / Tariff Exemption (diplomacy__spec.md)
+ ```
++- **Internal tariffs (code 2026-12-28)**: `setTariff {rate, good?, border?: 'external' | 'internal'}` (absent = external) → `economy.internalTariffs[country]`, `economy.internalGoodTariffs[country][good]`. `derive.js` `internalRate(ctx, country, good | null = mean)`.
++  - `zoneIndex`: pull × (1 − mean internal rate) across a Region border inside one owner, 0 below `zone.openFloor`; untouched while every rate is 0.
++  - `pricePass`: cap × (1 − rate × `crossing(a, b)`), `crossing` = 1 − Σ_region peopleShare_a × peopleShare_b; pushes `scratch.innerFlows {from, to, country, good, value, rate}`.
++  - `zoneTrade(ctx) → {inside: [{zone, good, country, from, to /*Regions*/, qty, price}], across: [{zone, good, from, to /*Countries*/, qty, price}]}`: net per Region of `lastTrade` = supply − taken − used − drawn − consumed, less the zone's `currentFlow` in proportion; per Country min(surplus, shortfall) pro rata, the rest across Countries. `taken: Record<hub, Record<RegionId, Record<good, qty>>>` (absent when none) = requisitioned goods; goods of skilled work for the state are not in it. The step and the UI read the same records.
++  - `collectTariffs`: `borderFlows` and `across` pay export and import rates (`rateOn`), `innerFlows` and `inside` the internal rate from the receiving Region's people; `freedGoods` applies to import and internal. In-zone trade is worked out only while some State tariff or `tariffActs` entry exists. `scratch.innerTax[country]` → the books' flow `internalTariffs` (`tariffs` = external).
+ - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
+ - **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
+   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index eb1caec..41b6181 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -194,7 +194,7 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+   - `debtsOf(ctx, keys)`: obligations whose debtor is in `keys`; `incomeOf` = `economy.lastIncome[cell].total`, else `cell.salesValue`; for `gov:<country>` `lastRevenue`.
+   - `goodsFacts(ctx, keys)`: per good `{price: {min, max}, made, need}`; `need` = the first consumption item that takes the good: `{tier, known, goods, need, missing, groups, money, soldOut, barred, fair, gap}`; over the groups short of money, `fair` = Σ bought × price / Σ need, `gap` = mean price − `fair`.
+   - `borderFacts(ctx, country)`: per good `{in, out: {qty, value}}` from `economy.currentFlow` and `lastTrade.value` between zones of different owners.
+-  - `measureFacts` adds: taxes `base` (sales, wealth, paid, poor groups), tariffs `goods, border`, subsidies `goods, makers, ledger, cap, capShare, pass, least, cover` (`makersFacts(ctx, keys)`: per good `{price, normal, cut}` averaged over what was made, normal = (price + cut) ÷ `scarcity(stock, demand)` of `lastMarket`; null when none was made; `coverFacts(ctx, country)`: made ÷ demand; `subsidyEffect(F, good, v)` → `{full, price, makers, cost, reach, feeds}`), grantGoods `order` (`orderNeed` per good), `price, ledger, running`, priceBands `goods, market, stock, step, cap`, requisition `goods, stock`, duties `people, men`.
++  - `measureFacts` adds: taxes `base` (sales, wealth, paid, poor groups), tariffs `inner` (internal rate per good), `goods, border, regions` (`regionTrade(ctx, country)`: per good `{qty, value}` passed between own Regions, null before the first turn), subsidies `goods, makers, ledger, cap, capShare, pass, least, cover` (`makersFacts(ctx, keys)`: per good `{price, normal, cut}` averaged over what was made, normal = (price + cut) ÷ `scarcity(stock, demand)` of `lastMarket`; null when none was made; `coverFacts(ctx, country)`: made ÷ demand; `subsidyEffect(F, good, v)` → `{full, price, makers, cost, reach, feeds}`), grantGoods `order` (`orderNeed` per good), `price, ledger, running`, priceBands `goods, market, stock, step, cap`, requisition `goods, stock`, duties `people, men`.
+   - A slider takes `note(value, changed)` → lines under it, redrawn as it moves.
+ - Hints of the ordinary forms: `client/formHints.js`, `formHints(client, {country, type, values, scope}) → [{text, tone?: 'bad' | 'ok'}]`, one entry per order type; `openDraft` redraws them on every change. A `pct` field is a slider and an exact field in per cent; a field with `mine` lists only the own (true) or only foreign (false) provinces.
+ - Opinion map: `vote.regions[region]` = `{score, population, forIt, against}`. Per cell: stance − the stance toward an act that costs and gives nothing, plus the gift or freed debt over Wealth; population-weighted, divided by the largest absolute score. Drawn with `minimap(…, {tint, label})` and `moodColour`.
+@@ -207,7 +207,7 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+   - `effectOf(base, end)` compares two snapshots: `[{need?, what: 'grievance' | 'satisfaction' | 'opinion' | 'wealth', up, down, by}]`, limits in `EFFECT`.
+   - `PackageForecast` runs two lanes side by side, `package` and `nothing` (no measures); `stop(lane?)`.
+   - `PackageForecast.get(request, onChange)` runs it in the turn worker (`handleForecast`, dispatched by `turnWorker.js` on `job.forecast`), or on the page without one; results are kept until the state or the other orders change.
+-- Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`.
++- Engine: `decision.js` `addresses`, `actsOf`; `polity/step.js` `expiryModifier(ctx, key, cells, d)` also runs for unaddressed issues (`decided.unaddressed`); scope kind `group`; `setTariff {rate, good?, border?}` → `economy.goodTariffs[country][good]`, read by `tariffRate`; `border: 'internal'`: `economics__spec.md`, Estate-Tariffs.
+ - Engine: `decideDebates` groups by (Country, deadline, measures); proposal = `{act, acts?, turn}`; lapsed measures in `polity.shelved[country] = [{act, turn}]` (`polity/step.js`).
+ 
+ ### Workspace Specs
+@@ -215,7 +215,7 @@ Code: `ui/views/{polity,apparatus,economy,world}.js`
+ - **Polity — Questions**: all live Questions of the Country, sorted existential > structural > routine then gap; columns tier, need, cell, gap bar, momentum, rung, population; routine count; the blocs (`factions`, first 40, raw JSON) card. The `note` says the slate/attention line is **not modelled** (no Threshold Meter, no above/below line); **since 2026-11-21 the slate, the debates and the assembly queue are shown in the Apparatus workspace instead (below)**. **Estates**: scope-filtered flat table (not a matrix) with Opinion, Subsistence, Grievance (max), Compliance bars and rung; row click opens the cell card. **Laws**: matrix rows = every ruleset Right and Duty, columns = **Empire, each Estate, each Nation** (`laws` readout; no Cell, Regional-Estate or Region columns, no tech gate), each cell = effective value or `mixed`, highlighted when set at exactly that scope; clicking a cell sets the filter and opens a prefilled `reformRightsDuties` draft; a card shows Convergence candidates and Mobility gaps with the `setMobilityGap`/`declareConvergence` drafts. **No** pending-law lighting, predefined value controls (ruleset-declared choices) or `narrative`. **Government**: Ledger, upkeep unmet, Control supply and bonus, martial-law cost, Coordination and Observation supply (effective, from `slate`), tax-law table with a tax draft, amalgam bars, requisitions. No Emergency Powers (see the Apparatus card), no debt table (the `govCard` readout carries `debts` since 2026-12-08, the view does not show them) or observed Portrait.
+ - **Polity — Government ledger (2026-12-27, `ui/views/ledger.js`; query in `client/readoutsLedger.js`; test `tests/ledger.test.js`)**:
+ ```js
+-ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in|out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, uncollected: {control, refused, cash}, estates|nations|regions: [{id, paid, due, income}]}},
++ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in|out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs /*external*/, internalTariffs, uncollected: {control, refused, cash}, estates|nations|regions: [{id, paid, due, income}]}},
+                           lines: [{id, target, entry, floor /*null = all due*/, share /*0-100*/, need, grant, owed, last: null | {due, paid}}], kept, promises: [{id, type, params, unit, total, paid, owed, since}]}
+ ```
+   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
+@@ -256,12 +256,13 @@ goodsUsers({country, good?, regions?, by: 'cell'|'nation'|'estate'|'region'}) ->
+ goodsMap({country, good?}) -> {recorded, unit: 'amount'|'wealth', provinces: Record<ProvId, made − spent>}      // raw output by province; Region records shared by population
+ goodDemand({country, good, regions?, by}) -> {recorded, regions, picked, needs: [{tier, any, rows: [{id, population, need, used, other, granted, missing, met, level, why, badlyOff}]}], workshops: [{region, qty}], armies: [{region, qty, got}], totals}
+ tradeRoutes({country, good?}) -> {recorded, zones: Record<hub, {owner, countries, provinces}>,
+-  internal: [{good, from, to /*hubs*/, qty, value, priceFrom, priceTo, cut, rate, paid, gains: [{kind: 'cell', id, paid}]}],      // rate, paid, gains = the Estate-tariff (lastTrade.levies), split over the inbound flows by value
++  internal: [{good, from, to /*hubs*/, qty, value, priceFrom, priceTo, cut, rate, toll, paid, gains: [{kind: 'cell' | 'government', id, paid}]}],      // rate = the Estate-tariff (lastTrade.levies), split over the inbound flows by value; toll = the internal tariff; paid, gains = both
++  regional: [{good, from, to /*Regions*/, zone, qty, value, toll, paid}],      // inside one zone: zoneTrade().inside with lastTrade.inner
+   external: [{good, from, to /*Countries; from sends more*/, exported, imported, balance, back: same fields of the other way | null, qty /*= exported*/, value, priceFrom, priceTo, export, import: {rate, paid}, local: {rate, paid, to}, paid /*both ways*/, routes: [{from, to, qty}], shared: [{zone, qty}]}],      // rates and prices are averages over the zones passed
+   stock: [{id, within, between, exported, imported, price}],      // within = own spending in a zone − arrivals × own share of the zone's spending − sharedTrade to the Country, never below 0; price = mean over the zones it lives in
+   arrows: [Route & {kind: 'zone'|'country', zone?}]}
+   Route = {from, to, there: {qty, value}, back: {qty, value}, net: {qty, value}, goods: [{good, qty}]}      // netRoutes(): from -> to is the way the balance goes (qty for one good, value for several)
+-sharedTrade(ctx) -> [{zone, good, from, to, qty, price}]      // per zone and good: net = supply − used − drawn − consumed by Country; moved = min(Σ surplus, Σ shortfall), split pro rata on both sides
++sharedTrade(ctx) -> [{zone, good, from, to, qty, price}]      // per zone and good: net = supply − used − drawn − consumed by Country; moved = min(Σ surplus, Σ shortfall), split pro rata on both sides; = zoneTrade().across (economics/trade.js)
+ minimap(map, country, picked: Set<RegionId>, {width, height, onRegion, tint, label, fill(provinceId), outlined: Set<RegionId>}) -> canvas
+ tradeMap(map, country, routes, {width, height, size(arrow), label(arrow), place(provinceId, zone)}) -> canvas with highlight(test(arrow) | null)      // `table({onHover})` drives it; cropped to the Country, its zones and those it trades with
+ ```
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+index 2c3f099..d983675 100644
+--- a/src/client/lawWords.js
++++ b/src/client/lawWords.js
+@@ -16,7 +16,7 @@ export const RIGHT = {
+   'Veto.autonomyTitular': right(0, 'Veto: National autonomy', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
+   MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
+   ForeignTradeAccess: right(1, 'Trade abroad', 'Their goods may leave the country and they may buy foreign goods. Without it they trade at home only. In a shortage their goods can leave too.'),
+-  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no state tariffs on the ticked goods they buy from abroad. You lose that income; those who still pay see it as unfair.'),
++  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no state tariffs on the ticked goods they buy from abroad or from other regions of the country. You lose that income; those who still pay see it as unfair.'),
+   Lending: right(1, 'Lending money', 'They may lend, to people and to the Government. Without it there is less credit.'),
+   Minting: right(1, 'Minting coin', 'They buy precious metal and coin it for a profit. More coins raise prices.'),
+   TradeInfraConstruction: right(1, 'Building trade roads', 'The rich among them build roads and depots with their own money.'),
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index ac84818..1619889 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -32,7 +32,7 @@ const pc = x => String(+(x * 100).toFixed(6)), text = x => (x === null || x ===
+ /** The panel values of each measure that has a panel: {id, values}; null when the panel can not show it. */
+ const VALUES = {
+   setTaxLaw: p => ({ id: 'taxes', values: { 'tax.market': pc(p.market ?? 0), 'tax.wealth': pc(p.wealth ?? 0) } }),
+-  setTariff: p => (p.good ? { id: 'tariffs', values: { [`tariff:${p.good}`]: pc(p.rate) } } : null),
++  setTariff: p => (p.good ? { id: 'tariffs', values: { [`${p.border === 'internal' ? 'inner' : 'tariff'}:${p.good}`]: pc(p.rate) } } : null),
+   setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
+   setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
+   placeRequisition: p => ({ id: 'requisition', values: { [`req:${p.good}`]: pc(p.amount) } }),
+diff --git a/src/client/measureFacts.js b/src/client/measureFacts.js
+index 5ef77c1..54a4aa4 100644
+--- a/src/client/measureFacts.js
++++ b/src/client/measureFacts.js
+@@ -2,10 +2,10 @@
+ import { parseCellKey } from '../kernel/ids.js'
+ import { leverKey } from '../modules/economics/levers.js'
+ import { fieldablePools } from '../modules/war/pools.js'
+-import { scarcity } from '../modules/economics/derive.js'
++import { scarcity, internalRate } from '../modules/economics/derive.js'
+ import { orderNeed } from '../modules/economics/orders.js'
+ import { openGrants } from '../modules/economics/grants.js'
+-import { tradeZones } from './readoutsGoods.js'
++import { tradeZones, regionTrade } from './readoutsGoods.js'
+ 
+ const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
+ const range = list => (list.length ? { min: Math.min(...list), max: Math.max(...list) } : null)
+@@ -111,7 +111,7 @@ export function measureFacts(client, { country, id, keys }) {
+   const ctx = client.viewCtx(), g = ctx.state.admin.governments[country], e = ctx.state.economy, goods = Object.keys(ctx.ruleset.goods), perGood = f => Object.fromEntries(goods.map(x => [x, f(x)])), ledger = Math.max(0, g.ledger ?? 0)
+   const all = () => Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
+   if (id === 'taxes') { const rates = keys.map(k => ctx.derive.polity.duty(k, 'Taxation', { market: 0, wealth: 0 })); return { market: range(rates.map(r => r.market ?? 0)), wealth: range(rates.map(r => r.wealth ?? 0)), base: taxBase(ctx, keys) } }
+-  if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country) }
++  if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), inner: perGood(x => internalRate(ctx, country, x)), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country), regions: regionTrade(ctx, country) }
+   if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
+   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => (zone && e.lastMarket?.[zone]?.[x]) || null), stock: perGood(x => g.inventory?.[x] ?? 0),
+     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
+diff --git a/src/client/readoutsGoods.js b/src/client/readoutsGoods.js
+index d288d50..df7b803 100644
+--- a/src/client/readoutsGoods.js
++++ b/src/client/readoutsGoods.js
+@@ -1,6 +1,7 @@
+ // client/readoutsGoods.js — where a good comes from and who uses it (ui__kb, Workspace Specs, Economy): the Goods & Prices tab of the Economy workspace.
+ // Everything is read from what step 3 recorded last turn (`economy.lastTrade`, `currentFlow`, `lastConsumption`, `lastMarket`); nothing is estimated.
+ import { zones } from '../modules/economics/derive.js'
++import { zoneTrade } from '../modules/economics/trade.js'
+ import { parseCellKey } from '../kernel/ids.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
+ const byQty = (a, b) => b.qty - a.qty
+@@ -53,17 +54,16 @@ export function netRoutes(flows, ends, oneGood) {
+   return Object.values(by).map(({ x, y, there, back, goods }) => { const turn = back[m] > there[m], [t, b] = turn ? [back, there] : [there, back]
+     return { from: (turn ? y : x) || null, to: (turn ? x : y) || null, there: t, back: b, net: { qty: t.qty - b.qty, value: t.value - b.value }, goods: Object.entries(goods).map(([good, q]) => ({ good, qty: turn ? -q : q })).sort((g, h) => Math.abs(h.qty) - Math.abs(g.qty)) } }).sort((r, q) => q.net[m] - r.net[m]) }
+ 
+-/** Goods that changed hands between Countries inside a trade zone they share. The market is pooled, so nobody records who bought whose: a Country that put in more than its people, workshops
+- *  and armies took out supplies those that took out more than they put in, in proportion to both; goods taken from older stock belong to nobody. */
+-export function sharedTrade(ctx) {
+-  const E = ctx.state.economy, T = E.lastTrade, net = {}, owner = r => ctx.derive.worldmap.regionOwner(r) ?? null; if (!T) return []
+-  const add = (z, r, g, q) => { const c = owner(r); if (z && c) { const m = ((net[z] ??= {})[g] ??= {}); m[c] = (m[c] ?? 0) + q } }
+-  for (const [m, s] of [[T.supply, 1], [T.used, -1], [T.drawn, -1]]) for (const [z, rs] of Object.entries(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(z, r, g, s * q)
+-  for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) for (const e of recs) for (const [g, q] of Object.entries(e.got)) add(T.home?.[key], parseCellKey(key).region, g, -q)
+-  const out = []
+-  for (const [zone, goods] of Object.entries(net)) for (const [good, by] of Object.entries(goods)) { const give = Object.entries(by).filter(([, q]) => q > 0), take = Object.entries(by).filter(([, q]) => q < 0); if (!give.length || !take.length) continue
+-    const S = sum(give.map(x => x[1])), D = -sum(take.map(x => x[1])), moved = Math.min(S, D), price = E.lastMarket?.[zone]?.[good]?.price ?? 0
+-    for (const [a, s] of give) for (const [b, d] of take) out.push({ zone, good, from: a, to: b, qty: moved * s / S * -d / D, price }) }
++/** Goods that changed hands inside trade zones, worked out from the records of the last turn (economics/trade.js `zoneTrade`): between Regions of one Country (`inside`) and between Countries (`across`). */
++const pooledTrade = ctx => (ctx.state.economy.lastTrade ? zoneTrade(ctx) : { inside: [], across: [] })
++/** Goods that changed hands between Countries inside a trade zone they share. */
++export const sharedTrade = ctx => pooledTrade(ctx).across
++/** Goods that passed from one Region of the Country to another last turn, good by good: {qty, value}; null before the first turn. */
++export function regionTrade(ctx, country) {
++  const E = ctx.state.economy, T = E.lastTrade; if (!T) return null
++  const out = {}, add = (g, qty, value) => { const r = (out[g] ??= { qty: 0, value: 0 }); r.qty += qty; r.value += value }
++  for (const x of pooledTrade(ctx).inside) if (x.country === country) add(x.good, x.qty, x.qty * x.price)
++  for (const [edge, gs] of Object.entries(E.currentFlow ?? {})) { const [a, b] = edge.split('~'); if (T.zones[a]?.owner === country && T.zones[b]?.owner === country) for (const [g, q] of Object.entries(gs)) add(g, q, T.value?.[edge]?.[g] ?? 0) }
+   return out }
+ 
+ /** What a unit of each good was worth to its user: the price in the zone of `region`'s market or, for a cell, of its own. */
+@@ -127,19 +127,22 @@ export const goodsReadouts = {
+   tradeRoutes(client, ctx, { country, good = null }) {
+     const E = ctx.state.economy, { T, Z, countries, flows: all } = tradeScope(ctx, country), flows = all.filter(f => (!good || f.good === good) && (f.fromOwner === country || f.toOwner === country) && f.fromOwner && f.toOwner)
+     const at = (z, g) => E.lastMarket?.[z]?.[g] ?? {}, levyOf = f => { const l = T?.levies?.[f.to]; return l?.value > 0 ? { rate: l.rate, paid: l.paid * f.value / l.value, to: Object.fromEntries(Object.entries(l.to).map(([k, x]) => [k, x * f.value / l.value])) } : { rate: 0, paid: 0, to: {} } }
+-    const internal = flows.filter(f => f.internal).map(f => { const l = levyOf(f); return { good: f.good, from: f.from, to: f.to, qty: f.qty, value: f.value, priceFrom: at(f.from, f.good).price ?? 0, priceTo: at(f.to, f.good).price ?? 0, cut: at(f.to, f.good).cut ?? 0, rate: l.rate, paid: l.paid, gains: Object.entries(l.to).map(([id, paid]) => ({ kind: 'cell', id, paid })).filter(x => x.paid > 0).sort((a, b) => b.paid - a.paid) } })
++    const internal = flows.filter(f => f.internal).map(f => { const l = levyOf(f); const own = T?.duties?.[`${f.from}~${f.to}`]?.[f.good]?.internal ?? { rate: 0, paid: 0 }; return { good: f.good, from: f.from, to: f.to, qty: f.qty, value: f.value, priceFrom: at(f.from, f.good).price ?? 0, priceTo: at(f.to, f.good).price ?? 0, cut: at(f.to, f.good).cut ?? 0, rate: l.rate, toll: own.rate, paid: l.paid + own.paid, gains: [...Object.entries(l.to).map(([id, paid]) => ({ kind: 'cell', id, paid })), { kind: 'government', id: country, paid: own.paid }].filter(x => x.paid > 0).sort((a, b) => b.paid - a.paid) } })
+     const ext = {}, row = (from, to, g) => (ext[`${from}~${to}~${g}`] ??= { good: g, from, to, qty: 0, value: 0, pf: 0, pt: 0, export: { rate: 0, paid: 0 }, import: { rate: 0, paid: 0 }, local: { rate: 0, paid: 0, to: {} }, routes: [], shared: [] })
+     for (const f of flows) { if (f.internal) continue
+       const r = row(f.fromOwner, f.toOwner, f.good), d = T?.duties?.[`${f.from}~${f.to}`]?.[f.good], l = levyOf(f); r.qty += f.qty; r.value += f.value; r.pf += f.qty * (at(f.from, f.good).price ?? 0); r.pt += f.qty * (at(f.to, f.good).price ?? 0); r.routes.push({ from: f.from, to: f.to, qty: f.qty })
+       for (const k of ['export', 'import']) { r[k].rate += (d?.[k]?.rate ?? 0) * f.value; r[k].paid += d?.[k]?.paid ?? 0 }
+       r.local.rate += l.rate * f.value; r.local.paid += l.paid; for (const [k, x] of Object.entries(l.to)) r.local.to[k] = (r.local.to[k] ?? 0) + x }
+-    const pooled = sharedTrade(ctx).filter(x => (!good || x.good === good) && (x.from === country || x.to === country))
+-    for (const x of pooled) { const r = row(x.from, x.to, x.good); r.qty += x.qty; r.value += x.qty * x.price; r.pf += x.qty * x.price; r.pt += x.qty * x.price; r.shared.push({ zone: x.zone, qty: x.qty }) }
++    const inZones = pooledTrade(ctx), pooled = inZones.across.filter(x => (!good || x.good === good) && (x.from === country || x.to === country))
++    for (const x of pooled) { const r = row(x.from, x.to, x.good); r.qty += x.qty; r.value += x.qty * x.price; r.pf += x.qty * x.price; r.pt += x.qty * x.price; r.shared.push({ zone: x.zone, qty: x.qty })
++      const d = T?.shared?.[x.zone]?.[`${x.from}~${x.to}`]?.[x.good]; for (const k of ['export', 'import']) { r[k].rate += (d?.[k].rate ?? 0) * x.qty * x.price; r[k].paid += d?.[k].paid ?? 0 } }
++    const mine = inZones.inside.filter(x => x.country === country && (!good || x.good === good)), into = {}, at3 = x => `${x.zone}~${x.to}~${x.good}`; for (const x of mine) into[at3(x)] = (into[at3(x)] ?? 0) + x.qty
++    const regional = mine.map(x => { const d = T?.inner?.[x.zone]?.[x.to]?.[x.good]; return { good: x.good, from: x.from, to: x.to, zone: x.zone, qty: x.qty, value: x.qty * x.price, toll: d?.rate ?? 0, paid: (d?.paid ?? 0) * x.qty / into[at3(x)] } }).sort((a, b) => b.value - a.value)      // Region to Region inside one zone
+     const oneWay = Object.values(ext).map(({ pf, pt, ...r }) => { const w = r.value || 1, rate = x => ({ ...x, rate: x.rate / w }); return { ...r, priceFrom: pf / r.qty, priceTo: pt / r.qty, export: rate(r.export), import: rate(r.import), local: rate(r.local), paid: r.export.paid + r.import.paid + r.local.paid } })
+     const sent = Object.fromEntries(oneWay.map(r => [`${r.from}~${r.to}~${r.good}`, r])), external = oneWay.flatMap(r => { const back = sent[`${r.to}~${r.from}~${r.good}`] ?? null; if (back && (back.qty > r.qty || (back.qty === r.qty && r.to < r.from))) return []      // told by the other side's row
+       return [{ ...r, back, exported: r.qty, imported: back?.qty ?? 0, balance: r.qty - (back?.qty ?? 0), paid: r.paid + (back?.paid ?? 0) }] })
+     const net = netRoutes(flows, f => [f.from, f.to], !!good).map(r => ({ ...r, kind: 'zone' })), inside = Object.values(Object.groupBy(pooled, x => x.zone)).flatMap(xs => netRoutes(xs.map(x => ({ ...x, value: x.qty * x.price })), x => [x.from, x.to], !!good).map(r => ({ ...r, kind: 'country', zone: xs[0].zone })))
+-    return { recorded: !!T, internal: internal.sort((a, b) => b.value - a.value), external: external.sort((a, b) => b.value - a.value), stock: tradeStock(ctx, country, good, { internal, oneWay, pooled, flows: all, Z, countries }), arrows: [...net, ...inside].filter(a => a.net[good ? 'qty' : 'value'] > 0),
++    return { recorded: !!T, internal: internal.sort((a, b) => b.value - a.value), regional, external: external.sort((a, b) => b.value - a.value), stock: tradeStock(ctx, country, good, { internal, oneWay, pooled, flows: all, Z, countries }), arrows: [...net, ...inside].filter(a => a.net[good ? 'qty' : 'value'] > 0),
+       zones: Object.fromEntries(Object.entries(Z).map(([z, v]) => [z, { owner: v.owner, countries: countries[z] ?? [], provinces: v.provinces }])) } },
+ 
+   /** One good, demand side: every need it can serve, by cell, Nation, Estate or Region (`by`), and what workshops used, and what armies asked for and received. */
+diff --git a/src/client/readoutsLedger.js b/src/client/readoutsLedger.js
+index b01dec1..737b8fb 100644
+--- a/src/client/readoutsLedger.js
++++ b/src/client/readoutsLedger.js
+@@ -9,11 +9,11 @@ export const cellsOfScope = (ctx, { country, nation, estate, region }) => Object
+   && (!nation || c.nation === nation) && (!estate || c.estate.split('+').includes(estate)) && (!region || c.region === region))
+ const rows = by => Object.entries(by ?? {}).map(([id, value]) => ({ id, value })).sort((a, b) => b.value - a.value)
+ const payers = by => Object.entries(by).map(([id, x]) => ({ id, ...x })).sort((a, b) => b.paid - a.paid)
+-const taxOf = b => { const t = b.tax, tariffs = b.flows.tariffs ?? 0; if (!t && !tariffs) return null
+-  return { paid: (t?.market ?? 0) + (t?.wealth ?? 0), due: t?.due ?? 0, market: t?.market ?? 0, wealth: t?.wealth ?? 0, tariffs, uncollected: t?.uncollected ?? { control: 0, refused: 0, cash: 0 }, estates: payers(t?.estate ?? {}), regions: payers(t?.region ?? {}), nations: payers(t?.nation ?? {}) } }
++const taxOf = b => { const t = b.tax, tariffs = b.flows.tariffs ?? 0, internalTariffs = b.flows.internalTariffs ?? 0; if (!t && !tariffs && !internalTariffs) return null
++  return { paid: (t?.market ?? 0) + (t?.wealth ?? 0), due: t?.due ?? 0, market: t?.market ?? 0, wealth: t?.wealth ?? 0, tariffs, internalTariffs, uncollected: t?.uncollected ?? { control: 0, refused: 0, cash: 0 }, estates: payers(t?.estate ?? {}), regions: payers(t?.region ?? {}), nations: payers(t?.nation ?? {}) } }
+ 
+ export const ledgerReadouts = {
+-  /** `last` = the last turn: {start, end, in/out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, uncollected, estates|regions|nations: [{id, paid, due, income}]}}, ids as in kernel/books.js.
++  /** `last` = the last turn: {start, end, in/out: [{id, value}], tax: null | {paid, due, market, wealth, tariffs, internalTariffs, uncollected, estates|regions|nations: [{id, paid, due, income}]}}, ids as in kernel/books.js.
+    *  When no turn is on record yet (a new game, an old save) it is the coming turn by dry run, with `estimate: true`.
+    *  `lines` in the order they are paid: {id, target, floor (null = all that is due), share (0-100 of the rest), need, grant, owed, last: {due, paid}}; `kept` = the share that stays in the Ledger. */
+   ledgerBook(client, ctx, { country }) {
+diff --git a/src/modules/administration/assembly.js b/src/modules/administration/assembly.js
+index a83330a..6c16e1c 100644
+--- a/src/modules/administration/assembly.js
++++ b/src/modules/administration/assembly.js
+@@ -13,7 +13,7 @@ export const LAWS = new Set(['reformRightsDuties', 'setTaxLaw', 'placeRequisitio
+ export const LAW_TIER = 'law'
+ /** What a law is about: two laws with the same subject replace each other. */
+ export function lawSubject(a) { const p = a.params ?? {}
+-  return JSON.stringify([a.type, p.entries ? p.entries.map(e => [e.kind, e.id, e.scope]) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
++  return JSON.stringify([a.type, p.entries ? p.entries.map(e => [e.kind, e.id, e.scope]) : a.type === 'setTaxLaw' ? p.scope : a.type === 'setAssembly' ? [p.level, p.regions] : a.type === 'setTariff' ? [p.border ?? 'external', p.good ?? null] : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
+ 
+ const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
+ const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)
+diff --git a/src/modules/administration/decision.js b/src/modules/administration/decision.js
+index c033915..0b49274 100644
+--- a/src/modules/administration/decision.js
++++ b/src/modules/administration/decision.js
+@@ -25,12 +25,15 @@ export function addresses(ctx, q, country, acts) {
+     const a = { actor: { kind: 'government', country }, type: x.type, params: x.params ?? {}, visibility: 'public' }, t = ctx.registry.types.has(x.type) ? ctx.registry.get(x.type) : null, p = a.params
+     if (t?.impact) reach(k => t.impact(ctx, a, k).relief > 0)
+     if (!goods.size) continue
+-    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < (ctx.state.economy?.goodTariffs?.[country]?.[p.good] ?? ctx.state.economy?.tariffs?.[country] ?? 0))) { if (goods.has(p.good)) reach(() => true) }
++    if ((x.type === 'setSubsidy' && p.perUnit > 0) || (x.type === 'setPriceBand' && p.ceiling != null) || (x.type === 'setTariff' && p.good && p.rate < tariffNow(ctx, country, p.good, p.border))) { if (goods.has(p.good)) reach(() => true) }
+     else if (x.type === 'governmentGrant' && goods.has(p.good)) reach(inScope(p.scope))
+     else if (x.type === 'grantWealth' || x.type === 'forgiveDebts') reach(p.scope ? inScope(p.scope) : k => (p.cell ? k === p.cell : parseCellKey(k).region === p.region)) }
+   const weight = list => sum(list.map(k => ctx.derive.polity.weight(k)))
+   return reached.size > 0 && weight([...reached]) >= weight(q.cells) / 2 }
+ 
++/** The rate in force on a good at the external border (the default) or between the Country's own Regions. */
++const tariffNow = (ctx, country, good, border) => { const e = ctx.state.economy, [own, all] = border === 'internal' ? [e?.internalGoodTariffs, e?.internalTariffs] : [e?.goodTariffs, e?.tariffs]; return own?.[country]?.[good] ?? all?.[country] ?? 0 }
++
+ /** The measures of a proposal: a package (`acts`) or one act. */
+ export const actsOf = p => p?.acts ?? (p?.act ? [p.act] : [])
+ 
+diff --git a/src/modules/economics/budget.js b/src/modules/economics/budget.js
+index 5052e06..15bfd93 100644
+--- a/src/modules/economics/budget.js
++++ b/src/modules/economics/budget.js
+@@ -89,9 +89,9 @@ export function ledgerUpdate(ctx, L0) {
+     const upkeep = r.rows.filter(x => x.mandatory && lines[x.i].due === null), need = sum(upkeep.map(x => x.floor))
+     g.upkeepFraction = need > 0 ? clamp01(1 - sum(upkeep.map(x => x.grant)) / need) : 0
+     g.poolUnmet = poolUnmetFrom(r.rows)                                 // per-pool upkeep shortfall (kb rev 2); replaces last turn's value, read by produceCCO next turn
+-    const revenue = ctx.scratch.tax[country] ?? 0, tax = ctx.scratch.taxOnly?.[country] ?? revenue, loan = g.borrowedThisTurn ?? 0; g.lastRevenue = revenue
++    const revenue = ctx.scratch.tax[country] ?? 0, tax = ctx.scratch.taxOnly?.[country] ?? revenue, inner = ctx.scratch.innerTax?.[country] ?? 0, loan = g.borrowedThisTurn ?? 0; g.lastRevenue = revenue
+     g.ledger = Math.max(0, start + kind - before + lv.proceeds - cost + revenue + loan); g.borrowedThisTurn = 0
+-    flow('debt', -service); flow('subsidies', -lv.subsidies); flow('priceBands', -lv.bands); flow('bandSales', lv.proceeds); flow('upkeep', kind); flow('tax', tax); flow('tariffs', revenue - tax); flow('loans', loan)
++    flow('debt', -service); flow('subsidies', -lv.subsidies); flow('priceBands', -lv.bands); flow('bandSales', lv.proceeds); flow('upkeep', kind); flow('tax', tax); flow('tariffs', revenue - tax - inner); if (inner) flow('internalTariffs', inner); flow('loans', loan)
+     if (ctx.report?.ledger) ctx.report.ledger[country] = { start, inKind: kind, spent: spent + before, end: g.ledger, upkeepUnmet: g.upkeepFraction, entries } } }      // read by engine/preview.js
+ 
+ /** After the Ledger step: the people get what was set aside for the promises. */
+diff --git a/src/modules/economics/derive.js b/src/modules/economics/derive.js
+index 76f3f07..486f566 100644
+--- a/src/modules/economics/derive.js
++++ b/src/modules/economics/derive.js
+@@ -87,6 +87,10 @@ const openness = (ctx, a, b) => {
+   const c = (ctx._grav ??= {}), k = a < b ? `#open|${a}|${b}` : `#open|${b}|${a}`
+   if (c[k] === undefined) { const o = ctx.derive.diplomacy?.borderOpenness?.(a, b) ?? 1; c[k] = o >= ctx.T('zone.openFloor') ? o : 0 }
+   return c[k] }
++/** What a Country charges on `good` passing from one of its Regions to another (the internal tariff), 0..1; `good` null = the mean over the ruleset goods. */
++export function internalRate(ctx, country, good = null) {
++  const e = ctx.state.economy, all = e?.internalTariffs?.[country] ?? 0, own = e?.internalGoodTariffs?.[country]; if (good !== null) return own?.[good] ?? all
++  const goods = own ? Object.keys(ctx.ruleset.goods) : []; return goods.length ? sum(goods.map(g => own[g] ?? all)) / goods.length : all }
+ /** Every province's hub, and hub -> its provinces, worked out in one go. Kept with the gravity cache and good while that cache lives and no province has changed owner (the only other input that moves a hub). */
+ function zoneIndex(ctx) {
+   const P = ctx.state.world.provinces, kept = ((ctx._grav ??= {})['#zones'] ??= new Map()), hit = kept.get(P)
+@@ -95,6 +99,7 @@ function zoneIndex(ctx) {
+   const shape = shapeOf(ctx), { ids, nbrs } = shape, pull = gravities(ctx, shape), n = ids.length, hub = new Int32Array(n).fill(-1)
+   const names = [], num = new Map(), own = new Int32Array(n)                                    // owners as numbers, and how open each pair of them is (asked once)
+   for (let i = 0; i < n; i++) { const o = P[ids[i]].owner ?? null; let k = num.get(o); if (k === undefined) { num.set(o, k = names.length); names.push(o) } own[i] = k }
++  const floor = ctx.T('zone.openFloor'), gate = names.map(c => { const o = 1 - (c === null ? 0 : internalRate(ctx, c)); return o >= floor ? o : 0 }), regions = gate.some(o => o < 1) ? ids.map(p => ctx.state.world.regionSnapshot?.assignment?.[p]) : null      // an internal tariff weakens the pull across the Region borders of its Country
+   const m = names.length, open = new Float64Array(m * m).fill(NaN), openTo = (a, b) => { const i = a * m + b; let v = open[i]; if (v !== v) v = open[i] = openness(ctx, names[a], names[b]); return v }
+   for (let i = 0; i < n; i++) {                                         // hill-climb over ALL neighbours by pull = gravity x openness (ties by id); gravity strictly rises each step, so it terminates
+     const path = []; let cur = i
+@@ -102,7 +107,7 @@ function zoneIndex(ctx) {
+       if (hub[cur] >= 0) { cur = hub[cur]; break }
+       path.push(cur)
+       let best = -1, top = 0; const a = own[cur]
+-      for (const q of nbrs[cur]) { const v = pull[q] * openTo(a, own[q]); if (v > 0 && (v > top || (v === top && ids[q] < ids[best]))) { best = q; top = v } }
++      for (const q of nbrs[cur]) { const v = pull[q] * openTo(a, own[q]) * (regions && own[q] === a && regions[q] !== regions[cur] ? gate[a] : 1); if (v > 0 && (v > top || (v === top && ids[q] < ids[best]))) { best = q; top = v } }
+       if (best < 0 || top <= pull[cur]) break
+       cur = best }
+     for (const q of path) hub[q] = cur }                               // every province on the way up shares the hub
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index 7d0aab7..bac2104 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -6,7 +6,7 @@ import * as D from './derive.js'
+ import { blendWeights, planEfficiency, crossZoneLending } from './planning.js'
+ import { ritualDemand, harvestBonus, resolveRituals, collectEstateTariffs } from './ritual.js'
+ import { borrowRoom } from './treasury.js'
+-import { spoilage, warehouseUpkeep, rateOn, collectTariffs } from './trade.js'
++import { spoilage, warehouseUpkeep, rateOn, collectTariffs, crossing, noteTaken } from './trade.js'
+ import { planBudget, planned, ledgerUpdate, payPromises } from './budget.js'
+ import { closePromises } from './promises.js'
+ import { closeOrders } from './orders.js'
+@@ -56,7 +56,7 @@ function production(ctx) {
+   ctx.scratch.zs = zs; ctx.scratch.lastOutput = {}; ctx.scratch.made = {}
+   ctx.scratch.mil = {}; for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) { const z = D.zoneOf(ctx, r.province); ((ctx.scratch.mil[z] ??= {})[r.good] = (ctx.scratch.mil[z][r.good] ?? 0) + r.qty) }   // military demand (War state, via derive)
+   const owner = p => ctx.state.world.provinces[p]?.owner ?? null, book = (m, z, region, g, q) => { if (q > 0) { const r = ((m[z] ??= {})[region] ??= {}); r[g] = (r[g] ?? 0) + q } }
+-  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
++  const trade = ctx.state.economy.lastTrade = { zones: Object.fromEntries(Object.entries(zs).map(([z, ps]) => [z, { owner: owner(ps[0]), provinces: [...ps] }])), supply: {}, used: {}, army: {}, drawn: {}, tariffs: {}, value: {}, cells: {}, usedBy: {}, home: {}, duties: {}, levies: {}, inner: {}, shared: {} }   // @cache: this turn's trade zones and what entered and left them, by Region (read by the UI; zones derived later may differ)
+   for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) book(trade.army, D.zoneOf(ctx, r.province), ctx.state.world.regionSnapshot.assignment[r.province] ?? r.province, r.good, r.qty)
+   ritualDemand(ctx)
+   const gi = g => S.gi.get(g), most = (z, any) => { let best = any[0], n = S.total(z, gi(best)); for (let i = 1; i < any.length; i++) { const q = S.total(z, gi(any[i])); if (q > n) { best = any[i]; n = q } } return best }      // the alternative the zone holds most of
+@@ -175,21 +175,22 @@ function pricePass(ctx) {
+   const before = new Float64Array(nZ * nG), at = i => base[i % nG] * scarcity(have[i], Dm[i]) * lvl      // the price before the flows, kept up to date as goods move
+   for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) before[z * nG + g] = at(z * nG + g)
+   const owners = zones.map(z => P[zs[z][0]]?.owner ?? null), share = ctx.T('flow.share')
+-  ctx.scratch.borderFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
++  noteTaken(ctx); ctx.scratch.borderFlows = []; ctx.scratch.innerFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
+   for (const [a, b] of D.zoneEdges(ctx)) { const za = S.zi.get(a), zb = S.zi.get(b), through = D.throughputCap(ctx, a, b), rough = friction(ctx, a, b), foreign = owners[za] !== owners[zb], access = foreign ? 1 - (ctx.derive.diplomacy?.tradeAccess?.(owners[za], owners[zb]) ?? 0) : 1
+     for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
+       const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
+       if (!(before[h] > before[l] * (1 + rough * access))) continue
+       let surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
+       const g = names[gi]; if (foreign) surplus *= exportable(ctx, owners[zl], g)
+-      const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh]
+-      const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : 1)
++      const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh], toll = foreign || !origin ? 0 : D.internalRate(ctx, origin, g)
++      const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : toll > 0 ? 1 - toll * crossing(ctx, lo, hi) : 1)
+       const q = Math.min(cap, surplus * share, S.total(zl, gi))
+       if (q > 0) { S.take(zl, gi, q); S.add(zh, gi, q); have[l] -= q; have[h] += q; before[l] = at(l); before[h] = at(h)
+         const worth = q * before[l], route = `${lo}~${hi}`
+         ctx.scratch.flows.push({ to: hi, value: worth })
+         ;((ctx.state.economy.currentFlow[route] ??= {})[g] = q)                 // the edge record: what moved this turn
+         if (ctx.state.economy.lastTrade) (ctx.state.economy.lastTrade.value[route] ??= {})[g] = worth      // and what it was worth where it came from
++        if (toll > 0) ctx.scratch.innerFlows.push({ from: lo, to: hi, country: origin, good: g, value: worth, rate: toll })
+         if (foreign) noteForeign(ctx, lo, hi, g, q)
+         if (foreign) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: worth }) } } }
+   const wanted = {}, subsidised = ctx.scratch.subsidised ?? {}
+diff --git a/src/modules/economics/trade.js b/src/modules/economics/trade.js
+index 45ec3a0..b634fd5 100644
+--- a/src/modules/economics/trade.js
++++ b/src/modules/economics/trade.js
+@@ -45,26 +45,67 @@ export function warehouseUpkeep(ctx) {
+     const t = (total[country] ??= { due: 0, paid: 0 }), paid = Math.min(due, Math.max(0, Math.min(g.ledger ?? 0, keptBack(ctx, country, 'warehouses') - t.paid))); g.ledger = (g.ledger ?? 0) - paid; t.due += due; t.paid += paid; if (due > 0) w.built *= paid / due }
+   for (const [c, t] of Object.entries(total)) { bookFlow(ctx, c, 'warehouses', -t.paid); bookLine(ctx, c, 'warehouses', t.due, t.paid) } }
+ 
+-// ---- State tariffs: one rate per Country on goods crossing its border between zones
++// ---- State tariffs. External: on goods that pass between two Countries. Internal: on goods that pass between two Regions of one Country. Both are due wherever goods change hands so, between trade zones or inside one.
+ export const tariffOf = (ctx, country) => ctx.state.economy?.tariffs?.[country] ?? 0
+-/** The rate `country` charges on a flow with `other` (role 'export' | 'import'): Diplomacy's pair readout (dial + Impose Tariff acts, less Tariff Exemptions) when the Diplomacy module is there, else the dial alone. */
++/** The external rate `country` charges on a flow with `other` (role 'export' | 'import'): Diplomacy's pair readout (dial + Impose Tariff acts, less Tariff Exemptions) when the Diplomacy module is there, else the dial alone. */
+ export const rateOn = (ctx, country, other, good, role) => ctx.derive.diplomacy?.tariffRate?.(country, other, good, role) ?? tariffOf(ctx, country)
+-/** Charged after the cascade, from private Wealth into the two Ledgers: the sellers of the origin zone pay the exporter's rate, the people of the destination zone the importer's. */
++/** The share of what moves between two zones that also changes Region, by where the people of both live (a Region can lie in several zones); 1 when nobody lives in one of them. */
++export function crossing(ctx, a, b) {
++  const memo = (ctx.scratch.crossing ??= {}), id = a < b ? `${a}~${b}` : `${b}~${a}`; if (memo[id] !== undefined) return memo[id]
++  const [x, y] = [a, b].map(z => { const by = {}; for (const [k, c] of D.cellsOfZone(ctx, z)) { const { region } = parseCellKey(k); by[region] = (by[region] ?? 0) + c.population } const all = sum(Object.values(by)); return all > 0 ? Object.fromEntries(Object.entries(by).map(([r, n]) => [r, n / all])) : {} })
++  return (memo[id] = clamp01(1 - sum(Object.keys(x).map(r => x[r] * (y[r] ?? 0))))) }
++
++/** Books what requisitions took off each market, for the trade between Regions (`zoneTrade`). */
++export function noteTaken(ctx) { const T = ctx.state.economy.lastTrade
++  for (const { cell, target, delivered } of ctx.polityQueue.requisitionHits) if (delivered > 0) { const r = (((T.taken ??= {})[D.cellZone(ctx, cell)] ??= {})[parseCellKey(cell).region] ??= {}); r[target] = (r[target] ?? 0) + delivered } }
++/** Goods that changed hands inside a trade zone last turn, worked out because the market is pooled: a Region that put in more than its people, workshops and armies took out supplies those that took out more,
++ *  its own Country's first (`inside`: from Region to Region), then other Countries (`across`: from Country to Country), each in proportion to both. What left for or came from other zones is taken off first; goods from older stock belong to nobody.
++ *  Read from `lastTrade`: what each Region made for the market, less what was requisitioned. */
++export function zoneTrade(ctx) {
++  const E = ctx.state.economy, T = E.lastTrade, owner = r => ctx.derive.worldmap.regionOwner(r) ?? null, net = {}, moved = {}, inside = [], across = []
++  const add = (z, r, g, q) => { if (z && q && owner(r)) { const m = ((net[z] ??= {})[g] ??= {}); m[r] = (m[r] ?? 0) + q } }
++  for (const [m, s] of [[T.supply, 1], [T.taken, -1], [T.used, -1], [T.drawn, -1]]) for (const [z, rs] of Object.entries(m ?? {})) for (const [r, gs] of Object.entries(rs)) for (const [g, q] of Object.entries(gs)) add(z, r, g, s * q)
++  for (const [key, recs] of Object.entries(E.lastConsumption ?? {})) { const { region } = parseCellKey(key), z = T.home?.[key]; for (const e of recs) for (const g in e.got) add(z, region, g, -e.got[g]) }
++  for (const [edge, gs] of Object.entries(E.currentFlow ?? {})) { const [from, to] = edge.split('~'); for (const [g, q] of Object.entries(gs)) { const o = (moved[`${from}~${g}`] ??= { out: 0, in: 0 }), i = (moved[`${to}~${g}`] ??= { out: 0, in: 0 }); o.out += q; i.in += q } }
++  const share = (give, take, row) => { const S = sum(give.map(x => x[1])), N = sum(take.map(x => x[1])), q = Math.min(S, N); if (q > 0) for (const [a, s] of give) for (const [b, d] of take) row(a, b, q * s / S * d / N); return q }
++  for (const [zone, goods] of Object.entries(net)) for (const [good, by] of Object.entries(goods)) {
++    const list = Object.entries(by), gone = moved[`${zone}~${good}`], price = E.lastMarket?.[zone]?.[good]?.price ?? 0, countries = {}
++    const left = (total, off) => (off > 0 && total > 0 ? Math.max(0, 1 - off / total) : 1), up = left(sum(list.map(x => Math.max(0, x[1]))), gone?.out), down = left(sum(list.map(x => Math.max(0, -x[1]))), gone?.in)
++    for (const [r, q] of list) { const c = (countries[owner(r)] ??= { give: [], take: [] }); if (q > 0 && up > 0) c.give.push([r, q * up]); else if (q < 0 && down > 0) c.take.push([r, -q * down]) }
++    const give = [], take = []
++    for (const [country, c] of Object.entries(countries)) { share(c.give, c.take, (from, to, qty) => inside.push({ zone, good, country, from, to, qty, price }))
++      const rest = sum(c.give.map(x => x[1])) - sum(c.take.map(x => x[1])); if (rest > 0) give.push([country, rest]); else if (rest < 0) take.push([country, -rest]) }
++    share(give, take, (from, to, qty) => across.push({ zone, good, from, to, qty, price })) }
++  return { inside, across } }
++
++const anyRate = e => ['tariffs', 'internalTariffs'].some(k => Object.values(e?.[k] ?? {}).some(r => r > 0)) || ['goodTariffs', 'internalGoodTariffs'].some(k => Object.values(e?.[k] ?? {}).some(m => Object.values(m).some(r => r > 0)))
++/** Charged after the cascade, from private Wealth into the Ledgers. External: the sellers of the origin pay the exporter's rate, the people of the destination the importer's. Internal: once, by the people of the Region that receives the goods. */
+ export function collectTariffs(ctx) {
+-  const book = ctx.state.economy?.lastTrade?.tariffs, duties = ctx.state.economy?.lastTrade?.duties, known = new Map()
+-  const freed = k => { let v = known.get(k); if (v === undefined) known.set(k, v = freedGoods(ctx, k)); return v }      // who pays no tariff on which goods (Freedom from tariffs)
+-  for (const f of ctx.scratch.borderFlows ?? []) for (const [country, zone, weight, other, role] of [[f.origin, f.from, c => c.salesValue ?? 0, f.destination, 'export'], [f.destination, f.to, c => c.population ?? 0, f.origin, 'import']]) {
+-    const rate = rateOn(ctx, country, other, f.good, role), due = rate * f.value
+-    if (duties) ((duties[`${f.from}~${f.to}`] ??= {})[f.good] ??= {})[role] = { rate, paid: 0 }      // the UI's record of each route
+-    if (!(due > 0) || !country) continue
+-    const payers = Object.entries(ctx.state.polity.cells).filter(([k]) => D.cellZone(ctx, k) === zone && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
+-    const tw = sum(payers.map(([, c]) => weight(c))); if (!(tw > 0)) continue
++  const T = ctx.state.economy?.lastTrade, book = T?.tariffs, known = new Map(), tax = ctx.scratch.tax, traders = new Map(), inner = (ctx.scratch.innerTax = {})
++  const freed = k => { let v = known.get(k); if (v === undefined) known.set(k, v = freedGoods(ctx, k)); return v }      // who pays no tariff on which goods (Freedom from tariffs, external and internal alike)
++  for (const e of Object.entries(ctx.state.polity.cells)) { const z = D.cellZone(ctx, e[0]), l = traders.get(z); if (l) l.push(e); else traders.set(z, [e]) }
++  /** `due` from the cells of `zone` that `mine` picks, by `weight`; whoever is free of tariffs on the good (`free`) does not pay, and their part is not collected from the others. */
++  const charge = (country, zone, good, due, mine, weight, free) => {
++    if (!(due > 0) || !country) return 0
++    const payers = (traders.get(zone) ?? []).filter(([k]) => mine(parseCellKey(k).region)), tw = sum(payers.map(([, c]) => weight(c))); if (!(tw > 0)) return 0
+     let got = 0; for (const [k, c] of payers) {
+-      if (role === 'import' && isFreed(freed(k), f.good)) continue      // their part is not collected from the others
++      if (free && isFreed(freed(k), good)) continue
+       const x = Math.min(c.wealth, due * weight(c) / tw); c.wealth -= x; got += x
+-      if (x > 0 && book) { const r = ((book[zone] ??= {})[parseCellKey(k).region] ??= {}); r[f.good] = (r[f.good] ?? 0) + x } }      // who paid, for the UI
+-    if (duties) duties[`${f.from}~${f.to}`][f.good][role].paid = got
+-    ctx.scratch.tax[country] = (ctx.scratch.tax[country] ?? 0) + got } }
++      if (x > 0 && book) { const r = ((book[zone] ??= {})[parseCellKey(k).region] ??= {}); r[good] = (r[good] ?? 0) + x } }      // who paid, for the UI
++    tax[country] = (tax[country] ?? 0) + got; return got }
++  const of = country => r => ctx.derive.worldmap.regionOwner(r) === country, sold = c => c.salesValue ?? 0, people = c => c.population ?? 0, toll = (country, x) => { inner[country] = (inner[country] ?? 0) + x; return x }
++  const both = (origin, destination, from, to, good, value) => { const out = {}
++    for (const [country, zone, weight, other, role] of [[origin, from, sold, destination, 'export'], [destination, to, people, origin, 'import']]) { const rate = rateOn(ctx, country, other, good, role); out[role] = { rate, paid: charge(country, zone, good, rate * value, of(country), weight, role === 'import') } }
++    return out }
++  for (const f of ctx.scratch.borderFlows ?? []) { const d = both(f.origin, f.destination, f.from, f.to, f.good, f.value); if (T?.duties) Object.assign((T.duties[`${f.from}~${f.to}`] ??= {})[f.good] ??= {}, d) }      // the UI's record of each route
++  for (const f of ctx.scratch.innerFlows ?? []) { const paid = toll(f.country, charge(f.country, f.to, f.good, f.rate * crossing(ctx, f.from, f.to) * f.value, of(f.country), people, true)); if (T?.duties) ((T.duties[`${f.from}~${f.to}`] ??= {})[f.good] ??= {}).internal = { rate: f.rate, paid } }
++  if (!T?.supply || !(anyRate(ctx.state.economy) || ctx.state.diplomacy?.tariffActs?.length)) return
++  const { inside, across } = zoneTrade(ctx), received = new Map()
++  for (const x of inside) { if (!(D.internalRate(ctx, x.country, x.good) > 0)) continue
++    const id = `${x.zone}~${x.to}~${x.good}`, r = received.get(id); if (r) r.value += x.qty * x.price; else received.set(id, { ...x, value: x.qty * x.price }) }
++  for (const { zone, to, good, country, value } of received.values()) { const rate = D.internalRate(ctx, country, good)
++    ;((T.inner[zone] ??= {})[to] ??= {})[good] = { rate, value, paid: toll(country, charge(country, zone, good, rate * value, r => r === to, people, true)) } }
++  for (const x of across) { const d = both(x.from, x.to, x.zone, x.zone, x.good, x.qty * x.price); if (d.export.rate > 0 || d.import.rate > 0) ((T.shared[x.zone] ??= {})[`${x.from}~${x.to}`] ??= {})[x.good] = d } }
+ 
+ // ---- Government as buyer: an ordinary market purchase into the inventory
+ export function buyQuote(ctx, province, good) { const zone = ctx.derive.economics.zoneOf(province)
+@@ -86,9 +127,9 @@ export function registerTradeActions(reg) {
+   const govOf = (ctx, a) => (a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] ?? null : null), no = r => ({ ok: false, reasons: [r] })
+   const mine = (ctx, a, p) => ctx.state.world.provinces[p]?.owner === a.actor.country
+   reg.register({ id: 'setTariff', module: 'economics', class: 'dial', gateDomain: () => 'taxLaw', defaultVisibility: 'public', costs: () => [],
+-    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.good && !ctx.ruleset.goods?.[a.params.good] ? no('unknown good') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
+-    apply: (ctx, a) => { const { rate, good } = a.params                       // with a good: that good's own rate, replacing the general one for it
+-      if (good) ((ctx.state.economy.goodTariffs ??= {})[a.actor.country] ??= {})[good] = rate; else (ctx.state.economy.tariffs ??= {})[a.actor.country] = rate } })
++    validate: (ctx, a) => (!govOf(ctx, a) ? no('a Government act') : a.params?.good && !ctx.ruleset.goods?.[a.params.good] ? no('unknown good') : ![undefined, 'external', 'internal'].includes(a.params?.border) ? no('the border must be external or internal') : a.params?.rate >= 0 && a.params.rate <= 1 ? { ok: true } : no('the rate must be in [0, 1]')),
++    apply: (ctx, a) => { const { rate, good, border } = a.params, e = ctx.state.economy, [all, own] = border === 'internal' ? ['internalTariffs', 'internalGoodTariffs'] : ['tariffs', 'goodTariffs']      // no border named = external
++      if (good) ((e[own] ??= {})[a.actor.country] ??= {})[good] = rate; else (e[all] ??= {})[a.actor.country] = rate } })                       // with a good: that good's own rate, replacing the general one for it
+   reg.register({ id: 'buildWarehouse', module: 'economics', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const g = govOf(ctx, a), p = a.params ?? {}
+       if (!g) return no('a Government act'); if (!mine(ctx, a, p.province)) return no('the province must belong to the Country'); if (!(p.amount > 0)) return no('the capacity must be above 0')
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index 8c3be18..979e749 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -90,7 +90,7 @@ export const FORMS = {
+   fundIncentive: { group: 'Government', title: 'Fund a labour incentive', fields: () => [{ name: 'nation', label: 'Nation id', type: 'text', default: '' }, { name: 'estate', label: 'Estate (blank: all)', type: 'text', default: '' }, { name: 'pool', label: 'Labour pool', type: 'text', default: 'Crafting/Industry' }, num('amount', 'Ledger to spend', 50)], build: v => (v.nation && v.pool ? { params: { nation: v.nation, pool: v.pool, amount: Number(v.amount), ...(v.estate ? { estate: v.estate } : {}) } } : { error: 'name a Nation and a pool' }) },
+   setStandingPersuasion: { group: 'Government', title: 'Standing Persuasion', fields: () => [num('amount', 'Ledger spent every turn (0 stops it)', 5, { min: 0 }), { name: 'estate', label: 'Estate (blank: everyone)', type: 'text', default: '' }], build: v => ({ params: { amount: Number(v.amount), ...(v.estate ? { estate: v.estate } : {}) } }) },
+   setBorderPolicy: { group: 'Government', title: 'Set the border policy', fields: () => [num('openness', 'Openness', 1, { pct: true, min: 0, max: 1 })], build: v => ({ params: { openness: Number(v.openness) } }) },
+-  setTariff: { group: 'Government', title: 'Set the State tariff', fields: () => [num('rate', 'Rate on goods crossing the border', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: v => ({ params: { rate: Number(v.rate) } }) },
++  setTariff: { group: 'Government', title: 'Set the State tariff', fields: () => [sel('border', 'Which tariff', [{ v: 'external', l: 'External: goods crossing the border' }, { v: 'internal', l: 'Internal: goods passing between regions' }]), num('rate', 'Rate on these goods', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: v => ({ params: { rate: Number(v.rate), ...(v.border === 'internal' ? { border: 'internal' } : {}) } }) },
+   buildWarehouse: { group: 'Government', title: 'Build warehouse capacity', fields: o => [{ name: 'province', label: 'Province', type: 'text', mine: true, default: o.selectedProvince ?? '' }, num('amount', 'Capacity to add', 100)], build: v => (v.province ? { params: { province: v.province, amount: Number(v.amount) } } : { error: 'no province' }) },
+   governmentBuy: { group: 'Government', title: 'Buy goods for the inventory', fields: o => [{ name: 'good', label: 'Good', type: 'text', default: 'Grain' }, num('qty', 'Quantity', 10), { name: 'province', label: 'Province', type: 'text', mine: true, default: o.selectedProvince ?? '' }], build: v => (v.province && v.good ? { params: { good: v.good, qty: Number(v.qty), province: v.province } } : { error: 'name a good and a province' }) },
+   setPriceBand: { group: 'Government', title: 'Set a price band', fields: () => [{ name: 'good', label: 'Good', type: 'text', default: 'Grain' }, { name: 'floor', label: 'Floor price: buy below it (blank: none)', type: 'text', default: '' }, { name: 'ceiling', label: 'Ceiling price: sell above it (blank: none; both blank lifts the band)', type: 'text', default: '' }],
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 01aa372..566bd97 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -57,7 +57,7 @@ const SAY = {
+   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
+ export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
+-    : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
++    : a.type === 'setTariff' ? `${a.params.border === 'internal' ? 'Internal' : 'External'} tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
+     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
+     : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
+     : a.type === 'placeRequisition' ? `Requisition ${pct(a.params.amount)} of ${a.params.good} from ${scopeText(a.params.scope)}`
+diff --git a/src/ui/views/ledger.js b/src/ui/views/ledger.js
+index b70d4c1..1be5db0 100644
+--- a/src/ui/views/ledger.js
++++ b/src/ui/views/ledger.js
+@@ -5,7 +5,7 @@ import { scopeLabel } from '../scope.js'
+ const num = x => (Math.abs(x) > 0 && Math.abs(x) < 10 ? String(+x.toFixed(2)) : Math.round(x).toLocaleString('en-US')), pct = x => (x > 0 && x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`)
+ const words = s => { const t = String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); return t[0].toUpperCase() + t.slice(1) }
+ const muted = (...t) => h('p', { class: 'muted' }, t)
+-const LABEL = { tax: 'Taxes', tariffs: 'State tariffs', loans: 'New loans', bandSales: 'Goods sold to hold prices down', governmentSell: 'Goods sold by order', mint: 'Coins minted', merger: 'Merger with another Country', debt: 'Interest on debts', subsidies: 'Production subsidies', priceBands: 'Goods bought to hold prices up',
++const LABEL = { tax: 'Taxes', tariffs: 'State tariffs, external', internalTariffs: 'State tariffs, internal', loans: 'New loans', bandSales: 'Goods sold to hold prices down', governmentSell: 'Goods sold by order', mint: 'Coins minted', merger: 'Merger with another Country', debt: 'Interest on debts', subsidies: 'Production subsidies', priceBands: 'Goods bought to hold prices up',
+   warehouses: 'Upkeep of warehouses', persuasion: 'Standing persuasion', promises: 'Promises made in debates', orders: 'Orders for goods', upkeep: 'Upkeep of the administration', standingSubsidy: 'Subsidy for the standing army', scopeSpending: 'Standing payments to groups', settlers: 'Payments to settlers', landClaims: 'Land claims',
+   grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', improveRelations: 'Gifts to other Countries', performRitual: 'Rituals', other: 'Other' }
+ export const flowLabel = id => LABEL[id] ?? (id.startsWith('buy:') ? `Standing purchase of ${id.slice(4)}` : words(id))
+@@ -21,10 +21,10 @@ export function ledgerCard({ last }) {
+ /** What the tax law brought in: how much of what it asks, by which tax, and who paid. */
+ export function taxCard({ last }) {
+   const t = last.tax, title = 'Taxes received'; if (!t) return card(title, last.estimate ? muted(when(last)) : null, muted('No taxes: no tax law asks for any, or nobody had sales or wealth to tax.'))
+-  const all = t.paid + t.tariffs, lost = [['Out of the Government\u2019s reach (more Control collects it)', t.uncollected.control], ['Refused by protesting people', t.uncollected.refused], ['Not there in cash', t.uncollected.cash]].filter(([, v]) => v > 0.5)
++  const all = t.paid + t.tariffs + t.internalTariffs, lost = [['Out of the Government\u2019s reach (more Control collects it)', t.uncollected.control], ['Refused by protesting people', t.uncollected.refused], ['Not there in cash', t.uncollected.cash]].filter(([, v]) => v > 0.5)
+   const paid = { key: 'paid', label: 'paid', num: true, render: r => num(r.paid) }, who = (label, rows) => h('div', null, table([{ key: 'id', label }, paid, { key: 'due', label: 'required', num: true, render: r => num(r.due) }, share('share', t.paid), { key: 'burden', label: 'of their income', num: true, sort: r => r.paid / (r.income || 1), render: r => (r.income > 0 ? pct(r.paid / r.income) : '\u2014') }], rows, { page: 12 }))
+   return card(title, last.estimate ? muted(when(last)) : null, h('p', null, h('b', null, `${num(all)} ${last.estimate ? 'expected' : 'received last turn'}`), t.due > 0 ? `. The tax law asks ${num(t.due)}; ${pct(t.paid / t.due)} of it is collected.` : '.'),
+-    h('div', { class: 'led-cols' }, h('div', null, table([{ key: 'id', label: 'Tax' }, { key: 'value', label: 'received', num: true, render: r => num(r.value) }, share('share', all)], [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }, { id: 'State tariffs', value: t.tariffs }])),
++    h('div', { class: 'led-cols' }, h('div', null, table([{ key: 'id', label: 'Tax' }, { key: 'value', label: 'received', num: true, render: r => num(r.value) }, share('share', all)], [{ id: 'On sales', value: t.market }, { id: 'On wealth', value: t.wealth }, { id: LABEL.tariffs, value: t.tariffs }, { id: LABEL.internalTariffs, value: t.internalTariffs }])),
+       lost.length ? h('div', null, table([{ key: 'id', label: 'Not collected' }, { key: 'value', label: 'amount', num: true, render: r => num(r.value) }, share('share', t.due)], lost.map(([id, value]) => ({ id, value })))) : null),
+     h('div', { class: 'led-cols led-wide' }, who('Estate', t.estates), who('Nation', t.nations), who('Region', t.regions))) }
+ 
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index c7bbe82..31ab643 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -88,6 +88,8 @@ const taxNote = (b, x, v, changed) => { const from = x === 'market' ? b.sales :
+ const tariffNote = (F, g, v) => { const N = F.goods[g], b = F.border?.[g], worth = b ? b.in.value + b.out.value : 0
+   return [`Price ${span(N.price)}. ${!F.border ? 'Trade is known after the first turn.' : b ? `Last turn ${num(b.in.qty)} came in (worth ${num(b.in.value)}) and ${num(b.out.qty)} went out (worth ${num(b.out.value)}); ${num(v)} % brings at most ${num(worth * v / 100)} a turn.` : 'None crossed the border last turn: a tariff brings nothing now.'}`,
+     b?.in.value > 0 && v > 0 ? `Your own people pay ${num(b.in.value * v / 100)} of it, on what they import.` : null, N.need?.missing > 0 ? lackLine(N) : null] }
++const innerNote = (F, g, v) => { const b = F.regions?.[g]
++  return [!F.regions ? 'Trade is known after the first turn.' : b?.qty > 0 ? `Last turn ${num(b.qty)} passed between your regions (worth ${num(b.value)}); ${num(v)} % brings at most ${num(b.value * v / 100)} a turn, paid by the people of the region that receives them.` : 'None passed between your regions last turn: a tariff brings nothing now.'] }
+ const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost = M ? M.normal - (M.price + M.cut) : 0, X = subsidyEffect(F, g, v ?? 0)
+   if (N.made === null) return [`Price ${span(N.price)}. What is made is known after the first turn.`]
+   if (!M) return ['Nobody in your Country made any last turn: a subsidy has nobody to go to.', lackLine(N)]
+@@ -136,9 +138,9 @@ export const PANELS = {
+       const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
+       if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
+       return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
+-  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country.',
+-    body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) })))),
+-    acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
++  tariffs: { title: 'Tariffs', help: 'Rates for the whole country. External: on goods crossing the border with another country. Internal: on goods passing from one of your regions to another. High internal tariffs also break your trade zones up along the borders of your regions, so fewer goods reach the regions that lack them.',
++    body: (P, V) => grid(['Good', 'External tariff', 'Internal tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) }), slider(V, `inner:${g}`, { now: P.facts.inner[g] * 100, note: v => innerNote(P.facts, g, v) })))),
++    acts: (P, V) => [['tariff', {}], ['inner', { border: 'internal' }]].flatMap(([key, more]) => P.goods.filter(g => given(V, `${key}:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`${key}:${good}`]) / 100, ...more } }))) },
+   subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. 0 ends a subsidy.',
+     body: (P, V) => grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), P.facts.makers[g]?.normal ?? 0, P.facts.now[g])
+       return goodRow(P, g, slider(V, `subsidy:${g}`, { now: P.facts.now[g], max: +top.toPrecision(2), step: 'any', unit: '', box: true, digits: price, note: v => subsidyNote(P.facts, g, v) })) })),
+diff --git a/src/ui/views/trade.js b/src/ui/views/trade.js
+index 9359766..ed51fd9 100644
+--- a/src/ui/views/trade.js
++++ b/src/ui/views/trade.js
+@@ -29,12 +29,14 @@ export async function render(app) {
+     return Object.entries(sum).map(([name, paid]) => ({ name, paid })).sort((a, b) => b.paid - a.paid) }
+   return h('div', null, filter,
+     card('Stock', table([{ key: 'id', label: 'good' }, num('within', 'within trade zones'), num('between', 'between own zones'), num('exported', 'export'), num('imported', 'import'), { key: 'price', label: 'average price', num: true, render: r => fmt(r.price, 3) }], d.stock, { sortKey: 'within', empty: 'Nothing was traded last turn.' })),
+-    card('Internal trade', table([good, { key: 'from', label: 'from zone' }, { key: 'to', label: 'to zone' }, num('qty', 'amount'), num('value', 'worth', money), price('priceFrom', 'price there'), price('priceTo', 'price on arrival'), { key: 'rate', label: 'local tariff', num: true, render: r => pct(r.rate) }, paid, { key: 'gains', label: 'tariffs received by', render: r => receivers(r.gains.map(x => ({ name: cellName(x.id), paid: x.paid }))), sort: r => r.paid }], d.internal, { sortKey: 'value', onHover, empty: 'Nothing moved between your own trade zones.' }),
+-      h('p', { class: 'muted' }, 'A trade zone is named by its hub province. Inside a Country only cells with Local Jurisdiction over the zone take a tariff on goods that enter it. Point at a row to see its arrow on the map.')),
++    card('Internal trade', table([good, { key: 'from', label: 'from zone' }, { key: 'to', label: 'to zone' }, num('qty', 'amount'), num('value', 'worth', money), price('priceFrom', 'price there'), price('priceTo', 'price on arrival'), { key: 'rate', label: 'local tariff', num: true, render: r => pct(r.rate) }, { key: 'toll', label: 'internal tariff', num: true, render: r => pct(r.toll) }, paid, { key: 'gains', label: 'tariffs received by', render: r => receivers(r.gains.map(x => ({ name: x.kind === 'government' ? name(x.id) : cellName(x.id), paid: x.paid }))), sort: r => r.paid }], d.internal, { sortKey: 'value', onHover, empty: 'Nothing moved between your own trade zones.' }),
++      h('p', { class: 'muted' }, 'A trade zone is named by its hub province. Cells with Local Jurisdiction over a zone take the local tariff on goods that enter it; the Government takes the internal tariff on goods that pass to another Region. Point at a row to see its arrow on the map.')),
++    card('Trade between Regions inside a trade zone', table([good, { key: 'from', label: 'from Region' }, { key: 'to', label: 'to Region' }, { key: 'zone', label: 'zone' }, num('qty', 'amount'), num('value', 'worth', money), { key: 'toll', label: 'internal tariff', num: true, render: r => pct(r.toll) }, paid], d.regional, { sortKey: 'value', page: 20, empty: 'No Region needed goods of another in its trade zone.' }),
++      h('p', { class: 'muted' }, 'Goods are pooled inside a zone, so this is worked out: a Region that put in more than it took out supplies those that took out more, each in proportion.')),
+     card('External trade', table([good, country('from', 'from Country'), country('to', 'to Country'), num('exported', 'export'), num('imported', 'import'), { key: 'balance', label: 'balance', num: true, render: r => h('b', { class: r.from === me ? 'green' : 'red' }, qty(r.balance)) }, num('value', 'worth of export', money), price('priceFrom', 'price there'), price('priceTo', 'price on arrival'), rate('export', 'export tariff'), rate('import', 'import tariff'), rate('local', 'local tariff'), paid, { key: 'gains', label: 'tariffs received by', render: r => receivers(gains(r)), sort: r => r.paid },
+       { key: 'via', label: 'through', render: r => { const v = via(r); return h('span', { title: v.join('\n') }, v[0], v.length > 1 ? ` and ${v.length - 1} more` : '') }, sort: r => via(r).length }], d.external, { sortKey: 'value', onHover, empty: 'You traded nothing with another Country.' }),
+       h('p', { class: 'muted' }, 'Each good is listed once for two Countries, from the one that sends more. Export and import are that Country’s, and the balance is export minus import: green if it is in your favour, red if in theirs.'),
+-      h('p', { class: 'muted' }, 'Between zones the amounts are recorded. Inside a zone shared by several Countries goods are pooled and nobody records which Country bought from which, so there the amount is worked out: a Country that put in more than it took out supplies those that took out more, each in proportion. No tariff applies there.'))) }
++      h('p', { class: 'muted' }, 'Between zones the amounts are recorded. Inside a zone shared by several Countries goods are pooled and nobody records which Country bought from which, so there the amount is worked out: a Country that put in more than it took out supplies those that took out more, each in proportion. External tariffs are due on it too.'))) }
+ 
+ /** The map, drawn in the right window (views/dock.js). */
+ export async function tradeMapCard(app) {
+diff --git a/tests/economics_supply.test.js b/tests/economics_supply.test.js
+index cce6637..c3b4769 100644
+--- a/tests/economics_supply.test.js
++++ b/tests/economics_supply.test.js
+@@ -152,10 +152,11 @@ test('routes of the Trade tab: every recorded flow of the Country is there once,
+     const flows = Object.entries(E.currentFlow).flatMap(([edge, gs]) => Object.entries(gs).filter(([, x]) => x > 0).map(([good, x]) => ({ good, from: edge.split('~')[0], to: edge.split('~')[1], qty: x }))).filter(f => (mine(f.from) || mine(f.to)) && Z[f.from].owner && Z[f.to].owner)
+     near(total(t.internal), total(flows.filter(f => mine(f.from) && mine(f.to)))); near(total(t.external.flatMap(r => [...r.routes, ...(r.back?.routes ?? [])])), total(flows.filter(f => !(mine(f.from) && mine(f.to))))); seen += t.external.length
+     for (const r of t.external) { near(r.qty, total(r.routes) + total(r.shared), r.good); assert.ok(r.from !== r.to && [r.from, r.to].includes('vantiria')); near(r.paid, [r, r.back].filter(Boolean).reduce((s, x) => s + x.export.paid + x.import.paid + sum(x.local.to), 0)); assert.ok(r.balance >= 0); near(r.balance, r.exported - r.imported); near(r.imported, r.back?.qty ?? 0)
+-      if (r.routes.length && !r.shared.length) { near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1); near(r.import.rate, r.to === 'vantiria' ? 0.2 : 0.1) } if (!r.routes.length && !r.back) assert.equal(r.paid, 0) }
++      if (r.routes.length && !r.shared.length) { near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1); near(r.import.rate, r.to === 'vantiria' ? 0.2 : 0.1) } if (r.shared.length && !r.routes.length) near(r.export.rate, r.from === 'vantiria' ? 0.2 : 0.1) }
+     const pairs = t.external.map(r => [r.good, ...[r.from, r.to].sort()].join()); assert.equal(new Set(pairs).size, pairs.length, 'each good once per pair of Countries')
+     for (const r of t.stock) { near(r.between, total(t.internal.filter(x => x.good === r.id))); near(r.exported - r.imported, t.external.filter(x => x.good === r.id).reduce((s, x) => s + (x.from === 'vantiria' ? 1 : -1) * x.balance, 0)); assert.ok(r.within >= 0 && r.price > 0) }
+     const got = Object.entries(E.lastTrade.duties).flatMap(([edge, gs]) => edge.split('~').some(mine) ? Object.values(gs).flatMap(d => [d.export?.paid ?? 0, d.import?.paid ?? 0]) : []).reduce((a, b) => a + b, 0)
++      + Object.values(E.lastTrade.shared).flatMap(by => Object.entries(by).filter(([k]) => k.split('~').includes('vantiria')).flatMap(([, gs]) => Object.values(gs))).reduce((a, d) => a + d.export.paid + d.import.paid, 0)
+     near(total(t.external.flatMap(r => [r, r.back].filter(Boolean)).map(r => ({ qty: r.export.paid + r.import.paid }))), got); paid += got
+     for (const a of t.arrows) assert.ok(a.net.value > 0 && (a.kind === 'zone' || a.zone)) }
+   assert.ok(seen > 0 && paid > 0, 'foreign trade paid tariffs')
+diff --git a/tests/tariffs.test.js b/tests/tariffs.test.js
+new file mode 100644
+index 0000000..567a28f
+--- /dev/null
++++ b/tests/tariffs.test.js
+@@ -0,0 +1,78 @@
++// Internal and external State tariffs (economics__kb, Estate-Tariffs): who owes them, where, and what they do to trade.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { zoneTrade, collectTariffs, crossing } from '../src/modules/economics/trade.js'
++import { internalRate } from '../src/modules/economics/derive.js'
++import { lawSubject } from '../src/modules/administration/assembly.js'
++import { editOf } from '../src/client/measureEdit.js'
++import { measureFacts } from '../src/client/measureFacts.js'
++
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), rules = await readJson('data/ruleset.json'), sum = a => a.reduce((s, x) => s + x, 0)
++const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)), `${m ?? ''} ${a} vs ${b}`)
++async function demo(turns = 1) { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), rules); for (let i = 0; i < turns; i++) await c.endTurn(); return c }
++const gov = c => ({ kind: 'government', country: c.state.player })
++/** Writes the rates straight into the State, so that no assembly has to pass them first. */
++const decree = (c, rate, key = 'internalTariffs') => { (c.state.economy[key] ??= {})[c.state.player] = rate; c._view = null }
++
++/** One zone: Regions a1 (makes 30 Grain) and a2 (eats 10) of A, b1 of B (eats 40). */
++function small({ flow = {}, exempt = false } = {}) {
++  const cell = (population, wealth, salesValue = 0) => ({ population, wealth, salesValue }), keys = { 'n|e|a1': cell(10, 100, 60), 'n|e|a2': cell(10, 100), 'n|f|a2': cell(30, 100), 'n|e|b1': cell(10, 100) }, own = r => r[0].toUpperCase()
++  const ate = { 'n|e|a2': 5, 'n|f|a2': 5, 'n|e|b1': 40, 'n|e|a1': 0 }
++  return { ruleset: { goods: { Grain: {}, Salt: {} }, tuning: {} }, T: () => 0.1, scratch: { tax: {} },
++    _eco: null, state: { countries: { A: {}, B: {} }, nations: {}, world: { provinces: {}, regionSnapshot: { assignment: {} } }, admin: { governments: {} }, diplomacy: {}, polity: { cells: keys, law: { A: { rights: { TariffExemption: [{ scope: { kind: 'estate', estate: 'f' }, value: true, seq: 0, declaredTurn: 0 }] } } } },
++      economy: { tariffs: {}, internalTariffs: {}, currentFlow: flow, lastMarket: { z: { Grain: { price: 2 } } }, lastConsumption: Object.fromEntries(Object.entries(ate).map(([k, q]) => [k, [{ got: { Grain: q } }]])),
++        lastTrade: { supply: { z: { a1: { Grain: 30 } } }, used: {}, drawn: {}, home: Object.fromEntries(Object.keys(keys).map(k => [k, 'z'])), tariffs: {}, duties: {}, inner: {}, shared: {} } } },
++    derive: { worldmap: { regionOwner: own }, polity: { right: (k, id) => exempt && id === 'TariffExemption' && k.includes('|f|') } } } }
++
++test('inside a zone a Region supplies its own Country first, then others; what left the zone is taken off', () => {
++  const t = zoneTrade(small())
++  assert.deepEqual(t.inside, [{ zone: 'z', good: 'Grain', country: 'A', from: 'a1', to: 'a2', qty: 10, price: 2 }]); assert.deepEqual(t.across, [{ zone: 'z', good: 'Grain', from: 'A', to: 'B', qty: 20, price: 2 }])
++  const less = zoneTrade(small({ flow: { 'z~y': { Grain: 15 } } })); near(sum(less.inside.map(x => x.qty)), 10); near(sum(less.across.map(x => x.qty)), 5)
++  const fed = zoneTrade(small({ flow: { 'y~z': { Grain: 25 } } })); near(sum(fed.inside.map(x => x.qty)), 5)      // half of what was eaten came from another zone
++  const took = small(); took.state.economy.lastTrade.taken = { z: { a1: { Grain: 25 } } }; const kept = zoneTrade(took); near(sum(kept.inside.map(x => x.qty)), 5); assert.equal(kept.across.length, 0)      // requisitioned goods supply nobody
++})
++test('the rate for one good stands before the general one, and the internal rate apart from the external', async () => {
++  const c = await demo(1), ctx = () => c.ctx(), me = c.state.player; decree(c, 0.1); (c.state.economy.internalGoodTariffs ??= {})[me] = { Grain: 0.4 }
++  near(internalRate(ctx(), me, 'Grain'), 0.4); near(internalRate(ctx(), me, 'Salt'), 0.1); const n = Object.keys(rules.goods).length; near(internalRate(ctx(), me), (0.1 * (n - 1) + 0.4) / n); assert.equal(c.state.economy.tariffs?.[me] ?? 0, 0)
++})
++test('setTariff: external unless the border says internal; a wrong border is refused', async () => {
++  const c = await demo(1), me = c.state.player, def = c.registry.get('setTariff'), ctx = c.ctx(), run = params => { const a = { actor: gov(c), type: 'setTariff', params }, v = def.validate(ctx, a); if (v.ok) def.apply(ctx, a); return v.ok }
++  assert.ok(run({ good: 'Grain', rate: 0.2 })); assert.ok(run({ good: 'Grain', rate: 0.3, border: 'internal' })); assert.ok(run({ rate: 0.05, border: 'internal' })); assert.ok(!run({ rate: 0.1, border: 'sea' }))
++  const e = ctx.state.economy; assert.equal(e.goodTariffs[me].Grain, 0.2); assert.equal(e.internalGoodTariffs[me].Grain, 0.3); assert.equal(e.internalTariffs[me], 0.05); assert.equal(e.tariffs?.[me], undefined)
++  assert.notEqual(lawSubject({ type: 'setTariff', params: { good: 'Grain', rate: 0 } }), lawSubject({ type: 'setTariff', params: { good: 'Grain', rate: 0, border: 'internal' } }))
++})
++test('the internal tariff goes from the receiving Region into the Ledger, is recorded, and is shown on the Trade tab', async () => {
++  const c = await demo(1), me = c.state.player; decree(c, 0.2); let seen = 0
++  for (let i = 0; i < 3; i++) { await c.endTurn(); const T = c.state.economy.lastTrade, flows = c.state.admin.books.by[me].flows
++    const inner = Object.values(T.inner).flatMap(rs => Object.values(rs).flatMap(gs => Object.values(gs))), between = Object.values(T.duties).flatMap(gs => Object.values(gs)).map(d => d.internal).filter(Boolean)
++    near(flows.internalTariffs ?? 0, sum([...inner, ...between].map(x => x.paid))); assert.ok(!flows.tariffs); seen += inner.length
++    for (const x of inner) { near(x.rate, 0.2); assert.ok(x.paid <= 0.2 * x.value + 1e-9) }
++    near(sum(Object.values(T.tariffs).flatMap(rs => Object.values(rs).flatMap(gs => Object.values(gs)))), flows.internalTariffs ?? 0)
++    const t = await c.query('tradeRoutes', { country: me }); assert.ok(t.regional.every(r => r.from !== r.to && r.qty > 0)); for (const r of t.regional) if (T.inner[r.zone]?.[r.to]?.[r.good]) near(r.toll, 0.2) }
++  assert.ok(seen > 0, 'goods passed between Regions inside a zone')
++  const book = await c.query('ledgerBook', { country: me }); near(book.last.tax.internalTariffs, c.state.admin.books.by[me].flows.internalTariffs)
++})
++test('those free of tariffs pay neither kind, and their part is lost', async () => {
++  const a = await demo(1), b = await demo(1), me = a.state.player; for (const c of [a, b]) decree(c, 0.2)
++  ;(b.state.polity.law[me].rights ??= {}).TariffExemption = [{ scope: { kind: 'empire' }, value: true, declaredTurn: 0, seq: 0 }]; b._view = null
++  await a.endTurn(); await b.endTurn(); assert.ok(a.state.admin.books.by[me].flows.internalTariffs > 0); assert.equal(b.state.admin.books.by[me].flows.internalTariffs ?? 0, 0)
++})
++test('a high internal tariff breaks trade zones up along the borders of the Regions; without one nothing changes', async () => {
++  const zones = async rate => { const c = await demo(1); if (rate !== null) decree(c, rate); await c.endTurn(); await c.endTurn(); const T = c.state.economy.lastTrade, asg = c.state.world.regionSnapshot.assignment, me = c.state.player
++    return { count: Object.values(T.zones).filter(z => z.owner === me).length, wide: Object.values(T.zones).filter(z => z.provinces.every(p => c.state.world.provinces[p].owner === me)).map(z => new Set(z.provinces.map(p => asg[p])).size), cells: JSON.stringify(c.state.polity.cells) } }
++  const none = await zones(null), zero = await zones(0), high = await zones(0.95); assert.equal(zero.cells, none.cells); assert.ok(high.count > none.count); assert.ok(Math.max(...high.wide) === 1, 'with the borders closed a zone that lies in one Country keeps to one Region')
++})
++test('external tariffs are due inside a zone shared by two Countries: exporters to one, importers to the other', () => {
++  const x = small(); Object.assign(x.state.economy.tariffs, { A: 0.1, B: 0.5 }); x.derive.diplomacy = null; x._eco = { cells: x.state.polity.cells, cellZones: new Map(Object.keys(x.state.polity.cells).map(k => [k, 'z'])), zones: { hubs: new Map(), z: {} } }
++  collectTariffs(x); const d = x.state.economy.lastTrade.shared.z['A~B'].Grain; near(d.export.paid, 0.1 * 40); near(d.import.paid, 0.5 * 40); near(x.scratch.tax.A, 4); near(x.scratch.tax.B, 20); assert.deepEqual(x.scratch.innerTax, {})
++})
++test('a Region in two zones pays only for the part that leaves it', async () => {
++  const c = await demo(2), ctx = c.ctx(); ctx.scratch = {}; for (const e of Object.keys(c.state.economy.currentFlow)) { const x = crossing(ctx, ...e.split('~')); assert.ok(x >= 0 && x <= 1) }
++})
++test('the panel: facts for both tariffs, and a measure of the package opens again where it was made', async () => {
++  const c = await demo(2), f = measureFacts(c, { country: c.state.player, id: 'tariffs', keys: [] }); assert.equal(f.inner.Grain, 0); assert.ok(sum(Object.values(f.regions).map(x => x.qty)) > 0)
++  const e = editOf({ type: 'setTariff', params: { good: 'Salt', rate: 0.25, border: 'internal' } }, { cells: [], raisers: null, forms: {}, goods: [], trades: [] }); assert.equal(e.panel, 'tariffs'); assert.deepEqual(e.values, { 'inner:Salt': '25' })
++})

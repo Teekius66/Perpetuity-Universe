@@ -1,0 +1,82 @@
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index 561ec5b..48a69f2 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -192,6 +192,7 @@ on decided       = the act is queued and executes as a Government action at the
+   - A stored proposal can be replaced, or withdrawn by proposing an empty package (2026-12-27).
+   - **Accept, draft, discard (designer 2026-12-27)**: the Government decides the debates of a package itself.
+     - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run at once when the turn is ended, after the Government's other orders (2026-12-27; before, a turn later). The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
++    - **The calm lasts to the debate's planned end** (designer 2026-12-27): after Accept the rise of escalation stays frozen for the natural length of the debate, so deciding early costs no calm turns. The slot is freed at once; the Government can still use Persuasion during the calm. An answer adopted by vote (AI Governments) still ends the freeze at once.
+     - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept. The two-thirds vote above stays for answers of AI Governments.
+     - **Save draft** keeps the measures between turns and decides nothing. A debate that ends with only a draft is unaddressed.
+     - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted.
+diff --git a/spec/administration__spec.md b/spec/administration__spec.md
+index bc41ddb..fd4d428 100644
+--- a/spec/administration__spec.md
++++ b/spec/administration__spec.md
+@@ -92,7 +92,7 @@ assemblyOf(q)    = scope = 'region' ? `region:${region(q.cell)}` : `empire:${cou
+ isListed(q, g)   = g.attention has q.key  ||  g.standing includes q.key
+ debateLength(d)  = d.duration ?? T('question.turns.region')
+ extendedNow(q)   = an `extendDebates` commitment names q.key, a debate record exists that is not `decided`, and extensionShare(country) < 1           // the Government pays to keep it discussed
+-addressed(q, g)  = (polity.debate[q.key] ? !debate.decided && turn − debate.since < debateLength(debate) : isListed(q, g) && !polity.waiting[q.key])  ||  extendedNow(q)      // a decided debate is over (2026-11-25)
++addressed(q, g)  = (polity.debate[q.key] ? !debate.decided && turn − debate.since < debateLength(debate) : isListed(q, g) && !polity.waiting[q.key])  ||  extendedNow(q)      // a decided debate is over (2026-11-25), except `decided.accepted`: calm to the planned end (Accept, below)
+ updateMomentum(q):
+   if on the slate (attention, NOT standing) and no debate record and not waiting → polity.debate[q.key] = {since: turn, duration: T('question.turns.region')}      // direct calls only (step 6 gives slate Questions their record); standing administration keeps NO record (2026-12-27)
+   if a debate record exists, not yet `expired`, and !addressed(q, g) → d.expired = true; if (!d.decided) expiryModifier(q, d)            // the debate ended: ONCE; a decided debate was resolved and leaves no modifier
+@@ -150,7 +150,7 @@ openDebates(ctx)   (step 6, after the slate and after decideDebates):
+     else → polity.waiting[q.key] = true                                       // not debated, not addressed: its faction may escalate
+   polity.waiting is rewritten every turn; routine Questions in standing administration are NOT queued
+ ```
+-**Accept (2026-12-27)**: `proposeAnswer` with `accept` calls `adoptPackage(…, {accepted: true})` at step 2: the acts go to `state.admin.answers` with `vetoSettled` (the engine does not gate them again) under the ids `<id of the order>.<index>`, and the engine runs them at the end of the same step 2, the debates get `decided.accepted`, no expiry modifier, and stay addressed to the end of that turn. Invalid while a verdict in `vetoes` is not empty (missing verdicts are asked with `vetoOf`).
++**Accept (2026-12-27)**: `proposeAnswer` with `accept` calls `adoptPackage(…, {accepted: true})` at step 2: the acts go to `state.admin.answers` with `vetoSettled` (the engine does not gate them again) under the ids `<id of the order>.<index>`, and the engine runs them at the end of the same step 2, the debates get `decided.accepted`, no expiry modifier, and `addressed()` stays true while `turn − since < debateLength` (at least to the end of the accepting turn), so `updateMomentum` keeps the rise frozen to the planned end and only then marks the debate `expired`; `reopen` counts from there. Invalid while a verdict in `vetoes` is not empty (missing verdicts are asked with `vetoOf`).
+ - `debateAct(country, key, x)` builds the action of a measure; `answerOf` marks it as a debate measure for `validate` (promises, `internal_politics__spec.md`).
+ - `slateReadout` status `addressed` = decided and not `decided.unaddressed`; before, every decided debate read `unaddressed`.
+ - **Confirmed 2026-11-21 (designer)**: the cap mapping (`assembly.k` 0.2, linear in the Assembly's Coordination); the agenda-share formula and Petition (and each Council seat) carrying a share; a holder opens only its own cell's Questions; the Government's slots are the remainder; a waiting Question is not addressed. **Designer 2026-11-22**: the scope (and with it the length and the assembly) of a Question follows its faction. **Confirmed 2026-11-24**: multi-Region and country-wide Questions in the Country's assembly (the Empire assembly with the Country's Coordination and all its cells as potential holders). **Still a spec decision** (a scenario/test hook, not in the kb): `since` = next turn; the population split of an overridden `coordinationSupply`.
+diff --git a/src/modules/administration/step.js b/src/modules/administration/step.js
+index a5bd9e5..15199ab 100644
+--- a/src/modules/administration/step.js
++++ b/src/modules/administration/step.js
+@@ -48,11 +48,11 @@ export const extendedNow = (ctx, q) => { const country = countryOf(ctx, q), key
+   return !!d && !d.decided && extensions(ctx, country).some(c => c.params.questionKey === key) && extensionShare(ctx, country) < 1 }
+ 
+ /** ADDRESSED = the Question is being discussed: a debate is open (a record `polity.debate[key] = {since, duration, assembly?, holder?, scope?, conceded?, expired?, proposal?, decided?}`: opened by the assembly queue at step 6
+- *  for a Question on the slate, or by polity the turn it first sees a routine Question in standing administration; it lasts its recorded length, or until it is DECIDED by the holders' vote, decision.js),
++ *  for a Question on the slate, or by polity the turn it first sees a routine Question in standing administration; it lasts its recorded length, or until it is DECIDED by the holders' vote, decision.js; after the Government's own Accept the calm still lasts the recorded length),
+  *  or the Government extends it. A Question on the slate that the queue has not given a slot (`polity.waiting`) is NOT addressed. After the debate ends the Question is not addressed again until it stops being live (kb 2026-11-19/20). */
+ export function addressed(ctx, q, g) {
+   const P = ctx.state.polity, key = questionKeyOf(ctx, q), d = P.debate?.[key]
+-  const settled = d?.decided?.accepted && d.decided.turn === ctx.state.meta.turn      // accepted this turn: the freeze lasts to its end
++  const settled = d?.decided?.accepted && (d.decided.turn === ctx.state.meta.turn || ctx.state.meta.turn - d.since < debateLength(ctx, d))      // accepted by the Government: the calm lasts to the debate's planned end, at least to the end of this turn (designer 2026-12-27)
+   const open = settled || (d ? !d.decided && ctx.state.meta.turn - d.since < debateLength(ctx, d) : (isListed(ctx, q, g) && !P.waiting?.[key]))
+   return open || extendedNow(ctx, q) }
+ 
+diff --git a/tests/debate_screen.test.js b/tests/debate_screen.test.js
+index 36aec7a..6e27793 100644
+--- a/tests/debate_screen.test.js
++++ b/tests/debate_screen.test.js
+@@ -22,6 +22,7 @@ test('every live Question of the demo yields a screen with a header and a Why tr
+ 
+ // ---- the forecast and the facts beside a measure (2026-12-27)
+ import { debateGroups, settleVetoes } from '../src/client/debateScreen.js'
++import { addressed } from '../src/modules/administration/step.js'
+ import { forecastTurns, forecastLength, effectOf, sideOf, peopleOf, snapshot, unrest, moodChange, PackageForecast } from '../src/client/packageForecast.js'
+ import { measureFacts, shortages, wealthNeed, debtsOf } from '../src/client/measureFacts.js'
+ 
+@@ -83,6 +84,17 @@ test('Accept: the debates read "addressed" at once and afterwards, leave no unfa
+   await w.c.endTurn(); assert.ok((await status()).every(x => x === 'addressed')); assert.equal(mods(), before)
+ })
+ 
++test('after Accept the calm lasts to the planned end of the debate: no unrest rises before it, as if nothing had been decided, and it rises again afterwards', async () => {
++  const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity, d = () => P().debate[key]; d().duration = 4; const { since } = d()
++  const g = () => w.c.state.admin.governments[w.me], q = () => w.c.viewCtx().derive.polity.topics().find(x => x.key === key), calm = () => addressed(w.c.viewCtx(), q(), g())
++  await w.c.submit(order(w, 'accept', [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }])); await w.c.endTurn()
++  assert.ok(d().decided.accepted); assert.ok(since + 4 > w.c.state.meta.turn + 1, 'decided early')
++  while (w.c.state.meta.turn < since + 4) { assert.equal(calm(), true, `turn ${w.c.state.meta.turn}`); assert.ok(!d().expired); const m = { ...P().momentum }, cells = q().cells, was = w.c.state.meta.turn; await w.c.endTurn()
++    if (was < since + 4) for (const c of cells) assert.ok((P().momentum[`${c}|${key.split('|')[1]}`] ?? 0) <= (m[`${c}|${key.split('|')[1]}`] ?? 0) + 1e-12, `no rise in turn ${was}`) }
++  assert.equal(calm(), false); await w.c.endTurn(); assert.equal(d()?.expired ?? true, true)
++  const voted = { ...d(), since: w.c.state.meta.turn, duration: 4, decided: { turn: w.c.state.meta.turn - 1 } }; P().debate[key] = voted; assert.equal(calm(), false, 'an answer adopted by vote ends the calm at once')
++})
++
+ test('Save draft keeps the measures and decides nothing, whatever the estates think; Discard withdraws them', async () => {
+   const w = await debating(), key = w.d.keys[0]; await w.c.submit(order(w, 'draft')); await w.c.endTurn()
+   const d = debateScreen(w.c, { key, country: w.me }); assert.equal(d.open, true); assert.deepEqual(d.acts, ACTS); assert.equal(d.accepted, false); assert.equal(w.c.state.polity.debate[key].decided, undefined)

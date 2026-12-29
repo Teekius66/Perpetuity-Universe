@@ -1,0 +1,60 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 5943cbd..20bac99 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -229,6 +229,14 @@ No change of results (`tools/bench.mjs` hashes match in five scenarios). Turns a
+ - Not recorded, and said on screen: first origin of goods passing several zones; who bought whose goods in a shared zone; what armies received.
+ - Tests: `tests/economics_supply.test.js` (6 new). Full suite 579 of 599; the 20 failures are the ones already on indev. Checked in Chromium on `demo`.
+ 
++## Goods supply and demand in one tab — 2026-12-27
++
++- Designer: balance back as a column after demand, bracket kept in "stock"; What to show always at the top, with a minimap; Supply and Demand merged, with a table of total, produced, consumed, trade, wealth generated and taxed; Internal and External trade boxes with net routes; clicking a good filters by it.
++- `goodsBreakdown`, `netRoutes` in `client/readoutsGoods.js`; new `ui/minimap.js`; `ui/views/goods.js`. `economy.lastTrade` also keeps flow values, tariffs paid, army supply received and production by cell. State hashes without the records unchanged on demo (12 turns), alpha (6), elental (3).
++- kb and spec: UI (Workspace Specs, Rule 34), Economics (Trade-Zone Edges).
++- Proposed: total = produced − consumed + trade; wealth taxed = market tax on the sales + tariffs, without the tax on Wealth.
++- Tests: `tests/economics_supply.test.js` (3 new, 1 replaced). Full suite 595 of 615; the 20 failures are the ones already on indev. The screens were not opened (designer tests the UI).
++
+ ## Measure editor — 2026-12-27
+ 
+ - Designer: predefined choices and 0–100 number fields instead of typed values; target cell, Nation, Estate, Region or filtered set, with a map; goods table for tariffs; closing an unaddressed issue still causes grievance, warned in a fixed panel.
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 05340e9..6cffe50 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -384,7 +384,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2
+   - Data Structures > Paying demand and goods flows (2026-12-26, agreed, not built) = 1
+   - Data Structures > Trade-Zone Network = 4
+-  - Data Structures > Trade-Zone Edges = 2
++  - Data Structures > Trade-Zone Edges = 3
+   - Data Structures > Estate-Tariffs = 3
+   - Data Structures > Warehousing (per province) = 3
+   - Rules = 7
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 4ef9254..9ecc894 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -527,8 +527,8 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Scope Breakdown (2026-12-27) = 1
+   - Data Structures > Negotiation Screen (2026-12-25) = 1
+   - Data Structures > Debate Screen (2026-12-26) = 2
+-  - Data Structures > Workspace Specs = 9
++  - Data Structures > Workspace Specs = 10
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 1
+   - Data Structures > Actions (UI-level) = 3
+-  - Rules = 12
++  - Rules = 13
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 1acc279..f99f48c 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -365,7 +365,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+   - Data Structures > Prices (settled shape 2026-11-02) = 1 / 1
+   - Data Structures > Resolution order within Economics (settled 2026-11-03) = 2 / 2
+   - Data Structures > Trade-Zone Network = 4 / 4
+-  - Data Structures > Trade-Zone Edges = 2 / 2
++  - Data Structures > Trade-Zone Edges = 3 / 3
+   - Data Structures > Estate-Tariffs = 3 / 3
+   - Data Structures > Warehousing (per province) = 3 / 3
+   - Rules = 7 / 7

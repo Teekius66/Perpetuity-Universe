@@ -1,0 +1,666 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 7617054..abed112 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -49,6 +49,9 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ - **CommitmentsLedger** (drawer) lists every standing commitment with the pool
+   it draws on; release or renew in place.
+ - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
++  - **Only the player's own affairs** (designer, 2026-12-28): the feed shows what directly concerns the player's Country and nothing else: its own orders carried out, impossible or refused; battles it fights in or that are fought on its land; its laws; the losses of its people's Vetoes; diplomacy addressed to it. An order refused in another Country is not shown and does not stop a run of turns. After a change of Country the feed is that Country's.
++  - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
++  - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to.
+ - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
+ - **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). Running stops early at the first turn that produces a message requiring attention (new existential Question, war declared on you, refused order) and says so. **(proposed early-stop)**
+ - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
+@@ -188,6 +191,22 @@ sampling. World Map owns the substrate; this is its render.
+ 
+ **Map viewport (2026-12-23)**: the map has its own zoom, independent of the page zoom. The **mouse wheel over the map** zooms toward the cursor, dragging pans. Range: from the **bird view** (the whole map fits the viewport) to a **single hex filling the viewport**. The viewport height is resizable by the player. Zoom, centre and height are UI-local state and survive re-renders.
+ 
++### Map Tooltips (2026-12-28)
++Designer. Pointing at the main map shows a tooltip that depends on what is under the cursor; the nearest symbol goes before the land it stands on.
++- **Army marker**: owner and its relations with the player, men, cohesion, supply; the destination of an own army. Armies in one province are listed together, four at most.
++- **Fortress**: who holds it and their relations with the player, strength of its garrison against full strength, garrison men, what it blocks, borders reduced; its builder if another Country holds it.
++- **Land**: the Country, its relations with the player (the state of affairs and its opinion of the player, as in Diplomacy), province, Region, terrain, occupier, siege, and the value of the current lens.
++- All figures are exact in alpha (Visibility Stamp).
++
++### Map Focus and Highlight (2026-12-28)
++Designer.
++- **Highlight**: while the cursor is on the box of an object outside the map, the object's borders are outlined on the main map in yellow. Boxes: Countries and Nations listed above the map, the goods listed above it on the Goods lens, a Nation or Region chosen as Scope, the goods, Nations, armies, owner and Region on the province card, and messages.
++  - Nation: the provinces where it is the largest. Good: the provinces that store at least 1 of it.
++- **Focus**: a click on a message opens the map with its place in the middle, outlined until the next click on the map, and the place's card in Details.
++  - Battle: its province. Foreign affairs: the other Country (centred on its land). Law or social matter: the Regions of the Assembly, or of the people concerned. Order: the province, Region or army it names, else the player's Country.
++  - **A refusal follows the domain of the Veto**: war and foreign policy point at the other Country, every other domain at the Regions of those who refused.
++  - A message whose place no longer exists opens its tab.
++
+ ### Edge Rendering (structural, identical across lenses)
+ River/bridge: line on the shared hex edge, bridge marked distinctly · Mountain
+ pass: line through the edge, distinct from open terrain · Sea lane: route line
+diff --git a/spec/actions__spec.md b/spec/actions__spec.md
+index 5583aeb..454b9a1 100644
+--- a/spec/actions__spec.md
++++ b/spec/actions__spec.md
+@@ -108,7 +108,7 @@ state.meta.turn += 1; state.meta.rng = ctx.rng.state()
+ - `ctx.bump()` clears the derive memo at every step boundary and after each executed action at step 2, so derived readouts are never stale inside a step.
+ - `step2` order: `[...planned, ...cellActs]` sorted by `actor.kind + (actor.country ?? actor.key)`, then `id` **(spec decision, now in code)**; validity is judged against `ctx.start` (`validate({...ctx, state: ctx.start}, a)`), gating and claims against the live ctx. **(2026-12-04)** Because validity is judged against the start-of-turn state, two orders planned in one turn that each pass validation can both apply: `openNegotiation` and `openPeaceConference` therefore re-check the live state in `apply` and do nothing when the open session already exists (an AI's and a player's open in one turn make one session).
+ - Each module exposes `steps[n]`, `derive`, `handlers`, `services`, `decayFns`, `onAct`, and optionally `gateHolders`/`stanceFns`/`entitlementLoss`/`decideCellActions` (polity), `foreignVetoes` (diplomacy): see `modules__spec.md`.
+-- `TurnReport`: `executed` (ids), `rejected` (`{id,type,reasons}`), `refused` (`{id,type,holders}`), `entitlementLosses` (`{id,holders}`).
++- `TurnReport`: `executed` (ids), `orders` (`{id,type,actor,params,domain}`, the player's own orders carried out; not what the AI orders for it in a run), `rejected` (`{id,type,actor,params,reasons}`), `refused` (`{id,type,actor,params,domain,holders}`), `entitlementLosses` (`{id,holders}`).
+ - Budget gaps: no per-action report of `claims` outcome beyond `rejected: ['insufficient']`.
+ - **(2026-12-04, code-led)** step 7's Negotiation Session pass calls the engine's `gate(ctx, a)` itself for an AI side that is about to sign off a Peace Conference (a pseudo-action `{type: 'acceptTerms', actor: government of the side, params: {id, terms}}`, never queued or logged), because an AI side's sign-off is an automatic act of step 7, not an order that passed through step 2 (`diplomacy__spec.md`, Negotiation Session). A player's sign-off is an ordinary `acceptTerms` order that goes through step 2's gate. **AI orders for a Peace Conference** (`openPeaceConference`, `putTerm`; `ai/aiPeace.js`, proposed 2026-12-04) are ordinary planned orders through step 2.
+ - Tests: `tests/engine.test.js` (order, purity), `tests/portrait.test.js` (loads and the Portrait step through a real turn), `tests/worldmap_reorg.test.js` (step 8 reorganization through a real turn), `tests/worldmap_migration.test.js` (step 8 moves through a real turn), `tests/administration.test.js` (step 6), `tests/slate_colonize.test.js`, `tests/debate.test.js`, `tests/queue.test.js` and `tests/handling.test.js` (the slate's consumer in step 5, the debates and the queue in step 6, the scope of a Question, handling, the petition clock and `persuade`), `tests/decision.test.js` (the votes on answers and the `answers` hand-off), `tests/emergency.test.js` (Emergency Powers through step 6), `tests/ai_peace.test.js` (the step-2 guard on a fake ctx), `tests/default_debt.test.js` (the default's polity queue and CB hand-off).
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 1f6f585..31fe259 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -28,6 +28,7 @@ CommitmentsLedger: readout `commitments(country)` → armies + standing commitme
+ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
+ ```
+ - **(code-led)** pool meters, Ledger/net flow, alert counts, Message Feed (non-modal, one message per event), attention badges, and the End Turn Preflight were listed as **not in code** (partly stale: see below); (2026-12-25) the slider is in code; `run(n)` with n > 1 calls `client.runTurns`, repaints after every turn, offers Stop, locks orders and the Country selector, and stops at the first urgent message. The report modal is the pre-2026-11-09 Turn Report.
++- **Message Feed (2026-12-28)**: `client/messages.js` (pure). `turnMessages(state, report, turn, me, actText)` -> `[{turn, country, kind, ws, text, urgent, place, battle?}]`, only what concerns `me`; `ui/extras.js` files them (`collect`, `diploNews`), `feedOf(app)` = those of the Country played now, used by the list, the counts and the badges. `app.ui.feedOpen` is changed only by `#feedtoggle` (class `urgent`), a Battle Report's state is kept on its message (`open`). Tests: `tests/messages.test.js`.
+ - **(code-led, 2026-11-21)** the Commitments ledger reads `state.commitments`, so the Government's `extendDebates`, `freeColonization` and (2026-11-28) `declareEmergencyPowers` commitments appear as rows; only a propaganda commitment has a release button (the debate extension is lifted from the slate card's form `liftExtendDebates`, the free colonization from `liftFreeColonization`, the Emergency Powers from the Apparatus card's Lift button, which opens `liftEmergencyPowers`; `app.js`'s `LIFT` table maps propaganda, freeColonization and extendDebates to their lift forms, re-read 2026-12-08).
+ - **(target, spec decisions)**: `messages(country)` readout built from `TurnReport` plus Decision Log entries visible to the player (kind tag, pipeline order, link to source); `badges(country)` readout (counts of unopened items, read markers UI-local); `preflight(orders)` readout = engine `preview` over queued orders (see `actions__spec.md`); slider with `runTurns` stopping at the first message that requires attention.
+ - **(spec decision, 2026-12-04)** a sign-off of a Peace Conference that the `war` Veto holders refuse is reported through the existing Turn Report ("refused by Veto", with the holders) — the same path as any refused draft; the Negotiations card does not list the refusing holders (kb Status: open).
+@@ -103,6 +104,16 @@ Code: `ui/hexmap.js` (`geometry`, `hexPath`, `pickHex`, `drawEdges(ctx, g, edges
+ - **Map viewport** (`ui/mapview.js`, pure; wiring in `ui/views/map.js`): `view = {scale, cx, cy} | null` (`app.ui.mapView`, the centre in map units; null = bird view), `app.ui.mapHeight`. `limits` = [whole map fits, one hex fills the viewport]; wheel: `scale × exp(-deltaY × 0.0015)`, the point under the cursor stays put; drag pans (a move under 5 px is a click); two-finger pinch zooms; buttons +, −, Fit; viewport `resize: vertical`, redrawn by a ResizeObserver; only hexes in view are drawn; hex borders stay at most 2 screen px (selected 6).
+ - Pointy-top odd-r canvas of the scenario grid; click picks the nearest hex. "Every hex a province, 500" is scenario/data (`world_map__spec.md`), not a UI assumption.
+ 
++### Map Tooltips (2026-12-28)
++Code: `ui/maptip.js` (`mapTip`), `ui/mapview.js` (`hitAt`, `symbolSize`), `client/readouts.js` (`mapForts`)
++- `hitAt(g, scale, hexes, armies, forts, x, y)` -> `{armies} | {fort: [a, b]} | {province} | null`, map units; `symbolSize(scale)` is shared with the drawing. `#maptip` is asked for at the first hover (`relationStates`, `world`, `mapForts`), once per render of the map; mouse only.
++- `mapForts` = the rows of `forts` for every fortress, plus `edges`, `holders`, `builders`.
++
++### Map Focus and Highlight (2026-12-28)
++Code: `client/messages.js` (`placeOfOrder`, `placeOfCells`, `provincesOfPlace`), `ui/views/map.js` (`hookHighlight`, `focusPlace`), `ui/mapview.js` (`focusOn`)
++- A place is a string: `province:`, `region:`, `regions:a,b`, `country:`, `nation:`, `army:`, `good:` + id. Any element with `data-place` highlights it; one listener on the document serves all of them.
++- `app.ui.focus` = the place outlined until the next click on the map, Esc or Back to Empire; `app.ui.mapFocus` = provinces to centre on at the next paint (`focusOn`: with room around, never closer than 14 hexes across).
++
+ ### Edge Rendering (structural, identical across lenses)
+ Code: `ui/hexmap.js` (`drawEdges`; not read) — called once per render, independent of the lens; river/bridge/pass/sea-lane/fortress styling **not verified**.
+ 
+diff --git a/src/client/messages.js b/src/client/messages.js
+new file mode 100644
+index 0000000..e95b634
+--- /dev/null
++++ b/src/client/messages.js
+@@ -0,0 +1,58 @@
++// client/messages.js — what a turn report says to one Country, and the place on the map each message is about (ui__kb, Shell: MessageFeed; Map Focus and Highlight). Pure: no DOM.
++// A place is one string: 'province:<id>' | 'region:<id>' | 'regions:<id>,<id>…' | 'country:<id>' | 'nation:<id>' | 'army:<id>' | 'good:<id>'.
++import { namer } from './negotiationScreen.js'
++import { bodyName } from './lawWords.js'
++/** Domains whose acts are foreign affairs: their messages point at the other Country, all others at the people concerned. */
++const FOREIGN = new Set(['war', 'treaty'])
++const isProvince = x => typeof x === 'string' && x.startsWith('p:')
++export const splitPlace = place => { const s = String(place ?? ''), i = s.indexOf(':'); return i < 0 ? [null, null] : [s.slice(0, i), s.slice(i + 1)] }
++const regionsPlace = list => { const rs = [...new Set(list.filter(Boolean))].sort(); return !rs.length ? null : rs.length === 1 ? `region:${rs[0]}` : `regions:${rs.join(',')}` }
++/** The Regions of cells written 'nation|estate|region'. */
++export const placeOfCells = keys => regionsPlace((keys ?? []).map(k => String(k).split('|')[2]))
++
++/** The other Country an order is about: named in it, or a side of the talks, treaty or offer it names. */
++function otherCountry(state, a, me) {
++  const p = a.params ?? {}, D = state.diplomacy ?? {}, n = D.negotiations?.[p.id], w = state.war?.wars?.find(x => x.id === p.war || x.id === p.id), t = (D.treaties ?? []).find(x => x.id === p.id), o = (D.proposals ?? []).find(x => x.id === p.id)
++  return [p.target, p.with, p.to, p.country, n?.a, n?.b, w?.a, w?.b, ...(t?.parties ?? []), t?.target, t?.overlord, t?.subject, ...(t?.imposers ?? []), o?.from, o?.to].find(c => c && c !== me && state.countries[c]) ?? null }
++/** Where an order of `me` takes place. `domain` = its Veto domain; `holders` = the cells that refused it. */
++export function placeOfOrder(state, a, me, { domain = null, holders = [] } = {}) {
++  const p = a.params ?? {}, other = otherCountry(state, a, me), abroad = holders.find(k => state.countries[k])
++  if (FOREIGN.has(domain)) return `country:${other ?? abroad ?? me}`
++  if (holders.length) return placeOfCells(holders) ?? `country:${abroad ?? me}`
++  const province = [p.province, p.at, p.to, p.a, p.edges?.[0]?.[0], [p.provinces].flat()[0], state.war?.armies?.[p.armyId]?.position].find(isProvince)
++  if (province) return `province:${province}`
++  const region = p.region ?? p.scope?.region ?? p.originCell?.split?.('|')[2] ?? regionsPlace((p.entries ?? []).map(e => e.scope?.region))?.replace(/^regions?:/, '')
++  return region ? regionsPlace(String(region).split(',')) : `country:${other ?? me}` }
++
++/** The messages of one turn for `me`: its own orders, battles it fights in or on its land, its laws and the losses of its people. Nothing about the affairs of others.
++ *  `report` = the turn report, `state` = the state after the turn, `turn` = its number, `actText(order)` = an order in words. Message: {turn, country, kind, ws, text, urgent, place, battle?}. */
++export function turnMessages(state, report, turn, me, actText) {
++  const out = [], N = namer(state), P = state.world.provinces, regionOf = state.world.regionSnapshot?.assignment ?? {}, held = new Set(Object.entries(regionOf).filter(([p]) => P[p]?.owner === me).map(([, r]) => r))
++  const add = (kind, ws, text, place, urgent = false, more) => out.push({ turn, country: me, kind, ws, text, urgent, place, ...more }), mine = r => r.actor?.kind === 'government' && r.actor.country === me
++  const here = p => P[p]?.owner === me || state.war.occupations?.[p]?.occupier === me
++  for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }))
++  for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true)
++  for (const r of report.refused) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)}: ${actText(r)}`, placeOfOrder(state, r, me, r), true)
++  for (const b of report.battles ?? []) { const { province, sides } = b.battle, fights = Object.values(sides).includes(me)
++    if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
++  for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
++  for (const [key, d] of Object.entries(state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== me) continue
++    const what = actText(d.bill.law), now = turn - 1, seats = [d.assemblies].flat().filter(x => x?.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me)
++    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`, place)
++    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, place, true)
++    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, place, true) }
++  for (const x of report.entitlementLosses ?? []) { const cells = (x.holders ?? []).filter(k => held.has(String(k).split('|')[2])); if (cells.length) add('entitlement', 'Polity', `Veto overridden: ${who(cells, N)}`, placeOfCells(cells)) }
++  return out }
++/** The first two holders of a Veto by name, and how many more. */
++const who = (holders, N) => { const l = (holders ?? []).map(k => (String(k).includes('|') ? k.split('|').join(' ') : N(k))); return !l.length ? 'a Veto' : l.length > 2 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} more` : l.join(', ') }
++
++/** The provinces of a place as {province: group}; each group gets an outline of its own. `map` = the `map` query; `values` = the lens values a nation (who is the largest there) or a good (how much is stored) is read from. */
++export function provincesOfPlace(map, place, { values = {}, armies = [] } = {}) {
++  const [kind, id] = splitPlace(place), all = f => Object.fromEntries(Object.keys(map.provinces).map(p => [p, f(p)]).filter(([, g]) => g))
++  if (kind === 'province') return map.provinces[id] ? { [id]: id } : {}
++  if (kind === 'army') { const a = armies.find(x => x.id === id); return a && map.provinces[a.position] ? { [a.position]: id } : {} }
++  if (kind === 'region' || kind === 'regions') { const rs = new Set(id.split(',')); return all(p => (rs.has(map.regions[p]) ? map.regions[p] : null)) }
++  if (kind === 'country') return all(p => (map.provinces[p].owner === id ? id : null))
++  if (kind === 'nation') return all(p => (values[p] === id ? id : null))
++  if (kind === 'good') return all(p => (values[p] >= 1 ? id : null))
++  return {} }
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index ee178db..7364a49 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -56,6 +56,16 @@ export function governmentDebts(ctx, country) {
+   return Object.values(by).map(e => { const c = ctx.state.polity.cells[e.creditor]; return { ...e, principal: r2(e.principal), arrears: r2(e.arrears), foreign: !!c && owner(ctx, c) !== country } })
+     .sort((a, b) => b.principal - a.principal || (a.creditor < b.creditor ? -1 : a.creditor > b.creditor ? 1 : 0)) }
+ 
++/** Fortresses, one row each, those with a border that passes `of`. */
++function fortRows(ctx, of = () => true) {
++  const P = ctx.state.world.provinces, W = ctx.state.war
++  const groups = new Map()
++  for (const e of Object.values(ctx.state.world.edges)) if (e.fortress && e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
++  return [...groups].filter(([, g]) => g.some(of)).map(([id, g]) => {
++    const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
++    return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
++      type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
++      men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
+ export const readouts = {
+   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
+   estates(client, ctx, { country }) {
+@@ -225,15 +235,9 @@ export const readouts = {
+         wealth: Math.round(sum(cs.map(c => c.wealth))), cells: cs.length, regions: new Set(ps.map(p => ctx.state.world.regionSnapshot.assignment[p]).filter(Boolean)).size, nations: new Set(cs.map(c => c.nation)).size, provinces: ps.length,
+         strength: strengthOf(ctx, id) } }) },
+   /** The Country's fortresses: held by it or standing on its land. Upkeep = the men its guarded provinces hold under arms; a fortress costs no coin. */
+-  forts(client, ctx, { country }) {
+-    const P = ctx.state.world.provinces, W = ctx.state.war
+-    const groups = new Map()
+-    for (const e of Object.values(ctx.state.world.edges)) if (e.fortress && e.a && e.b) { const id = e.fort ?? `${e.a}|${e.b}`; (groups.get(id) ?? groups.set(id, []).get(id)).push({ e, controller: fortController(e, P, W.occupations) }) }
+-    return [...groups].filter(([, g]) => g.some(({ e, controller }) => [e.owner, controller, P[e.a]?.owner, P[e.b]?.owner].includes(country))).map(([id, g]) => {
+-      const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
+-      return { id, borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
+-        type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
+-        men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) },
++  forts(client, ctx, { country }) { return fortRows(ctx, ({ e, controller }) => [e.owner, controller, ctx.state.world.provinces[e.a]?.owner, ctx.state.world.provinces[e.b]?.owner].includes(country)).map(({ edges, holders, builders, ...row }) => row) },
++  /** Every fortress of the world, for the map: `edges` = its borders, `holders` = the Countries that hold it, `builders` = those that built it. */
++  mapForts(client, ctx) { return fortRows(ctx) },
+   /** Battle Plans of the Country, the plan each of its armies is in, and whom an attack may name. */
+   plans(client, ctx, { country }) {
+     const W = ctx.state.war
+diff --git a/src/engine/engine.js b/src/engine/engine.js
+index 6b1bee3..f95e6cf 100644
+--- a/src/engine/engine.js
++++ b/src/engine/engine.js
+@@ -26,9 +26,10 @@ export function makeCtx(state, ruleset, {modules, registry, start, viewer}) {
+   return ctx
+ }
+ 
+-export class TurnReport { constructor() { this.executed = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
+-  reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, reasons}) }
+-  refuse(a, g) { this.refused.push({id: a.id, type: a.type, holders: g.holders}) } }
++// `executed` = ids of every act; `orders` = the player's own orders that were carried out. An order in the report says whose it is and what it was about, so that a reader can tell what concerns it.
++export class TurnReport { constructor() { this.executed = []; this.orders = []; this.rejected = []; this.refused = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
++  reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, actor: a.actor, params: a.params, reasons}) }
++  refuse(a, g, domain = null) { this.refused.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, holders: g.holders}) } }
+ 
+ // ---- scheduler (deferred effects)
+ export function nextId(ctx, prefix) { return `${prefix}${ctx.state.meta.seq = (ctx.state.meta.seq ?? 0) + 1}` }
+@@ -80,7 +81,7 @@ function act(ctx, a) {
+   const t = ctx.registry.get(a.type)
+   const v = validate({...ctx, state: ctx.start}, a); if (!v.ok) { ctx.report.reject(a, v.reasons ?? ['invalid']); return }
+   const g = a.vetoSettled ? {blocked: false} : gate(ctx, a)                                       // an accepted debate package: its Vetoes were settled when it was drafted
+-  const refuse = () => { ctx.report.refuse(a, g); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
++  const refuse = () => { ctx.report.refuse(a, g, t.gateDomain?.(ctx, a) ?? null); for (const m of ctx.modules) m.onRefused?.(ctx, a, g) }        // module hook: a refused order may leave a trace
+   if (g.foreign?.length) { refuse(); return }                                    // a foreign Veto cannot be forced through Control
+   const consider = () => { const taken = ctx.modules.some(m => m.onConsider?.(ctx, a, g.holders ?? [])); if (taken) { ctx.report.considered.push({id: a.id, type: a.type}); ctx.bump(true) } return taken }      // module hook: an assembly takes the law into consideration instead
+   if (g.blocked && !a.forceThroughControl) { if (!g.weakOnly || !consider()) refuse(); return }                   // a weak Veto alone does not keep a law from being debated: the vote may override it
+@@ -88,8 +89,10 @@ function act(ctx, a) {
+   if (consider()) return
+   if (!ctx.claims.lockAll((t.costs?.(ctx, a) ?? []))) { ctx.report.reject(a, ['insufficient']); return }
+   const loads = typeof t.axisShift === 'function' ? t.axisShift(ctx, a) : t.axisLoads      // the act's direction, read from the state it is about to change
++  const told = a.actor.kind === 'government' && a.actor.country === ctx.start.player && !a.id.startsWith('ai.') ? {id: a.id, type: a.type, actor: a.actor, params: a.params, domain: t.gateDomain?.(ctx, a) ?? null} : null
+   for (const m of ctx.modules) m.onAct?.(ctx, a, t)                                         // module hook, BEFORE apply (it reads the state the act is about to change): a Right granted during a debate is a concession
+   watchLedgers(ctx, a.type, () => t.apply(ctx, a)); writeLog(ctx, a, t, loads); ctx.report.executed.push(a.id); ctx.bump(!!t.keepsLand)
++  if (told) ctx.report.orders.push(told)
+ }
+ 
+ export function resolveTurn(state0, ruleset, orders, {modules, registry, viewer, aiOrders = () => [], dryRun = false}) {
+diff --git a/src/ui/app.js b/src/ui/app.js
+index ae56b35..4895c1a 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -58,6 +58,7 @@ function buildTop() {
+   document.addEventListener('keydown', async e => { if (e.key !== 'Escape') return; closeContextMenu(); if (app.ui.paint) { app.ui.paint = null; return renderAll() } if (!$('draft').firstChild) await clearFocus() })
+   $('debug').onchange = async e => { app.ui.debug = e.target.checked; await renderAll() }
+   $('workspaces').replaceChildren(...Object.keys(WORKSPACES).map(n => h('button', { class: 'ws', id: `ws-${n}`, onclick: async () => { app.ui.workspace = n; X.read(app, n); await renderAll() } }, n)))
++  mapView.hookHighlight()
+   $('traytoggle').onclick = async () => { app.ui.trayOpen = !app.ui.trayOpen; await renderTray() }
+   $('ledgertoggle').onclick = async () => { app.ui.ledgerOpen = !app.ui.ledgerOpen; await renderTray() } }
+ 
+@@ -67,7 +68,7 @@ export async function run(n) {
+   if (n > 1) rep = await runMany(n)
+   else { document.body.inert = true                                                // no orders or clicks while the turn is resolved
+     try { const r = await app.client.endTurn(); rep = r.report; X.collect(app, rep, r.turn); await X.diploNews(app, r.turn) } finally { document.body.inert = false } }
+-  app.ui.report = rep; $('status').textContent = ''; app.ui.armed = null; app.ui.feedOpen ||= app.ui.feed.some(m => m.unread && m.urgent); await renderAll() }
++  app.ui.report = rep; $('status').textContent = ''; app.ui.armed = null; await renderAll() }
+ 
+ /** The nation one plays only to watch the world: known by its name, whatever its id (designer 2026-12-27). */
+ export const isObserver = name => name?.trim().toLowerCase() === 'observer'
+@@ -103,7 +104,7 @@ export async function renderAll({ quiet = false } = {}) {
+ 
+ function renderScopePicker(ests) {
+   const f = app.ui.filter, uniq = k => [...new Set(ests.flatMap(e => String(e[k]).split('+')))].sort()
+-  const sel = (k, label) => h('label', { class: 'pick' }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
++  const sel = (k, label) => h('label', { class: 'pick', 'data-place': f[k] && k !== 'estate' ? `${k}:${f[k]}` : null }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
+   const sc = scopeOf(f), one = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null, narrowed = !!app.ui.selected || Object.keys(f).length > 0
+   const step = (from, to) => async () => { if (!from.length) return; to.push({ ...app.ui.filter }); app.ui.filter = from.pop(); await renderAll() }
+   $('scope').replaceChildren(h('button', { title: 'Back', disabled: !app.ui.back.length, onclick: step(app.ui.back, app.ui.fwd) }, '←'), h('button', { title: 'Forward', disabled: !app.ui.fwd.length, onclick: step(app.ui.fwd, app.ui.back) }, '→'), h('span', { class: 'muted' }, 'Scope'), sel('nation', 'Nation'), sel('estate', 'Estate'), sel('region', 'Region'), h('button', { id: 'scope-reset', onclick: clearFocus }, 'Empire'),
+@@ -115,14 +116,14 @@ async function renderDock() {
+   const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected
+   $('body').style.gridTemplateColumns = economyView.halfDock(app.ui) && innerWidth > 1000 ? 'minmax(0,1fr) minmax(0,1fr)' : ''      // the Trade map takes half of the screen
+   d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
+-async function clearFocus() { app.ui.selected = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
++async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
+ 
+ // ---- Orders tray + Commitments ledger
+ async function renderTray() {
+   const orders = await app.q('orders'), t = $('tray'), n = orders.length
+   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
+   let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
+-  fb.textContent = `Messages (${app.ui.feed.filter(m => m.unread).length})`
++  fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))
+   const body = h('div', { class: 'trayBody' })
+   if (app.ui.trayOpen) {
+     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index da35a99..0676677 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -1,57 +1,58 @@
+ // ui/extras.js — Message Feed, badges, Preflight, Allocation Dial widget, Region and Nation cards, explorer (ui__kb). UI-local state only.
+ import { namer } from '../client/negotiationScreen.js'
+ import { decisionText } from '../client/termWords.js'
++import { turnMessages, splitPlace } from '../client/messages.js'
+ import { WAR_BROKE_OUT } from '../modules/diplomacy/treaties.js'
+ import { h, card, table, kv, bar, badge, fmt } from './dom.js'
+ import { select, openDraft, renderAll } from './app.js'
+ import { covers } from '../kernel/scope.js'
+ import { scopeLabel } from './scope.js'
+ import { breakdown } from './views/breakdown.js'
+-import { bodyName } from '../client/lawWords.js'
+ import { actText } from './views/debate.js'
+ import { mobilizeEmpire } from './views/mobilize.js'
++import { focusPlace } from './views/map.js'
+ 
+ // ---- Message Feed and attention badges
++/** The log keeps the last messages of every Country played; only those of the Country played now are shown and counted. */
++export const feedOf = app => app.ui.feed.filter(m => m.country === app.me())
++const post = (app, list) => { app.ui.feed.unshift(...list.map(m => ({ ...m, unread: true })).reverse()); app.ui.feed.length = Math.min(app.ui.feed.length, 200) }
++/** Files the messages of a turn (client/messages.js); true when one of them is urgent. */
+ export function collect(app, rep, turn) {
+-  const add = (kind, ws, text, urgent) => app.ui.feed.unshift({ turn, kind, ws, text, urgent, unread: true })
+-  for (const r of rep.executed) if (r.actor?.country === app.me()) add('order', 'Map', `${r.type} executed`)
+-  for (const r of rep.rejected) add('rejected', 'Map', `${r.type}: ${(r.reasons ?? []).join(', ')}`, true)
+-  for (const r of rep.refused) add('refused', 'Polity', `${r.type ?? r.a?.type} refused by ${(r.holders ?? r.g?.holders ?? []).join(', ') || 'Veto'}`, true)
+-  for (const b of rep.battles ?? []) if (Object.values(b.battle.sides).includes(app.me())) { add('battle', 'Military', `Battle at ${b.battle.province}: ${b.battle.sides[b.winner]} won`, true); app.ui.feed[0].battle = b }
+-  for (const d of rep.disengagements ?? []) if (d.owner === app.me()) add('battle', 'Military', `${d.outcome} at ${d.province}`)
+-  for (const [key, d] of Object.entries(app.client.state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== app.me()) continue
+-    const what = actText(d.bill.law), now = turn - 1
+-    if (d.decided?.turn === now && !d.decided.accepted) add('law', 'Polity', `The ${bodyName(d.assemblies)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Questions`)
+-    else if (d.ended === now) add('law', 'Polity', `Your law found no majority and lapsed: ${what}`, true)
+-    else if (!d.decided && d.bill.turn === now) add('law', 'Polity', `${bodyName(d.assemblies)}: debate on your law: ${what}`, true) }
+-  if (rep.entitlementLosses?.length) add('entitlement', 'Polity', `${rep.entitlementLosses.length} entitlement loss(es)`)
+-  app.ui.feed.length = Math.min(app.ui.feed.length, 200)
+-  return app.ui.feed.some(m => m.turn === turn && m.urgent) }
+-/** Diplomacy news for the player: a session or term from the other side, an incoming proposal, a war declared on it. Each is reported once; the first look at a Country only records what is there. */
++  const list = turnMessages(app.client.state, rep, turn, app.me(), actText); post(app, list)
++  return list.some(m => m.urgent) }
++/** Diplomacy news for the player: a session or term from the other side, an incoming proposal, a war declared on it. Each is reported once; the first look at a Country only records what is there. A row = [key, workspace, text, the other Country, tab]. */
+ export async function diploNews(app, turn) {
+   const me = app.me(), [ng, tr, mil] = await Promise.all([app.q('negotiations', { country: me }), app.q('treaties', { country: me }), app.q('military', { country: me })]), news = [], N = namer(app.client.state)
+   for (const n of ng.filter(x => x.state === 'open')) { const other = n.a === me ? n.b : n.a, peace = n.kind === 'peace' ? 'Peace Conference' : 'Negotiation'
+-    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${N(other)}`])
+-    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${N(other)}: new terms on the table`]) }
+-  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${N(p.from)}`])
++    if (n.a !== me) news.push([`ng:${n.id}`, 'Diplomacy', `${peace} opened by ${N(other)}`, other, 'Negotiations'])
++    for (const t of n.terms.filter(t => t.by !== me)) news.push([`term:${n.id}:${t.id}`, 'Diplomacy', `${peace} with ${N(other)}: new terms on the table`, other, 'Negotiations']) }
++  for (const p of tr.proposals.filter(p => p.incoming)) news.push([`pr:${p.id}`, 'Diplomacy', `Proposal from ${N(p.from)}`, p.from, 'Negotiations'])
+   const D = app.client.state.diplomacy, WHY = { veto: 'your estates vetoed it', 'their-veto': 'their estates vetoed it', unsigned: 'they did not sign it' }
+-  for (const [id, f] of Object.entries(D.failedPeace ?? {})) { const w = app.client.state.war.wars.find(x => x.id === id); if (w && f.side === me) news.push([`peace-failed:${id}:${f.turn}`, 'Diplomacy', `The peace you signed with ${N(w.a === me ? w.b : w.a)} did not come about: ${WHY[f.why]}`]) }
+-  for (const e of D.joint ?? []) { if (e.member === me && e.atOnce) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}`])
+-    else if (e.member === me && !e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} means to ${decisionText(e, N, D).replace(/^./, c => c.toLowerCase())}. You may veto it this turn`])
+-    if (e.by === me && e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`]) }
++  for (const [id, f] of Object.entries(D.failedPeace ?? {})) { const w = app.client.state.war.wars.find(x => x.id === id); if (w && f.side === me) news.push([`peace-failed:${id}:${f.turn}`, 'Diplomacy', `The peace you signed with ${N(w.a === me ? w.b : w.a)} did not come about: ${WHY[f.why]}`, w.a === me ? w.b : w.a, 'Negotiations']) }
++  for (const e of D.joint ?? []) { if (e.member === me && e.atOnce) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} was sure you agree and acted at once: ${decisionText(e, N, D)}`, e.by, 'Treaties'])
++    else if (e.member === me && !e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.by)} means to ${decisionText(e, N, D).replace(/^./, c => c.toLowerCase())}. You may veto it this turn`, e.by, 'Treaties'])
++    if (e.by === me && e.vetoed) news.push([`joint:${e.id}`, 'Diplomacy', `${N(e.member)} vetoed your decision: ${decisionText(e, N, D)}`, e.member, 'Treaties']) }
+   for (const n of ng.filter(x => x.state !== 'open')) { const other = n.a === me ? n.b : n.a
+-    if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`])
+-    for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`]) }
+-  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Diplomacy', `${N(w.a)} declared war on you`])
++    if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`, other, 'Negotiations'])
++    for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`, x.country, 'Negotiations']) }
++  for (const w of mil.wars.filter(w => w.b === me && !w.internal)) news.push([`war:${w.id}`, 'Diplomacy', `${N(w.a)} declared war on you`, w.a, 'War'])
+   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
+   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
+   if (first) return false
+-  for (const [, ws, text] of new Map(fresh.map(f => [f[2], f])).values()) app.ui.feed.unshift({ turn, kind: 'diplomacy', ws, text, urgent: true, unread: true })
++  post(app, [...new Map(fresh.map(f => [f[2], f])).values()].map(([, ws, text, other, tab]) => ({ turn, country: me, kind: 'diplomacy', ws, tab, text, urgent: true, place: `country:${other}` })))
+   return fresh.length > 0 }
+-export const badgeCount = (app, ws) => app.ui.feed.filter(m => m.unread && m.ws === ws).length
+-export const read = (app, ws) => app.ui.feed.forEach(m => { if (m.ws === ws) m.unread = false })
+-export const feedList = (app, battleCard) => app.ui.feed.length ? table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
+-  { key: 'text', label: 'message', render: m => (m.battle ? h('details', null, h('summary', null, m.text), battleCard(m.battle)) : h('a', { class: 'link', onclick: async () => { app.ui.workspace = m.ws; m.unread = false; await renderAll() } }, m.text)) }], app.ui.feed) : h('p', { class: 'muted' }, 'No messages yet.')
++export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
++export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
++const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; read(app, m.ws); await renderAll() }
++/** A click on a message shows its place on the map; without one it opens the tab the message belongs to, which also has a button of its own. */
++const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await focusPlace(app, m.place)) await openTab(app, m) }
++const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
++export function feedList(app, battleCard) {
++  const list = feedOf(app), N = namer(app.client.state); if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
++  const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
++  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, m.urgent ? 'warn' : 'muted') },
++    { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: 'link', title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
++    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => { m.unread = false; return openTab(app, m) } }, `Open ${m.tab ?? m.ws}`)) }], list) }
+ 
+ // ---- End Turn Preflight: advisory, never blocks
+ export async function preflightSheet(app, go) {
+diff --git a/src/ui/maptip.js b/src/ui/maptip.js
+new file mode 100644
+index 0000000..6f05268
+--- /dev/null
++++ b/src/ui/maptip.js
+@@ -0,0 +1,36 @@
++// ui/maptip.js — the tooltip of the main map (ui__kb, Map Tooltips): what it says depends on what is under the cursor, an army, a fortress or land.
++import { h, fmt, badge } from './dom.js'
++import { namer } from '../client/negotiationScreen.js'
++import { beliefPct } from '../client/foreignActs.js'
++import { STATE } from './views/world.js'
++const pct = x => `${Math.round((x ?? 0) * 100)}%`, count = x => Math.round(x).toLocaleString('en'), signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`
++
++/** The tooltip of one map: `show(hit, x, y)` at a point of the window, `hide()`. `hit` = `hitAt`'s answer. The figures are asked for at the first hover, so a map nobody points at costs nothing. */
++export function mapTip(app, map, armies, lens) {
++  const el = h('div', { id: 'maptip', role: 'tooltip', hidden: true }), me = app.me(), N = namer(app.client.state)
++  let facts = null, key = null, at = [0, 0]
++  const load = () => (facts ??= Promise.all([app.q('relationStates', { country: me }), app.q('world', { country: me }), app.q('mapForts')]).then(([states, w, forts]) => ({ states, views: Object.fromEntries(w.others.map(o => [o.id, beliefPct(o.reputationOfMe)])), forts })))
++  const line = (label, value) => h('div', null, h('span', { class: 'muted' }, `${label} `), value)
++  /** A Country and how it stands to the player: its state of affairs and its opinion. */
++  const nation = (id, f) => { if (!id) return h('b', null, 'Unclaimed land'); if (id === me) return [h('b', null, N(id)), ' · your country']
++    const [word, tone] = STATE[f.states[id]] ?? ['Neutral', 'muted'], v = f.views[id]
++    return [h('b', null, map.countries[id] ? N(id) : 'Rebels'), map.countries[id] ? [' · ', badge(word, tone), v != null ? line('Opinion of you', signed(v)) : null] : null] }
++  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null)
++  const fort = ([a, b], f) => { const r = f.forts.find(x => x.edges.some(e => e[0] === a && e[1] === b)); if (!r) return null
++    const built = r.builders.filter(x => !r.holders.includes(x))
++    return [h('div', null, 'Fortress'), r.holders.map(x => h('div', null, nation(x, f))), built.length ? line('Built by', built.map(N).join(', ')) : null, line('Strength', `${fmt(r.strength, 1)} of ${fmt(r.capacity, 1)}`), r.men ? line('Garrison', `${count(r.men)} men`) : null,
++      line('Blocks', r.type.includes('hard') ? 'armies and supply' : 'supply'), r.state === 'standing' ? null : line('State', r.state)] }
++  const land = (id, f) => { const p = map.provinces[id]; if (!p) return null
++    if (p.terrain === 'Sea') return h('div', null, p.waterBody === 'lake' ? 'Lake' : 'Sea')
++    const occ = map.occupations[id]?.occupier, v = lens?.values?.[id]
++    return [h('div', null, nation(p.owner, f)), h('div', { class: 'muted' }, [id, map.regions[id], p.terrain].filter(Boolean).join(' · ')), occ && occ !== p.owner ? line('Occupied by', N(occ)) : null, map.sieges[id] ? h('div', null, 'Under siege') : null,
++      lens && lens.lens !== 'diplomacy' && v != null ? line(lens.param ?? lens.lens[0].toUpperCase() + lens.lens.slice(1), typeof v === 'number' ? fmt(v, 1) : v) : null] }
++  const place = () => { const [x, y] = at, w = el.offsetWidth, t = el.offsetHeight; el.style.left = `${Math.max(4, x + 16 + w > innerWidth ? x - w - 12 : x + 16)}px`; el.style.top = `${Math.max(4, y + 16 + t > innerHeight ? y - t - 12 : y + 16)}px` }
++  const hide = () => { key = null; el.hidden = true }
++  const show = async (hit, x, y) => { if (!hit) return hide()
++    at = [x, y]; const now = hit.armies ? `a${hit.armies[0].position}` : hit.fort ? `f${hit.fort}` : `p${hit.province}`; if (now === key) return place()
++    key = now; const f = await load(); if (key !== now) return                                       // the cursor went on meanwhile
++    const parts = [hit.armies ? [hit.armies.slice(0, 4).map(a => army(a, f)), hit.armies.length > 4 ? h('div', { class: 'muted' }, `and ${hit.armies.length - 4} more armies`) : null] : hit.fort ? fort(hit.fort, f) : land(hit.province, f)].flat(Infinity).filter(Boolean)
++    if (!parts.length) return hide()
++    el.replaceChildren(...parts); el.hidden = false; place() }
++  return { el, show, hide } }
+diff --git a/src/ui/mapview.js b/src/ui/mapview.js
+index 2218d20..937ebc3 100644
+--- a/src/ui/mapview.js
++++ b/src/ui/mapview.js
+@@ -23,3 +23,19 @@ export function nearestHex(g, hexes, mx, my) {
+   for (const h of hexes) { const [cx, cy] = g.ctr(h.x, h.y), d = (cx - mx) ** 2 + (cy - my) ** 2; if (d < bd) { bd = d; best = h } }
+   return bd <= g.s * g.s ? best : null
+ }
++/** The view that shows the hexes `points` ([x, y] pairs) in the middle, with room around them and never closer than `span` hexes across. */
++export function focusOn(g, v, points, span = 14) {
++  const xs = points.map(([x, y]) => g.ctr(x, y)[0]), ys = points.map(([x, y]) => g.ctr(x, y)[1]), lo = [Math.min(...xs), Math.min(...ys)], hi = [Math.max(...xs), Math.max(...ys)], room = 3 * g.w
++  const scale = Math.min(v.w / (hi[0] - lo[0] + 2 * room), v.h / (hi[1] - lo[1] + 2 * room), v.w / (span * g.w))
++  return fit({ scale, cx: (lo[0] + hi[0]) / 2, cy: (lo[1] + hi[1]) / 2 }, g, v) }
++/** How large map symbols are drawn, in map units, at a scale: lines and fortresses (`line`), army markers (`army`). */
++export const symbolSize = scale => { const line = Math.min(1, 2 / scale); return { line, army: 7 * Math.max(line, Math.min(1, 4 / scale)) } }
++/** What stands under the map point (mx, my): {armies} at a marker, else {fort} (the border [a, b]), else {province}, else null.
++ *  `armies` = [{position}], `forts` = [[a, b]]; the nearest symbol wins, a marker reaches 3 screen pixels past its edge. */
++export function hitAt(g, scale, hexes, armies, forts, mx, my) {
++  const { line, army } = symbolSize(scale), slack = 3 / scale, spot = id => g.ctr(...id.slice(2).split(',').map(Number)), far = ([x, y]) => Math.hypot(x - mx, y - my)
++  let best = null, bd = Infinity
++  for (const position of new Set(armies.map(a => a.position))) { const d = far(spot(position)); if (d <= army + slack && d < bd) { bd = d; best = { armies: armies.filter(a => a.position === position) } } }
++  for (const [a, b] of forts) { const A = spot(a), B = spot(b), d = far([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); if (d <= 9 * line + slack && d < bd) { bd = d; best = { fort: [a, b] } } }
++  if (best) return best
++  const hex = nearestHex(g, hexes, mx, my); return hex ? { province: `p:${hex.x},${hex.y}` } : null }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index a5ddabc..e0019ab 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -15,7 +15,10 @@ tr.click{cursor:pointer} tr.click:hover{background:color-mix(in srgb,var(--accen
+ .bar{display:inline-block;width:70px;height:8px;background:color-mix(in srgb,var(--fg) 12%,transparent);border-radius:4px;position:relative;vertical-align:middle;overflow:hidden} .bar .fill{position:absolute;top:0;bottom:0;border-radius:4px} .fill.accent{background:var(--accent)} .fill.ok{background:var(--ok)} .fill.warn{background:var(--warn)} .fill.bad{background:var(--bad)} .fill.muted{background:var(--muted)} .bar .zero{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--fg);opacity:.5}
+ .badge{display:inline-block;border-radius:4px;padding:0 6px;font-size:11px;background:color-mix(in srgb,var(--muted) 25%,transparent)} .badge.good{background:#c9f2d0;color:#14532d} button.good{background:#c9f2d0;color:#14532d;border-color:#7cc98d} .badge.ok{background:color-mix(in srgb,var(--ok) 30%,transparent)} .badge.warn{background:color-mix(in srgb,var(--warn) 35%,transparent)} .badge.bad{background:color-mix(in srgb,var(--bad) 35%,transparent)}
+ dl.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0} dl.kv dt{color:var(--muted)} dl.kv dd{margin:0} .lbl{display:inline-block;min-width:160px;color:var(--muted)} .link{cursor:pointer;color:var(--accent);text-decoration:underline} pre.small,pre{font-size:11px;overflow:auto;max-height:240px}
+-.legend{display:flex;gap:6px;align-items:center;margin:4px 0} .grad{display:inline-block;width:120px;height:8px;background:linear-gradient(90deg,rgb(70,150,90),rgb(205,70,45));border-radius:4px} #mapwrap{padding:4px} canvas{display:block;max-width:100%}
++.legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} .grad{display:inline-block;width:120px;height:8px;background:linear-gradient(90deg,rgb(70,150,90),rgb(205,70,45));border-radius:4px} #mapwrap{padding:4px} canvas{display:block;max-width:100%}
++/* Main map: tooltip; Messages: a mark for urgent ones, since the log is opened by the player only */
++#maptip{position:fixed;z-index:20;max-width:280px;pointer-events:none;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:6px 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}#maptip[hidden]{display:none}.tip-part+.tip-part{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
++#feedtoggle.urgent{border-color:var(--bad);color:var(--bad);font-weight:600}button.chip{padding:0 8px;border-radius:10px}button.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+ #mapview{height:calc(100vh - 290px);min-height:320px;overflow:hidden;resize:vertical} #mapview canvas{width:100%;height:100%;touch-action:none;cursor:grab} #mapview canvas:active{cursor:grabbing}
+ .tm{display:flex;flex-wrap:wrap;gap:2px;min-height:30px} .tm.d1,.tm.d2{margin-top:2px} .tmnode{border:1px solid var(--line);border-radius:3px;padding:2px;min-width:70px;flex-basis:60px} .tmnode.hot{border-color:var(--bad)} .tmlabel{font-size:11px;display:block}
+ table.laws td.lawcell{cursor:pointer;text-align:center} td.lawcell.ov{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:600} td.lawcell.mixed{font-style:italic;color:var(--warn)} td.lawcell:hover{outline:1px solid var(--accent)} table.laws td.veto-n{text-align:center}
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index 29fb671..061ae9e 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -29,10 +29,10 @@ export async function dockContent(app, sel) {
+   const dbg = app.ui.debug
+   if (sel.kind === 'region') return regionCard(app, sel.id)
+   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
+-    return card(`Province ${c.id}`, kv({ ...(c.siege ? { Siege: Object.entries(c.siege).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(2) : v}`).join(' · ') } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner, Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
+-      h('h4', null, 'Stock'), h('div', { class: 'chips' }, Object.entries(c.stock).map(([g, v]) => h('span', { class: 'chip' }, `${g} ${v}`))), h('h4', null, 'Nation presence'), h('div', { class: 'chips' }, Object.entries(c.presence).map(([n, v]) => h('span', { class: 'chip' }, `${n} ${v}`))),
++    return card(`Province ${c.id}`, kv({ ...(c.siege ? { Siege: Object.entries(c.siege).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(2) : v}`).join(' · ') } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', 'data-place': c.region ? `region:${c.region}` : null, onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner && h('span', { 'data-place': `country:${c.owner}` }, c.owner), Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
++      h('h4', null, 'Stock'), h('div', { class: 'chips' }, Object.entries(c.stock).map(([g, v]) => h('span', { class: 'chip', 'data-place': `good:${g}` }, `${g} ${v}`))), h('h4', null, 'Nation presence'), h('div', { class: 'chips' }, Object.entries(c.presence).map(([n, v]) => h('span', { class: 'chip', 'data-place': `nation:${n}` }, `${n} ${v}`))),
+       h('h4', null, 'Cells in this Region'), h('div', { class: 'col' }, c.cells.map(k => h('a', { class: 'link', onclick: () => select('cell', k) }, k))),
+-      c.armies.length ? [h('h4', null, 'Armies here'), c.armies.map(id => h('a', { class: 'link', onclick: () => select('army', id) }, id))] : null,
++      c.armies.length ? [h('h4', null, 'Armies here'), c.armies.map(id => h('a', { class: 'link', 'data-place': `army:${id}`, onclick: () => select('army', id) }, id))] : null,
+       h('div', { class: 'row' }, h('button', { onclick: () => openDraft('fieldUnits') }, 'Field army here'), h('button', { onclick: () => openDraft('orderMove') }, 'Move army here'), h('button', { onclick: () => openDraft('grantFacilitation') }, 'Grant from here'), h('button', { title: 'Raise a fortress on one of this province\u2019s borders', onclick: () => openDraft('buildFortress', { a: c.id }) }, 'Build fort')), c.cells.length ? [h('h4', null, `The people of Region ${c.region}`), await breakdown(app, { region: c.region })] : null, explore(c), rawView(c, dbg)) }
+   if (sel.kind === 'question') { const { questions } = await app.q('questions', { country: app.me() }), q = questions.find(x => x.key === sel.id)
+     return card('Question', q ? [h('p', null, q.name), kv({ Tier: q.tier, Cells: q.cells.length, Population: q.population, 'Highest rung': q.rung ?? '?' }), h('h4', null, 'Faction (share of its priority)'),
+diff --git a/src/ui/views/map.js b/src/ui/views/map.js
+index 69ce3d0..f809840 100644
+--- a/src/ui/views/map.js
++++ b/src/ui/views/map.js
+@@ -1,7 +1,10 @@
+ // ui/views/map.js — Map workspace: lens map (native resolution; Region-resolution values spread over the Region's provinces, never smoothed), Table and Detail modes; right-click menu; province painting.
+ import { h, card, tabs, table, fmt, ramp, hue } from '../dom.js'
+ import { TERRAIN, SURFACE, geometry as geom, hexPath, drawEdges } from '../hexmap.js'
+-import { fit, zoomAt, panBy, toMap, nearestHex } from '../mapview.js'
++import { fit, zoomAt, panBy, toMap, nearestHex, focusOn, symbolSize, hitAt } from '../mapview.js'
++import { borders } from '../minimap.js'
++import { mapTip } from '../maptip.js'
++import { splitPlace, provincesOfPlace } from '../../client/messages.js'
+ import { select, renderAll, openDraft } from '../app.js'
+ import { openContextMenu } from '../contextmenu.js'
+ import { fortController } from '../../modules/war/forts.js'
+@@ -9,6 +12,16 @@ const DOUBLE_CLICK_MS = 400
+ export const LENSES = { Terrain: 'terrain', Owner: 'owner', Population: 'population', Subsistence: 'subsistence', Unrest: 'unrest', Grievance: 'grievance', Goods: 'goods', Roads: 'roads', Commerce: 'commerce', Claims: 'claims', Military: 'military', Cultural: 'cultural', Diplomacy: 'diplomacy' }
+ export const TIE_COLOR = { cooperation: '#1d8a3a', sanction: '#c62828', dependency: '#ef8a00' }
+ const opinionColor = t => { const to = t < 0 ? [122, 62, 140] : [43, 108, 196], k = Math.min(1, Math.abs(t)); return `rgb(${[205, 205, 205].map((v, i) => Math.round(v + (to[i] - v) * k))})` }
++/** Highlight (ui__kb, Map Focus and Highlight): any element with `data-place` outlines that place on the map while the cursor is on it. `live` = the map now on screen. */
++let live = null
++export function hookHighlight() { document.addEventListener('mouseover', e => { const place = e.target.closest?.('[data-place]')?.dataset.place ?? null; if (live?.box.isConnected) live.highlight(place) }) }
++/** Opens the map on a place: in the middle, outlined until the next click on the map, with its card in Details. False when the place is no more. */
++export async function focusPlace(app, place) {
++  const u = app.ui, [kind, id] = splitPlace(place), map = await app.q('map'), at = provincesOfPlace(map, place, { armies: await app.q('armies') }), found = Object.keys(at); if (!found.length) return false
++  Object.assign(u, { workspace: 'Map', mapMode: 'Map', armed: null, focus: place, mapFocus: found, selected: kind === 'province' || kind === 'region' || kind === 'army' || (kind === 'country' && id !== app.me()) ? { kind, id } : null })
++  const f = kind === 'region' && map.provinces[found[0]].owner === app.me() ? { region: id } : {}
++  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f }
++  await renderAll(); return true }
+ export async function render(app) {
+   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
+   const rules = app.rules, mil = await app.q('military', { country: app.me() })
+@@ -22,8 +35,14 @@ export async function render(app) {
+     if (lensKey === 'diplomacy') { const owner = map.provinces[id].owner; return owner === app.me() ? map.countries[owner]?.color ?? '#999' : opinionColor((lens.values[id] ?? 0) / lens.max) }
+     return ramp((lens.values[id] ?? 0) / lens.max) }
+   const marching = (await app.q('armies')).filter(a => a.owner === app.me() && a.destination), routes = (await Promise.all(marching.map(a => app.q('route', { armyId: a.id, to: a.destination })))).filter(r => r?.path)
+-  const draw = (ctx, scale, shown) => {
+-    const k = Math.min(1, 2 / scale)
++  const land = hexes.filter(x => x.surface === 'land').map(x => ({ ...x, id: `p:${x.x},${x.y}` })), outlines = new Map()
++  /** The provinces of a place, each with its group; a nation and a good are read from their lens, asked for once. */
++  const outline = place => { if (!outlines.has(place)) outlines.set(place, (async () => { const [kind, id] = splitPlace(place), ask = kind === 'nation' ? { lens: 'cultural' } : kind === 'good' ? { lens: 'goods', param: id } : null
++    return provincesOfPlace(map, place, { armies: mil.armies, values: ask ? (await app.q('lens', { ...ask, country: app.me() })).values : {} }) })()); return outlines.get(place) }
++  const focused = u.focus ? await outline(u.focus) : null
++  const drawOutline = (ctx, groups, k) => { ctx.save(); ctx.lineCap = 'round'; for (const [style, width] of [['#000', 9], ['#ffe600', 5]]) { ctx.strokeStyle = style; ctx.lineWidth = width * k; borders(ctx, g, land, p => groups[p] ?? null) } ctx.restore() }
++  const draw = (ctx, scale, shown, hovered) => {
++    const { line: k, army: marker } = symbolSize(scale)
+     for (const hx of hexes) { const [cx, cy] = g.ctr(hx.x, hx.y); if (!shown(cx, cy)) continue
+       const id = `p:${hx.x},${hx.y}`, sel = u.selected?.kind === 'province' && u.selected.id === id, painted = u.paint?.provinces.includes(id)
+       hexPath(ctx, cx, cy, g.s); ctx.fillStyle = painted ? '#ffd000' : colour(hx, id); ctx.fill(); ctx.strokeStyle = sel ? '#fff' : 'rgba(0,0,0,.25)'; ctx.lineWidth = (sel ? 3 : 1) * k; ctx.stroke() }
+@@ -40,10 +59,12 @@ export async function render(app) {
+       if (map.capitals.includes(id)) { ctx.beginPath(); ctx.arc(cx, cy, g.s * .45, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * k; ctx.stroke() }
+       if (map.sieges[id]) { ctx.beginPath(); ctx.arc(cx, cy, g.s * .7, 0, 7); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#ffd000'; ctx.lineWidth = 3 * k; ctx.stroke(); ctx.setLineDash([]) } }
+     for (const a of mil.armies.filter(a => a.prev && a.prev !== a.position && a.prev.startsWith?.('p:'))) { const [x, y] = at(a.position), [px, py] = at(a.prev), an = Math.atan2(y - py, x - px); ctx.beginPath(); ctx.moveTo(x + 16 * Math.cos(an), y + 16 * Math.sin(an)); for (const d of [2.6, -2.6]) ctx.lineTo(x + 9 * Math.cos(an) + 6 * Math.cos(an + d), y + 9 * Math.sin(an) + 6 * Math.sin(an + d)); ctx.fillStyle = '#fff'; ctx.fill() }
+-    for (const a of mil.armies) { const [x, y] = a.position.slice(2).split(',').map(Number), [cx, cy] = g.ctr(x, y), r = 7 * Math.max(k, Math.min(1, 4 / scale)); ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = map.countries[a.owner]?.color ?? '#555'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.stroke() }
++    for (const a of mil.armies) { const [x, y] = a.position.slice(2).split(',').map(Number), [cx, cy] = g.ctr(x, y), r = marker; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fillStyle = map.countries[a.owner]?.color ?? '#555'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2 * k; ctx.stroke() }
+     drawBorders(ctx, k, shown)
+     drawEdges(ctx, g, Object.values(map.edges), k, e => map.countries[fortController(e, map.provinces, map.occupations)]?.color)
+-    for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) } }
++    for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) }
++    if (hovered ?? focused) drawOutline(ctx, hovered ?? focused, k) }
++  const forts = Object.values(map.edges).filter(e => e.fortress && e.a && e.b).map(e => [e.a, e.b])
+   // Borders (ui__kb, Rule 18): Country and Region in every lens; on the Owner lens Region borders are bold too.
+   const drawBorders = (ctx, k, shown) => {
+     const inner = [], outer = [], near = [[[1,0],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1]], [[1,0],[1,1],[0,1],[-1,0],[0,-1],[1,-1]]]
+@@ -57,6 +78,7 @@ export async function render(app) {
+   // Scope by clicking (ui__kb, Rules 38-39): one click = the province, a double click = its Region; an army is picked by clicking its marker.
+   const pick = async (mx, my, at) => { const best = nearestHex(g, hexes, mx, my), id = best && `p:${best.x},${best.y}`
+     if (!id || !map.provinces[id]) return
++    u.focus = null
+     const [cx, cy] = g.ctr(best.x, best.y), own = mil.armies.find(a => a.owner === app.me() && a.position === id), onMarker = own && Math.hypot(mx - cx, my - cy) <= g.s * .5
+     const double = u.click?.id === id && at - u.click.at < DOUBLE_CLICK_MS, region = map.regions[id], status = document.getElementById('status')
+     u.click = double ? null : { id, at }
+@@ -81,45 +103,50 @@ export async function render(app) {
+     h('button', { class: 'primary', id: 'paint-confirm', onclick: () => u.paint.provinces.length && openDraft('transferProvinces', { to: u.paint.to, provinces: u.paint.provinces.join(',') }) }, 'Confirm…'),
+     h('button', { id: 'paint-cancel', onclick: async () => { u.paint = null; await renderAll() } }, 'Cancel')) : null
+   const dipLegend = () => [h('span', null, 'their opinion of you: hostile'), h('i', { style: { display: 'inline-block', width: '90px', height: '10px', background: `linear-gradient(90deg, ${opinionColor(-1)}, ${opinionColor(0)}, ${opinionColor(1)})` } }), h('span', null, 'friendly · stripes:'),
+-    Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip' }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
+-  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', style: { borderColor: nationColor(n) } }, n)) : null)
++    Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}` }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
++  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}`, style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null)
++  const goodsRow = lensKey === 'goods' ? h('div', { class: 'legend' }, [...rules.goods].sort().map(x => h('button', { class: `chip${x === u.lensParam ? ' on' : ''}`, 'data-place': `good:${x}`, title: `Show ${x} on the map`, onclick: async () => { u.lensParam = x; await renderAll() } }, x))) : null
+   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
+   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))
+   const body = u.mapMode === 'Table' ? card('Provinces', table([{ key: 'id', label: 'province' }, { key: 'owner', label: 'owner' }, { key: 'terrain', label: 'terrain' }, { key: 'region', label: 'region' }, { key: 'population', label: 'pop', num: true }, ...(lens ? [{ key: 'value', label: lensKey, num: true, render: r => fmt(r.value, 1) }] : [])], provRows, { sortKey: 'population', onRow: async r => { await select('province', r.id); await renderAll() }, selected: r => u.selected?.id === r.id }))
+-    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush)
+-  return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, body)
++    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my); return x?.province && !map.provinces[x.province] ? null : x } })
++  return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, goodsRow, body)
+ }
+ /** The map in its own viewport: wheel zooms toward the cursor, drag pans, two fingers pinch; the view survives re-renders (app.ui.mapView). */
+-function mapViewport(u, g, draw, pick, context, brush) {
+-  const cv = h('canvas', { id: 'map' }), box = h('div', { id: 'mapview', title: 'Wheel: zoom · drag: pan · drag the lower right corner to resize' }, cv)
++function mapViewport(u, g, draw, pick, context, brush, { tip, outline, hit }) {
++  const cv = h('canvas', { id: 'map' }), box = h('div', { id: 'mapview' }, cv)
+   if (u.mapHeight) box.style.height = `${u.mapHeight}px`
+   const size = () => ({ w: box.clientWidth, h: box.clientHeight }), at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
+-  let frame = 0
++  let frame = 0, hovered = null, wanted = null
+   const paint = () => { frame = 0; const v = size(); if (!v.w || !v.h) return
++    if (u.mapFocus) { u.mapView = focusOn(g, v, u.mapFocus.map(p => p.slice(2).split(',').map(Number))); u.mapFocus = null }
+     const view = fit(u.mapView, g, v), dpr = window.devicePixelRatio || 1, ctx = cv.getContext('2d'), W = Math.round(v.w * dpr), H = Math.round(v.h * dpr)
+     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H }
+     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H)
+     const k = view.scale * dpr; ctx.setTransform(k, 0, 0, k, W / 2 - view.cx * k, H / 2 - view.cy * k)
+     const [x0, y0] = toMap(view, v, 0, 0), [x1, y1] = toMap(view, v, v.w, v.h), m = 2 * g.s
+-    draw(ctx, view.scale, (x, y) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m) }
++    draw(ctx, view.scale, (x, y) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m, hovered) }
+   const redraw = () => { frame ||= requestAnimationFrame(paint) }
+-  const set = view => { u.mapView = view; redraw() }
++  const set = view => { u.mapView = view; tip.hide(); redraw() }
++  live = { box, highlight: async place => { if (place === wanted) return; wanted = place; const to = place ? await outline(place) : null; if (wanted === place && to !== hovered) { hovered = to; redraw() } } }
+   const zoom = (factor, x, y) => { const v = size(); set(zoomAt(u.mapView, g, v, factor, x ?? v.w / 2, y ?? v.h / 2)) }
+   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 16 : 1) * 0.0015), ...at(e)) }, { passive: false })
+   const pointers = new Map(); let moved = 0
+-  cv.addEventListener('contextmenu', e => { e.preventDefault(); pointers.clear(); const v = size(); context(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.clientX, e.clientY) })
++  cv.addEventListener('contextmenu', e => { e.preventDefault(); tip.hide(); pointers.clear(); const v = size(); context(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.clientX, e.clientY) })
+   const paintAt = (e, start) => { const v = size(); brush(...toMap(fit(u.mapView, g, v), v, ...at(e)), start, redraw) }
+   let painting = false
+   cv.addEventListener('pointerdown', e => { if (e.button) return; if (brush) { painting = true; cv.setPointerCapture(e.pointerId); return paintAt(e, true) } if (!pointers.size) moved = 0; pointers.set(e.pointerId, at(e)); cv.setPointerCapture(e.pointerId) })
+-  cv.addEventListener('pointermove', e => { if (painting) return paintAt(e, false); const p = pointers.get(e.pointerId); if (!p) return
++  cv.addEventListener('pointermove', e => { if (painting) return paintAt(e, false); const p = pointers.get(e.pointerId)
++    if (!p) { if (e.pointerType === 'mouse') { const v = size(), view = fit(u.mapView, g, v); tip.show(hit(view.scale, ...toMap(view, v, ...at(e))), e.clientX, e.clientY) } return }
+     const q = at(e), other = [...pointers].find(([id]) => id !== e.pointerId)?.[1], dist = a => Math.hypot(a[0] - other[0], a[1] - other[1])
+     moved += Math.hypot(q[0] - p[0], q[1] - p[1]); pointers.set(e.pointerId, q)
+     if (other) { moved += 5; zoom(dist(q) / (dist(p) || 1), (q[0] + other[0]) / 2, (q[1] + other[1]) / 2) }
+     else if (moved >= 5) { const v = size(); set(panBy(fit(u.mapView, g, v), g, v, q[0] - p[0], q[1] - p[1])) } })
+   cv.addEventListener('pointerup', e => { painting = false; if (!pointers.delete(e.pointerId) || pointers.size || moved >= 5) return
+     const v = size(); pick(...toMap(fit(u.mapView, g, v), v, ...at(e)), e.timeStamp) })
++  cv.addEventListener('pointerleave', () => tip.hide())
+   cv.addEventListener('pointercancel', e => { painting = false; pointers.delete(e.pointerId) })
+   new ResizeObserver(() => { if (!box.isConnected) return; if (box.style.height) u.mapHeight = box.offsetHeight; redraw() }).observe(box)
+   const btn = (label, title, fn) => h('button', { title, onclick: fn }, label)
+-  return h('div', { class: 'card', id: 'mapwrap' }, h('div', { class: 'row' }, btn('+', 'Zoom in', () => zoom(1.5)), btn('−', 'Zoom out', () => zoom(1 / 1.5)), btn('Fit', 'Whole map', () => set(null)), h('span', { class: 'muted' }, 'wheel: zoom · drag: pan · right-click: actions')), box)
++  return h('div', { class: 'card', id: 'mapwrap' }, h('div', { class: 'row' }, btn('+', 'Zoom in', () => zoom(1.5)), btn('−', 'Zoom out', () => zoom(1 / 1.5)), btn('Fit', 'Whole map', () => set(null)), h('span', { class: 'muted' }, 'wheel: zoom · drag: pan · right-click: actions · lower right corner: resize')), box, tip.el)
+ }
+diff --git a/src/ui/views/world.js b/src/ui/views/world.js
+index 493ce98..f7fe934 100644
+--- a/src/ui/views/world.js
++++ b/src/ui/views/world.js
+@@ -33,6 +33,8 @@ function relationsCard(app, me, others, states, mirror, N) {
+     body.replaceChildren(...rows) }
+   draw(); return card('Relations (click a country for the reasons)', h('div', { class: 'scroll-x' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, ['Country', 'Relations', 'tie', 'what you think of them', 'what they think of you', 'causes for war against you', 'share of world power'].map(t => h('th', null, t)))), body))) }
+ 
++export { STATE }
++
+ // ---- War: every war of yours, side against side
+ const men = x => Math.round(x).toLocaleString('en'), pct = x => `${Math.round(x * 100)}%`
+ /** How the estimate reads, from the player's side. */
+diff --git a/tests/messages.test.js b/tests/messages.test.js
+new file mode 100644
+index 0000000..0d04ec0
+--- /dev/null
++++ b/tests/messages.test.js
+@@ -0,0 +1,49 @@
++// The message log of one Country and where each message points (client/messages.js), and what stands under the cursor on the map (ui/mapview.js).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import { turnMessages, placeOfOrder, provincesOfPlace } from '../src/client/messages.js'
++import { TurnReport } from '../src/engine/engine.js'
++import { geometry } from '../src/ui/hexmap.js'
++import { focusOn, limits, toMap, hitAt } from '../src/ui/mapview.js'
++const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
++const boot = async () => { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); return c }
++const me = 'vantiria', them = 'kerinia', gov = country => ({ kind: 'government', country }), words = a => a.type
++const report = x => Object.assign(new TurnReport(), x), read = (c, x) => turnMessages(c.state, report(x), 1, me, words)
++const regionOf = (c, country) => c.state.world.regionSnapshot.assignment[Object.keys(c.state.world.provinces).find(p => c.state.world.provinces[p].owner === country && c.state.world.regionSnapshot.assignment[p])]
++
++test('a turn reports the orders of the player that were carried out, and whose an order in the report is', async () => {
++  const c = await boot(), region = regionOf(c, me)
++  await c.submit({ actor: gov(me), type: 'declareWar', params: { target: 'nowhere' } }); await c.submit({ actor: gov(them), type: 'declareWar', params: { target: 'nowhere' } })
++  const { report: r } = await c.endTurn(); assert.deepEqual(r.rejected.map(x => x.actor.country).sort(), [them, me].sort())
++  assert.ok(r.orders.every(o => o.actor.country === me)); assert.ok(r.orders.length < r.executed.length, 'acts of cells and other Governments are not among them')
++  const list = turnMessages(c.state, r, 1, me, words); assert.equal(list.filter(m => m.kind === 'rejected').length, 1); assert.ok(list.every(m => m.country === me)); assert.ok(region) })
++
++test('the log holds only what concerns the Country', async () => {
++  const c = await boot(), mine = regionOf(c, me), theirs = regionOf(c, them), P = c.state.world.provinces, land = o => Object.keys(P).find(p => P[p].owner === o), fight = (province, A, B) => ({ battle: { province, turn: 0, sides: { A, B } }, winner: 'A', rounds: [] })
++  const order = country => ({ id: 'x', type: 'declareWar', actor: gov(country), params: { target: country === me ? them : me }, domain: 'war', holders: [`n|e|${country === me ? mine : theirs}`] })
++  assert.deepEqual(read(c, { rejected: [{ ...order(them), reasons: [] }], refused: [order(them)], battles: [fight(land(them), them, 'rebels')], entitlementLosses: [{ id: 'x', holders: [`n|e|${theirs}`] }], disengagements: [{ owner: them, province: land(them), outcome: 'retreat' }] }), [])
++  const list = read(c, { refused: [order(me)], battles: [fight(land(them), me, them), fight(land(me), them, 'rebels')], entitlementLosses: [{ id: 'x', holders: [`n|e|${mine}`, `n|e|${theirs}`] }] })
++  assert.deepEqual(list.map(m => [m.kind, m.place, m.urgent]), [['refused', `country:${them}`, true], ['battle', `province:${land(them)}`, true], ['battle', `province:${land(me)}`, false], ['entitlement', `region:${mine}`, false]]) })
++
++test('a message points at the other Country for foreign affairs, at the people who refused for the rest', async () => {
++  const c = await boot(), at = (a, more) => placeOfOrder(c.state, { actor: gov(me), ...a }, me, more)
++  assert.equal(at({ params: { target: them } }, { domain: 'treaty', holders: ['n|e|r1'] }), `country:${them}`)
++  assert.equal(at({ params: {} }, { domain: 'taxLaw', holders: ['n|e|r2', 'm|e|r1', 'n|f|r1'] }), 'regions:r1,r2'); assert.equal(at({ params: {} }, { domain: 'taxLaw', holders: ['n|e|r2'] }), 'region:r2')
++  assert.equal(at({ params: { province: 'p:1,2' } }), 'province:p:1,2'); assert.equal(at({ params: { edges: [['p:3,3', 'p:3,4']] } }), 'province:p:3,3'); assert.equal(at({ params: { scope: { kind: 'region', region: 'r1' } } }), 'region:r1')
++  assert.equal(at({ params: { good: 'Grain' } }), `country:${me}`) })
++
++test('the provinces of a place', async () => {
++  const map = { provinces: { 'p:0,0': { owner: 'a' }, 'p:1,0': { owner: 'a' }, 'p:2,0': { owner: 'b' } }, regions: { 'p:0,0': 'r1', 'p:1,0': 'r2', 'p:2,0': 'r3' } }, of = (place, more) => provincesOfPlace(map, place, more)
++  assert.deepEqual(of('country:a'), { 'p:0,0': 'a', 'p:1,0': 'a' }); assert.deepEqual(of('regions:r1,r3'), { 'p:0,0': 'r1', 'p:2,0': 'r3' }); assert.deepEqual(of('province:p:2,0'), { 'p:2,0': 'p:2,0' }); assert.deepEqual(of('province:p:9,9'), {})
++  assert.deepEqual(of('nation:n', { values: { 'p:1,0': 'n' } }), { 'p:1,0': 'n' }); assert.deepEqual(of('good:Iron', { values: { 'p:0,0': 0.2, 'p:2,0': 5 } }), { 'p:2,0': 'Iron' }); assert.deepEqual(of('army:x', { armies: [{ id: 'x', position: 'p:1,0' }] }), { 'p:1,0': 'x' }) })
++
++const g = geometry({ w: 77, h: 65 }), v = { w: 800, h: 600 }
++test('the map moves to a place: it is in view, and one province is not blown up to the whole window', () => {
++  const one = focusOn(g, v, [[40, 30]]), [mx, my] = toMap(one, v, 400, 300), [cx, cy] = g.ctr(40, 30); assert.ok(Math.hypot(mx - cx, my - cy) < 1e-6); assert.ok(one.scale < limits(g, v).max / 3)
++  const wide = focusOn(g, v, [[10, 10], [60, 50]]); for (const [x, y] of [[10, 10], [60, 50]]) { const [px, py] = g.ctr(x, y); assert.ok(Math.abs(px - wide.cx) * wide.scale < v.w / 2 && Math.abs(py - wide.cy) * wide.scale < v.h / 2) } })
++test('under the cursor: armies at their marker, a fortress on its border, else the province', () => {
++  const hexes = [{ x: 4, y: 4 }, { x: 5, y: 4 }], armies = [{ id: 'a', position: 'p:4,4' }, { id: 'b', position: 'p:4,4' }], forts = [['p:4,4', 'p:5,4']], at = (x, y) => hitAt(g, 1, hexes, armies, forts, x, y), [ax, ay] = g.ctr(4, 4), [bx, by] = g.ctr(5, 4)
++  assert.deepEqual(at(ax, ay).armies.map(a => a.id), ['a', 'b']); assert.deepEqual(at((ax + bx) / 2, ay).fort, forts[0]); assert.deepEqual(at(bx, by + 5), { province: 'p:5,4' }); assert.equal(at(-500, -500), null) })

@@ -1,0 +1,17 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index aaeecda..ebd7109 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -1,5 +1,12 @@
+ # Changelog — 2026-12-22 (partition 2026-12-22; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-19.md)
+ 
++## Debate Screen: Accept, vetoes, short prognosis — 2026-12-27
++- Bug: a debate that was decided still read "unaddressed" on the slate. It now reads "addressed" until the Question can be raised again.
++- Designer: Discard draft, Save draft, Accept. Accept addresses the debates and needs no majority (**proposed**); only a Veto stops it, settled when the measure is added and shown on it in red. Grants above what the Government holds become promises.
++- Designer: the prognosis is short again: moods that change, factions that do not comply, forms of non-compliance, by people.
++- The two-thirds vote stays for AI Governments. Engine: acts with `vetoSettled` are not gated again at step 2.
++- kb: UI (Debate Screen rev 3), Administration (Assembly Queue rev 9). Tests: `tests/debate_screen.test.js` (+5). Not tried in a browser (designer tests it).
++
+ ## Debate Screen: Measures window, forecast of the package — 2026-12-27
+ - Designer: the forecast follows the drafted package (none = ignored); one Measures window with details on demand; sliders for tariffs; "Neutral" is now "Don't change"; needs shown beside grants of goods and wealth; debts with creditors, debtors and their income.
+ - The forecast plays the real turns in the worker, until 5 turns after the deadline, as if the package passed. New `client/packageForecast.js`, `client/measureFacts.js`.

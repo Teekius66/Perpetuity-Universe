@@ -1,0 +1,139 @@
+diff --git a/.outline/kernel_engine__spec.md.json b/.outline/kernel_engine__spec.md.json
+index 16cc433..e42af53 100644
+--- a/.outline/kernel_engine__spec.md.json
++++ b/.outline/kernel_engine__spec.md.json
+@@ -1,5 +1,5 @@
+ {"file":"spec/kernel_engine__spec.md","headings":[
+-  {"l":1,"t":"Kernel & Engine — Specification","s":1,"e":174},
++  {"l":1,"t":"Kernel & Engine — Specification","s":1,"e":175},
+   {"l":2,"t":"Data Structures","s":5,"e":134},
+   {"l":3,"t":"1. Keys and Scope (`kernel/ids.js`, `kernel/scope.js`)","s":7,"e":37},
+   {"l":3,"t":"2. ModifierStack (`kernel/modifiers.js`) — the one shape behind Prestige, Opinion, Preference, Sympathy, Portrait, Cell Preference, entitlement-loss, Reputational Leverage","s":38,"e":51},
+@@ -11,8 +11,8 @@
+   {"l":3,"t":"8–12. Action system, Gating, Decision Log, Scheduler, Engine API and turn pipeline — moved to `actions__spec.md`.","s":105,"e":106},
+   {"l":3,"t":"13. EngineClient protocol (`client/engineClient.js`)","s":107,"e":134},
+   {"l":2,"t":"Rules","s":135,"e":142},
+-  {"l":2,"t":"Cross-references","s":143,"e":168},
++  {"l":2,"t":"Cross-references","s":143,"e":169},
+   {"l":3,"t":"Speed lookups (2026-12-26)","s":149,"e":159},
+-  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":160,"e":168},
+-  {"l":2,"t":"Status","s":169,"e":174}
++  {"l":3,"t":"Turn speed (2026-12-27, no change of results)","s":160,"e":169},
++  {"l":2,"t":"Status","s":170,"e":175}
+ ]}
+diff --git a/changelog/2026-12-27.md b/changelog/2026-12-27.md
+index af0443c..45d8a31 100644
+--- a/changelog/2026-12-27.md
++++ b/changelog/2026-12-27.md
+@@ -8,6 +8,7 @@
+ - Economy: warehouses are flat numeric arrays through the economy step (`economics/stocks.js`); trade zones are worked out for all provinces at once.
+ - Other: readouts of the land outlive acts that do not touch it; records that a turn replaces whole are not copied; AI planning reads the state without a copy; lists of a Country's cells and provinces are made once.
+ - spec Kernel & Engine and Economics (Turn speed). Tests: `tests/turn_speed.test.js` (4 new). The same 20 tests fail as on indev, no others.
++- The warnings before End Turn are made in the background together with the turn: they had taken about 0.3 s of every click on `elental`.
+ 
+ ## Diplomacy: Relations with reasons, War tab, opinion from −100% to 100% — 2026-12-27
+ 
+diff --git a/spec/kernel_engine__spec.md b/spec/kernel_engine__spec.md
+index 6d8b2c3..7ec8e7c 100644
+--- a/spec/kernel_engine__spec.md
++++ b/spec/kernel_engine__spec.md
+@@ -164,6 +164,7 @@ Code: `kernel/derive.js`, `kernel/clone.js`, `engine.js`, `modules/index.js` (`K
+ - **Shared records.** A module's `shared` lists state paths (`economy.lastTrade`) that a turn only reads and then replaces whole, or never changes. `cloneForTurn` takes them over uncopied. Never edit one in place before the step that replaces it.
+ - **Planning reads the state itself**, not a copy; its orders leave as copies. A readout or a `validate` must not write to the state.
+ - **Owners.** `provincesOfCountry` / `landOfCountry` (`worldmap/regions.js`) list a Country's provinces; the lists are compared with the owners on every call, so a province that changes hands in the middle of a step is seen at once.
++- **End Turn warnings are made ahead.** After the prepared turn the worker posts `{id, warnings}` (`preflight` of `engine/preview.js`, a dry run); `Precompute.warnings(request)` hands them over for exactly these orders, null = the page works them out itself (no worker, a failure, another viewer).
+ - `grantFor` adds an allocation result up once; do not edit a result after `resolveAllocation`.
+ 
+ ## Status
+diff --git a/src/client/engineClient.js b/src/client/engineClient.js
+index 396097f..0fdcfdf 100644
+--- a/src/client/engineClient.js
++++ b/src/client/engineClient.js
+@@ -107,7 +107,9 @@ export class EngineClient {
+   stop() { this.halt?.() }
+   /** Dry run of the queued (or given) orders for one Country, the player's by default. Nothing is changed. */
+   async preview(orders = this.orders, viewer = this.state.player) { return preview(this.state, this.ruleset, orders, viewer, { modules: this.modules, registry: this.registry }) }
+-  async preflight(viewer = this.state.player) { return preflight(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
++  /** From the worker, with the prepared turn, when there is one; else worked out here. */
++  async preflight(viewer = this.state.player) { const made = this.background && !this.resolving && viewer === this.state.player ? await this.background.warnings(this.turnRequest()) : null
++    return made ?? preflight(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
+   /** The books of the coming turn, estimated; kept until the state or the orders change. */
+   booksAhead(viewer) { const key = JSON.stringify([this.version, viewer, this.orders])
+     if (this._books?.key !== key) this._books = { key, books: previewBooks(this.state, this.ruleset, this.orders, viewer, { modules: this.modules, registry: this.registry }) }
+diff --git a/src/client/precompute.js b/src/client/precompute.js
+index 3470187..d8bc77b 100644
+--- a/src/client/precompute.js
++++ b/src/client/precompute.js
+@@ -17,8 +17,9 @@ export class Precompute {
+     if (this.broken) return Promise.reject(new Error('background worker unavailable'))
+     this.drop()
+     const id = ++this.seq, job = this.job = { id, key, settled: false }
++    job.warnings = new Promise(resolve => { job.warn = resolve })
+     job.promise = new Promise((resolve, reject) => {
+-      const fail = error => { job.settled = true; if (this.job === job) this.job = null; reject(error) }
++      const fail = error => { job.settled = true; job.warn(null); if (this.job === job) this.job = null; reject(error) }
+       job.cancel = () => fail(new Error('superseded'))
+       const send = whole => { const name = whole ? null : this.nameOf(state), base = name ?? `${this.tag}.${id}`
+         if (!name) this.held = [{ name: base, state }]
+@@ -28,6 +29,7 @@ export class Precompute {
+           const w = this.worker ??= this.spawn()
+           w.onmessage = ({ data }) => { if (data.id !== id) return
+             if (data.ai) { if (this.held.some(h => h.state === state)) this.ai = data.ai; return }      // also from a disowned job, while the turn is still the same
++            if ('warnings' in data) return job.warn(data.warnings)
+             if (data.forgotten) return send(true)                          // the worker no longer has the state that was named
+             this.busy = null
+             if (!job.settled) { if (data.error) fail(new Error(data.error))
+@@ -38,10 +40,12 @@ export class Precompute {
+         } catch (error) { this.broken = true; fail(error) } }
+       if (this.busy === null) start(); else this.waiting = start })
+     return job.promise }
++  /** The End Turn warnings for exactly these orders, made by the worker together with the turn; null when it cannot give them. */
++  async warnings(request) { this.run(request).catch(() => {}); return this.job ? this.job.warnings : null }
+   /** The name under which the worker holds this very state object, if it does. */
+   nameOf(state) { return this.worker ? this.held.find(h => h.state === state)?.name ?? null : null }
+   /** Nobody waits for the current job any more. */
+-  drop() { const j = this.job; this.job = null; this.waiting = null; if (j && !j.settled) j.cancel() }
++  drop() { const j = this.job; this.job = null; this.waiting = null; if (j && !j.settled) j.cancel(); j?.warn(null) }
+   kill() { this.worker?.terminate(); this.worker = null; this.busy = null; this.held = []; this.drop() }
+   /** The state has changed. `next` = the state the game goes on from, when it is a result of the worker's, unedited; anything else must be sent anew. */
+   invalidate(next = null) { clearTimeout(this.timer); this.drop(); this.ai = null; this.held = this.held.filter(h => h.state === next) }
+diff --git a/src/client/turnJob.js b/src/client/turnJob.js
+index 07b7d63..d7cd4f1 100644
+--- a/src/client/turnJob.js
++++ b/src/client/turnJob.js
+@@ -1,5 +1,6 @@
+ // client/turnJob.js — one turn as a pure job, shared by the main thread and the background worker (client/turnWorker.js). No DOM.
+ import { resolveTurn, makeCtx } from '../engine/engine.js'
++import { preflight } from '../engine/preview.js'
+ import { createModules, createRegistry } from '../modules/index.js'
+ import { aiOrders, autopilotOrders } from '../modules/ai/index.js'
+ import { steady } from '../modules/economics/derive.js'
+@@ -36,8 +37,11 @@ const held = new Map()      // worker side: name -> {state, ruleset}: the state
+ function runNamed(id, job, deps, post) {
+   const start = job.state ? { state: job.state, ruleset: job.ruleset } : held.get(job.base); if (!start) return post({ id, forgotten: true })
+   const result = runTurn({ ...job, ...start }, deps, ai => post({ id, ai })), name = `${job.base.split('>')[0]}>${id}`
+-  held.clear(); held.set(job.base, start); held.set(name, { state: result.state, ruleset: start.ruleset }); post({ id, name, result }) }
+-/** The worker's message handler: `{id, job}` in. One turn: `{id, ai}` (early, when newly planned) and then `{id, name, result}`, or `{id, forgotten}` when it does not have the state named by `job.base`.
++  held.clear(); held.set(job.base, start); held.set(name, { state: result.state, ruleset: start.ruleset }); post({ id, name, result })
++  if (!job.autopilot) post({ id, warnings: warningsOf(start, job.orders, deps) }) }
++/** The advisory warnings for End Turn (engine/preview.js), made after the turn so that they are ready when the player presses it; null = could not be made. */
++const warningsOf = ({ state, ruleset }, orders, deps) => { try { return preflight(state, ruleset, orders, state.player, deps) } catch { return null } }
++/** The worker's message handler: `{id, job}` in. One turn: `{id, ai}` (early, when newly planned) and then `{id, name, result}` and `{id, warnings}`, or `{id, forgotten}` when it does not have the state named by `job.base`.
+  *  A job with `turns`: one `{id, turn}` per turn. `{id, error}` on failure. */
+ export function handleJob({ id, job }, post, deps) {
+   try { if (job.turns) runTurns(job, deps, turn => post({ id, turn })); else runNamed(id, job, deps, post) }
+diff --git a/tests/precompute.test.mjs b/tests/precompute.test.mjs
+index dc65fcc..62a27ff 100644
+--- a/tests/precompute.test.mjs
++++ b/tests/precompute.test.mjs
+@@ -58,3 +58,10 @@ test('a run stops where onTurn says so, or on stop()', async () => {
+   assert.deepEqual(b.state, a.state); assert.deepEqual(c.state, a.state)
+   b.stale(); c.stale()
+ })
++
++test('the End Turn warnings come with the prepared turn and equal those of the page', async () => {
++  const a = await fresh(), b = await fresh(), log = newLog(), bad = c => ({ ...order(c), params: { market: 9 } }); b.enablePrecompute(fakeWorker(log), { delay: 0 })
++  assert.deepEqual(await b.preflight(), await a.preflight()); await a.submit(bad(a)); await b.submit(bad(b)); const w = await b.preflight(); assert.deepEqual(w, await a.preflight()); assert.ok(w.some(x => x.kind === 'invalidOrder'))
++  const jobs = log.jobs.length; await b.endTurn(); assert.equal(log.jobs[jobs]?.job.orders.length ?? 0, 0, 'End Turn takes the turn that was prepared with them'); b.stale()
++  const c = await fresh(); c.enablePrecompute(() => { throw new Error('no workers here') }, { delay: 0 }); assert.deepEqual(await c.preflight(), await (await fresh()).preflight())
++})

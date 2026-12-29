@@ -1,0 +1,626 @@
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 14fa81e..f4471d7 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -250,7 +250,8 @@ proportion; Government purchases and sales. Paying demand still does not move go
+ ### Laws in the market (designer, 2026-12-28)
+ Four laws act inside the economy step; their meaning is owned by `internal_politics__kb.md` (Effects of Rights and Duties).
+ - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
+-- *Forced labour and skilled work for the state* come off before anything is sold. Under a local court the product changes hands and stays on the market; otherwise the labour is missing from production and becomes roads and depots, which wear out by themselves and cost the Ledger nothing.
++- *Forced labour and skilled work for the state* come off before anything is sold. What forced hands make stays on the market, but its makers are not paid for it: under a local court the holders are, otherwise the worth goes into roads and depots, which wear out by themselves and cost the Ledger nothing. Forced labour thus never makes a good scarce; it makes people poor, and they buy their own food (designer, 2026-12-28).
++- *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only.
+ - *Foreign trade*: goods of barred cells do not cross a border between trade zones. The barred part is taken Country-wide, so goods do not slip out through a zone that only passes them on. Barred cells sell at the price the good would have without the exports. **Limit**: a trade zone is one market, so trade inside a zone that reaches across a border is not stopped.
+ 
+ ### Estate-Tariffs
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 7acc104..ff85ce1 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -365,13 +365,13 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
+ | Marriage autonomy | without it one unit of Control goes further on them (they need a quarter less), they are unhappier (Identity/Autonomy), and half as many change Estate | |
+ | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
+ | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
+-| Skilled-labour duty (0-100%) | that share of what their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
+-| Corvée (0-100%) | that share of their labour builds roads and depots and restores ruined fortresses of the Region; where other cells hold Local Jurisdiction, the product goes to them instead | their own output falls by the same share, and Fairness grievance rises |
++| Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
++| Corvée (0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
+ | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
+ | Loyalty oath (0-100%) | up to 15 points more voluntary compliance | every new grievance is up to 5% larger |
+ 
+ - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
+-- Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions. A longer or shorter list is a gain or a loss of the Right in proportion.
++- Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
+ 
+ ### Estate Mobility (bottom-up, gradual, individual/family-scale)
+ ```
+diff --git a/kb/nations__kb.md b/kb/nations__kb.md
+index 553e8d5..ef687e7 100644
+--- a/kb/nations__kb.md
++++ b/kb/nations__kb.md
+@@ -120,7 +120,7 @@ The axis values are the Nation/Country Preference baselines (Internal Politics:
+ - **Venz** — Nobility + Peasantry (serfs, mild).
+ - **Retlaytiland** — Burghers + Peasantry (free).
+ 
+-**Lords' courts (2026-12-28, our choice, not confirmed by the designer)**: the lords of Family (Nobility), Alatyr (Clergy) and Yuku (Overlords and Nobility) start with Local Jurisdiction, so that the Corvée of their people works for them and its product stays on the market (`internal_politics__kb.md`, Effects of Rights and Duties). Without it that labour leaves farming and food runs short. They also collect Estate-tariffs. Venz has no such courts: its Corvée builds roads and depots.
++**Lords' courts (2026-12-28, our choice, not confirmed by the designer)**: the lords of Family (Nobility), Alatyr (Clergy) and Yuku (Overlords and Nobility) start with Local Jurisdiction, so that the Corvée of their people works for them (`internal_politics__kb.md`, Effects of Rights and Duties). They were given to keep goods on the market; since the Corvée no longer takes any off it (same day), they only decide who earns from it. They also collect Estate-tariffs. Venz has no such courts: its Corvée builds roads and depots.
+ 
+ ## Rules
+ 1. Cores always computed at read-time, never stored as fixed homeland.
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 9b50c56..e8e6bed 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -394,6 +394,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
+   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
+   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
++  - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Forced labour its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+   - *Say in government* (designer, 2026-12-28): the Council seat and the Assembly seat, each with ticks for its domains; founding and closing the Council and, by Region, the Assemblies (Regions with a claim are marked); all Vetoes stand behind **one line, "Veto"**, which opens to one entry per domain with Strong / Weak / None. The matrix folds its Veto rows in the same way.
+   - All of this is part of **Rights** (designer, 2026-12-28), not a chapter of its own; the same in debates. Founding holds for the Country, whatever the target groups.
+   - *A law that the Council or an Assembly takes up* says which one, for how long, and how the vote would fall now. A tick imposes it by Control. The consequences are then those of the turn in which it is in force.
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 869084a..6f6a7e0 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -169,10 +169,11 @@ pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) +
+ Code: `step.js` (`step3`), `upkeep.js` (`poolUnmetFrom`)
+ ```js
+ step3(ctx): ctx.scratch = {};  L0 = {country: gov.ledger}                      // start-of-turn balance (after step 2: a sale, a mint, a persuade have already changed it): Government purchases fund from it
+-  production → landSplit → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
++  production → landSplit → forcedWork → stateWork → requisition → pricePass → cascade → taxation → debtService → creditClearing → stepTeaching → ledgerUpdate(L0) → payPromises → closePromises
+   then lastOutput, trade infrastructure decay (tradeInfra −= T('infra.decay'), floor 0), coinage.lastVolume
+ requisition (pre-cascade): for each country's requisition entry e, covered cell k: have = prod[k][good];  claimed = fraction ? amount × have : amount
+-  delivered = min(have, claimed × polity.compliance(k).involuntary);  prod[k][good] −= delivered;  gov.inventory[good] += delivered
++  delivered = stock.take(zone(k), good, min(have, claimed × polity.compliance(k).involuntary × (1 − defiance.duty)))      // leaves the market (2026-12-28; before, the goods stayed in store as well)
++  prod[k][good] −= delivered;  gov.inventory[good] += delivered
+   ctx.polityQueue.requisitionHits.push({cell, country, target, claimed, delivered, value: delivered × baseValue(good), shortfall: claimed − delivered})
+ taxation (post-cascade): rate = polity.duty(key, 'Taxation', {market, wealth}) per cell;  due = rate.market × salesValue + rate.wealth × wealth
+   paid = min(due × involuntary × (1 − defiance.tax), cash);  cash −= paid;  wealth = wealth + salesValue − purchases − paid (floored at 0);  tax[country] += paid
+@@ -282,11 +283,12 @@ realised(shipment) = baseValue − stateTariff(origin) − Σ estateTariff(trans
+ estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity Right) ; stateTariff = Diplomacy action Impose Tariff / Tariff Exemption (diplomacy__spec.md)
+ ```
+ - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
+-- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool, × (1 − works)) → `landSplit` → `courtWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
++- **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, works, court, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
+   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.
+-  - `publicWorks`: `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
++  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod`, so the cell is not paid for them; the zone's stock keeps them. With `court` the holders get the amount in their `prod`, by population. `stateWork`: only the named goods, `stock.take` from the cell's zone.
++  - `publicWorks` (workers = `freeWorkers` in the named pools × works): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
+   - `collectTariffs`: a cell with the good in `freedGoods` pays no import part; the part is not collected from the others.
+-  - `lastTrade.duty: Record<cell, {state?, court?, works?, host?}>` = what each Duty took last turn (UI only).
++  - `lastTrade.duty: Record<cell, {state?, court?, works? (workers), unpaid? (worth they were not paid for), host?}>` = what each Duty took last turn (UI only).
+ - Applied to the flow in `pricePass` when implemented (the gap test `pre(hi) > pre(lo) × (1 + friction)` becomes `(1 + friction + tariffs)`); revenue to the holder cell / the Ledger (State tariffs are a Ledger inflow). `derive.economics.tariffAsymmetry` (readout for Diplomacy) depends on it. State tariffs will also lower `borderOpenness` (Trade-Zone Network).
+ 
+ ### Warehousing (per province)
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index f2c4945..6edb2a3 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -160,11 +160,11 @@ updateGrievance: + accum × clamp01(shortfall) × (1 + law.oath.grievance × Loy
+ lawFactors(key, need)      // appended to needFactors
+   identity_autonomy: immunity −law.immunity.autonomy, marriage +law.marriage.autonomy
+   security:          courtSafety −law.immunity.safety (holders) | lawless +law.immunity.fear × immune share of the Region's people (the others)
+-  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee')
++  fairness:          corvee +law.corvee.grievance × dutyDelivered('Corvee') × forcedPart      // forcedPart = free labour in the named pools / all free labour
+ stepMobility: total × law.marriage.mobility without MarriageAutonomy
+ ```
+ - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
+-- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set). `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
++- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+ - Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, Hospitality, LoyaltyOath `administration`.
+ 
+ ### Estate Mobility (bottom-up, gradual, individual/family-scale)
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 29dd4d2..eb1caec 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -220,6 +220,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ ```
+   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
+ - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
++- **Polity — lists of sized Duties (2026-12-28; `ui/lawPanel.js` `LISTS`)**: `field` = where the list goes (`goods` | `pools`), values `state.<good>` / `pool.<pool>` = false for what is left out; all ticked = no list, none ticked = value 0. `lawFacts` gives `stateGoods [{id, worth, on}]`, `labourPools [{id, workers, worth, on}]`, `sales`; `rules` gives `labourPools`, `skilledGoods`. `editOf` takes both to reopen a law.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `vetoLine` (one `<details>` for all Vetoes, values 'strong' | 'weak' | 'remove'), `assemblyEntry` / `assemblyActs`, both part of the panel `rights` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden` and `assembly {assemblies, turns, share, passes, against}`. The matrix folds the Veto rows behind `#veto-row`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+ - **Polity — the law window (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; test `tests/laws.test.js`)**
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+index 5f91c04..0801fc0 100644
+--- a/src/client/lawBook.js
++++ b/src/client/lawBook.js
+@@ -14,7 +14,7 @@ import { titularOf } from '../modules/nations/core.js'
+ import { policyOf, TKp } from '../modules/nations/policy.js'
+ import { PackageForecast } from './packageForecast.js'
+ import { borderFacts } from './measureFacts.js'
+-import { skilledPools, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
++import { skilledPools, skilledGoods, workPools, poolOfGood, dutyList, freeWorkers, closedPools, freedGoods, isFreed, lawKey } from '../modules/polity/lawEffects.js'
+ 
+ const sum = a => a.reduce((s, x) => s + x, 0), size = v => (Array.isArray(v) ? (v.length ? 1 : 0) : v && typeof v === 'object' ? 1 : lawSize(v))
+ const cellsOf = ctx => ctx.state.polity.cells, people = (ctx, keys) => sum(keys.map(k => cellsOf(ctx)[k].population))
+@@ -25,12 +25,16 @@ const trained = (ctx, k) => { const c = cellsOf(ctx)[k]; return sum(fieldablePoo
+ 
+ /** What the nine laws of `polity/lawEffects.js` mean for the chosen cells: how willing and how firmly held they are, what their Duties took last turn, the tariffs they paid, their skilled workers by trade, and the lists of the laws they live under. */
+ function lawFacts(ctx, keys, all) {
+-  const P = ctx.derive.polity, C = cellsOf(ctx), E = ctx.state.economy, took = { state: 0, court: 0, works: 0, host: 0 }, pools = skilledPools(ctx.ruleset), goods = Object.keys(ctx.ruleset.goods), mine = new Set(keys), regions = new Set(keys.map(k => parseCellKey(k).region))
++  const P = ctx.derive.polity, C = cellsOf(ctx), E = ctx.state.economy, took = { state: 0, court: 0, works: 0, unpaid: 0, host: 0 }, pools = skilledPools(ctx.ruleset), goods = Object.keys(ctx.ruleset.goods), mine = new Set(keys), regions = new Set(keys.map(k => parseCellKey(k).region))
+   for (const k of keys) for (const [x, v] of Object.entries(E.lastTrade?.duty?.[k] ?? {})) took[x] += v
+-  const shut = keys.map(k => closedPools(ctx, k)), free = keys.map(k => freedGoods(ctx, k)).filter(Boolean), free0 = c => sum(Object.entries(c.labour ?? {}).map(([p, n]) => (ctx.ruleset.pools[p]?.combat ? 0 : Math.max(0, n - (c.labourCommitted?.[p] ?? 0)))))
+-  const made = k => sum(Object.entries(E.lastTrade?.cells?.[k] ?? {}).map(([g, q]) => { const d = ctx.ruleset.goods[g], pool = d?.extractPool ?? d?.recipe?.pool; return pools.includes(pool) ? q * d.baseValue : 0 })), reach = k => P.compliance(k).involuntary * (1 - (C[k].defiance?.duty ?? 0))
++  const shut = keys.map(k => closedPools(ctx, k)), free = keys.map(k => freedGoods(ctx, k)).filter(Boolean)
++  const outOf = (k, ok) => sum(Object.entries(E.lastTrade?.cells?.[k] ?? {}).map(([g, q]) => { const d = ctx.ruleset.goods[g]; return d && ok(g, poolOfGood(d)) ? q * d.baseValue : 0 })), listed = id => { const ks = keys.filter(k => P.duty(k, id, 0) > 0).map(k => dutyList(ctx, k, id)); return x => ks.length > 0 && ks.every(l => !l || l.has(x)) }
++  const reach = k => P.compliance(k).involuntary * (1 - (C[k].defiance?.duty ?? 0))
+   return { willing: mean(ctx, keys, k => P.compliance(k).voluntary), firm: mean(ctx, keys, k => P.compliance(k).involuntary), took, tariffs: E.lastIncome ? sum(keys.map(k => Math.max(0, -(E.lastIncome[k]?.flows?.tariffs ?? 0)))) : null,
+-    workers: sum(keys.map(k => free0(C[k]) * reach(k))), skilledOutput: E.lastTrade ? sum(keys.map(k => made(k) * reach(k))) : null, lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
++    sales: E.lastTrade ? sum(keys.map(k => outOf(k, () => true))) : null,
++    stateGoods: (on => skilledGoods(ctx.ruleset).map(id => ({ id, worth: E.lastTrade ? sum(keys.map(k => outOf(k, g => g === id) * reach(k))) : null, on: on(id) })))(listed('SkilledLabourDuty')),
++    labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
++    lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
+     neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
+     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
+ 
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+index 7a7cc0f..2c3f099 100644
+--- a/src/client/lawWords.js
++++ b/src/client/lawWords.js
+@@ -33,8 +33,8 @@ export const DUTY = {
+   Levy: { name: 'Military levy', doc: 'The share of their trained men you can call up.' },
+   Requisition: { name: 'Feeding the army', doc: 'In war, armies take food and goods from them. In peace it takes nothing.' },
+   Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
+-  SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of what their skilled trades make goes into your stock, unpaid, before anything is sold.' },
+-  Corvee: { name: 'Forced labour', doc: 'This share of their work builds roads and depots and repairs ruined fortresses. Where somebody holds a local court, they work for the court instead.' },
++  SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of the goods you choose goes from their workshops into your stock, unpaid, before anything is sold.' },
++  Corvee: { name: 'Forced labour', doc: 'This share of the labour pools you choose works unpaid: on roads, depots and ruined fortresses, or for whoever holds the local court there.' },
+   Hospitality: { name: 'Housing officials and troops', doc: 'They feed your troops who stand in their region: up to 30% of what an army needs, at their own cost.' },
+   LoyaltyOath: { name: 'Oath of loyalty', doc: 'They obey more of their own will, but every disappointment grows larger.' },
+   Taxation: { name: 'Taxes', doc: 'Set under Taxes.' },
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index 494a275..ac84818 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -40,18 +40,20 @@ const VALUES = {
+   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
+   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
+   setAssembly: p => ({ id: 'rights', values: p.level === 'empire' ? { 'asm.empire': p.on ? 'on' : 'off' } : Object.fromEntries(p.regions.map(r => [`asm.region:${r}`, p.on ? 'on' : 'off'])) }),
+-  reformRightsDuties: (p, { goods = [], trades = [] }) => { const values = {}, kind = p.entries[0]?.kind
++  reformRightsDuties: (p, { goods = [], trades = [], labourPools = [], skilledGoods = [] }) => { const values = {}, kind = p.entries[0]?.kind
+     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
+       const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (e.id.startsWith('Veto.') && v) values[`${kind}:${e.id}`] = v === 'weak' ? 'weak' : 'strong'; else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else if (e.id === 'SkilledLabourPermissions' && Array.isArray(v)) { values[`${kind}:${e.id}`] = 'add'; for (const p of trades) values[`trade.${p}`] = v.includes(p) } else return null
+-      if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
++      if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)
++      else if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
++      if (e.pools) for (const x of labourPools) values[`pool.${x}`] = e.pools.includes(x)
+       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
+     return kind ? { id: kind, values } : null },
+ }
+ const SCOPED = new Set(['taxes', 'requisition', 'grantGoods', 'grantWealth', 'forgiveDebts', 'rights', 'duties'])
+ /** How to change a measure of the package: {panel, values, pick, raisers, fixed} for one with a panel, {form, values, pick, ...} for one with an ordinary form, null when it has nothing to set or belongs to another screen.
+  *  A form is offered only if it builds the very same measure again from the values. */
+-export function editOf(act, { cells, raisers, forms, goods, trades }) {
+-  const p = act.params ?? {}, made = VALUES[act.type]?.(p, { goods, trades })
++export function editOf(act, { cells, raisers, forms, goods, trades, labourPools, skilledGoods }) {
++  const p = act.params ?? {}, made = VALUES[act.type]?.(p, { goods, trades, labourPools, skilledGoods })
+   if (made) { const scopes = act.type === 'reformRightsDuties' ? p.entries.map(e => e.scope) : [p.scope]
+     if (!SCOPED.has(made.id) || act.type === 'setAssembly') return { panel: made.id, values: made.values, ...pickOf({ kind: 'empire' }, cells, raisers) }
+     return scopes[0] && scopes.every(s => same(s, scopes[0])) ? { panel: made.id, values: made.values, ...pickOf(scopes[0], cells, raisers) } : null }
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 8f9d7f5..5206478 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -1,6 +1,6 @@
+ // client/readouts.js — the UI's read side: named, JSON-serialisable queries over a read-only ctx. No game data is stored here (UI Rule 4); every number is a derived readout
+ // or a field of State. Every query takes (client, ctx, args). The UI never touches State or the engine directly.
+-import { skilledPools } from '../modules/polity/lawEffects.js'
++import { skilledPools, skilledGoods, workPools } from '../modules/polity/lawEffects.js'
+ import { validate, gate } from '../engine/engine.js'
+ import { needOf } from '../modules/war/logistics.js'
+ import { mobilizationPlan } from '../modules/war/mobilization.js'
+@@ -176,7 +176,7 @@ export const readouts = {
+     const tree = build(cells, 0), mark = nodes => { if (!nodes?.length) return; const hot = nodes.reduce((a, b) => (b.heat > a.heat ? b : a)); hot.hottest = true; nodes.forEach(n => mark(n.children)) }; mark(tree)
+     return { order, measure, tree, total: Math.round(sum(cells.map(val))), cells: { shown: shown.size, all: cells.length } } },
+   /** Ruleset lists the forms need (ids only). */
+-  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), trades: skilledPools(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
++  rules(client) { const r = client.ruleset; return { defs: { rights: r.rights ?? {}, duties: r.duties ?? {} }, pools: Object.keys(r.pools), rights: Object.keys(r.rights ?? {}), duties: Object.keys(r.duties ?? {}), goods: Object.keys(r.goods ?? {}), trades: skilledPools(r), labourPools: workPools(r), skilledGoods: skilledGoods(r), armyPools: Object.entries(r.pools).filter(([, v]) => v.kind === 'army').map(([k]) => k),
+     axes: Object.entries(r.axes ?? {}).map(([id, d]) => ({ id, doc: d.doc, postAlpha: !!d.postAlpha })), axisNames: PORTRAIT_AXES, needs: Object.keys(r.needs ?? {}), terrain: Object.keys(r.terrain ?? {}) } },
+   route(client, ctx, { armyId, to }) { const a = ctx.state.war.armies[armyId]; return a ? { from: a.position, path: findPath(ctx, a.position, to, a) ?? null } : null },
+   regionCard(client, ctx, { id }) {
+diff --git a/src/modules/economics/adapt.js b/src/modules/economics/adapt.js
+index d3eed0d..e3b0ffa 100644
+--- a/src/modules/economics/adapt.js
++++ b/src/modules/economics/adapt.js
+@@ -80,8 +80,8 @@ export function refocus(ctx) {
+   if (!(o.rate > 0)) return
+   withProfitCache(ctx, () => { for (const [key, c] of Object.entries(ctx.state.polity.cells)) {
+     const all = poolPressure(ctx, key); if (!all) return
+-    const law = ctx.scratch.law?.get(key), raw = law?.shut ? Object.fromEntries(Object.entries(all).filter(([p]) => !law.shut.has(p))) : all, left = 1 - (law?.works ?? 0)      // no effort goes into a trade closed to them (laws.js)
+-    const free = Object.fromEntries(Object.keys(raw).map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) * left])), pi = planned(ctx, key, raw, free)
++    const law = ctx.scratch.law?.get(key), raw = law?.shut ? Object.fromEntries(Object.entries(all).filter(([p]) => !law.shut.has(p))) : all      // no effort goes into a trade closed to them (laws.js)
++    const free = Object.fromEntries(Object.keys(raw).map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0))])), pi = planned(ctx, key, raw, free)
+     const d = refocusDelta(free, pi, o); if (Object.keys(d).length) ctx.scratch.refocus[key] = d } }) }
+ 
+ /** Pure core of the market tilt: each producing pool of the profile target is scaled by 1 + bound x clamp(profit / mean - 1, -1, 1), then rescaled so the producing pools keep their total. */
+diff --git a/src/modules/economics/derive.js b/src/modules/economics/derive.js
+index 510bee4..76f3f07 100644
+--- a/src/modules/economics/derive.js
++++ b/src/modules/economics/derive.js
+@@ -6,7 +6,7 @@ const W = ctx => ctx.derive.worldmap
+ 
+ export const poolLabour = (ctx, key, pool) => {                    // production side of the dual-claim split
+   const c = ctx.state.polity.cells[key], law = ctx.scratch?.law?.get(key); if (law?.shut?.has(pool)) return 0      // a trade closed to them (laws.js)
+-  return Math.max(0, Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) * (1 - 0.5 * (c.defiance?.duty ?? 0)) * (1 - (law?.works ?? 0)) + (ctx.scratch?.refocus?.[key]?.[pool] ?? 0)) }      // a strike idles half the withheld share; market re-focus (adapt.js) adds or removes effective effort this turn
++  return Math.max(0, Math.max(0, (c.labour[pool] ?? 0) - (c.labourCommitted?.[pool] ?? 0)) * (1 - 0.5 * (c.defiance?.duty ?? 0)) + (ctx.scratch?.refocus?.[key]?.[pool] ?? 0)) }      // a strike idles half the withheld share; market re-focus (adapt.js) adds or removes effective effort this turn
+ /** Holds the lookup tables of `ctx._eco` (hubs, cell zones, cells by Region, zone edges, Nation shares) while `fn` runs. ONLY for passes that change no cells,
+  *  provinces, owners or presence: the economy step, and read-only planning. */
+ export function steady(ctx, fn) {
+diff --git a/src/modules/economics/laws.js b/src/modules/economics/laws.js
+index 28c9fa7..0c262e3 100644
+--- a/src/modules/economics/laws.js
++++ b/src/modules/economics/laws.js
+@@ -2,11 +2,10 @@
+ // `ctx.scratch.law` (Map cell key -> {barred, shut, works, court, state}) holds only cells such a law touches; without them every hook here leaves the step as it is.
+ import { parseCellKey } from '../../kernel/ids.js'
+ import * as D from './derive.js'
+-import { closedPools, dutyDelivered, skilledPools, lawKey } from '../polity/lawEffects.js'
++import { closedPools, dutyDelivered, dutyList, freeWorkers, poolOfGood, skilledGoods, lawKey } from '../polity/lawEffects.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ const cells = ctx => ctx.state.polity.cells, ownerOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
+ const READ = [['rights', 'ForeignTradeAccess'], ['rights', 'SkilledLabourPermissions'], ['duties', 'SkilledLabourDuty'], ['duties', 'Corvee']]
+-const poolOf = d => (d?.tier === 'raw' ? d.extractPool : d?.recipe?.pool)
+ 
+ /** Start of step 3: what the laws of each Country ask of its cells this turn. */
+ export function openLaws(ctx) {
+@@ -23,29 +22,29 @@ export function openLaws(ctx) {
+ const note = (ctx, k, what, value) => { const T = ctx.state.economy.lastTrade; if (T && value > 0) { const r = ((T.duty ??= {})[k] ??= {}); r[what] = (r[what] ?? 0) + value } }      // for the UI: what each Duty took last turn, at base value
+ 
+ // ---- Skilled work for the state and forced labour
+-/** Before anything is sold: the state's share of what their skilled trades made goes into the Government's stock, unpaid. */
++/** Before anything is sold: the state's share of the goods it asks for goes into the Government's stock, unpaid. */
+ export function stateWork(ctx) {
+-  const goods = ctx.ruleset.goods, trades = new Set(skilledPools(ctx.ruleset)), S = ctx._stocks
++  const goods = ctx.ruleset.goods, skilled = skilledGoods(ctx.ruleset), S = ctx._stocks
+   for (const [k, x] of ctx.scratch.law ?? []) { const made = ctx.scratch.prod[k], g = ctx.state.admin.governments[ownerOf(ctx, k)]; if (!(x.state > 0) || !made || !g) continue
+-    const z = S.zi.get(D.cellZone(ctx, k)); let worth = 0
+-    for (const good of Object.keys(made)) { if (!trades.has(poolOf(goods[good]))) continue
++    const z = S.zi.get(D.cellZone(ctx, k)), asked = dutyList(ctx, k, 'SkilledLabourDuty'); let worth = 0
++    for (const good of skilled) { if (!(made[good] > 0) || (asked && !asked.has(good))) continue
+       const got = S.take(z, S.gi.get(good), made[good] * x.state); if (!(got > 0)) continue
+       made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; worth += got * goods[good].baseValue }
+     const rec = ctx.scratch.income?.[k]; if (rec) rec.requisition += worth
+     note(ctx, k, 'state', worth) } }
+-/** Where somebody holds the local court, forced labour works for the court: that share of what they made is the holders', by population. */
+-export function courtWork(ctx) {
+-  for (const [k, x] of ctx.scratch.law ?? []) { const made = ctx.scratch.prod[k]; if (!x.court || !made) continue
+-    const { share, lords } = x.court, people = sum(lords.map(l => cells(ctx)[l].population)); let worth = 0
+-    for (const good of Object.keys(made)) { const q = made[good] * share; if (!(q > 0)) continue
++/** What forced hands made is sold like the rest, so no good runs short because of them, but its makers earn nothing: it is the court holders' (by population), and without a court it only pays for the public works. */
++export function forcedWork(ctx) {
++  for (const [k, x] of ctx.scratch.law ?? []) { const made = ctx.scratch.prod[k], share = x.court?.share ?? x.works; if (!(share > 0) || !made) continue
++    const lords = x.court?.lords ?? [], people = sum(lords.map(l => cells(ctx)[l].population)), pools = dutyList(ctx, k, 'Corvee'); let worth = 0
++    for (const good of Object.keys(made)) { const q = made[good] * share; if (!(q > 0) || (pools && !pools.has(poolOfGood(ctx.ruleset.goods[good])))) continue
+       made[good] -= q; worth += q * ctx.ruleset.goods[good].baseValue
+       for (const l of lords) { const own = (ctx.scratch.prod[l] ??= {}); own[good] = (own[good] ?? 0) + q * cells(ctx)[l].population / people } }
+-    note(ctx, k, 'court', worth) } }
+-/** End of step 3: where nobody holds a court, forced labour (already missing from production, `derive.poolLabour`) restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots. */
++    note(ctx, k, x.court ? 'court' : 'unpaid', worth) } }
++/** End of step 3: where nobody holds a court, forced labour restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots. */
+ export function publicWorks(ctx) {
+   const by = new Map(), W = ctx.derive.worldmap, E = ctx.state.economy
+   for (const [k, x] of ctx.scratch.law ?? []) { if (!(x.works > 0)) continue
+-    const c = cells(ctx)[k], free = sum(Object.entries(c.labour ?? {}).map(([p, n]) => (ctx.ruleset.pools[p]?.combat ? 0 : Math.max(0, n - (c.labourCommitted?.[p] ?? 0))))), { region } = parseCellKey(k), n = free * x.works; if (!(n > 0)) continue
++    const { region } = parseCellKey(k), n = freeWorkers(ctx, k, dutyList(ctx, k, 'Corvee')) * x.works; if (!(n > 0)) continue
+     by.set(region, (by.get(region) ?? 0) + n); note(ctx, k, 'works', n) }
+   for (const [region, men] of by) { const ps = W.regionProvinces(region), people = sum(D.regionCells(ctx, region).map(k => cells(ctx)[k].population)); if (!ps.length || !(people > 0)) continue
+     const inside = new Set(ps), owner = W.regionOwner(region), ruins = Object.values(ctx.state.world.edges ?? {}).filter(e => e.fortress && e.reduced && inside.has(e.home) && e.owner === owner); let left = men
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index b72b4e9..7d0aab7 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -17,7 +17,7 @@ import { refocus } from './adapt.js'
+ import { minRecord } from '../polity/transfer.js'
+ import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
+ import { openStocks, closeStocks, stockOf, setStock } from './stocks.js'
+-import { openLaws, stateWork, courtWork, publicWorks, exportable, homePrices, noteForeign, sellPrice, splitImports } from './laws.js'
++import { openLaws, stateWork, forcedWork, publicWorks, exportable, homePrices, noteForeign, sellPrice, splitImports } from './laws.js'
+ import { openIncome, stage, recordSales, closeIncome } from './income.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+ const cells = ctx => ctx.state.polity.cells, gov = (ctx, c) => ctx.state.admin.governments[c]
+@@ -149,7 +149,8 @@ function requisition(ctx) {                                            // PRE-ca
+     for (const e of law) for (const k of sc.cellKeys()) {
+       if (!covers(e.scope, k, sc)) continue
+       const have = ctx.scratch.prod[k]?.[e.target.good] ?? 0, claimed = e.unit === 'fraction' ? e.amount * have : e.amount
+-      const inv = ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), delivered = Math.min(have, claimed * inv)
++      const inv = ctx.derive.polity.compliance(k).involuntary * (1 - (ctx.state.polity.cells[k].defiance?.duty ?? 0)), S = ctx._stocks
++      const delivered = have > 0 ? S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(e.target.good), Math.min(have, claimed * inv)) : 0      // out of the zone's store: what the Government takes is not on the market
+       if (ctx.scratch.prod[k]) ctx.scratch.prod[k][e.target.good] = have - delivered
+       if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * (ctx.ruleset.goods[e.target.good]?.baseValue ?? 1)
+       const g = gov(ctx, country); g.inventory ??= {}; g.inventory[e.target.good] = (g.inventory[e.target.good] ?? 0) + delivered
+@@ -321,7 +322,7 @@ export function step3(ctx) {
+   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
+   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
+   openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+-  production(ctx); landSplit(ctx); courtWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
++  production(ctx); landSplit(ctx); forcedWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+   flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); publicWorks(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
+   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
+   for (const p of Object.keys(ctx.state.economy.tradeInfra)) ctx.state.economy.tradeInfra[p] = Math.max(0, ctx.state.economy.tradeInfra[p] - ctx.T('infra.decay'))   // trade infrastructure decays without upkeep
+diff --git a/src/modules/polity/convergence.js b/src/modules/polity/convergence.js
+index c90178b..43fce0e 100644
+--- a/src/modules/polity/convergence.js
++++ b/src/modules/polity/convergence.js
+@@ -5,7 +5,7 @@
+ import { mergeCells as mergeRegionCells } from '../worldmap/regions.js'
+ import { mergedEstateLabel, estateParts } from '../../kernel/scope.js'
+ import { cellKey, parseCellKey } from '../../kernel/ids.js'
+-import { freedGoods } from './lawEffects.js'
++import { dutyList, freedGoods } from './lawEffects.js'
+ import { cellsOf, cellsOfNationRegion, RECORDS, EXTENSIVE } from './cellstate.js'
+ 
+ const diffValue = (a, b) => {                                                       // per-entry distance in [0,1]
+@@ -22,6 +22,8 @@ export function checklistDistance(ctx, keyA, keyB) {
+   if (seats(keyA) !== seats(keyB)) d += 1
+   const freed = k => { const g = freedGoods(ctx, k); return g instanceof Set ? [...g].sort().join() : g }
+   if (ctx.ruleset.rights?.TariffExemption && freed(keyA) !== freed(keyB)) d += 1
++  const named = (k, id) => { const l = dutyList(ctx, k, id); return l && [...l].sort().join() }
++  for (const id of ['SkilledLabourDuty', 'Corvee']) if (ctx.ruleset.duties?.[id] && named(keyA, id) !== named(keyB, id)) d += 1
+   return d }
+ /** Derived candidate pairs (never stored): same Nation + Region, distinct cells, distance <= eps. */
+ export function convergenceCandidates(ctx) {
+diff --git a/src/modules/polity/lawEffects.js b/src/modules/polity/lawEffects.js
+index 7791d4c..dd9f448 100644
+--- a/src/modules/polity/lawEffects.js
++++ b/src/modules/polity/lawEffects.js
+@@ -26,6 +26,23 @@ export function skilledPools(ruleset) { const P = ruleset.pools; let l = trades.
+ export function closedPools(ctx, key) { const v = R(ctx, key, 'SkilledLabourPermissions')
+   if (v === undefined || v === null || v === 'all' || v === true) return null
+   const open = Array.isArray(v) ? v : [], shut = skilledPools(ctx.ruleset).filter(p => !open.includes(p)); return shut.length ? new Set(shut) : null }
++/** The pools forced labour can be asked from: farming and the trades. Soldiers are the levy's matter. */
++export const workPools = ruleset => [FARMING, ...skilledPools(ruleset)]
++/** The pool that makes a good. */
++export const poolOfGood = def => (def?.tier === 'raw' ? def.extractPool : def?.recipe?.pool)
++/** The goods skilled work for the state can be asked in: what the skilled trades make. */
++const skilledGoodsOf = new WeakMap()
++export function skilledGoods(ruleset) { const G = ruleset.goods; let l = skilledGoodsOf.get(G); if (!l) { const T = new Set(skilledPools(ruleset)); skilledGoodsOf.set(G, l = Object.keys(G).filter(g => T.has(poolOfGood(G[g])))) } return l }
++/** What a Duty of the cell names: `goods` of the skilled work for the state, `pools` of the forced labour. A Set, or null when the law names nothing and all of them count. */
++export function dutyList(ctx, key, id) {
++  const field = DUTY_LISTS[id], list = ctx.state.polity.law?.[ctx.derive.worldmap.regionOwner(parseCellKey(key).region)]?.duties?.[id]; if (!list?.some(e => e[field])) return null
++  const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
++export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Corvee: 'pools' }
++/** Free workers of a cell in the pools `pools` (null = every pool forced labour can be asked from). */
++export const freeWorkers = (ctx, key, pools = null) => { const c = ctx.state.polity.cells[key]; return sum(workPools(ctx.ruleset).filter(p => !pools || pools.has(p)).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
++/** The part of a cell's free labour that forced labour is asked from. */
++export function forcedPart(ctx, key) { const pools = dutyList(ctx, key, 'Corvee'); if (!pools) return 1; const all = freeWorkers(ctx, key); return all > 0 ? freeWorkers(ctx, key, pools) / all : 0 }
++
+ /** A labour target without the closed trades: their part goes to the open ones in proportion. */
+ export function openTarget(target, shut) {
+   const pools = Object.keys(target), lost = sum(pools.filter(p => shut.has(p)).map(p => target[p])), rest = sum(pools.filter(p => !shut.has(p)).map(p => target[p])); if (!(rest > 0)) return target
+@@ -38,14 +55,17 @@ export function freedGoods(ctx, key) {
+   const country = ctx.derive.worldmap.regionOwner(parseCellKey(key).region), goods = resolveEntry(ctx.state.polity.law?.[country]?.rights?.TariffExemption ?? [], key, scopeCtx(ctx, country))?.goods
+   return goods ? new Set(goods) : 'all' }
+ export const isFreed = (freed, good) => freed === 'all' || (freed?.has(good) ?? false)
+-/** The size (0..1) of a Right's value in a comparison of laws; `goods` = the list of a tariff law. */
++/** The size (0..1) of a Right's value in a comparison of laws; `goods` = the list a law names (goods, or the pools of forced labour). */
+ export function rightSize(ruleset, id, value, goods) {
+   if (Array.isArray(value)) return id === 'SkilledLabourPermissions' ? value.length / Math.max(1, skilledPools(ruleset).length) : value.length ? 1 : 0
+   const n = typeof value === 'number' ? value : value ? 1 : 0
+-  return id === 'TariffExemption' && goods ? n * goods.length / Math.max(1, Object.keys(ruleset.goods).length) : n }
++  const all = !goods ? null : id === 'TariffExemption' ? Object.keys(ruleset.goods) : id === 'SkilledLabourDuty' ? skilledGoods(ruleset) : id === 'Corvee' ? workPools(ruleset) : null
++  return all ? n * goods.length / Math.max(1, all.length) : n }
+ /** Why the lists of a law entry are wrong, or null. */
+ export function listFault(ruleset, e) {
+-  if (e.goods !== undefined && !(e.kind === 'rights' && e.id === 'TariffExemption' && Array.isArray(e.goods) && e.goods.length && e.goods.every(g => ruleset.goods?.[g]))) return 'goods belong to the freedom from tariffs and must be known goods, at least one'
++  const names = (l, all) => Array.isArray(l) && l.length > 0 && l.every(x => all.includes(x))
++  if (e.goods !== undefined && !(e.kind === 'rights' && e.id === 'TariffExemption' && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs or to skilled work for the state, and must be known goods, at least one'
++  if (e.pools !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && names(e.pools, workPools(ruleset)))) return 'pools belong to forced labour and must be known pools of work, at least one'
+   if (e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && !e.value.every(p => skilledPools(ruleset).includes(p))) return 'unknown skilled trade'
+   return null }
+ 
+@@ -66,5 +86,5 @@ export function lawFactors(ctx, key, id) {
+   const out = [], put = (name, value) => { if (value) out.push({ id: name, value }) }
+   if (id === 'identity_autonomy') { if (R(ctx, key, 'LegalImmunity') === true) put('immunity', -lawKey(ctx, 'law.immunity.autonomy')); if (R(ctx, key, 'MarriageAutonomy') === false) put('marriage', lawKey(ctx, 'law.marriage.autonomy')) }
+   if (id === 'security') { if (R(ctx, key, 'LegalImmunity') === true) put('courtSafety', -lawKey(ctx, 'law.immunity.safety')); else put('lawless', lawKey(ctx, 'law.immunity.fear') * immuneShare(ctx, parseCellKey(key).region)) }
+-  if (id === 'fairness') put('corvee', lawKey(ctx, 'law.corvee.grievance') * dutyDelivered(ctx, key, 'Corvee'))
++  if (id === 'fairness') put('corvee', lawKey(ctx, 'law.corvee.grievance') * dutyDelivered(ctx, key, 'Corvee') * forcedPart(ctx, key))
+   return out }
+diff --git a/src/modules/polity/remaining.js b/src/modules/polity/remaining.js
+index 22ef14c..103df40 100644
+--- a/src/modules/polity/remaining.js
++++ b/src/modules/polity/remaining.js
+@@ -29,7 +29,7 @@ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.valu
+ export function applyLawEntries(ctx, country, entries) {
+   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {}, requisitions: [] })
+   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => JSON.stringify(x.scope) !== k)
+-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.goods ? { goods: [...e.goods] } : {}) }); law[e.kind][e.id] = list } }
++    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = list } }
+ 
+ /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
+ export function lawImpact(ctx, country, entries, key) {
+@@ -41,8 +41,8 @@ export function lawImpact(ctx, country, entries, key) {
+       const k = JSON.stringify(e.scope ?? { kind: 'empire' }), after = list.filter(x => JSON.stringify(x.scope) !== k)
+       if (e.value !== null) after.push({ scope: e.scope ?? { kind: 'empire' }, value: e.value, precedence: e.precedence, declaredTurn: ctx.state.meta.turn, seq: Infinity })
+       next = resolveState(after, key, sc) ?? (e.kind === 'rights' ? ctx.ruleset.rights?.[e.id]?.silentDefault : 0) }
+-    const old = e.id === 'TariffExemption' ? resolveEntry(list, key, sc)?.goods : undefined, lists = old || e.goods || Array.isArray(cur) || Array.isArray(next)
+-    l += e.kind === 'rights' ? -(lists ? rightSize(ctx.ruleset, e.id, next, e.goods) - rightSize(ctx.ruleset, e.id, cur, old) : loss(cur, next)) : loss(cur, next)
++    const won = resolveEntry(list, key, sc), old = won?.goods ?? won?.pools, named = e.goods ?? e.pools, lists = old || named || Array.isArray(cur) || Array.isArray(next)
++    l += (e.kind === 'rights' ? -1 : 1) * (lists ? rightSize(ctx.ruleset, e.id, next, named) - rightSize(ctx.ruleset, e.id, cur, old) : loss(cur, next))
+     if (e.kind === 'rights' && SEATS.includes(e.id)) {          // what a seat may speak on is part of it: all domains together weigh as much as the seat
+       const had = cur === true ? seatDomains(ctx, key, e.id === SEATS[0] ? 'region' : 'empire') ?? [] : [], has = next === true ? e.domains ?? DOMAINS : []
+       l += (had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length) / DOMAINS.length } }
+@@ -53,7 +53,7 @@ export function lawChangeCost(ctx, key, from, to) {
+   const P = ctx.state.polity.law, sc = scopeCtx(ctx, to), entries = []
+   for (const kind of ['rights', 'duties']) for (const id of new Set([...Object.keys(P[from]?.[kind] ?? {}), ...Object.keys(P[to]?.[kind] ?? {})]))
+     { const won = resolveEntry(P[to]?.[kind]?.[id] ?? [], key, sc)
+-      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.goods ? { goods: won.goods } : {}) }) }
++      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}) }) }
+   return lawImpact(ctx, from, entries, key).cost }
+ 
+ export function registerRemainingActions(reg) {
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+index 32cae55..53618d8 100644
+--- a/src/ui/lawPanel.js
++++ b/src/ui/lawPanel.js
+@@ -7,7 +7,7 @@ import { entryFacts } from '../client/lawBook.js'
+ import { RIGHT_GROUPS, lawWord } from '../client/lawWords.js'
+ import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, vetoLine, assemblyEntry, assemblyActs } from './sayPanel.js'
+ 
+-const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
++const sum = a => a.reduce((s, x) => s + x, 0), num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+ const open = new Set()                                                          // the groups the player unfolded or folded, kept between openings
+ const numeric = (rules, kind, id) => ['scalar', 'amount', 'rate'].includes(rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool'))
+ 
+@@ -25,28 +25,31 @@ const MEANS = {
+   MarriageAutonomy: (F, v) => (v ? null : `Each unit of Control holds them as firmly as ${num(1 / (1 - F.lawKeys['law.marriage.control']))} units do now. Moving between estates slows to ${pct(F.lawKeys['law.marriage.mobility'])}, and they miss their freedom.`),
+   LegalImmunity: (F, v) => (v ? `Taxes and duties reach ${pct(F.lawKeys['law.immunity.control'])} less of them, however much Control you spend. Today they reach ${pct(F.firm)}.${F.neighbours > 0 ? ` ${num(F.neighbours)} neighbours feel less safe.` : ''}` : `Taxes and duties reach ${pct(F.firm)} of them today.`),
+   SkilledLabourPermissions: F => `${num(F.trades.reduce((s, t) => s + t.workers, 0))} of them have a skilled trade.`,
+-  SkilledLabourDuty: (F, v) => `${F.skilledOutput === null ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(F.skilledOutput * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
+-  Corvee: (F, v) => `You can reach about ${num(F.workers)} workers: this takes about ${num(F.workers * v)} of them from their own work, and they resent it. ${F.courts ? 'Where there is a local court, the court gets what they make.' : 'Nobody there holds a local court, so they work on roads and depots.'}`,
++  SkilledLabourDuty: (F, v, has) => `${F.stateGoods.every(g => g.worth === null) ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(sum(F.stateGoods.filter(has).map(g => g.worth)) * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
++  Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
++    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
+   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
+   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. An oath of this size adds ${pct(F.lawKeys['law.oath.voluntary'] * v)}, and makes each new grievance ${pct(F.lawKeys['law.oath.grievance'] * v)} larger.`,
+   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
+ }
+ /** Lines under one entry. `v` = the chosen size, null = no change. */
+-function hints(kind, id, F, v) {
+-  const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now)
++function hints(kind, id, F, v, has = () => true) {
++  const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now, has)
+   return [say, SEAT_IDS.includes(id) ? seatNow(e) : null, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
+     v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
+     v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
+-/** The Rights that name a list: what is listed, the words, and the entry the ticks make. Values `<mark>.<name>` = false for what is not ticked. */
++/** The Rights and Duties that name a list: what is listed, the words, and the entry the ticks make (for a sized Duty `field` = where its list goes). Values `<mark>.<name>` = false for what is not ticked. */
+ const LISTS = {
+   TariffExemption: { mark: 'free', add: 'Free from tariffs', remove: 'Pays tariffs', title: 'Goods without tariffs for them:', items: F => F.tariffGoods.map(g => ({ id: g.id, label: g.id, on: g.free })), entry: (ids, all) => (!ids.length ? { value: false } : ids.length === all.length ? { value: true } : { value: true, goods: ids }) },
++  SkilledLabourDuty: { mark: 'state', field: 'goods', title: 'Goods they make for the state:', items: F => F.stateGoods.map(g => ({ id: g.id, label: g.id, on: g.on })) },
++  Corvee: { mark: 'pool', field: 'pools', title: 'Labour pools that are forced:', items: F => F.labourPools.map(p => ({ id: p.id, label: `${p.id} (${num(p.workers)})`, on: p.on })) },
+   SkilledLabourPermissions: { mark: 'trade', add: 'Choose the trades', remove: 'Close all', title: 'Trades open to them:', items: F => F.trades.map(t => ({ id: t.id, label: `${t.id} (${num(t.workers)})`, on: t.open })), entry: (ids, all) => ({ value: ids.length === all.length ? 'all' : ids }) },
+ }
+-/** The ticks of a list Right, with one tick for all of them. */
+-function ticks(L, F, V) {
+-  const items = L.items(F), at = x => `${L.mark}.${x.id}`, has = x => V[at(x)] !== false, all = h('input', { type: 'checkbox', onchange: e => { for (const x of items) V[at(x)] = e.target.checked; draw() } }), box = h('div', { class: 'deb-checks' }), count = h('span', { class: 'muted' })
++/** The ticks of a list, with one tick for all of them. `changed` is called after each tick. */
++function ticks(L, F, V, changed = () => {}) {
++  const items = L.items(F), at = x => `${L.mark}.${x.id}`, has = x => V[at(x)] !== false, all = h('input', { type: 'checkbox', onchange: e => { for (const x of items) V[at(x)] = e.target.checked; draw(); changed() } }), box = h('div', { class: 'deb-checks' }), count = h('span', { class: 'muted' })
+   const draw = () => { const n = items.filter(has).length; all.checked = n === items.length; all.indeterminate = n > 0 && n < items.length; count.textContent = `${n} of ${items.length}`
+-    box.replaceChildren(...items.map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: has(x), onchange: e => { V[at(x)] = e.target.checked; draw() } }), x.label))) }
++    box.replaceChildren(...items.map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: has(x), onchange: e => { V[at(x)] = e.target.checked; draw(); changed() } }), x.label))) }
+   draw(); return h('div', { class: 'law-ticks' }, h('div', null, L.title, ' ', h('label', { class: 'deb-check' }, all, '(Un)select all'), ' ', count), box) }
+ /** The ticks when the player starts: what these people have now, or everything when they have nothing yet. */
+ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`${L.mark}.${x.id}`] !== undefined) || !items.some(x => x.on)) return
+@@ -58,17 +61,20 @@ export function lawPanel(kind) {
+   function entry(P, V, F, id) {
+     const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
+     const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
+-    const list = kind === 'rights' ? LISTS[id] : null, picks = list && h('div')
+-    const set = v => { if (list && v === 'add') startTicks(list, F, V); if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
++    const list = LISTS[id] ?? null, has = x => !list || V[`${list.mark}.${x.id}`] !== false, picks = list && h('div')
++    const set = v => { if (list && v !== null && v !== 'remove' && v !== 'inherit') startTicks(list, F, V); if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
+     const seat = SEAT_IDS.includes(id) ? seatTicks(P, V, id) : null, veto = id.startsWith('Veto.')
+-    const draw = () => { const on = given(V, key), v = !on || V[key] === 'inherit' ? null : V[key] === 'add' || V[key] === 'strong' ? 1 : V[key] === 'weak' ? 0.5 : V[key] === 'remove' ? 0 : Number(V[key]) / 100
++    const sizeNow = () => (!given(V, key) || V[key] === 'inherit' ? null : V[key] === 'add' || V[key] === 'strong' ? 1 : V[key] === 'weak' ? 0.5 : V[key] === 'remove' ? 0 : Number(V[key]) / 100)
++    const draw = () => { const on = given(V, key), v = sizeNow()
+       row.className = on ? 'law-entry bf-own' : 'law-entry'
+       const radio = (x, label, title, off = false) => h('label', { title, class: off ? 'deb-same' : '' }, h('input', { type: 'radio', disabled: off, name: `law.${key}`, value: x, checked: (V[key] ?? 'keep') === x, onchange: () => set(x === 'keep' ? null : x) }), label)
+       control.replaceChildren(...(sized ? [slider({ label: w.name, min: 0, max: 100, step: 1, unit: '%' }, on && V[key] !== 'inherit' ? Number(V[key]) : +(e.now * 100).toFixed(1), x => set(String(x)), key), on ? h('button', { onclick: () => set(null) }, 'Don’t change') : null].filter(Boolean)
+         : [h('span', { class: 'deb-tri' }, ...(veto ? [radio('strong', 'Strong'), radio('weak', 'Weak'), radio('remove', 'None')] : [radio('add', list?.add ?? 'Grant')]), radio('keep', 'Don’t change'), ...(veto ? [] : [radio('remove', list?.remove ?? 'Take away')]), radio('inherit', 'As the wider law', e.own ? 'Lifts the law for exactly these people; what holds for the wider group applies to them again' : 'These people have no law of their own on this', !e.own))]))
+-      if (picks) picks.replaceChildren(...(V[key] === 'add' ? [ticks(list, F, V)] : []))
++      if (picks) picks.replaceChildren(...((sized ? v > 0 : V[key] === 'add') ? [ticks(list, F, V, sized ? tell : undefined)] : []))
+       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
+-      told.replaceChildren(...hints(kind, id, F, v).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
++      tell() }
++    const tell = () => { const on = given(V, key), v = sizeNow()
++      told.replaceChildren(...hints(kind, id, F, v, has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+     row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
+   return { scoped: true, help: 'Only what you change becomes law.',
+     body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
+@@ -76,5 +82,6 @@ export function lawPanel(kind) {
+         return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.filter(id => !id.startsWith('Veto.')).map(id => entry(P, V, F, id)), i === 0 ? assemblyEntry(P, V) : null, i === 0 ? vetoLine(P, V, F, mine.filter(id => id.startsWith('Veto.')), id => entry(P, V, F, id)) : null) : null })) },
+     acts: (P, V) => [...(kind === 'rights' ? assemblyActs(V) : []), ...ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
+       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
+-      const value = v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
+-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } })] } }
++      const duty = kind === 'duties' && v !== 'inherit' && Number(v) > 0 ? LISTS[id] : null, every = duty ? (id === 'Corvee' ? P.rules.labourPools : P.rules.skilledGoods) : [], asked = every.filter(x => V[`${duty.mark}.${x}`] !== false)
++      const value = duty && !asked.length ? 0 : v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
++      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id) } : {}) }] } } })] } }
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 6a4b04d..01aa372 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -40,7 +40,9 @@ export const MEASURES = {
+ }
+ 
+ const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+-const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}, for ${who}` }
++/** What a sized Duty names: the few it asks for, or the few it leaves out. */
++const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
++const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}, for ${who}` }
+ const needText = n => n.replaceAll('_', ' ')
+ /** Why the levy should go home, in numbers. */
+ const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
+@@ -90,7 +92,7 @@ async function draw() {
+     () => { ui.key = g.issues[0].key; ui.editor = blankEditor(); return draw() }, { class: g.issues.some(i => i.key === ui.key) ? 'tab active' : 'tab' })))
+ 
+   // a measure of the package is changed in the panel or form it was made with; the new one takes its place, and vetoes, vote and prognosis are worked out again
+-  const people = d.open && d.acts.length ? (await app.q('cells', { country: me })).map(c => ({ key: c.key, ...parseCellKey(c.key) })) : [], raisers = new Set(d.issues.flatMap(i => i.header.raisers)), edits = d.open ? d.acts.map(a => editOf(a, { cells: people, raisers, forms: FORMS, goods: app.rules.goods, trades: app.rules.trades })) : []
++  const people = d.open && d.acts.length ? (await app.q('cells', { country: me })).map(c => ({ key: c.key, ...parseCellKey(c.key) })) : [], raisers = new Set(d.issues.flatMap(i => i.header.raisers)), edits = d.open ? d.acts.map(a => editOf(a, { cells: people, raisers, forms: FORMS, goods: app.rules.goods, trades: app.rules.trades, labourPools: app.rules.labourPools, skilledGoods: app.rules.skilledGoods })) : []
+   const change = async i => { const x = edits[i], E = { ...blankEditor(), pick: x.pick, raisers: x.raisers, fixed: x.fixed }, put = acts => set(d.acts.flatMap((a, j) => (j === i ? acts : acts.some(b => same(subject(a), subject(b))) ? [] : [a])))
+     if (x.panel) return openPanel(x.panel, d, E, put, { values: x.values, index: i })
+     const who = FORMS[x.form].scoped ? await whoCard(d, E) : null
+diff --git a/tests/nine_laws.test.js b/tests/nine_laws.test.js
+index cf1a48a..92000b1 100644
+--- a/tests/nine_laws.test.js
++++ b/tests/nine_laws.test.js
+@@ -7,7 +7,7 @@ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { entryFacts, ownCells } from '../src/client/lawBook.js'
+ import { editOf } from '../src/client/measureEdit.js'
+ import { parseCellKey } from '../src/kernel/ids.js'
+-import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered } from '../src/modules/polity/lawEffects.js'
++import { skilledPools, openTarget, controlReach, courtReach, lawFactors, closedPools, freedGoods, rightSize, listFault, dutyDelivered, dutyList, forcedPart, skilledGoods, workPools } from '../src/modules/polity/lawEffects.js'
+ import { splitImports, exportable, homePrices, sellPrice, noteForeign } from '../src/modules/economics/laws.js'
+ import { collectTariffs } from '../src/modules/economics/trade.js'
+ import { acquireUpkeep } from '../src/modules/war/logistics.js'
+@@ -25,12 +25,42 @@ test('silence and the ordinary state play the same turn', async () => {
+   const seen = c => JSON.stringify(Object.fromEntries(Object.entries(c.state.polity.cells).map(([k, x]) => [k, [x.population, x.wealth, x.labour, x.grievance]]))); assert.equal(seen(law), seen(plain))
+ })
+ 
+-test('forced labour: own output falls by what is delivered, roads and depots grow, grievance rises', async () => {
+-  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1]]), out = (c, k) => sum(Object.entries(c.state.economy.lastTrade.cells[k] ?? {}).map(([g, q]) => q * rules.goods[g].baseValue))
+-  assert.ok(!keys.some(k => law.viewCtx().derive.polity.right(k, 'LocalJurisdiction') === true)); assert.ok(sum(keys.map(k => out(law, k))) < 0.98 * sum(keys.map(k => out(plain, k))))
++const base = (c, k) => sum(Object.entries(c.state.economy.lastTrade.cells[k] ?? {}).map(([g, q]) => q * rules.goods[g].baseValue)), sold = (c, keys) => sum(keys.map(k => c.state.polity.cells[k].salesValueBase ?? 0))
++test('forced labour: the goods are made as before, the makers earn nothing for them, roads and depots grow, grievance rises', async () => {
++  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1]])
++  assert.ok(!keys.some(k => law.viewCtx().derive.polity.right(k, 'LocalJurisdiction') === true)); assert.ok(Math.abs(sum(keys.map(k => base(law, k))) / sum(keys.map(k => base(plain, k))) - 1) < 1e-9)
++  assert.ok(sold(law, keys) < 0.98 * sold(plain, keys)); const D = law.state.economy.lastTrade.duty; assert.ok(sum(keys.map(k => D[k]?.unpaid ?? 0)) > 0)
+   const mine = Object.keys(law.state.world.provinces).filter(p => law.state.world.provinces[p].owner === me), roads = c => sum(mine.map(p => c.state.economy.tradeInfra[p])), depots = c => sum(mine.map(p => c.state.economy.warehouses[p]?.private ?? 0))
+   assert.ok(roads(law) > roads(plain)); assert.ok(depots(law) > depots(plain))
+-  const ctx = law.viewCtx(), k = keys.find(x => dutyDelivered(ctx, x, 'Corvee') > 0.01); assert.ok(lawFactors(ctx, k, 'fairness')[0].value > 0); assert.ok(sum(keys.map(x => law.state.economy.lastTrade.duty[x]?.works ?? 0)) > 0)
++  const ctx = law.viewCtx(), k = keys.find(x => dutyDelivered(ctx, x, 'Corvee') > 0.01); assert.ok(lawFactors(ctx, k, 'fairness')[0].value > 0); assert.ok(sum(keys.map(x => D[x]?.works ?? 0)) > 0)
++})
++
++test('unpaid people without savings go hungry for want of money, not of goods', async () => {
++  const a = await demo(), b = await demo(); decree(b.c, b.me, [['duties', 'Corvee', 1]]); const keys = ownCells(a.c.viewCtx(), a.me)
++  for (const { c } of [a, b]) for (const k of keys) c.state.polity.cells[k].wealth = 0
++  await a.c.endTurn(); await b.c.endTurn()
++  const lack = (c, why) => sum(keys.flatMap(k => (c.state.economy.lastConsumption[k] ?? []).filter(r => r.tier === 'subsistence' && r.why === why).map(r => r.need - r.granted - sum(Object.values(r.got)))))
++  assert.ok(lack(b.c, 'money') > lack(a.c, 'money')); assert.ok(lack(b.c, 'stock') <= lack(a.c, 'stock') + 1e-6)
++})
++
++test('forced labour and skilled work take only the pools and goods the law names', async () => {
++  const { plain, law, me, keys } = await pair([['duties', 'Corvee', 1, EMPIRE, { pools: ['Mining'] }], ['duties', 'SkilledLabourDuty', 1, EMPIRE, { goods: ['Tools'].filter(g => skilledGoods(rules).includes(g)).concat(skilledGoods(rules).filter(g => rules.goods[g].extractPool === 'Woodcraft')).slice(0, 1) }]]), ctx = law.viewCtx(), [good] = law.state.polity.law[me].duties.SkilledLabourDuty[0].goods
++  const inv = c => c.state.admin.governments[me].inventory ?? {}, D = law.state.economy.lastTrade.duty, mined = sum(keys.map(k => sum(Object.entries(law.state.economy.lastTrade.cells[k] ?? {}).filter(([g]) => rules.goods[g].extractPool === 'Mining').map(([g, q]) => q * rules.goods[g].baseValue)))), unpaid = sum(keys.map(k => D[k]?.unpaid ?? 0))
++  assert.ok(unpaid > 0 && unpaid <= mined + 1e-6); for (const g of skilledGoods(rules)) if (g !== good) assert.ok((inv(law)[g] ?? 0) <= (inv(plain)[g] ?? 0) + 1e-6, g)
++  for (const k of keys) { const p = forcedPart(ctx, k); assert.ok(p >= 0 && p < 1); assert.deepEqual([...dutyList(ctx, k, 'Corvee')], ['Mining']) }
++  const all = rightSize(rules, 'Corvee', 1), one = rightSize(rules, 'Corvee', 1, ['Mining']); assert.ok(one > 0 && one < all)
++  assert.equal(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Mining', 'Agriculture'] }), null); assert.ok(listFault(rules, { kind: 'duties', id: 'Corvee', value: 1, pools: ['Cavalry'] })); assert.ok(listFault(rules, { kind: 'duties', id: 'SkilledLabourDuty', value: 1, goods: ['Grain'] }))
++})
++
++test('the window opens a forced labour or skilled work law again with its list', () => {
++  const pools = workPools(rules), goods = skilledGoods(rules), of = e => editOf({ type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', scope: EMPIRE, ...e }] } }, { cells: [], raisers: new Set(), forms: {}, goods: Object.keys(rules.goods), trades: skilledPools(rules), labourPools: pools, skilledGoods: goods }).values
++  const a = of({ id: 'Corvee', value: 0.5, pools: ['Mining'] }); assert.deepEqual(pools.filter(p => a[`pool.${p}`]), ['Mining']); const b = of({ id: 'SkilledLabourDuty', value: 0.5, goods: [goods[0]] }); assert.deepEqual(goods.filter(g => b[`state.${g}`]), [goods[0]])
++})
++
++test('requisitioned goods leave the market: nothing is in the stock and in the stores at once', async () => {
++  const a = await demo(), b = await demo(), good = 'Grain'; b.c.state.polity.law[b.me].requisitions = [{ scope: EMPIRE, target: { good }, amount: 0.5, unit: 'fraction' }]; b.c._view = null
++  await a.c.endTurn(); await b.c.endTurn(); const inv = c => c.state.admin.governments[a.me].inventory?.[good] ?? 0, zones = c => Object.entries(c.state.economy.lastTrade.zones).filter(([, z]) => z.owner === a.me).map(([z]) => z), onSale = c => sum(zones(c).map(z => c.state.economy.lastMarket[z][good].stock))
++  assert.ok(inv(b.c) > inv(a.c) + 1); assert.ok(onSale(b.c) < onSale(a.c))
+ })
+ 
+ test('forced labour under a local court works for the court: nothing is lost, the holders earn it', async () => {

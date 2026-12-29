@@ -1,0 +1,475 @@
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index c42e961..330e4f4 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -178,6 +178,10 @@ Negotiation(A, B) = { terms (each side's proposals; the Peace Conference's are s
+   - **AI Countries (2026-12-04, proposed)** open a conference and put their demands with the player's own acts (`openPeaceConference`, `putTerm`; the rules are `ai_war__kb.md`); their sign-off, optional-term choices and walk-out are this file's automatic step above. AI proposals in a treaty session: `ai_diplomacy__kb.md`, Rules 12-14.
+   - **Internal wars** open the same session with Concession and Secession terms (`war__kb.md`, Internal armed conflict — sizing and resolution; confirmed by the designer 2026-12-16). **Not in this shape**: a Merger or Sanction as a peace term, an AI proposing in a treaty session.
+ 
++  - **One bundle (2026-12-27, designer).** A side sends its changes to a table as **one act**: the terms it puts, the terms it takes back, the optional terms it accepts, and whether it signs. The act can open the session itself, so the first terms no longer wait a turn. It is checked as a whole: each term against the table as it stands with the terms before it. Signing a Peace Conference inside the act is gated by the `war` Veto like any sign-off. The single acts (open, put, remove, accept) stay for AI Countries.
++  - **Own Vetoes are known before sending (2026-12-27).** The treaty Veto holders of the sending Country judge each of its terms as they will at ratification; a term they refuse cannot be sent. What the other Country's Veto holders would do now is shown, and blocks nothing.
++  - **Ceding a dependency's land (2026-12-27, designer; the condition is proposed).** In a Peace Conference an overlord may cede provinces of its dependency when that Dependency gives it the dependency's **foreign policy**. A dependency that is a party of the conference cannot be given away in it. The dependency's belief in its overlord falls (size a placeholder).
++
+   - **The negotiation screen (2026-12-25, designer; drawn by `ui__kb.md`, Negotiation Screen).**
+     - A session stays **two-sided**. Around each side are shown its **participants**, which are not all its allies: in a Peace Conference the Countries fighting on that side now (one out by a separate peace, or that never joined, is absent); in a treaty session the Countries the side's terms would bind (its bloc).
+     - **Draft**: the player's changes are saved as queued orders when the screen is left and take effect when the next turn is calculated; until then they can be edited or discarded.
+@@ -204,6 +208,9 @@ AxisGrant = { axis, terms, scope }
+ 
+ - **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. Economics reads it to scale the pull a neighbour exerts across the border in the trade-zone hub climb, and counts the border as closed below a floor (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
+ 
++- **Agreed tariff ceilings (2026-12-27, designer: "all goods decreased to 1%", or each good by itself)**: a TradeAccess term may name a ceiling for all goods and other ceilings for single goods, binding both Countries or one of them. The tariff charged across that border is never above the ceiling, whatever the State tariff or an Impose Tariff act says. A newer agreement on ceilings between the same two Countries that binds the same side replaces the older one.
++  - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(proposed; size is a placeholder)**.
++
+ ### Sanction / Dependency / Alliance
+ ```
+ Sanction   = { imposers: Set<Country> (≥1, ad hoc or great-power-backed), target, axes }
+@@ -257,7 +264,8 @@ The player-facing list of Diplomacy actions, grouped by axis and phrased in comm
+ |---|---|---|
+ | Trade Agreement | agreement | access 0–100; duration |
+ | Tariff Exemption | agreement | exemption 0–100; goods (all or chosen); duration |
+-| Impose Tariff | unilateral | tariff −100–0 (0 none, −100 prohibitive); goods (all or chosen); duration |
++| Impose Tariff | unilateral | tariff −100–0 (0 none, −100 prohibitive); goods (all or chosen), and a rate of its own for any single good (2026-12-27); duration |
++| **Tariff Agreement** (2026-12-27) | agreement | ceiling 0–100% for all goods, a ceiling of its own for any single good; binds both or one side; duration |
+ | **Embargo** | unilateral, one or more imposers | strength −100–0; target scope: the **entire Country** or **chosen Regions**; goods: **all of the market** or **chosen goods**; duration |
+ 
+ - **Embargo replaces "Trade Sanctions"** (they were the same thing). It writes a `Sanction` with the TradeAccess or ResourceExportBan axis: strength scales `throughput_cap` toward 0 on the affected edges and goods; a single chosen good at full strength is the old ResourceExportBan. Imposers are ad hoc or great-power-backed as before. Region-targeted embargoes scale their threshold by those Regions' own parameters. An Embargo also lowers the border's **openness** (Axis Bundle) — to 0 for the whole market at full strength.
+@@ -424,6 +432,7 @@ deniability cost.
+ - **2026-12-04 — proposed (Negotiation Session rev 6, Rule 31)**: AI Countries open and fill a Peace Conference with the player's own acts (designer's instruction; rules in `ai_war__kb.md`); no rule of this file changed, the pointers were corrected; the cession re-check also guards the one-shot Propose Peace (`war__kb.md`).
+ - **2026-12-07 — settled (designer; Casus Belli rev 2, Rule 32)**: a Government default on a foreign creditor's debt gives the creditor's Country a **Rights-tier CB, Restitution**; **all three proposals confirmed the same day**: the CB is event-based (a decaying modifier, Rights-tier persistence), the automatic default creates it too, and "Restitution" names the consequence. No separate Reputational Leverage penalty. Code and tests written 2026-12-07 (`polity/step.js` `readPolityQueue` calls this file's `grantCB`; not run). **Open**: the CB's magnitude (`cb.mag.default`, numbers pass); whether a debt a Merger passes to a senior opens a CB for a creditor of the lesser (not designed).
+ - **2026-12-25 — settled (designer)**: the player never walks out automatically; two-sided sessions with participants; draft until the next turn; AI one-shot proposals to the player arrive as sessions. Walk-out in code; the rest is a target.
++- **2026-12-27 — designer (Negotiation Session rev 11, Axis Bundle rev 3, Action Catalogue rev 4)**: terms are chosen as one bundle and sent once; "Put term" and "Accept" exist only on the negotiation and Peace Conference screens; trade terms go down to the single good; an overlord may cede a dependency's land where the Dependency allows it. **Proposed**: foreign policy as the condition for that, the dependency's lower belief in its overlord, how uneven tariff ceilings are valued.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-12)
+   - Data Structures > Casus Belli (CB) = 3
+   - Data Structures > Reputational Leverage = 1
+@@ -431,11 +440,11 @@ deniability cost.
+   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
+   - Data Structures > Leverage (general) = 1
+   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3
+-  - Data Structures > Negotiation Session (2026-11-10) = 10
+-  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 2
++  - Data Structures > Negotiation Session (2026-11-10) = 11
++  - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3
+   - Data Structures > Sanction / Dependency / Alliance = 3
+   - Data Structures > Cooperation / Facilitation Grant = 1
+   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1
+-  - Data Structures > Action Catalogue (2026-11-10) = 3
++  - Data Structures > Action Catalogue (2026-11-10) = 4
+   - Data Structures > Covert Faction Influence & Foreign Propaganda (settled shape 2026-11-01) = 1
+   - Rules = 12
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 6fd1ffe..c3b359b 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -288,8 +288,8 @@ Decision Log visibility (public / covert).
+ - **Escalation chip**: per (cell, need), the banded rung with momentum and
+   enter/exit thresholds; marked "acts next turn" where the one-turn lag applies.
+ - **Negotiation meter** (2026-11-10): during a diplomatic negotiation or a Peace Conference, a meter shows the **other side's satisfaction** with the current terms and a marker for its **walk-out threshold** (Diplomacy's Negotiation Session). Exact in alpha; stamped `estimated` once fog-of-war exists. A **Withdraw** button carries a tooltip warning that withdrawing ends the negotiation, that a new one must start from scratch, and, when the withdrawing Country is the stronger party, that it leaves a decaying Reputational Leverage mark.
+-  - **Where it renders (2026-12-01; confirmed 2026-12-03)**: a **Negotiations card** in the World workspace's Treaties tab, one row per Negotiation Session of the Country — the table of terms (each side's, the player's own removable), both sides' sign-offs, the meter, and for a closed session its outcome (installed or struck terms with the reason, who withdrew, the mark). Its actions are: open a negotiation, put a term (a treaty body of the Diplomacy kinds), remove one of your terms, accept the terms on the table, withdraw. The Withdraw warning above is shown by the withdraw draft before it can be queued.
+-  - **Peace Conference rows (2026-12-03, confirmed)**: a Peace Conference is a row of the same card, also reachable from the Military tab through **Open a Peace Conference** (offered for any active war between two Countries; opening is not gated). Each term shows its **class** (obligatory or optional) and whose it is; the player's own terms are removable. **Sign off** is an explicit button (editing the table signs nobody off and clears both sign-offs, shown as such), and it goes through the gating panel because the `war` Veto gates it: a refused sign-off shows the holders that refused (a message of kind "order refused"). A recipient chooses which optional terms to accept when signing off (none ticked = all). The meter shows the other side's satisfaction (its `peace_evaluation` of the obligatory terms) and walk-out threshold as for any session.
++  - **Where it renders (2026-12-01; confirmed 2026-12-03)**: a **Negotiations card** in the World workspace's Treaties tab, one row per Negotiation Session of the Country — the table of terms (each side's, the player's own removable), both sides' sign-offs, the meter, and for a closed session its outcome (installed or struck terms with the reason, who withdrew, the mark). It offers one action, **open** (designer 2026-12-27): putting, removing, accepting and withdrawing are done on the Negotiation Screen. The Withdraw warning above is shown by the withdraw draft before it can be queued.
++  - **Peace Conference rows (2026-12-03, confirmed)**: a Peace Conference is a row of the same card, also reachable from the Military tab through **Open a Peace Conference** (offered for any active war between two Countries; opening is not gated). Each term shows its **class** (obligatory or optional) and whose it is; the player's own terms are removable. **Sign off** is an explicit choice on the screen (editing the table signs nobody off and clears both sign-offs, shown as such), and it goes through the gating panel because the `war` Veto gates it: a refused sign-off shows the holders that refused (a message of kind "order refused"). A recipient chooses which optional terms to accept when signing off (none ticked = all). The meter shows the other side's satisfaction (its `peace_evaluation` of the obligatory terms) and walk-out threshold as for any session.
+   - **White Peace (2026-12-03, designer)**: when the table holds no obligatory term and no accepted optional term, the row is headed **White Peace** instead of an empty list, with the explanation: *"Both sides end the war with no terms: no province changes owner, no treaty is made, and every occupation ends so that occupied provinces return to the control of their owners."* It can be signed off like any other table. A table that holds only optional terms reads **White Peace unless an optional term is accepted**. The label is drawn from War's derived `white_peace` readout; the UI never shows this case as a lack of terms and never explains the shared session mechanic (Rule 13).
+ 
+ ### Scope Breakdown (2026-12-27)
+@@ -302,14 +302,28 @@ Designer: when looking at a cell, a Region or the whole Empire, the player sees
+ - Amounts are those of the last market phase; before the first turn the panel says so.
+ 
+ ### Negotiation Screen (2026-12-25)
+-A modal screen for one Negotiation Session, opened from the Negotiations card, a message or the Country card. The Peace Conference uses the same screen (plus optional-term choices, White Peace and the `war` Veto on sign-off).
+-- **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session).
+-- **Table ledger**: every term, who put it, obligatory or optional, its status (on the table, in your draft, signed, optional accepted) and its weight.
++A modal screen for the talks with one Country, or for the Peace Conference of one war. Opened from the Diplomacy workspace, the Country card, the map menu or a debate; it needs no open session, because sending the first terms opens it. **"Put term" and "Accept" exist nowhere else** (designer 2026-12-27).
++- **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session), and their approval: **0% = they leave the talks, 100% = they sign** (an AI Government signs by itself at 100%).
++- **On the table**: every term, who put it, obligatory or optional (Peace Conference), and how much it moves each side's approval. Your own terms can be taken off or changed; the other side's optional terms can be accepted.
++- **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties the rebels want, and secession). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
++  - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
++  - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
++- **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it.
++- **What this changes**: for each drafted term, its numbers now and after, and a sentence on where it leads; then for the whole table border openness and the four Leverages of both sides, and on demand a simulated next turn.
+ - **Leverage**: the four categories, never summed; each expands to its five strongest factors.
+-- **Cession** (Peace Conference only): select provinces on the screen's map or in a list, or **Cede all**; only provinces of the two parties are listed. A multi-selection is one expandable ledger row.
+-- **Terms in plain language**: each kind and axis is written as what it does to whom ("Force them to recognise your culture and language as official"), never as a kind-and-axis code.
+-- **Direct effects**: beside a term, what it changes for both sides: border openness and Leverage at once; production and income from a simulated turn, filled in after and labelled "next turn". A term with no computable effect states what it forbids or permits.
+-- **Draft**: **Save draft** (also on leaving) keeps the changes as queued orders, applied when the next turn is calculated; **Discard draft** removes them.
++- **Terms in plain language**: each kind and axis is written as what it does to whom, never as a kind-and-axis code.
++- **Blocked**: a term that cannot be put, or that your own Veto holders refuse, is red with the reason or their names; **Send is off** until it is gone. A Peace Conference your `war` Veto holders refuse to sign can still be discussed, but not signed.
++- **At the foot**: **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. In a treaty session sending terms signs them; in a Peace Conference signing is a tick of its own. **Leave the talks** shows its cost first.
++
++### Foreign Action Screen (2026-12-27)
++A modal screen for everything your Country does toward another one **without its consent**, opened from the same places. It follows the same steps: tick, set, see the consequences, send once.
++- **Trade**: a tariff on their goods and an embargo, each for all goods with a breakdown per good; the embargo also for chosen Regions of theirs.
++- **Pressure**: close the border to workers, deny recognition of their causes for war, end treaties you have with them (each names what breaking it costs).
++- **Goodwill**: money for better relations, a gift of goods from one of your provinces. The sliders end at what you hold, and at the point where more has no effect.
++- **Rebels and dependencies**: recognise or guarantee their rebels, impose titular Nations on a dependency. Listed only where it applies.
++- **Covert**: propaganda and influence in one of their Regions, with the labour needed to have an effect.
++- **What this changes**: the treasury, tariffs, border openness, goodwill, Leverage and the causes for war they would hold, now and after, for the whole bundle.
++- An act that a Veto holder refuses is red with their names, and Send is off until it is gone.
+ 
+ ### Debate Screen (2026-12-26)
+ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut in Apparatus.
+@@ -498,7 +512,7 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+ 53. **There is no Actions button: actions are a context menu on right click on the map (2026-12-24).** Your own province offers every group except Foreign; a foreign one offers Foreign and Military. Military actions are the same on both, except the diplomatic ones (declare war, propose peace, Peace Conference), which show on foreign land only.
+ 54. **Merge order: pick the meeting province and drag armies into the merge list (2026-12-24).**
+ 55. **Provinces are moved between Regions by painting them on the map (2026-12-24)**; the veto verdict shows before the order is queued.
+-56. **The Negotiation Session and the Peace Conference have their own modal screen; leaving it keeps a draft that the next turn applies (2026-12-25).**
++56. **The Negotiation Session and the Peace Conference have their own modal screen; leaving it keeps the draft, and only a sent draft is applied by the next turn (2026-12-25; sending apart from saving 2026-12-27).**
+ 57. **Diplomacy news raises a badge only for something new (2026-12-25).**
+ 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
+ 59. **The run slider ends in ∞ after 100 (2026-12-25).**
+@@ -553,9 +567,10 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Allocation Dial (the generic dial widget — settled 2026-11-03) = 1
+   - Data Structures > Threshold Meter (fixed-threshold actions) = 1
+   - Data Structures > Event Draft (staged pipeline for events) = 1
+-  - Data Structures > Analysis Widgets = 3
++  - Data Structures > Analysis Widgets = 4
+   - Data Structures > Scope Breakdown (2026-12-27) = 2
+-  - Data Structures > Negotiation Screen (2026-12-25) = 1
++  - Data Structures > Negotiation Screen (2026-12-25) = 2
++  - Data Structures > Foreign Action Screen (2026-12-27) = 1
+   - Data Structures > Debate Screen (2026-12-26) = 4
+   - Data Structures > Workspace Specs = 11
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+diff --git a/src/modules/diplomacy/negotiation.js b/src/modules/diplomacy/negotiation.js
+index 0eebb67..73de0ba 100644
+--- a/src/modules/diplomacy/negotiation.js
++++ b/src/modules/diplomacy/negotiation.js
+@@ -10,12 +10,12 @@
+ // Placeholders: `neg.walkoutGap`, `neg.withdrawMark` (tuning file; code defaults as a fallback); `neg.peace.relief`, `neg.peace.cede` (the Veto impact of signing off a peace deal: code defaults only, not yet in the tuning file).
+ import { stance, approves } from '../../kernel/stance.js'
+ import { gate } from '../../engine/engine.js'
+-import { D, KINDS, ALLIANCE_TIERS, isCountry } from './common.js'
++import { D, KINDS, ALLIANCE_TIERS, isCountry, treatiesOf } from './common.js'
+ import { reputation, addReputation, leverage } from './readouts.js'
+ import { treatyValue, ratify, installTreaty } from './treaties.js'
+ import { mergerCheck, executeMerger, lesserOf } from './merger.js'
+ 
+-export const NEG_DEFAULTS = { 'neg.walkoutGap': 2, 'neg.withdrawMark': 1, 'neg.peace.relief': 0.2, 'neg.peace.cede': 0.3 }
++export const NEG_DEFAULTS = { 'neg.walkoutGap': 2, 'neg.withdrawMark': 1, 'neg.peace.relief': 0.2, 'neg.peace.cede': 0.3, 'neg.cedeDependent': 0.5 }
+ export const negKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? NEG_DEFAULTS[k]
+ export const CHAIN = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']            // a higher link covers the lower ones; Coalition and Guarantee stand outside the chain
+ export const PEACE_KINDS = ['Cede', 'Dependency', 'Alliance', 'Confederation', 'Cooperation', 'Demand', 'Sanction']      // no Merger as a peace term (alpha); Demand and Sanction added 2026-12-15, confirmed
+@@ -43,6 +43,10 @@ const fail = reason => ({ ok: false, reasons: [reason] })
+ const warOf = (ctx, n) => ctx.state.war.wars.find(w => w.id === n.war)
+ const canSign = n => isPeace(n) || tableOf(n).length > 0                       // a peace conference may conclude on an empty table (a white peace)
+ 
++/** The Countries whose land `party` may cede in a conference with `other`: itself, and each dependency whose foreign policy it holds (a party of the conference is not given away in it). */
++export const landOf = (ctx, party, other) => [party, ...treatiesOf(ctx).filter(t => t.kind === 'Dependency' && t.overlord === party && t.subject !== other && (t.axes ?? []).some(g => g.axis === 'ForeignPolicy')).map(t => t.subject)]
++const cedable = (ctx, n, s) => { const by = otherOf(n, s.recipient); return landOf(ctx, by, s.recipient).includes(ctx.state.world.provinces[s.province]?.owner) }
++
+ /** Is this term acceptable on the table of `n` when put by `by`? (the proposeTreaty checks, plus the alliance chain and the duplicate rule; for a peace session Cede terms and the class) */
+ export function checkTerm(ctx, n, by, spec) {
+   const other = otherOf(n, by), s = spec, peace = isPeace(n)
+@@ -55,9 +59,9 @@ export function checkTerm(ctx, n, by, spec) {
+   else if (!KINDS.includes(s.kind) || s.kind === 'Sanction') return fail('a term is a Dependency, Alliance, Confederation, Cooperation or Merger (a Sanction is imposed, not negotiated)')
+   if (['Demand', 'Sanction'].includes(s.kind) && !(s.axes ?? []).length) return fail(`a ${s.kind} needs at least one axis`)
+   if (s.kind === 'Alliance' && s.tier === 'Coalition' && !(isCountry(ctx, s.against) && ![by, other].includes(s.against))) return fail('a Coalition needs a goal: a third Country it is against')
+-  if (s.kind === 'Cede') { const from = s.recipient === by ? other : by
++  if (s.kind === 'Cede') {
+     if (![by, other].includes(s.recipient)) return fail('the recipient of a cession must be a party')
+-    if (ctx.state.world.provinces[s.province]?.owner !== from) return fail('the province must belong to the other party of the cession') }
++    if (!cedable(ctx, n, s)) return fail('the province must belong to the other party of the cession, or to a dependency whose foreign policy it holds') }
+   if (s.kind === 'Alliance' && !ALLIANCE_TIERS.includes(s.tier)) return fail('unknown alliance tier')
+   if (!(s.axes ?? []).every(g => ctx.ruleset.axes?.[g.axis] && !ctx.ruleset.axes[g.axis].postAlpha)) return fail('unknown or post-alpha axis')
+   if (s.kind === 'Alliance' && s.tier === 'Guarantee' && ![by, other].includes(s.guarantor)) return fail('the guarantor must be a party')
+@@ -71,10 +75,11 @@ export function checkTerm(ctx, n, by, spec) {
+   if (tableOf(n).some(t => sameTerm(t.spec, s) && (t.by === by || !['Demand', 'Sanction'].includes(s.kind)))) return fail('an identical term is on the table')
+   return { ok: true } }
+ 
+-/** The peace terms in the shape `peaceEvaluation` and `enactPeace` read: {cede: [{province, from, to}], treaties: [Proposal view]}. */
+-export function peaceTerms(n, terms) {
++/** The peace terms in the shape `peaceEvaluation` and `enactPeace` read: {cede: [{province, from, to, by?}], treaties: [Proposal view]}. With `ctx`, `from` is the owner of a dependency's province and `by` the overlord that gives it. */
++export function peaceTerms(n, terms, ctx) {
+   const cede = [], treaties = []
+-  for (const t of terms) { if (t.spec.kind === 'Cede') cede.push({ province: t.spec.province, from: otherOf(n, t.spec.recipient), to: t.spec.recipient }); else treaties.push(asProposal(n, t)) }
++  for (const t of terms) { if (t.spec.kind === 'Cede') { const by = otherOf(n, t.spec.recipient), owner = ctx?.state.world.provinces[t.spec.province]?.owner ?? by, lent = owner !== by && owner !== t.spec.recipient && landOf(ctx, by, t.spec.recipient).includes(owner)
++    cede.push({ province: t.spec.province, from: lent ? owner : by, to: t.spec.recipient, ...(lent ? { by } : {}) }) } else treaties.push(asProposal(n, t)) }
+   return { cede, treaties } }
+ const obligatory = n => tableOf(n).filter(t => classOf(t) === 'obligatory')
+ /** The deal as `me` would sign it: every obligatory term, `me`'s own optional terms, and the other side's optional terms that `me` names (`named` null = all of them). */
+@@ -85,7 +90,7 @@ const dealOf = (n, me, named) => tableOf(n).filter(t => classOf(t) === 'obligato
+ export function satisfaction(ctx, n, country) {
+   const other = otherOf(n, country)
+   if (isInternal(n)) return ctx.derive.war.internalSatisfaction(n.war, country, internalTerms(tableOf(n)))
+-  if (isPeace(n)) return ctx.derive.war.peaceEvaluation(country, other, peaceTerms(n, obligatory(n)))
++  if (isPeace(n)) return ctx.derive.war.peaceEvaluation(country, other, peaceTerms(n, obligatory(n), ctx))
+   const ps = tableOf(n).map(t => asProposal(n, t)); if (!ps.length) return 0
+   const modifier = party => 1 + ctx.T('treaty.rep') * reputation(ctx, party, other)
+   return ps.reduce((s, p) => s + stance(country, p, ctx, { selfInterest: party => treatyValue(ctx, party, p), modifier }), 0) / ps.length }
+@@ -126,11 +131,13 @@ export const STALE_CEDE = 'the province no longer belongs to the ceding side'
+ /** A concluded Peace Conference: the obligatory terms and the optional terms their recipient accepted are installed (treaties here, cessions and the end of the war by `services.war.enactPeace`); no treaty Veto ratification, as for the one-shot proposal.
+  *  Cession re-check (2026-12-03): a Cede whose province no longer belongs to the ceding side is struck with its reason, the rest is installed. */
+ function concludePeace(ctx, n) {
+-  const w = warOf(ctx, n), P = ctx.state.world.provinces, chosen = tableOf(n).filter(t => classOf(t) === 'obligatory' || n.optIn?.[t.id])
+-  const stale = t => t.spec.kind === 'Cede' && P[t.spec.province]?.owner !== otherOf(n, t.spec.recipient), taken = chosen.filter(t => !stale(t))
++  const w = warOf(ctx, n), chosen = tableOf(n).filter(t => classOf(t) === 'obligatory' || n.optIn?.[t.id])
++  const stale = t => t.spec.kind === 'Cede' && !cedable(ctx, n, t.spec), taken = chosen.filter(t => !stale(t))
+   const result = tableOf(n).map(t => (taken.includes(t) ? { term: t.id, installed: true } : { term: t.id, installed: false, reason: chosen.includes(t) ? STALE_CEDE : 'optional term not accepted' }))
+   for (const t of taken) if (t.spec.kind !== 'Cede') enact(ctx, asProposal(n, t))
+-  ctx.services.war.enactPeace(w, { cede: peaceTerms(n, taken).cede, treaties: [] })
++  const cede = peaceTerms(n, taken, ctx).cede
++  ctx.services.war.enactPeace(w, { cede, treaties: [] })
++  for (const pair of new Set(cede.filter(x => x.by).map(x => `${x.from}|${x.by}`))) { const [dependent, overlord] = pair.split('|'); addReputation(ctx, dependent, overlord, -negKey(ctx, 'neg.cedeDependent'), 'gave-away-our-land') }
+   n.state = 'concluded'; n.closed = ctx.state.meta.turn; n.result = result }
+ /** A concluded conference of an internal war: the Concessions become law and the bloc stands down, or secedes. */
+ function concludeInternal(ctx, n) {
+@@ -142,7 +149,7 @@ function aiOptIn(ctx, n) {
+   n.optIn ??= {}
+   for (const t of tableOf(n).filter(x => classOf(x) === 'optional')) { const r = otherOf(n, t.by)
+     if (ctx.state.countries[r].isPlayer) continue
+-    n.optIn[t.id] = approves(ctx.derive.war.peaceEvaluation(r, t.by, peaceTerms(n, [...obligatory(n), t])), ctx) } }
++    n.optIn[t.id] = approves(ctx.derive.war.peaceEvaluation(r, t.by, peaceTerms(n, [...obligatory(n), t], ctx)), ctx) } }
+ 
+ /** An AI Country's one-shot offer to the player, put on the pair's treaty table instead (ai_diplomacy kb, Rule 13). False when the table cannot take it: it then stays a proposal. */
+ export function offerToPlayer(ctx, from, params) {
+@@ -192,6 +199,42 @@ export function negotiationReadout(ctx, id, viewer) {
+     meter: open && me ? { other: n[them], satisfaction: sat[them], walkout: n.walkout[them], accepted: n.accepted[them], stamp: 'live' } : null } }
+ export const negotiationsOf = (ctx, country) => Object.values(NEG(ctx)).filter(n => [n.a, n.b].includes(country)).map(n => negotiationReadout(ctx, n.id, country))
+ 
++/** Signs `me` off; in a Peace Conference `named` lists the other side's optional terms it accepts (none given = all). */
++function sign(n, me, named) {
++  n.accepted[sideOf(n, me)] = true; if (!isPeace(n)) return
++  n.optIn ??= {}; const set = Array.isArray(named) ? new Set(named) : null
++  for (const t of tableOf(n)) if (t.by !== me && classOf(t) === 'optional') n.optIn[t.id] = set ? set.has(t.id) : true }
++/** What signing this Peace Conference costs and relieves one cell of the signer: the end of the war, and the share of its Region given away. */
++function signImpact(ctx, n, me, named, key) {
++  const c = ctx.state.polity?.cells?.[key]; if (!n || !c) return { cost: 0, relief: 0 }
++  if (isInternal(n)) { const i = ctx.derive.war.internalPeaceImpact(n.war, internalTerms(tableOf(n)), key, negKey(ctx, 'neg.peace.cede')); return { cost: i.cost, relief: Math.min(1, negKey(ctx, 'neg.peace.relief') + i.relief) } }
++  const given = new Set(peaceTerms(n, dealOf(n, me, Array.isArray(named) ? new Set(named) : null), ctx).cede.filter(x => x.from === me).map(x => x.province)), provs = ctx.derive.worldmap.regionProvinces(c.region)
++  const share = provs.length ? provs.filter(p => given.has(p)).length / provs.length : 0
++  return { cost: Math.min(1, negKey(ctx, 'neg.peace.cede') * share), relief: negKey(ctx, 'neg.peace.relief') } }
++
++/** The session a bundle of `me` speaks to, as a copy that may be changed: {n}, with `n.id` null when sending would open it, or {reason}. */
++export function bundleSession(ctx, me, p) {
++  const copy = n => ({ n: { ...n, terms: { a: [...n.terms.a], b: [...n.terms.b] }, accepted: { ...n.accepted }, optIn: { ...n.optIn } } }), all = Object.values(NEG(ctx)).filter(n => n.state === 'open')
++  const walk = ctx.T('stance.approve') - negKey(ctx, 'neg.walkoutGap'), blank = extra => ({ n: { id: null, a: me, state: 'open', opened: ctx.state.meta.turn, terms: { a: [], b: [] }, accepted: { a: false, b: false }, walkout: { a: walk, b: walk }, optIn: {}, ...extra } })
++  if (p?.id) { const n = all.find(x => x.id === p.id && sideOf(x, me)); return n ? copy(n) : { reason: 'no such open negotiation of yours' } }
++  if (p?.war) { const w = ctx.state.war.wars.find(x => x.id === p.war)
++    if (!w || !w.active || w.ended || ![w.a, w.b].includes(me) || !isCountry(ctx, w.a) || !(w.internal ? ctx.state.war.blocs?.[w.b]?.status === 'active' : isCountry(ctx, w.b))) return { reason: 'no such active war of yours' }
++    const n = all.find(x => isPeace(x) && x.war === w.id); return n ? copy(n) : blank({ b: w.a === me ? w.b : w.a, kind: 'peace', war: w.id, ...(w.internal ? { internal: true } : {}) }) }
++  if (!isCountry(ctx, p?.with) || p.with === me) return { reason: 'unknown or self counterpart' }
++  const n = all.find(x => !isPeace(x) && sideOf(x, me) && sideOf(x, p.with)); return n ? copy(n) : blank({ b: p.with, kind: 'treaty' }) }
++/** Puts the bundle's changes on the table `n` (it is changed), each term checked against the table as it then stands. Returns what could not be done: [{put | remove, reason}]. */
++export function layBundle(ctx, n, me, p, nextId) {
++  const bad = [], side = sideOf(n, me)
++  for (const id of p.remove ?? []) { if (n.terms[side].some(t => t.id === id)) n.terms[side] = n.terms[side].filter(t => t.id !== id); else bad.push({ remove: id, reason: 'no such term of yours on the table' }) }
++  ;(p.put ?? []).forEach((raw, i) => { const spec = pickSpec(raw, me, isPeace(n)), r = checkTerm(ctx, n, me, spec), rank = chainIndex(spec); if (!r.ok) return bad.push({ put: i, reason: r.reasons?.[0] ?? 'not possible' })
++    if (rank >= 0) for (const s of ['a', 'b']) n.terms[s] = n.terms[s].filter(t => !(chainIndex(t.spec) >= 0 && chainIndex(t.spec) < rank))
++    n.terms[side].push({ id: nextId ? nextId() : `draft:${i}`, by: me, spec, turn: ctx.state.meta.turn }) })
++  return bad }
++/** Would `country`'s own side ratify this term of a treaty session now? {ok, reason?, holders?}: its treaty Veto holders and whoever holds its foreign policy. Its Government is taken as willing. */
++export function wouldRatify(ctx, n, country, t) {
++  if (isPeace(n)) return { ok: true }
++  return ratify(ctx, { ...asProposal(n, t), from: otherOf(n, country), to: country, accepted: true }) }
++
+ export function registerNegotiationActions(reg) {
+   const base = { module: 'diplomacy', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [] }
+   const mine = (ctx, a) => { const n = NEG(ctx)[a.params?.id]; return n && n.state === 'open' && [n.a, n.b].includes(a.actor.country) ? n : null }
+@@ -229,16 +272,22 @@ export function registerNegotiationActions(reg) {
+   // ending the war relieves their cells (`neg.peace.relief`), a province the signer cedes costs the cells of the Region it lies in (`neg.peace.cede` x the ceded share of the Region's provinces).
+   reg.register({ ...base, id: 'acceptTerms',
+     gateDomain: (ctx, a) => (peaceOf(ctx, a) ? 'war' : null),
+-    impact: (ctx, a, key) => { const n = peaceOf(ctx, a), c = ctx.state.polity?.cells?.[key]; if (!n || !c) return { cost: 0, relief: 0 }
+-      const me = a.actor.country, named = Array.isArray(a.params.terms) ? new Set(a.params.terms) : null
+-      if (isInternal(n)) { const i = ctx.derive.war.internalPeaceImpact(n.war, internalTerms(tableOf(n)), key, negKey(ctx, 'neg.peace.cede')); return { cost: i.cost, relief: Math.min(1, negKey(ctx, 'neg.peace.relief') + i.relief) } }
+-      const given = new Set(peaceTerms(n, dealOf(n, me, named)).cede.filter(x => x.from === me).map(x => x.province)), provs = ctx.derive.worldmap.regionProvinces(c.region)
+-      const share = provs.length ? provs.filter(p => given.has(p)).length / provs.length : 0
+-      return { cost: Math.min(1, negKey(ctx, 'neg.peace.cede') * share), relief: negKey(ctx, 'neg.peace.relief') } },
++    impact: (ctx, a, key) => signImpact(ctx, peaceOf(ctx, a), a.actor.country, a.params.terms, key),
+     validate: (ctx, a) => { const n = mine(ctx, a); return n ? (canSign(n) ? { ok: true } : fail('the table is empty')) : fail('no such open negotiation of yours') },
+-    apply: (ctx, a) => { const n = mine(ctx, a), me = a.actor.country; n.accepted[sideOf(n, me)] = true
+-      if (isPeace(n)) { n.optIn ??= {}; const named = Array.isArray(a.params.terms) ? new Set(a.params.terms) : null
+-        for (const t of tableOf(n)) if (t.by !== me && classOf(t) === 'optional') n.optIn[t.id] = named ? named.has(t.id) : true } } })
++    apply: (ctx, a) => sign(mine(ctx, a), a.actor.country, a.params.terms) })
++  // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; `with` / `war` use the open session or open one.
++  reg.register({ ...base, id: 'sendTerms',
++    gateDomain: (ctx, a) => { const p = a.params ?? {}; return p.sign && isPeace(bundleSession(ctx, a.actor.country, p).n ?? {}) ? 'war' : null },
++    impact: (ctx, a, key) => { const { n } = bundleSession(ctx, a.actor.country, a.params); if (n) layBundle(ctx, n, a.actor.country, a.params); return signImpact(ctx, n, a.actor.country, a.params.optional, key) },
++    validate: (ctx, a) => { const p = a.params ?? {}, me = a.actor.country, { n, reason } = bundleSession(ctx, me, p); if (!n) return fail(reason)
++      const bad = layBundle(ctx, n, me, p); if (bad.length) return { ok: false, reasons: bad.map(x => x.reason) }
++      if (!p.put?.length && !p.remove?.length && !p.sign) return fail('nothing to send')
++      return p.sign && !canSign(n) ? fail('the table is empty') : { ok: true } },
++    apply: (ctx, a) => { const p = a.params, me = a.actor.country, view = bundleSession(ctx, me, p).n; if (!view) return
++      const n = NEG(ctx)[view.id] ?? (view.kind === 'peace' ? fresh(ctx, a, view.b, { kind: 'peace', war: view.war, optIn: {}, ...(view.internal ? { internal: true } : {}) }) : fresh(ctx, a, view.b, { kind: 'treaty' }))
++      NEG(ctx)[n.id] = n
++      if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me) }
++      if (p.sign && canSign(n)) sign(n, me, p.optional) } })
+   reg.register({ ...base, id: 'withdrawNegotiation',
+     validate: (ctx, a) => (mine(ctx, a) ? { ok: true } : fail('no such open negotiation of yours')),
+     apply: (ctx, a) => withdraw(ctx, mine(ctx, a), a.actor.country, 'withdrawn') })
+diff --git a/src/modules/diplomacy/tradeActs.js b/src/modules/diplomacy/tradeActs.js
+index 948be5e..d302489 100644
+--- a/src/modules/diplomacy/tradeActs.js
++++ b/src/modules/diplomacy/tradeActs.js
+@@ -20,13 +20,24 @@ export function tariffExemption(ctx, a, b, good = null) {
+ export const tradeAccess = (ctx, a, b) => (!a || !b || a === b ? 0 : Math.max(0, ...tradeTerms(ctx, a, b).filter(t => t.access > 0).map(t => clamp01(t.access / 100))))
+ const meanOver = (ctx, f) => { const gs = goodsOf(ctx); return gs.length ? gs.reduce((s, g) => s + f(g), 0) / gs.length : f(null) }
+ 
++/** The agreed ceiling on what `country` charges on `good` crossing its border with `other`, 0..1; null without one. A term's `goodCaps[good]` stands before its `tariffCap`; `of` names the one Country it binds (absent = both). */
++export function tariffCeiling(ctx, country, other, good) {
++  const caps = tradeTerms(ctx, country, other).filter(t => !t.of || t.of === country).map(t => t.goodCaps?.[good] ?? t.tariffCap).filter(x => typeof x === 'number')
++  return caps.length ? clamp01(Math.min(...caps) / 100) : null }
++export const hasCeiling = terms => typeof terms?.tariffCap === 'number' || Object.keys(terms?.goodCaps ?? {}).length > 0
++/** How far a ceiling term would lower the mean tariff `country` charges `other` today, 0..1. */
++export function ceilingCut(ctx, country, other, terms) {
++  if (!hasCeiling(terms) || (terms.of && terms.of !== country)) return 0
++  const gs = goodsOf(ctx); return gs.reduce((s, g) => { const cap = terms.goodCaps?.[g] ?? terms.tariffCap; return s + (typeof cap === 'number' ? Math.max(0, tariffRate(ctx, country, other, g) - clamp01(cap / 100)) : 0) }, 0) / (gs.length || 1) }
++
+ /** The State tariff rate `country` charges on goods crossing between it and `other`, 0..1.
+  *  `role` 'export' (its own goods leaving, the dial only) or 'import' (the other's goods entering: the dial plus the live Impose Tariff acts it holds against `other`).
+- *  Tariff Exemptions between the pair scale it down. `good` null = the mean over the ruleset goods. */
++ *  Tariff Exemptions between the pair scale it down; an agreed ceiling is never passed. `good` null = the mean over the ruleset goods. */
+ export function tariffRate(ctx, country, other, good = null, role = 'import') {
+   if (!country || !other || country === other) return 0
+   const dial = ctx.state.economy?.tariffs?.[country] ?? 0
+-  const one = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other && covers(x.goods, g)).reduce((s, x) => s + x.rate, 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
++  const rate = g => clamp01((ctx.state.economy?.goodTariffs?.[country]?.[g] ?? dial) + (role === 'import' ? impositions(ctx).filter(x => x.imposer === country && x.target === other).reduce((s, x) => s + (x.rates?.[g] ?? (covers(x.goods, g) ? x.rate : 0)), 0) : 0)) * (1 - tariffExemption(ctx, country, other, g))
++  const one = g => Math.min(rate(g), tariffCeiling(ctx, country, other, g) ?? 1)
+   return good !== null ? one(good) : meanOver(ctx, one) }
+ 
+ /** Turn sweep: lapsed Impose Tariff acts leave the list, lapsed agreements end (endedBy 'expiry'). */
+@@ -45,10 +56,12 @@ export function registerTradeActions(reg) {
+       if (!isCountry(ctx, p.target) || p.target === a.actor.country) return { ok: false, reasons: ['unknown target'] }
+       if (!(typeof p.tariff === 'number' && p.tariff >= -100 && p.tariff <= 0)) return { ok: false, reasons: ['tariff must be a number from -100 (prohibitive) to 0 (lifted)'] }
+       if (!goodsListOk(ctx, p.goods)) return { ok: false, reasons: ['goods must be a non-empty list of known goods'] }
++      if (!Object.entries(p.rates ?? {}).every(([g, r]) => ctx.ruleset.goods?.[g] && typeof r === 'number' && r >= -100 && r <= 0)) return { ok: false, reasons: ['a rate for a single good must name a known good and lie between -100 and 0'] }
+       return durationOk(p.duration) ? { ok: true } : { ok: false, reasons: ['duration must be a whole number of turns'] } },
+-    apply: (ctx, a) => { const p = a.params, turn = turnOf(ctx), list = (D(ctx).tariffActs ??= [])
++    // `rates` {good: -100..0}: a rate of its own for a single good, in place of `tariff`
++    apply: (ctx, a) => { const p = a.params, turn = turnOf(ctx), rates = Object.fromEntries(Object.entries(p.rates ?? {}).map(([g, r]) => [g, -r / 100])), list = (D(ctx).tariffActs ??= [])
+       D(ctx).tariffActs = list.filter(x => !(x.imposer === a.actor.country && x.target === p.target))          // one act per (imposer, target): a new one replaces the old; 0 lifts it
+-      if (p.tariff < 0) D(ctx).tariffActs.push({ id: ctx.nextId('ta'), imposer: a.actor.country, target: p.target, rate: -p.tariff / 100, goods: p.goods ?? null, since: turn, until: p.duration ? turn + p.duration : null })
++      if (p.tariff < 0 || Object.values(rates).some(r => r > 0)) D(ctx).tariffActs.push({ id: ctx.nextId('ta'), imposer: a.actor.country, target: p.target, rate: -p.tariff / 100, goods: p.goods ?? null, ...(p.rates ? { rates } : {}), since: turn, until: p.duration ? turn + p.duration : null })
+       ctx.bump() } })
+   // The two agreements are proposeTreaty with kind Cooperation; the wrappers only build its params so the catalogue (and the AI) have named actions.
+   const agreement = (id, term, field) => { const build = a => { const p = a.params ?? {}; return { ...a, type: 'proposeTreaty', params: { to: p.to, kind: 'Cooperation', axes: [{ axis: 'TradeAccess', terms: { [field]: p[field], ...(term === 'exemption' && p.goods ? { goods: p.goods } : {}) } }], ...(p.duration ? { duration: p.duration } : {}) } } }
+diff --git a/src/modules/diplomacy/treaties.js b/src/modules/diplomacy/treaties.js
+index 88d867d..02dc4b0 100644
+--- a/src/modules/diplomacy/treaties.js
++++ b/src/modules/diplomacy/treaties.js
+@@ -4,6 +4,7 @@ import { goodwill, coalitionRejection } from './relations.js'
+ import { stance, approves } from '../../kernel/stance.js'
+ import { D, KINDS, ALLIANCE_TIERS, NON_AGGRESSION, treatiesOf, partiesOf, isCountry, countryIds, sum } from './common.js'
+ import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverreach, bestCBRank, externallyRecognised, activeCBs, treatyTier, greatPowerBacked } from './readouts.js'
++import { ceilingCut, hasCeiling } from './tradeActs.js'
+ import { mergerTreatyValue, mergerCheck, executeMerger, lesserOf } from './merger.js'
+ const W = ctx => ctx.state.war
+ 
+@@ -30,7 +31,8 @@ export function treatyValue(ctx, party, p) {
+       return T('treaty.pact') - T('treaty.pactBurden') + enemy - T('treaty.axisBurden') * n }
+     case 'Dependency': return p.overlord === party ? T('treaty.axisGain') * n : T('treaty.depBenefit') - T('treaty.axisBurden') * n
+     case 'Confederation': return T('treaty.conf') + enemy - T('treaty.axisBurden') * n * T('treaty.confAxisShare')
+-    case 'Cooperation': return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length)
++    case 'Cooperation': { const caps = (p.axes ?? []).filter(g => g.axis === 'TradeAccess' && hasCeiling(g.terms))                 // tariff ceilings: what the other side cuts less what this side cuts
++      return T('treaty.coop') * Math.max(1, (p.cooperation ?? []).length) + (ctx.ruleset?.tuning?.['treaty.tariffShare']?.value ?? 2) * sum(caps.map(g => ceilingCut(ctx, other, party, g.terms) - ceilingCut(ctx, party, other, g.terms))) }
+     case 'MilitaryAccess': return p.grantor === party ? enemy - (ctx.ruleset?.tuning?.['treaty.access.burden']?.value ?? 0.05) : (ctx.ruleset?.tuning?.['treaty.access.benefit']?.value ?? 0.2)
+     case 'Demand': return p.to === party ? -T('treaty.axisBurden') * Math.max(1, n) : T('treaty.axisGain') * Math.max(1, n)         // a Demand: the target grants the axes, the demander gains them
+     case 'Merger': return mergerTreatyValue(ctx, party, p)                                                           // the senior gains with the strategic benefits; the lesser loses its state, pressed by Leverage (merger.js)
+@@ -61,6 +63,8 @@ function supersede(ctx, t) {
+   const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? []])
+   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))
+   const twin = held.find(o => terms(o) === terms(t)); if (twin) return twin
++  const ceilings = x => (x.axes ?? []).filter(g => hasCeiling(g.terms)).map(g => g.terms.of ?? '').join('|')
++  if ((t.axes ?? []).some(g => hasCeiling(g.terms))) for (const o of held) if ((o.axes ?? []).some(g => hasCeiling(g.terms)) && ceilings(o) === ceilings(t)) o.status = 'replaced'      // new tariff ceilings for the same side
+   if (ladder) for (const o of held) o.status = 'replaced'
+   return null }
+ 
+diff --git a/src/modules/war/module.js b/src/modules/war/module.js
+index 06edc1d..fb02cba 100644
+--- a/src/modules/war/module.js
++++ b/src/modules/war/module.js
+@@ -25,7 +25,7 @@ export function warScore(ctx, side) {
+     if (e.side === side && target !== side) s += k; else if (e.side !== side && target === side) s -= k } return s }
+ export function peaceEvaluation(ctx, side, enemy, terms) {                                           // willingness to ACCEPT peace: weak/exhausted -> yes, strong + terms costly -> no; WarScore is only the modifier
+   const own = sum(Object.values(W(ctx).armies).filter(a => a.owner === side).map(a => armyStrength(ctx, a))), foe = sum(Object.values(W(ctx).armies).filter(a => a.owner === enemy).map(a => armyStrength(ctx, a)))
+-  const myProvs = Object.values(ctx.state.world.provinces).filter(p => p.owner === side).length || 1, cede = (terms.cede ?? []).filter(c => c.from === side).length / myProvs, gain = (terms.cede ?? []).filter(c => c.to === side).length / myProvs
++  const myProvs = Object.values(ctx.state.world.provinces).filter(p => p.owner === side).length || 1, cede = (terms.cede ?? []).filter(c => (c.by ?? c.from) === side).length / myProvs, gain = (terms.cede ?? []).filter(c => c.to === side).length / myProvs
+   return stance(side, terms, ctx, { selfInterest: () => (0.5 - own / (own + foe + 1e-9)) + ctx.T('war.peace.exh') * countryExhaustion(ctx, side) - ctx.T('war.peace.cede') * cede + ctx.T('war.peace.cede') * gain - ctx.T('war.peace.treaty') * (terms.treaties ?? []).filter(t => (t.kind === 'Dependency' ? t.subject : t.kind === 'Demand' ? t.to : t.kind === 'Sanction' ? t.target ?? t.to : t.target) === side).length,
+     modifier: () => 1 + ctx.T('war.peace.scoreWeight') * Math.tanh(warScore(ctx, side) / 50) }) }
+ /** A ratified peace: its treaty terms are installed, its cessions change the province owner (Regions re-derive at step 8), the Occupation of both sides is removed and the war ends.
+diff --git a/tests/send_terms.test.js b/tests/send_terms.test.js
+new file mode 100644
+index 0000000..c552270
+--- /dev/null
++++ b/tests/send_terms.test.js
+@@ -0,0 +1,81 @@
++// One bundle of terms (diplomacy/negotiation.js `sendTerms`; kb: Negotiation Session, One bundle), ceding a dependency's land, agreed tariff ceilings and a tariff per good (diplomacy/tradeActs.js).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { registerNegotiationActions, layBundle, bundleSession, landOf, peaceTerms, checkTerm, wouldRatify } from '../src/modules/diplomacy/negotiation.js'
++import { tariffRate, tariffCeiling, ceilingCut } from '../src/modules/diplomacy/tradeActs.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++
++let ids = 0
++const mk = () => {
++  const gate = { gateHolders: () => [] }
++  const ctx = { T: k => ({ 'stance.approve': 0 })[k] ?? 0, nextId: p => `${p}${++ids}`, bump() {}, module: () => gate, ruleset: { axes: { MilitaryCap: {}, ForeignPolicy: {}, TradeAccess: {} }, goods: { Grain: {}, Iron: {} }, tuning: {} }, enacted: [],
++    state: { meta: { turn: 5 }, countries: { A: { isPlayer: true }, B: {}, C: {}, V: {} }, economy: { tariffs: { A: 0.4, B: 0.2 }, goodTariffs: { A: { Iron: 0.1 } } }, polity: { cells: {} },
++      world: { provinces: { a1: { owner: 'A' }, b1: { owner: 'B' }, v1: { owner: 'V' }, c1: { owner: 'C' } } }, war: { wars: [{ id: 'w1', a: 'A', b: 'B', active: true }], armies: {}, units: {}, blocs: {}, occupations: {} },
++      diplomacy: { treaties: [], proposals: [], leverage: {}, cbs: [], claims: [], negotiations: {} } } }
++  ctx.derive = { polity: gate, war: { peaceEvaluation: () => 1 } }; ctx.services = { war: { enactPeace: (w, t) => { ctx.enacted.push(t); w.active = false } } }
++  return ctx }
++const types = {}; registerNegotiationActions({ register: t => { types[t.id] = t } })
++const act = (ctx, type, country, params) => { const a = { actor: { kind: 'government', country }, type, params }, v = types[type].validate(ctx, a); if (v.ok) types[type].apply(ctx, a); return v }
++const N = ctx => Object.values(ctx.state.diplomacy.negotiations)
++const coop = { kind: 'Cooperation', cooperation: ['Trade'] }, pact = { kind: 'Alliance', tier: 'Defensive' }, bn = { kind: 'Alliance', tier: 'BenevolentNeutrality' }
++
++test('sendTerms opens the talks, puts every term and signs in one order; nothing happens when one term is refused', () => {
++  const ctx = mk()
++  const bad = act(ctx, 'sendTerms', 'A', { with: 'B', put: [coop, { kind: 'Alliance', tier: 'Nope' }] })
++  assert.equal(bad.ok, false); assert.equal(N(ctx).length, 0, 'a refused bundle opens nothing')
++  assert.equal(act(ctx, 'sendTerms', 'A', { with: 'B', put: [coop, pact] }).ok, true)
++  const n = N(ctx)[0]; assert.equal(n.terms.a.length, 2); assert.deepEqual(n.accepted, { a: true, b: false }); assert.ok(n.terms.a.every(t => t.id.startsWith('nt')))
++  assert.equal(act(ctx, 'sendTerms', 'B', { with: 'A', put: [{ ...coop, cooperation: ['Scientific'] }] }).ok, true); assert.equal(N(ctx).length, 1, 'the open talks are used'); assert.deepEqual(n.accepted, { a: false, b: true })
++  assert.equal(act(ctx, 'sendTerms', 'A', { id: n.id, sign: true }).ok, true); assert.deepEqual(n.accepted, { a: true, b: true })
++  assert.equal(act(ctx, 'sendTerms', 'A', { id: n.id }).ok, false, 'an empty bundle'); assert.equal(act(ctx, 'sendTerms', 'C', { id: n.id, sign: true }).ok, false, 'not a party')
++})
++
++test('a bundle is checked in order, on a copy: removing a term makes room for its replacement', () => {
++  const ctx = mk(); act(ctx, 'sendTerms', 'A', { with: 'B', put: [pact] }); const n = N(ctx)[0], id = n.terms.a[0].id
++  assert.equal(act(ctx, 'sendTerms', 'A', { id: n.id, put: [bn] }).ok, false, 'a lower link of the chain')
++  const copy = bundleSession(ctx, 'A', { id: n.id }).n; assert.deepEqual(layBundle(ctx, copy, 'A', { put: [bn], remove: [id] }), []); assert.equal(n.terms.a[0].id, id, 'the live table is untouched')
++  assert.deepEqual(layBundle(ctx, bundleSession(ctx, 'A', { id: n.id }).n, 'A', { remove: ['nope'], put: [coop, coop] }).map(x => x.remove ?? x.put), ['nope', 1])
++  assert.equal(act(ctx, 'sendTerms', 'A', { id: n.id, put: [bn], remove: [id] }).ok, true); assert.deepEqual(n.terms.a.map(t => t.spec.tier), ['BenevolentNeutrality'])
++})
++
++test('wouldRatify names the holders whose Veto refuses a term before it is sent', () => {
++  const ctx = mk(); ctx.derive.polity = { gateHolders: () => [] }; const { n } = bundleSession(ctx, 'A', { with: 'B' }); layBundle(ctx, n, 'A', { put: [coop] })
++  assert.equal(wouldRatify(ctx, n, 'A', n.terms.a[0]).ok, true)
++  ctx.state.diplomacy.treaties.push({ kind: 'Dependency', status: 'active', overlord: 'C', subject: 'A', parties: ['C', 'A'], axes: [{ axis: 'ForeignPolicy' }] })
++  const T = ctx.T; ctx.T = k => (k === 'veto.repMin' ? 1 : T(k)); const r = wouldRatify(ctx, n, 'A', n.terms.a[0]); assert.equal(r.ok, false); assert.match(r.reason, /consent withheld by C/)
++})
++
++test('Peace Conference: signing needs the war gate, putting terms does not; an unsigned bundle leaves the other side unsigned', () => {
++  const ctx = mk(), a = p => ({ actor: { country: 'A' }, params: p })
++  assert.equal(types.sendTerms.gateDomain(ctx, a({ war: 'w1', put: [coop] })), null); assert.equal(types.sendTerms.gateDomain(ctx, a({ war: 'w1', sign: true })), 'war'); assert.equal(types.sendTerms.gateDomain(ctx, a({ with: 'B', sign: true })), null)
++  assert.equal(act(ctx, 'sendTerms', 'A', { war: 'w1', put: [{ kind: 'Cede', province: 'b1', recipient: 'A' }], sign: true }).ok, true)
++  const n = N(ctx)[0]; assert.equal(n.kind, 'peace'); assert.equal(n.accepted.a, true)
++  assert.equal(act(ctx, 'sendTerms', 'A', { war: 'w9', sign: true }).ok, false)
++})
++
++test('land of a dependency may be ceded only when the overlord holds its foreign policy; the dependent remembers it', () => {
++  const ctx = mk(), dep = axes => ({ id: 'd', kind: 'Dependency', status: 'active', overlord: 'B', subject: 'V', parties: ['B', 'V'], axes }), t = { kind: 'Cede', province: 'v1', recipient: 'A' }
++  const { n } = bundleSession(ctx, 'A', { war: 'w1' })
++  assert.equal(checkTerm(ctx, n, 'A', t).ok, false, 'no dependency')
++  ctx.state.diplomacy.treaties = [dep([{ axis: 'MilitaryCap' }])]; assert.equal(checkTerm(ctx, n, 'A', t).ok, false, 'its foreign policy is its own')
++  ctx.state.diplomacy.treaties = [dep([{ axis: 'ForeignPolicy' }])]; assert.deepEqual(landOf(ctx, 'B', 'A'), ['B', 'V']); assert.equal(checkTerm(ctx, n, 'A', t).ok, true)
++  assert.equal(checkTerm(ctx, n, 'A', { ...t, province: 'c1' }).ok, false, 'an uninvolved Country')
++  layBundle(ctx, n, 'A', { put: [t] }); assert.deepEqual(peaceTerms(n, n.terms.a, ctx).cede, [{ province: 'v1', from: 'V', to: 'A', by: 'B' }])
++})
++
++test('an agreed ceiling caps the tariff, a good may carry its own, and `of` binds one side', () => {
++  const ctx = mk(), treaty = terms => { ctx.state.diplomacy.treaties = [{ status: 'active', kind: 'Cooperation', parties: ['A', 'B'], axes: [{ axis: 'TradeAccess', terms }] }] }
++  assert.equal(tariffCeiling(ctx, 'A', 'B', 'Grain'), null); assert.ok(Math.abs(ceilingCut(ctx, 'A', 'B', { tariffCap: 1 }) - (0.39 + 0.09) / 2) < 1e-9)
++  treaty({ tariffCap: 1 }); assert.equal(tariffRate(ctx, 'A', 'B', 'Grain'), 0.01); assert.equal(tariffRate(ctx, 'B', 'A', 'Grain'), 0.01); assert.equal(tariffRate(ctx, 'A', 'C', 'Grain'), 0.4, 'other Countries are untouched')
++  treaty({ tariffCap: 5, goodCaps: { Grain: 30 }, of: 'A' }); assert.deepEqual([tariffRate(ctx, 'A', 'B', 'Grain'), tariffRate(ctx, 'A', 'B', 'Iron'), tariffRate(ctx, 'B', 'A', 'Grain')], [0.3, 0.05, 0.2])
++})
++
++test('imposeTariff with a rate per good', async () => {
++  const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url))), c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json'))
++  const x = c.ctx(), [A, B] = Object.keys(c.state.countries).sort(), [g1, g2, g3] = Object.keys(x.ruleset.goods), T = x.registry.get('imposeTariff'), order = params => ({ actor: { kind: 'government', country: A }, type: 'imposeTariff', params: { target: B, ...params } })
++  assert.equal(T.validate(x, order({ tariff: 0, rates: { NoSuchGood: -5 } })).ok, false); assert.equal(T.validate(x, order({ tariff: 0, rates: { [g1]: 5 } })).ok, false)
++  const base = tariffRate(x, A, B, g3); T.apply(x, order({ tariff: -10, rates: { [g1]: -60, [g2]: 0 } }))
++  assert.ok(Math.abs(tariffRate(x, A, B, g1) - Math.min(1, base + 0.6)) < 1e-9); assert.ok(Math.abs(tariffRate(x, A, B, g2) - base) < 1e-9); assert.ok(Math.abs(tariffRate(x, A, B, g3) - base - 0.1) < 1e-9)
++})

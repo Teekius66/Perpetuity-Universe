@@ -1,0 +1,215 @@
+diff --git a/changelog/2026-12-27.md b/changelog/2026-12-27.md
+index 4ba5bb75a07990bdf86004749a4b178ede070aa1..4751ca5c3c1d15f0f4e6fc8801c4922e9e9a7380 100644
+--- a/changelog/2026-12-27.md
++++ b/changelog/2026-12-27.md
+@@ -1,5 +1,13 @@
+ # Changelog — 2026-12-27 (partition 2026-12-27; newest entry first; closes at 32 kb; the previous partition is changelog/2026-12-22.md)
+ 
++## Armies' food — 2026-12-28
++
++- **Fixed**: armies stood at home without supplies (seen in elental_balance). AI Governments put spare money into bread, and bought what the market had set aside for the armies, their neighbours' included. A purchase now leaves the armies' share, and a Government keeps its own armies' food in its stock.
++- **Proposed**: this holds in every scenario. Tuning key `purchase.leaveArmies`: 1; set the general value to 0 to limit it to `elental_balance`, which sets 1 itself.
++- Other scenarios: without armies games play exactly as before (elental, alpha and demo, 60 turns). With wars started by hand, 40 turns: demo the same, alpha the same supplies and 0.5% fewer people; in elental nobody owes a levy, so no army takes the field.
++- Still without supplies, by the rules as they are: an army whose Country is wholly held by rebels, and an army in foreign land without access. An army that changes its trade zone goes one turn short.
++- kb and spec Economics (Government as buyer). Tests: `tests/army_food.test.js` (3).
++
+ ## One Requisition instead of two — 2026-12-28
+ 
+ - Designer: there is one Requisition. The Duty names its goods by ticks and has one share; the goods go into the Government's stock, in war and in peace. The separate requisition per good and the wartime taking by armies are gone, and with them the action `placeRequisition`.
+diff --git a/data/ruleset.json b/data/ruleset.json
+index 823f34a548dc8d08df7b2749b610c623ac4035d2..802f512e458805b8e5621d964b566bea68bdcc8c 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -3380,6 +3380,10 @@
+   "ai.dip.strike.grace": {
+    "value": 6,
+    "status": "placeholder"
++  },
++  "purchase.leaveArmies": {
++   "value": 1,
++   "status": "placeholder"
+   }
+  }
+ }
+\ No newline at end of file
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 5fa71ebad0909d42d19ce3611b83b488ff74db66..d627ee3391a708759574f59dbc3126440564ebe1 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -107,6 +107,7 @@ goods and labour as an ordinary market participant (Ledger Wealth, tariffs,
+ throughput, prices) and competes with cells under the usual rules.
+ 
+ **Alpha form (2026-12-13)**: an Event buying a quantity of a good from the zone's warehouses into the Government inventory at the last derived price; the Ledger pays the zone's cells by population. **Spending-dial form (2026-12-14)**: a dial item `buy:<good>` spends its grant every turn on the capital zone's market; what finds no seller returns to the Ledger.
++**Armies first (2026-12-28, proposed)**: a standing purchase leaves on the market the share `purchase.leaveArmies` of what the armies supplied from that trade zone still need, whoever's they are, and a Government keeps the same share of its own armies' need in its stock before it pays its upkeep in kind. The ordinary value is 1. At 0 a purchase may take everything that households left, armies' food included; a scenario may set its own value. A standing order for goods is not held back.
+ **Government as seller / grantor (2026-11-09)**: the Government may (i) **sell** goods from its inventory (requisitioned or bought) into a zone market at the derived price — proceeds to the Ledger, price pressure through scarcity — or (ii) **grant** goods in kind to a cell, scope filter or Nation (a benefit: pain-alleviating if it relieves a need, joy-giving otherwise; no Ledger flow). Both are Event Drafts (goods, quantity, province/zone, target).
+ 
+ ### Non-Material Consumption Channel
+@@ -399,7 +400,7 @@ Government inventory: requisitioned goods go to an abstract Government inventory
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 3
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2
+-  - Data Structures > Consumption Tiers = 5
++  - Data Structures > Consumption Tiers = 6
+   - Data Structures > Non-Material Consumption Channel = 3
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1
+diff --git a/package.json b/package.json
+index 6164ced4228cd3311e6359ca9193d46a16c05909..8450f6c5f4fb3f6ea26c1c21302108eebb486b0e 100644
+--- a/package.json
++++ b/package.json
+@@ -3,7 +3,7 @@
+   "private": true,
+   "type": "module",
+   "scripts": {
+-    "test": "node --test tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js",
++    "test": "node --test tests/army_food.test.js tests/requisition.test.js tests/rivalry.test.js tests/scenario_plan.test.js tests/stand_in.test.js tests/tariffs.test.js tests/assemblies.test.js tests/nine_laws.test.js tests/laws.test.js tests/war_desk.test.js tests/turn_speed.test.js tests/allied_peace.test.js tests/orders.test.js tests/grants.test.js tests/war_levy_share.test.js tests/send_terms.test.js tests/diplomacy_screens.test.js tests/requests.test.js tests/debate_screen.test.js tests/precompute.test.mjs tests/battle_plans.test.js tests/debt_merge.test.js tests/kernel.test.js tests/kb_audit.test.js tests/worldmap.test.js tests/engine.test.js tests/econ_polity.test.js tests/client.test.js tests/behaviour.test.js tests/war.test.js tests/editor.test.js tests/politics_remaining.test.js tests/internal_conflict.test.js tests/internal_peace.test.js tests/countries_lifecycle.test.js tests/player_loss.test.js tests/observation.test.js tests/admin_investigate.test.js tests/nations_autonomy.test.js tests/naval_epidemic.test.js tests/diplomacy.test.js tests/population.test.js tests/ui.test.js tests/espionage.test.js tests/ai_diplomacy.test.js tests/economics_upkeep.test.js tests/economics_zones.test.js tests/polity_queue.test.js tests/portrait.test.js tests/portrait_outcome.test.js tests/administration.test.js tests/worldmap_reorg.test.js tests/worldmap_migration.test.js tests/worldmap_claim.test.js tests/slate_colonize.test.js tests/debate.test.js tests/queue.test.js tests/handling.test.js tests/decision.test.js tests/worldgen_terrain.test.js tests/worldgen_imagemap.test.js tests/worldmap_sea.test.js tests/worldmap_reverse_fish.test.js tests/alpha_world.test.js tests/alpha_estates.test.js tests/emergency.test.js tests/countries.test.js tests/emergency_ui.test.js tests/merger.test.js tests/economics_gov.test.js tests/merger_debts.test.js tests/forms_gov.test.js tests/negotiation.test.js tests/negotiation_ui.test.js tests/peace_conference.test.js tests/ai_peace.test.js tests/ai_peace_soften.test.js tests/trade_acts.test.js tests/enact_peace.test.js tests/default_debt.test.js tests/default_cb.test.js tests/govcard_debts.test.js tests/nations.test.js tests/nations_profile.test.js tests/war_mage.test.js tests/nations_needs.test.js tests/nations_standing.test.js tests/war_showofforce.test.js tests/war_readouts.test.js tests/ai_answer.test.js tests/war_mobilize.test.js tests/war_reinforce.test.js tests/war_armor.test.js tests/war_retinue.test.js tests/war_templates.test.js tests/war_standing.test.js tests/war_generation.test.js tests/war_formation.test.js tests/war_depths.test.js tests/war_tactics.test.js tests/ai_war.test.js tests/war_supply_report.test.js tests/war_gaps.test.js tests/war_paths.test.js tests/debug_war.test.js tests/speed_lookups.test.js tests/war_build_fortress.test.js tests/economics_gaps.test.js tests/economics_planning.test.js tests/economics_treasury.test.js tests/economics_ritual.test.js tests/economics_cells.test.js tests/politics_reforms.test.js tests/politics_more.test.js tests/diplomacy_relations.test.js tests/diplomacy_demands.test.js tests/ai_talks.test.js tests/casus_belli.test.js tests/engine_interface.test.js tests/ai_economy.test.js tests/ai_security.test.js tests/ai_relations.test.js tests/economics_alternatives.test.js tests/ai_posture.test.js tests/economics_supply.test.js tests/ai_treasury.test.js tests/ai_policy.test.js tests/ai_formation.test.js tests/mapview.test.js tests/faction_questions.test.js tests/breakdown.test.js tests/ledger.test.js tests/beaten_peace.test.js",
+     "serve": "python3 serve.py",
+     "headless": "node tools/headless.mjs demo 20",
+     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
+diff --git a/scenarios/alpha/tuning.defaults.json b/scenarios/alpha/tuning.defaults.json
+index d0454ca7cab25efd93cbba92b6909636015a76b0..1d17f9f01df4a30695aaa9bde3427213e9455fd6 100644
+--- a/scenarios/alpha/tuning.defaults.json
++++ b/scenarios/alpha/tuning.defaults.json
+@@ -450,5 +450,6 @@
+ "war.peace.drag": {"value": 0.05, "status": "placeholder"},
+ "ai.dip.strike.odds": {"value": 0.2, "status": "placeholder"},
+ "ai.dip.strike.rest": {"value": 15, "status": "placeholder"},
+-"ai.dip.strike.grace": {"value": 6, "status": "placeholder"}
++"ai.dip.strike.grace": {"value": 6, "status": "placeholder"},
++"purchase.leaveArmies": {"value": 1, "status": "placeholder"}
+ }
+diff --git a/scenarios/elental_balance/overrides.json b/scenarios/elental_balance/overrides.json
+index afe17a2f0e66bf4a2382ba4355aed4d8f23b3c87..efc8da83ced4ee72e6d86329cce795f93c09efcd 100644
+--- a/scenarios/elental_balance/overrides.json
++++ b/scenarios/elental_balance/overrides.json
+@@ -1,5 +1,6 @@
+ {
+   "tuning": {
++    "purchase.leaveArmies": {"value": 1, "status": "authored"},
+     "war.sea.needShips": {"value": 0, "status": "authored"},
+     "war.forest.block": {"value": 101, "status": "authored"},
+     "zone.capBase": {"value": 400, "status": "authored"},
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 09a8083ad663cb228ce8cf7f746ce0eefead9c90..eb2313f16b710ab6dc2514b6a3c628cb1bd32803 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -230,7 +230,7 @@ governments[c].grants = [{id, good, qty, scope, turns /*still to come*/, since,
+ holdGrant(ctx, act)      // after the first turn is paid (step 2): stores the rest, queues ctx.grantOrders
+ stepGrants(ctx, GRANT)   // step 3, before planBudget: deliverFromStock for open promises, then each grant with since < turn through payOrPromise, then placeOrder for the queue (qty = need / turns)
+ ```
+-- **Government as buyer**: the Event `governmentBuy` (`trade.js`); the spending item `buy:<good>` buys every turn (`treasury.js` `dialPurchases`).
++- **Government as buyer**: the Event `governmentBuy` (`trade.js`); the spending item `buy:<good>` buys every turn (`treasury.js` `dialPurchases`). Tuning `purchase.leaveArmies` (0..1, 1 by default; `elental_balance` sets 1 itself, so a general 0 limits the rule to that scenario): `trade.js` `leftForArmies(ctx, zone, good)` = the share of `ctx.scratch.mil[zone][good]` that `purchase` does not touch; `treasury.js` `armyNeed` keeps the Country's own need out of `upkeepInKind`. `orders.js` (`buyForOrder`) does not read it. Test: `tests/army_food.test.js`.
+ - Tests: `tests/econ_polity.test.js` (turn purity and determinism; taxation delivered × involuntary compliance and Wealth never negative; Ledger never negative and `upkeepFraction`; requisition into inventory); `tests/economics_upkeep.test.js` (`poolUnmet` per pool from tagged rows, replaced every turn, degrades `produceCCO` for that pool only); `tests/polity_queue.test.js` (requisition and default hand-offs); `tests/economics_gov.test.js` (the four Events and `inKind`, on a fake ctx); `tests/default_debt.test.js` (the fifth Event, on a fake ctx).
+ 
+ ### Trade-Zone Network
+@@ -407,7 +407,7 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
+   - Data Structures > Resource Tiers (45 goods, 5 tiers) = 1 / -
+   - Data Structures > Skilled Labor Pools (20, independent, non-fungible) = 2 / 2
+   - Data Structures > Administrative Capability Envelope (per pool — production side) = 2 / 2
+-  - Data Structures > Consumption Tiers = 5 / 5
++  - Data Structures > Consumption Tiers = 6 / 6
+   - Data Structures > Non-Material Consumption Channel = 2 / 2
+   - Data Structures > Contribution valuation (supplies Internal Politics' Fairness bucket — settled 2026-11-02 except ritual catalogue) = 2 / 2
+   - Data Structures > Land (ownership share — settled 2026-11-02) = 1 / -
+diff --git a/src/modules/economics/trade.js b/src/modules/economics/trade.js
+index b634fd5465766c49afa09bbfe75b581b3ca105c9..9b51debe9c2275b0d9d90c583785acb44388a52f 100644
+--- a/src/modules/economics/trade.js
++++ b/src/modules/economics/trade.js
+@@ -7,7 +7,7 @@ import { bookFlow, bookLine } from '../../kernel/books.js'
+ import { keptBack } from './budget.js'
+ import { freedGoods, isFreed } from '../polity/lawEffects.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
+-export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20 }
++export const TRADE_DEFAULTS = { 'warehouse.capPerPop': 2, 'warehouse.slowShare': 0.2, 'warehouse.spoilScale': 1, 'warehouse.theft': 0.1, 'warehouse.buildCost': 0.5, 'warehouse.upkeep': 0.02, 'warehouse.perBuilder': 20, 'purchase.leaveArmies': 1 }
+ export const tradeKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TRADE_DEFAULTS[k]
+ export const BUILDERS = 'Builders'
+ const store = (ctx, p) => (ctx.state.economy.warehouses[p] ??= { capacity: null, stock: {} })
+@@ -113,10 +113,12 @@ export function buyQuote(ctx, province, good) { const zone = ctx.derive.economic
+ export function buyGoods(ctx, country, good, qty, province) {
+   const g = ctx.state.admin.governments[country], got = purchase(ctx, country, good, qty, province, g.ledger ?? 0); g.ledger -= got.cost
+   return got }
++/** What the armies supplied from a zone still need of a good this turn, which a Government's purchase leaves on the market: the share `purchase.leaveArmies` of it (0 = purchases may take everything). */
++export const leftForArmies = (ctx, zone, good) => tradeKey(ctx, 'purchase.leaveArmies') * (ctx.scratch?.mil?.[zone]?.[good] ?? 0)
+ /** Takes up to `qty` from the zone into the inventory within `budget` and pays the sellers; the caller has set the money aside. */
+ export function purchase(ctx, country, good, qty, province, budget) {
+   const g = ctx.state.admin.governments[country], { zone, price } = buyQuote(ctx, province, good), zs = D.zones(ctx), ps = zs[D.zoneOf(ctx, province)] ?? [province]
+-  const stock = sum(ps.map(p => stockOf(ctx, p, good))), bought = Math.max(0, Math.min(qty, stock, price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
++  const stock = sum(ps.map(p => stockOf(ctx, p, good))), bought = Math.max(0, Math.min(qty, stock - leftForArmies(ctx, zone, good), price > 0 ? budget / price : qty)); if (!(bought > 0)) return { bought: 0, cost: 0 }
+   for (const p of ps) { const has = stockOf(ctx, p, good); setStock(ctx, p, good, has - bought * has / stock) }
+   const cost = bought * price; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + bought
+   const sellers = D.cellsOfZone(ctx, zone).map(([, c]) => c), tp = sum(sellers.map(c => c.population))
+diff --git a/src/modules/economics/treasury.js b/src/modules/economics/treasury.js
+index 077b6a96be7f3503d5587bd77c8da4ac25b429bc..5bd7014ec238b0de9b7a75c44cf8db9d61d8e679 100644
+--- a/src/modules/economics/treasury.js
++++ b/src/modules/economics/treasury.js
+@@ -1,20 +1,24 @@
+ // economics/treasury.js — the Government's own side of the economy (economics kb): in-kind upkeep from the inventory, purchases through the spending dial,
+ // trade-infrastructure construction and the borrowing ceiling. All numbers are placeholders.
+ import { parseCellKey } from '../../kernel/ids.js'
+-import { buyQuote, purchase, BUILDERS } from './trade.js'
++import { buyQuote, purchase, tradeKey, BUILDERS } from './trade.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ export const TREASURY_DEFAULTS = { 'infra.govCostPerLevel': 10, 'infra.builderPerLevel': 1, 'credit.ceilingMultiple': 5, 'credit.ceilingFloor': 500 }
+ export const treasuryKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TREASURY_DEFAULTS[k]
+ 
+ // ---- upkeep in kind
+ const eaten = ctx => new Set(['subsistence', 'comfort'].flatMap(t => (ctx.ruleset.consumption[t] ?? []).flatMap(it => it.any)))
++/** What a Country's own armies eat this turn, kept in its stock (the share `purchase.leaveArmies`): { good: quantity }. */
++function armyNeed(ctx, country) { const out = {}, share = tradeKey(ctx, 'purchase.leaveArmies'); if (!(share > 0)) return out
++  for (const r of ctx.derive.war?.upkeepBySource?.() ?? []) if (r.owner === country) out[r.good] = (out[r.good] ?? 0) + share * r.qty
++  return out }
+ /** Eats inventory food and comforts, at last price, up to the mandatory upkeep floors. Returns the Ledger-equivalent value supplied. */
+ export function upkeepInKind(ctx, country, dial) {
+   const inv = ctx.state.admin.governments[country].inventory, due = sum((dial?.entries ?? []).filter(e => e.mandatory).map(e => e.floor)); if (!inv || !(due > 0)) return 0
+   const capital = capitalOf(ctx, country); if (!capital) return 0
+-  const can = eaten(ctx); let got = 0
++  const can = eaten(ctx), keep = armyNeed(ctx, country); let got = 0
+   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
+-    const q = Math.min(inv[g], (due - got) / price); inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
++    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
+   return got }
+ export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === country).map(([id]) => id).sort()[0]
+ 
+diff --git a/tests/army_food.test.js b/tests/army_food.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..c251eb0cf51a4a7fccd1bb400670743731924c75
+--- /dev/null
++++ b/tests/army_food.test.js
+@@ -0,0 +1,37 @@
++// Government purchases and the armies' food (economics/trade.js leftForArmies, economics/treasury.js upkeepInKind; tuning `purchase.leaveArmies`).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { purchase } from '../src/modules/economics/trade.js'
++import { capitalOf, upkeepInKind } from '../src/modules/economics/treasury.js'
++
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), rules = await readJson('data/ruleset.json')
++const near = (a, b, d = 1e-6) => assert.ok(Math.abs(a - b) < d, `${a} is not ${b}`)
++/** A demo game with 100 Bread in the capital's zone, of which the armies need 30. */
++async function market(share) {
++  const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), rules); await c.endTurn()
++  const ctx = c.ctx(), S = ctx.state, me = S.player, at = capitalOf(ctx, me), zone = ctx.derive.economics.zoneOf(at), stock = p => (S.economy.warehouses[p] ??= { capacity: null, stock: {} }).stock
++  for (const p of ctx.derive.economics.zones()[zone]) stock(p).Bread = 0
++  stock(at).Bread = 100
++  ctx.ruleset = { ...ctx.ruleset, tuning: { ...ctx.ruleset.tuning, 'purchase.leaveArmies': { value: share } } }
++  ctx.scratch = { ...ctx.scratch, mil: { [zone]: { Bread: 30 } } }
++  S.admin.governments[me].inventory = {}
++  return { ctx, me, at, gov: S.admin.governments[me], left: () => stock(at).Bread } }
++
++test('a purchase leaves the armies\' share on the market', async () => {
++  const m = await market(1), got = purchase(m.ctx, m.me, 'Bread', 1000, m.at, 1e9)
++  near(got.bought, 70); near(m.left(), 30); near(m.gov.inventory.Bread, 70)
++})
++test('at 0 a purchase may take everything', async () => {
++  assert.equal(rules.tuning['purchase.leaveArmies'].value, 1, 'the ordinary value')
++  const m = await market(0), got = purchase(m.ctx, m.me, 'Bread', 1000, m.at, 1e9)
++  near(got.bought, 100); near(m.left(), 0)
++})
++test('a Government does not pay its upkeep with the food its own armies need', async () => {
++  const dial = { entries: [{ mandatory: true, floor: 1e9 }] }
++  for (const [share, kept] of [[1, 40], [0, 0]]) { const m = await market(share); m.gov.inventory = { Bread: 100 }
++    m.ctx.derive = { ...m.ctx.derive, war: { ...m.ctx.derive.war, upkeepBySource: () => [{ province: m.at, owner: m.me, good: 'Bread', qty: 40 }, { province: m.at, owner: 'someone else', good: 'Bread', qty: 500 }] } }
++    upkeepInKind(m.ctx, m.me, dial); near(m.gov.inventory.Bread, kept) }
++})

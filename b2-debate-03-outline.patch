@@ -1,0 +1,184 @@
+diff --git a/.outline/actions__kb.md.json b/.outline/actions__kb.md.json
+index 2a32bf3..6fb7945 100644
+--- a/.outline/actions__kb.md.json
++++ b/.outline/actions__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/actions__kb.md","headings":[
+-  {"l":1,"t":"Actions — Knowledge Base","s":1,"e":245},
+-  {"l":2,"t":"Data Structures","s":11,"e":186},
++  {"l":1,"t":"Actions — Knowledge Base","s":1,"e":251},
++  {"l":2,"t":"Data Structures","s":11,"e":192},
+   {"l":3,"t":"Action envelope","s":13,"e":28},
+   {"l":3,"t":"Lifecycle classes","s":29,"e":46},
+   {"l":3,"t":"Allocation Dial (dial subclass — settled 2026-11-03)","s":47,"e":68},
+@@ -10,10 +10,10 @@
+   {"l":3,"t":"Gating (derived, never stored)","s":119,"e":136},
+   {"l":3,"t":"Shared pools","s":137,"e":139},
+   {"l":3,"t":"Decision Log write path","s":140,"e":148},
+-  {"l":3,"t":"Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03)","s":149,"e":153},
+-  {"l":3,"t":"Determinism and preview","s":154,"e":174},
+-  {"l":3,"t":"Existing actions by module (class shown)","s":175,"e":186},
+-  {"l":2,"t":"Rules","s":187,"e":207},
+-  {"l":2,"t":"Cross-references","s":208,"e":217},
+-  {"l":2,"t":"Status","s":218,"e":245}
++  {"l":3,"t":"Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03)","s":149,"e":159},
++  {"l":3,"t":"Determinism and preview","s":160,"e":180},
++  {"l":3,"t":"Existing actions by module (class shown)","s":181,"e":192},
++  {"l":2,"t":"Rules","s":193,"e":213},
++  {"l":2,"t":"Cross-references","s":214,"e":223},
++  {"l":2,"t":"Status","s":224,"e":251}
+ ]}
+diff --git a/.outline/administration__kb.md.json b/.outline/administration__kb.md.json
+index 2575807..fc7e9a1 100644
+--- a/.outline/administration__kb.md.json
++++ b/.outline/administration__kb.md.json
+@@ -1,14 +1,14 @@
+ {"file":"kb/administration__kb.md","headings":[
+-  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":321},
+-  {"l":2,"t":"Data Structures","s":50,"e":246},
++  {"l":1,"t":"Administration — Knowledge Base","s":1,"e":327},
++  {"l":2,"t":"Data Structures","s":50,"e":252},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":52,"e":98},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":99,"e":109},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":110,"e":144},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":201},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":202,"e":217},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":218,"e":227},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":228,"e":246},
+-  {"l":2,"t":"Rules","s":247,"e":273},
+-  {"l":2,"t":"Cross-references","s":274,"e":283},
+-  {"l":2,"t":"Status","s":284,"e":321}
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":145,"e":207},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":208,"e":223},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02)","s":224,"e":233},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":234,"e":252},
++  {"l":2,"t":"Rules","s":253,"e":279},
++  {"l":2,"t":"Cross-references","s":280,"e":289},
++  {"l":2,"t":"Status","s":290,"e":327}
+ ]}
+diff --git a/.outline/administration__spec.md.json b/.outline/administration__spec.md.json
+index 7585788..e402776 100644
+--- a/.outline/administration__spec.md.json
++++ b/.outline/administration__spec.md.json
+@@ -1,13 +1,13 @@
+ {"file":"spec/administration__spec.md","headings":[
+-  {"l":1,"t":"Administration — Specification","s":1,"e":275},
+-  {"l":2,"t":"Data Structures","s":5,"e":226},
++  {"l":1,"t":"Administration — Specification","s":1,"e":278},
++  {"l":2,"t":"Data Structures","s":5,"e":229},
+   {"l":3,"t":"Control Allocation (settled; Allocation Dial semantics settled 2026-11-03)","s":26,"e":38},
+   {"l":3,"t":"Observation Allocation (settled 2026-11-01; detection settled 2026-11-02)","s":39,"e":59},
+   {"l":3,"t":"Question Active Slate (attention commitment — revised 2026-11-02)","s":60,"e":132},
+-  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":133,"e":174},
+-  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":175,"e":184},
+-  {"l":3,"t":"Emergency Powers (settled 2026-11-02; in code 2026-11-28, tests written, not yet run)","s":185,"e":205},
+-  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":206,"e":226},
+-  {"l":2,"t":"Rules","s":227,"e":253},
+-  {"l":2,"t":"Status","s":254,"e":275}
++  {"l":3,"t":"Assembly Queue and Question Resolution Time (2026-11-10)","s":133,"e":177},
++  {"l":3,"t":"Government upkeep (execution side — settled 2026-11-02)","s":178,"e":187},
++  {"l":3,"t":"Emergency Powers (settled 2026-11-02; in code 2026-11-28, tests written, not yet run)","s":188,"e":208},
++  {"l":3,"t":"Administration actions (execution layer; classes per `actions__kb.md`)","s":209,"e":229},
++  {"l":2,"t":"Rules","s":230,"e":256},
++  {"l":2,"t":"Status","s":257,"e":278}
+ ]}
+diff --git a/.outline/economics__spec.md.json b/.outline/economics__spec.md.json
+index 008a80e..bd0ec33 100644
+--- a/.outline/economics__spec.md.json
++++ b/.outline/economics__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/economics__spec.md","headings":[
+-  {"l":1,"t":"Economics — Specification","s":1,"e":368},
+-  {"l":2,"t":"Data Structures","s":5,"e":300},
++  {"l":1,"t":"Economics — Specification","s":1,"e":383},
++  {"l":2,"t":"Data Structures","s":5,"e":315},
+   {"l":3,"t":"Resource Tiers (45 goods, 5 tiers)","s":26,"e":30},
+   {"l":3,"t":"Skilled Labor Pools (20, independent, non-fungible)","s":31,"e":40},
+   {"l":3,"t":"Administrative Capability Envelope (per pool — production side)","s":41,"e":55},
+@@ -11,11 +11,11 @@
+   {"l":3,"t":"Money (settled 2026-11-02)","s":111,"e":124},
+   {"l":3,"t":"Credit (obligation records — settled shape 2026-11-02)","s":125,"e":155},
+   {"l":3,"t":"Prices (settled shape 2026-11-02)","s":156,"e":167},
+-  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":209},
+-  {"l":3,"t":"Trade-Zone Network","s":210,"e":228},
+-  {"l":3,"t":"Trade-Zone Edges","s":229,"e":245},
+-  {"l":3,"t":"Estate-Tariffs","s":246,"e":254},
+-  {"l":3,"t":"Warehousing (per province)","s":255,"e":300},
+-  {"l":2,"t":"Rules","s":301,"e":332},
+-  {"l":2,"t":"Status","s":333,"e":368}
++  {"l":3,"t":"Resolution order within Economics (settled 2026-11-03)","s":168,"e":220},
++  {"l":3,"t":"Trade-Zone Network","s":221,"e":239},
++  {"l":3,"t":"Trade-Zone Edges","s":240,"e":260},
++  {"l":3,"t":"Estate-Tariffs","s":261,"e":269},
++  {"l":3,"t":"Warehousing (per province)","s":270,"e":315},
++  {"l":2,"t":"Rules","s":316,"e":347},
++  {"l":2,"t":"Status","s":348,"e":383}
+ ]}
+diff --git a/.outline/ui__kb.md.json b/.outline/ui__kb.md.json
+index 9899c65..0637566 100644
+--- a/.outline/ui__kb.md.json
++++ b/.outline/ui__kb.md.json
+@@ -1,6 +1,6 @@
+ {"file":"kb/ui__kb.md","headings":[
+-  {"l":1,"t":"UI — Knowledge Base","s":1,"e":532},
+-  {"l":2,"t":"Data Structures","s":17,"e":413},
++  {"l":1,"t":"UI — Knowledge Base","s":1,"e":539},
++  {"l":2,"t":"Data Structures","s":17,"e":419},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":19,"e":44},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":45,"e":57},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":58,"e":84},
+@@ -21,12 +21,12 @@
+   {"l":3,"t":"Analysis Widgets","s":258,"e":279},
+   {"l":3,"t":"Scope Breakdown (2026-12-27)","s":280,"e":288},
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":289,"e":298},
+-  {"l":3,"t":"Debate Screen (2026-12-26)","s":299,"e":323},
+-  {"l":3,"t":"Workspace Specs","s":324,"e":391},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":392,"e":398},
+-  {"l":3,"t":"Debug Mode","s":399,"e":406},
+-  {"l":3,"t":"Actions (UI-level)","s":407,"e":413},
+-  {"l":2,"t":"Rules","s":414,"e":476},
+-  {"l":2,"t":"Cross-references","s":477,"e":487},
+-  {"l":2,"t":"Status","s":488,"e":532}
++  {"l":3,"t":"Debate Screen (2026-12-26)","s":299,"e":325},
++  {"l":3,"t":"Workspace Specs","s":326,"e":397},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":398,"e":404},
++  {"l":3,"t":"Debug Mode","s":405,"e":412},
++  {"l":3,"t":"Actions (UI-level)","s":413,"e":419},
++  {"l":2,"t":"Rules","s":420,"e":482},
++  {"l":2,"t":"Cross-references","s":483,"e":493},
++  {"l":2,"t":"Status","s":494,"e":539}
+ ]}
+diff --git a/.outline/ui__spec.md.json b/.outline/ui__spec.md.json
+index c13ff5a..b77a81c 100644
+--- a/.outline/ui__spec.md.json
++++ b/.outline/ui__spec.md.json
+@@ -1,6 +1,6 @@
+ {"file":"spec/ui__spec.md","headings":[
+-  {"l":1,"t":"UI — Specification","s":1,"e":314},
+-  {"l":2,"t":"Data Structures","s":5,"e":230},
++  {"l":1,"t":"UI — Specification","s":1,"e":329},
++  {"l":2,"t":"Data Structures","s":5,"e":245},
+   {"l":3,"t":"Shell (persistent across workspaces)","s":17,"e":30},
+   {"l":3,"t":"Workspace (top-level enum, replaces Screen)","s":31,"e":41},
+   {"l":3,"t":"Scope (one syntax, shared with Rights/Duties/Control/Requisition)","s":42,"e":54},
+@@ -21,12 +21,12 @@
+   {"l":3,"t":"Analysis Widgets","s":140,"e":145},
+   {"l":3,"t":"Scope Breakdown (2026-12-27)","s":146,"e":158},
+   {"l":3,"t":"Negotiation Screen (2026-12-25)","s":159,"e":165},
+-  {"l":3,"t":"Debate Screen (2026-12-27)","s":166,"e":181},
+-  {"l":3,"t":"Workspace Specs","s":182,"e":216},
+-  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":217,"e":220},
+-  {"l":3,"t":"Debug Mode","s":221,"e":226},
+-  {"l":3,"t":"Actions (UI-level)","s":227,"e":230},
+-  {"l":2,"t":"Rules","s":231,"e":272},
+-  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":266,"e":272},
+-  {"l":2,"t":"Status","s":273,"e":314}
++  {"l":3,"t":"Debate Screen (2026-12-27)","s":166,"e":184},
++  {"l":3,"t":"Workspace Specs","s":185,"e":231},
++  {"l":3,"t":"Docked Detail Panel (live from owning module)","s":232,"e":235},
++  {"l":3,"t":"Debug Mode","s":236,"e":241},
++  {"l":3,"t":"Actions (UI-level)","s":242,"e":245},
++  {"l":2,"t":"Rules","s":246,"e":287},
++  {"l":3,"t":"UI pass 2026-12-24 (kb rules 50-55)","s":281,"e":287},
++  {"l":2,"t":"Status","s":288,"e":329}
+ ]}

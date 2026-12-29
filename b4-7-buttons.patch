@@ -1,0 +1,97 @@
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 1730677..dbb354a 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -192,7 +192,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
+     else { result.append(badge(pv.class), ' ', pv.gateDomain ? badge(pv.blocked ? `${take ? 'veto by' : 'refused by'} ${pv.holders.join(', ')}` : `${pv.gateDomain} Veto: clear`, pv.blocked ? 'warn' : 'ok') : badge('ungated', 'ok'), ' ', badge(pv.visibility), pv.verdicts.length ? h('div', { class: 'muted' }, 'holders: ' + pv.verdicts.map(v => `${v.cell} (${v.stance})`).join(', ')) : null,
+       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
+       pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
+-      pv.blocked && !take ? h('button', { class: 'bad', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
++      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
+   const dial = app.client.registry.get(type).class === 'dial'
+   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
+     if (take) { sheet.replaceChildren(); return take(order) }
+@@ -200,7 +200,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
+     if (after === before) return renderAll()                                   // a dial: already in force
+     app.ui.trayOpen = true; await renderTray() }
+   sheet.replaceChildren(h('div', { class: 'sheet', id: 'draftSheet' }, h('h3', null, f.title, ' ', f.scoped && !top ? h('span', { class: 'chip' }, 'scope: ' + (o.scopeError ? '⚠' : scopeLabel(o.scope))) : null), f.help ? h('p', { class: 'muted' }, f.help) : null, top ?? null,
+-    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'primary', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
++    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'yes', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+ 
+ /** Merge order (ui__kb): the meeting province, then drag armies into the merge list. */
+ export async function openMerge(at) {
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 8412e7f..7474bfa 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -79,10 +79,10 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
+ .bf-field{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px;padding:5px 0;border-top:1px solid rgba(128,128,128,.2)}.bf-options{display:flex;flex-direction:column;gap:2px}.bf-inline{flex-direction:row;flex-wrap:wrap;gap:4px 14px}
+ .bf-slide{display:inline-flex;gap:6px;align-items:center}.bf-slide input[type=range]{width:150px}.bf-num{width:84px}.bf-goods{max-height:300px;overflow:auto}.bf-goods input[type=range]{width:100px}.bf-goods .bf-num{width:58px}.bf-goods th{position:sticky;top:0;background:var(--panel)}tr.bf-own{background:rgba(224,138,30,.2)}
+ .bf-regions{display:flex;flex-wrap:wrap;gap:10px}.bf-regions .deb-checks{flex:1 1 180px}.bf-facts{margin:4px 0}.bf-land{cursor:pointer;max-width:100%}
+-.bf-sheet button:disabled{opacity:.45;cursor:not-allowed}.bf-sheet .neg-foot .bf-why{padding:4px 0}
++button.yes:disabled,button.no:disabled,button.third:disabled,.bf-sheet button:disabled{opacity:.45;cursor:not-allowed}.bf-sheet .neg-foot .bf-why{padding:4px 0}
+ /* Polity > Government, orders for goods */
+ .ord-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px 16px;align-items:start}.ord-sum{grid-column:1/-1}@media (max-width:800px){.ord-cols{grid-template-columns:minmax(0,1fr)}}
+-.ord-sum button.ok{border-color:var(--ok);color:var(--ok);margin:6px 0}.ord-sum button:disabled{opacity:.45;cursor:not-allowed}
++.ord-sum button.yes{margin:6px 0}.ord-sum button:disabled{opacity:.45;cursor:not-allowed}
+ #draft .sheet.mob-sheet{width:min(960px,96vw);max-height:86vh}.mob-lines{max-height:46vh;overflow:auto}.mob-lines th{position:sticky;top:0;background:var(--panel)}tr.mob-bad{background:rgba(192,57,43,.14)}.mob-sheet button:disabled,.mob-buttons button:disabled{opacity:.45;cursor:not-allowed}
+ .plan-title{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.plan-name{font-weight:600;color:var(--accent);width:190px}.plan-pick{position:relative}.plan-pick>summary{cursor:pointer;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}.plan-pick>.multi{position:absolute;z-index:5;left:0;top:100%;min-width:240px;max-height:260px;overflow:auto;flex-direction:column;flex-wrap:nowrap;background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+ 
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index db3a324..7091cd4 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -143,9 +143,9 @@ async function draw() {
+ 
+   const why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first.' : v?.invalid ? v.invalid : null
+   const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : why && d.acts.length ? why : ''),
+-    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', disabled: !d.acts.length }),
+-    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', title: 'Keep the measures and decide later; nothing is carried out' }),
+-    button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'primary', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
++    button('Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
++    button('Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'draft'); await close() }, { id: 'debate-save', class: 'third', title: 'Keep the measures and decide later; nothing is carried out' }),
++    button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'yes', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
+     d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
+ 
+   const top = host.querySelector('.neg-body')?.scrollTop ?? 0
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index 43aea13..deb25fa 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -203,4 +203,4 @@ export async function openPanel(id, d, E, add, edit = null) {
+     sheet.replaceChildren(); await add(acts) }
+   refresh()
+   sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help), who?.el, body, problem,
+-    h('div', { class: 'row neg-foot' }, h('button', { class: 'primary', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
++    h('div', { class: 'row neg-foot' }, h('button', { class: 'yes', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+index 3b1435a..01db250 100644
+--- a/src/ui/views/mobilize.js
++++ b/src/ui/views/mobilize.js
+@@ -73,8 +73,8 @@ export async function openMobilize(mode, scopes) {
+       close(); app.ui.mobPick?.clear(); app.ui.trayOpen = true; await renderAll() }
+     const names = [...holders], off = none || stops.length > 0
+     foot.replaceChildren(stops.length ? h('div', { class: 'bf-why' }, `Confirm is off: ${stops.join('; ')}.`) : '', veto ? h('div', { class: 'bf-why' }, `Refused by ${few(names)}.`) : '',
+-      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'bad', disabled: off, title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: send(true) }, 'Force through') : null,
+-        h('button', { id: 'mob-go', class: 'primary', disabled: off || veto, title: 'Queue the order for this turn', onclick: send(false) }, up ? `Mobilize ${count(t.men)} men` : `Send ${count(t.field)} men home`))) }
++      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', class: 'no', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'third', disabled: off, title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: send(true) }, 'Force through') : null,
++        h('button', { id: 'mob-go', class: 'yes', disabled: off || veto, title: 'Queue the order for this turn', onclick: send(false) }, up ? `Mobilize ${count(t.men)} men` : `Send ${count(t.field)} men home`))) }
+   const head = up ? ['Region', 'In the field', 'Share of the levy', 'Men', 'Cold Weapons', 'Upkeep per turn', '', ''] : ['Region', 'Men in the field', 'Upkeep saved per turn']
+   for (const r of rows) { const c = r.cells; r.line.append(h('td', null, scopeLabel(r.scope)), c.field, ...(up ? [h('td', null, r.slide.el), c.men, c.weapons, c.upkeep, c.note, h('td', null, r.back)] : [c.upkeep])) }
+   const title = `${up ? 'Mobilize' : 'Demobilize'} ${many ? `${rows.length} Regions` : scopeLabel(rows[0].scope)}`
+diff --git a/src/ui/views/orders.js b/src/ui/views/orders.js
+index fe7b5da..4c4aeee 100644
+--- a/src/ui/views/orders.js
++++ b/src/ui/views/orders.js
+@@ -30,9 +30,9 @@ export async function ordersCard(app, book) {
+     h('div', { class: 'ord-sum' }, h('table', { class: 'grid mini' }, h('tbody', null, [['In your stock now', `${num(s.stock)}${s.incoming > 0 ? `, and ${num(s.incoming)} more on order` : ''}`], ['For sale there now', num(q.available)], ['Price', q.price === null ? (why ? '\u2014' : 'nobody sells it') : `${num(q.price)} each`],
+         ['One turn would buy', `${num(q.bought)} of ${num(D.qty)} for ${num(q.cost)}`], ['In all', turns === null ? 'every turn until cancelled' : `up to ${num(D.qty * turns)} in ${turnsText(turns)}, ${q.bought > 0 ? `about ${num(q.cost * turns)} at this price` : 'nothing to buy now'}`], ['In the Ledger', num(s.ledger)]].map(([a, b]) => h('tr', null, h('td', null, a), h('td', null, b))))),
+       q.bought < D.qty - 0.5 && !why ? h('p', { class: 'bd-bad' }, 'The sellers do not have that much now. The order buys what there is every turn; a turn that bought less is not made up for.') : null, q.cost > s.ledger ? h('p', { class: 'bd-bad' }, 'The Ledger can not pay all of it now. The order buys what its place in the spending priorities leaves for it.') : null,
+-      why ? h('p', { class: 'bf-why' }, why) : null, h('button', { id: 'order-place', class: 'ok', disabled: !!why, onclick: () => act(app, 'placePurchaseOrder', { good: D.good, qty: D.qty, turns, from: fromOf() }) }, 'Place the order')))) }
++      why ? h('p', { class: 'bf-why' }, why) : null, h('button', { id: 'order-place', class: 'yes', disabled: !!why, onclick: () => act(app, 'placePurchaseOrder', { good: D.good, qty: D.qty, turns, from: fromOf() }) }, 'Place the order')))) }
+   await draw()
+   return card('Orders for goods', muted('Goods bought here go to the Government\u2019s stock. The money goes to the sellers.'), host,
+     book.orders.length ? table([{ key: 'good', label: 'Order' }, { key: 'qty', label: 'a turn', num: true, render: o => num(o.qty) }, { key: 'turns', label: 'still runs', sort: o => o.turns ?? Infinity, render: o => turnsText(o.turns) }, { key: 'from', label: 'from', sort: o => sources(o.from), render: o => sources(o.from) },
+       { key: 'last', label: 'last turn', sort: o => o.last?.bought ?? 0, render: o => (o.last ? h('span', { class: o.last.bought < o.last.qty - 0.5 ? 'bd-bad' : 'bd-ok' }, `${num(o.last.bought)} of ${num(o.last.qty)} for ${num(o.last.spent)}`) : 'starts this turn') }, { key: 'bought', label: 'so far', num: true, render: o => `${num(o.bought)} for ${num(o.spent)}` },
+-      { key: 'id', label: '', render: o => h('button', { class: 'bad', title: 'Stop buying; what was bought stays yours', onclick: () => act(app, 'cancelPurchaseOrder', { id: o.id }) }, 'Cancel') }], book.orders) : muted('No orders are running.')) }
++      { key: 'id', label: '', render: o => h('button', { class: 'no', title: 'Stop buying; what was bought stays yours', onclick: () => act(app, 'cancelPurchaseOrder', { id: o.id }) }, 'Cancel') }], book.orders) : muted('No orders are running.')) }

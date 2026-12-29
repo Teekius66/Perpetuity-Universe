@@ -1,0 +1,312 @@
+diff --git a/kb/administration__kb.md b/kb/administration__kb.md
+index e153fc8..c8c4f09 100644
+--- a/kb/administration__kb.md
++++ b/kb/administration__kb.md
+@@ -195,7 +195,7 @@ on decided       = the act is queued and executes as a Government action at the
+     - **Accept**: every debate of the package counts as **addressed** and ends without the expiry modifier. The measures run at once when the turn is ended, after the Government's other orders (2026-12-27; before, a turn later). The estates may stay unsatisfied if the measures do not meet their needs: escalation then goes on as usual.
+     - **The calm lasts to the debate's planned end** (designer 2026-12-27): after Accept the rise of escalation stays frozen for the natural length of the debate, so deciding early costs no calm turns. The slot is freed at once; the Government can still use Persuasion during the calm. An answer adopted by vote (AI Governments) still ends the freeze at once.
+     - **No majority is needed** (**proposed**, read from the designer's text): only a Veto stops Accept, and the Government can force it through (designer, 2026-12-28). The vote above stays for answers of AI Governments.
+-    - **Save draft** keeps the measures between turns and decides nothing yet. **When the debate runs out, the saved draft is accepted by itself** (designer 2026-12-29), in the last turn of the debate and exactly as if the Government pressed Accept then; an extended debate keeps its draft until the extension ends. What Accept would refuse (a Veto that stands, a measure no longer possible, Persuasion the Ledger cannot pay) is refused here too: the debate then ends undecided and the message log says why. An empty package is no draft.
++    - **Save draft** keeps the measures between turns and decides nothing yet. **Discard draft** drops the saved one too. **When the debate runs out, the saved draft is accepted by itself** (designer 2026-12-29): only a draft saved with the button, as it stood at the last save. Measures changed or added later stay in the window but do not count until saved again; a draft never saved leaves the debate undecided. It is accepted in the last turn of the debate and exactly as if the Government pressed Accept then; an extended debate keeps its draft until the extension ends. What Accept would refuse (a Veto that stands, a measure no longer possible, Persuasion the Ledger cannot pay) is refused here too: the debate then ends undecided and the message log says why. An empty package is no draft.
+     - **Veto**: whether a holder refuses a measure is settled when the measure is added to the draft, and is not asked again. A package with a vetoed measure cannot be accepted, only forced through. This holds for strong Vetoes; a weak one is counted anew with every change of the package, since the vote may override it.
+     - A grant above what the Government holds can be accepted; the rest is a promise it owes (`internal_politics__kb.md`).
+   - Adoption executes every measure and closes every debate in the group (designer 2026-12-27).
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 5ca1575..96bd7f1 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -56,7 +56,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+   - **Three tabs under one bold title, "Messages:"** (designer, 2026-12-29): **Map** (battles, orders about armies, forts, building and land), **Internal politics** (laws, Council and Assemblies, Vetoes, all other orders) and **Diplomacy** (talks, treaties, wars, armed rebellions, acts toward other Countries). Each tab counts its unread messages and turns red when one is urgent. The tab stays the one the player chose.
+   - **War and rebellion** (designer, 2026-12-29): the Diplomacy tab says when a Country declares war on the player's, when another joins a war against it, when an ally draws it into one, and when an armed rebellion starts, with its people and its aim.
+ - **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
+-- **NextProblem** (designer, 2026-12-29): a button in the top bar, "Next problem (n)", opens the screen of the most urgent problem waiting for a decision; each further click opens the next, and after the last it starts over. What is new comes first. Problems, in this order: Peace Conferences and talks with something on the table from the other side (an empty table is left out), offers made outside the talks, Questions in debate without a draft. Signed talks, talks answered this turn and Questions with a saved draft no longer count, nor do the player's own laws in debate. It opens over the current page.
++- **NextProblem** (designer, 2026-12-29): a button in the top bar, "Next problem (n)", opens the screen of the most urgent problem waiting for a decision; each further click opens the next, and after the last it starts over. What is new comes first. Problems, in this order: Peace Conferences and talks with something on the table from the other side (an empty table is left out), offers made outside the talks, Questions in debate without a saved draft. Signed talks, talks answered this turn and Questions with a saved draft no longer count, nor do the player's own laws in debate. It opens over the current page.
+ - **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). **A run of 1 to 100 turns is never paused by a message** (designer, 2026-12-29): it goes on to its last turn or to Stop, and the messages wait in the feed. Only the ∞ run ends at the first turn with a message requiring attention (war declared on you, refused order, new terms); for a Country named "observer" not even that.
+ - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
+ - **End Turn Preflight**: pressing End Turn first shows advisory warnings from
+@@ -404,9 +404,9 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+     - Before the first turn the amounts are unknown, and the screen says so.
+   - **Forgive debts** shows the total owed, every creditor and every debtor, with each amount against that party's income last turn.
+ - Percentages are shown on 0–100 in every form.
+-- **Decide** (designer 2026-12-27): **Discard draft**, **Save draft** and **Accept** at the foot (`administration__kb.md`, Package). Changing an accepted package makes it a draft again. The foot says when a draft will be accepted by itself (designer 2026-12-29).
++- **Decide** (designer 2026-12-27): **Discard draft**, **Save draft** and **Accept** at the foot (`administration__kb.md`, Package). Changing an accepted package makes it a draft again. The foot says when the saved draft will be accepted by itself, and whether there are changes that are not saved (designer 2026-12-29). **Close** leaves the window without saving; the measures are still there when it is opened again.
+ - **Veto**: a measure that will be vetoed is red, with "veto by" and the cells. Accept is off while one is in the package, or while a weak Veto stands that the vote does not override; **Force through veto** (designer, 2026-12-28) stands beside it, except against another Country. The screen says when the majority is against the package and its decision is obligatory.
+-- **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time (not for a draft that can be accepted, designer 2026-12-29), and which issues the measures do not reach.
++- **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time (not while a saved draft can be accepted, designer 2026-12-29), and which issues the measures do not reach.
+ - **Prognosis** (designer 2026-12-27: short, no tables, one turn only: **the first turn after the debate ends**, whether that is the next one or some turns away): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
+   - **Numbers of people only** (designer 2026-12-27), each beside today's and, for a package, beside the number without it: **satisfied** (no grievance as large as a Request), **not satisfied, but they comply**, **not complying**. Everyone is counted once.
+   - **What those who do not comply will do**: petitions and hoarding, refuse taxes and duties, take up arms, or nothing yet; each group counted by the worst form it may use. A row opens to the groups by Nation and Estate.
+diff --git a/spec/administration__spec.md b/spec/administration__spec.md
+index 5d60909..14b9321 100644
+--- a/spec/administration__spec.md
++++ b/spec/administration__spec.md
+@@ -16,7 +16,7 @@ state.admin.governments[country] = {
+   upkeepFraction: 0..1, observationCache: Record<`${kind}|${target}`, {turn, value}>, inventory: Record<good, number> }   // upkeepFraction/inventory written by Economics; observationCache target
+ // Emergency Powers is NOT a field of the Government (code-led, 2026-11-28): it is a standing commitment in state.commitments (below).
+ state.admin.answers?: Action[]      // in code (2026-11-25): answers adopted by the holders at step 6 ({actor: government, type, params, visibility: 'public', id: 'ans<n>', answerOf: questionKey}); the engine moves them into the planned orders of the NEXT turn and empties the list
+-state.polity.debate?: Record<questionKey, {since: turn, duration: number, assembly?: 'region:<id>' | 'empire:<country>', holder?: 'government' | cellKey, scope?: 'region' | 'multi' | 'empire', conceded?: number, expired?: true, proposal?: {act: {type, params}, acts?, draft?: true, vetoes?: (cellKey | country)[][], turn}, decided?: {turn, type, id, accepted?: true, unaddressed?: true}}>   // in code (2026-11-19/22, `proposal` and `decided` 2026-11-25): opened by the assembly queue at step 6 (assembly, holder and scope set) or by polity for a routine Question in standing administration (no assembly, never voted); `conceded` = the Persuasion given and the Rights granted (as concessions) during the debate; `proposal` = the Government's answer; `decided` set when the holders adopt it; `expired` set once when the debate ends (a decided debate is expired too, with no modifier); removed when the Question stops being live
++state.polity.debate?: Record<questionKey, {since: turn, duration: number, assembly?: 'region:<id>' | 'empire:<country>', holder?: 'government' | cellKey, scope?: 'region' | 'multi' | 'empire', conceded?: number, expired?: true, proposal?: {act: {type, params}, acts?, draft?: true, vetoes?: (cellKey | country)[][], saved?: {acts, vetoes}, turn}, decided?: {turn, type, id, accepted?: true, unaddressed?: true}}>   // in code (2026-11-19/22, `proposal` and `decided` 2026-11-25): opened by the assembly queue at step 6 (assembly, holder and scope set) or by polity for a routine Question in standing administration (no assembly, never voted); `conceded` = the Persuasion given and the Rights granted (as concessions) during the debate; `proposal` = the Government's answer; `decided` set when the holders adopt it; `expired` set once when the debate ends (a decided debate is expired too, with no modifier); removed when the Question stops being live
+ state.polity.waiting?: Record<questionKey, true>   // in code (2026-11-21): Questions on the slate that the queue gave no slot at the last step 6 (rewritten every turn)
+ state.polity.petitionClock?: Record<claimKey, {since: turn, refused?: true}>   // in code (2026-11-22): a petitioning cell's Question that nobody discusses; removed with the Question
+ state.commitments: {..., type: 'extendDebates', actor: {kind: 'government', country}, params: {questionKey}}   // in code (2026-11-20): one per extended Question; dropped when its debate is decided
+@@ -152,7 +152,7 @@ openDebates(ctx)   (step 6, after the slate and after decideDebates):
+ ```
+ **Persuasion in a package (2026-12-28)**: `acts` of `proposeAnswer` may hold `persuade` acts whose `questionKey` is one of the order's keys, one per key, their summed `persuasionCost` within the Ledger. `voteOn` leaves them out. With `accept` they run with the other acts; with neither `accept` nor `draft` they go to `state.admin.answers` with `vetoSettled` (id `<order>.p<i>`), so they run in the same step 2, and are not stored in the proposal. `shelve` leaves them out.
+ **Accept (2026-12-27)**: `proposeAnswer` with `accept` calls `adoptPackage(…, {accepted: true})` at step 2: the acts go to `state.admin.answers` with `vetoSettled` (the engine does not gate them again) under the ids `<id of the order>.<index>`, and the engine runs them at the end of the same step 2, the debates get `decided.accepted`, no expiry modifier, and `addressed()` stays true while `turn − since < debateLength` (at least to the end of the accepting turn), so `updateMomentum` keeps the rise frozen to the planned end and only then marks the debate `expired`; `reopen` counts from there. Invalid while a verdict in `vetoes` is not empty (missing verdicts are asked with `vetoOf`).
+-- Saved drafts (2026-12-29): module hook `afterOrders(ctx)` → acts the engine runs in step 2 after all orders and before the accepted packages (not in a dry run). `dueDrafts` returns one `proposeAnswer {accept, saved: true, vetoes}` per package of drafts with `turn + 1 − since ≥ debateLength`, not extended, still live; id `draft.<turn>.<i>`. It passes the ordinary `validate`.
++- Saved drafts (2026-12-29): module hook `afterOrders(ctx)` → acts the engine runs in step 2 after all orders and before the accepted packages (not in a dry run). `proposeAnswer {draft, saved: {acts, vetoes}}` stores `proposal.saved`, the package at the last Save draft; the client sends it along with every later change. `dueDrafts` returns one `proposeAnswer {accept, due: true, vetoes}` with the saved acts per package of saved drafts with `turn + 1 − since ≥ debateLength`, not extended, still live; id `draft.<turn>.<i>`. It passes the ordinary `validate`.
+ - `debateAct(country, key, x)` builds the action of a measure; `answerOf` marks it as a debate measure for `validate` (promises, `internal_politics__spec.md`).
+ - `slateReadout` status `addressed` = decided and not `decided.unaddressed`; before, every decided debate read `unaddressed`.
+ - **Confirmed 2026-11-21 (designer)**: the cap mapping (`assembly.k` 0.2, linear in the Assembly's Coordination); the agenda-share formula and Petition (and each Council seat) carrying a share; a holder opens only its own cell's Questions; the Government's slots are the remainder; a waiting Question is not addressed. **Designer 2026-11-22**: the scope (and with it the length and the assembly) of a Question follows its faction. **Confirmed 2026-11-24**: multi-Region and country-wide Questions in the Country's assembly (the Empire assembly with the Country's Coordination and all its cells as potential holders). **Still a spec decision** (a scenario/test hook, not in the kb): `since` = next turn; the population split of an overridden `coordinationSupply`.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 1e123a4..93ba056 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -218,6 +218,7 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+ - Opinion map: `vote.regions[region]` = `{score, population, forIt, against}`. Per cell: stance − the stance toward an act that costs and gives nothing, plus the gift or freed debt over Wealth; population-weighted, divided by the largest absolute score. Drawn with `minimap(…, {tint, label})` and `moodColour`. The screen reads `regions` (2026-12-29) = `vote.regions`, or the same shape with `score: null` where there is nothing to judge (no tint then).
+ - Balance (2026-12-29): `netEffects(ctx, acts, keys)` → `{gain, pay}: [{cell, size}]`, `size` = |Σ relief − cost| over the acts, rounded to 0.01, largest first, 0 left out. `vote.effects` is this over the package, `entries[].gain/pay` count it per act, and `harm` reads the losers from it.
+ - `suggested` = `[{act, needs, rank, further, why?}]` from `client/usualDemands.js` `demandsOf(ctx, q, fresh)` (2026-12-28), kept per view state. `USUAL` = the ranked list per need, `DEMAND[id](ctx, q)` = its acts, `settles` = the test for further demands; `fresh()` = a ctx on a copy of the state on which the laws are tried.
++- `saved` (2026-12-29) = `{acts, vetoes, same, why}` or null: the draft as last saved, whether the package still equals it, and what Accept would object to today. `answeredByPlayer(client, key, me)` = accepted, put to the vote, or saved; Next problem reads it.
+ - `widest(ctx, country, list)` (2026-12-29) folds `suggested`: same `subjectOf` and reached cells a subset of the wider one's; keeps the best rank, all needs, the union of a seat's `domains`. `setTaxLaw` and acts without a scope are never folded.
+ - `persuasion` = per act of the draft the cost of a `persuade`, else null; `vote.entries` stays parallel to `acts`. `issueStates(client, country)` = `{key: {addressed, why}}` for the state column.
+ - Requests (shown as Petitions): topics of tier `request` on the same screen; `inaction` 0. The `questions` query returns `requests: [{key, name, need, cells, grievance, population}]`.
+diff --git a/src/client/debateScreen.js b/src/client/debateScreen.js
+index 2de1f0e..0102760 100644
+--- a/src/client/debateScreen.js
++++ b/src/client/debateScreen.js
+@@ -22,6 +22,10 @@ const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x,
+ export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'proposeAnswer' && (o.params?.questionKey === key || o.params?.questionKeys?.includes(key)) && o.actor?.country === me).at(-1) ?? null
+ 
+ const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
++/** Has the player dealt with this debate: a package accepted or put to the vote, or a draft saved with the button? Changes that were not saved do not count (designer 2026-12-29). */
++export function answeredByPlayer(client, key, me) {
++  const p = draftAnswer(client.orders, key, me)?.params ?? client.state.polity.debate?.[key]?.proposal
++  return !!p && (p.draft ? !!p.saved?.acts?.length : actsOf(p).length > 0) }
+ const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
+ /** What the vote decided at the end of last turn and takes effect in this one: [{key, need, law, acts, assemblies, bound: people toward whom it is obligatory, order: the queued order that overrules it}]. One entry per package. */
+ export function decisionsDue(client, country) {
+@@ -60,7 +64,7 @@ export function debateScreen(client, { key, country }) {
+   const d = S.polity.debate?.[key] ?? null, open = isOpen(ctx, q), weight = k => ctx.derive.polity.weight(k)
+   const group = open ? openOf(ctx, country).filter(o => packageOf(ctx, o) === packageOf(ctx, q)) : [q]
+   const order = draftAnswer(client.orders, key, country), acts = order ? actsOf(order.params) : actsOf(d?.proposal)
+-  const saved = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => saved?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
++  const last = order?.params ?? d?.proposal, vetoes = acts.map((x, i) => last?.vetoes?.[i] ?? vetoOf(ctx, country, key, x))      // a verdict is settled when the measure is drafted and stays with it
+   const issues = group.map(o => ({ ...issueOf(ctx, o), addressed: addresses(ctx, o, country, acts) })), mine = issues.find(i => i.key === key)
+   const carried = [], seen = new Set(acts.map(a => JSON.stringify(a)))
+   const carry = (act, turn) => { const id = JSON.stringify(act); if (!seen.has(id)) { seen.add(id); carried.push({ act, turn }) } }
+@@ -69,10 +73,16 @@ export function debateScreen(client, { key, country }) {
+   const vote = open && !acts.every(isPersuasion) ? forecast(client, ctx, { group, acts, vetoes, country, weight }) : null
+   const voters = open && acts.every(isPersuasion) ? [...new Set(group.flatMap(o => votersOf(ctx, S.polity.debate[o.key], blank(country))))] : []
+   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
++    saved: open && last?.saved?.acts?.length ? savedDraft(ctx, country, group.map(o => o.key), last.saved, acts) : null,
+     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(client, ctx, group, country),
+     order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote, regions: vote?.regions ?? quiet(ctx, country), voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+ }
+ 
++/** The draft as it was last saved with the button: {acts, vetoes, same: nothing was changed since, why: what would keep it from being accepted today, or null}. */
++function savedDraft(ctx, country, keys, { acts, vetoes }, now) {
++  const v = ctx.registry.get('proposeAnswer').validate(ctx, { actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true } })
++  return { acts, vetoes, same: JSON.stringify(acts) === JSON.stringify(now), why: v.ok === false ? v.reasons.join('; ') : null } }
++
+ /** What each measure promises beyond what the Government holds, after the measures before it: null or {unit: 'wealth' | good, amount}. Such an act becomes a promise when it runs (economics/promises.js). */
+ function owedBy(ctx, country, acts) {
+   const g = ctx.state.admin.governments[country] ?? {}, left = { wealth: Math.max(0, (g.ledger ?? 0) - sum(acts.filter(isPersuasion).map(x => { const q = liveQuestion(ctx, x.params.questionKey); return q ? persuasionCost(ctx, q, x.params.amount) : 0 }))) }      // persuasion is paid first
+diff --git a/src/client/problems.js b/src/client/problems.js
+index 29eec7b..c69de7e 100644
+--- a/src/client/problems.js
++++ b/src/client/problems.js
+@@ -1,10 +1,10 @@
+ // client/problems.js — what waits for a decision of the player's Country, for "Next problem" in the top bar (ui__kb, Shell: NextProblem). Derived only.
+ import { isPeace, otherOf, sideOf } from '../modules/diplomacy/negotiation.js'
+-import { debateGroups, draftAnswer, topicName } from './debateScreen.js'
++import { answeredByPlayer, debateGroups, topicName } from './debateScreen.js'
+ import { namer } from './negotiationScreen.js'
+ 
+ /** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key].
+- *  Peace Conferences and talks where the other side has put something and you have neither signed nor sent an answer this turn (an empty table is left out), offers made outside the talks, and debates on a Question that has no draft yet. Your own laws in debate are no problem to solve. */
++ *  Peace Conferences and talks where the other side has put something and you have neither signed nor sent an answer this turn (an empty table is left out), offers made outside the talks, and debates on a Question that has no draft saved with the button and no accepted package yet. Your own laws in debate are no problem to solve. */
+ export function problemsOf(client, me) {
+   const S = client.state, D = S.diplomacy, N = namer(S), out = [], sent = client.orders.filter(o => o.actor?.kind === 'government' && o.actor.country === me)
+   const answered = n => sent.some(o => ['sendTerms', 'acceptTerms', 'withdrawNegotiation', 'putTerm'].includes(o.type) && (o.params.id === n.id || (o.params.war && o.params.war === n.war) || (!isPeace(n) && o.params.with === otherOf(n, me))))
+@@ -13,7 +13,7 @@ export function problemsOf(client, me) {
+   for (const n of open.filter(isPeace)) out.push({ key: key(n), text: `Peace Conference with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
+   for (const n of open.filter(n => !isPeace(n))) out.push({ key: key(n), text: `Negotiation with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
+   for (const p of D.proposals ?? []) if (p.status === 'pending' && p.to === me && !sent.some(o => o.type === 'answerProposal' && o.params.id === p.id)) out.push({ key: `offer:${p.id}`, text: `Offer from ${N(p.from)}`, screen: ['talks', { with: p.from }] })
+-  for (const g of debateGroups(client, me)) { const fresh = g.issues.filter(q => !q.law && !S.polity.debate[q.key]?.proposal && !draftAnswer(client.orders, q.key, me)); if (!fresh.length) continue
++  for (const g of debateGroups(client, me)) { const fresh = g.issues.filter(q => !q.law && !answeredByPlayer(client, q.key, me)); if (!fresh.length) continue
+     out.push({ key: `debate:${fresh[0].key}`, text: `Question: ${[...new Set(fresh.map(q => topicName(q.need)))].join(', ')}`, screen: ['debate', fresh[0].key] }) }
+   return out }
+ 
+diff --git a/src/client/saveGames.js b/src/client/saveGames.js
+index f0eecdd..81b9f07 100644
+--- a/src/client/saveGames.js
++++ b/src/client/saveGames.js
+@@ -16,7 +16,7 @@ export function readSnapshot(snapshot) {
+   upgradeRules(out.ruleset); const army = [...new Set([...Object.values(out.ruleset.pools ?? {}).flatMap(p => Object.keys(p.combat?.upkeep ?? {})), 'Gunpowder'])].filter(g => out.ruleset.goods?.[g])
+   for (const law of Object.values(out.state.polity?.law ?? {})) upgradeLaw(law, army)      // a save from before the seats were split, or with two kinds of requisition
+   const act = a => upgradeAct(a, out.state.polity?.law?.[a?.actor?.country ?? out.state.player]); out.orders = out.orders.map(act)
+-  for (const d of Object.values(out.state.polity?.debate ?? {})) { if (d.bill?.law) d.bill.law = act(d.bill.law); if (d.proposal?.act) d.proposal.act = act(d.proposal.act); if (d.proposal?.acts) d.proposal.acts = d.proposal.acts.map(act) }
++  for (const d of Object.values(out.state.polity?.debate ?? {})) { if (d.bill?.law) d.bill.law = act(d.bill.law); if (d.proposal?.act) d.proposal.act = act(d.proposal.act); if (d.proposal?.acts) d.proposal.acts = d.proposal.acts.map(act); if (d.proposal?.saved) d.proposal.saved.acts = d.proposal.saved.acts.map(act) }
+   return out
+ }
+ 
+diff --git a/src/modules/administration/actions.js b/src/modules/administration/actions.js
+index a8658cd..26562ef 100644
+--- a/src/modules/administration/actions.js
++++ b/src/modules/administration/actions.js
+@@ -55,6 +55,7 @@ export function registerAdministrationActions(reg) {
+       const d = ctx.state.polity.debate?.[key]; if (d) d.conceded = (d.conceded ?? 0) + a.params.amount },
+     affectedCells: (ctx, a) => { const q = liveQuestion(ctx, a.params?.questionKey); return q ? factionOf(ctx, q).cells : [] } })
+   // The Government's ANSWER to a debated Question (kb 2026-11-24/25): `act` = a registered Government act (in practice a reformRightsDuties bundle) that the holders of the assembly vote on during the debate.
++  // `saved` = {acts, vetoes}, with `draft`: the package as it stood when the player last pressed Save draft; only this is accepted when the debate runs out (decision.js dueDrafts).
+   // One proposal per debate, replaceable while it is open. The vote and the adoption are `decision.js` (step 6); proposing itself costs nothing and is not gated.
+   reg.register({ id: 'proposeAnswer', module: 'administration', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+     validate: (ctx, a) => {
+@@ -85,8 +86,8 @@ export function registerAdministrationActions(reg) {
+         acts.filter(isPersuasion).forEach((x, i) => (ctx.state.admin.answers ??= []).push({ ...debateAct(a.actor.country, x.params.questionKey, x), vetoSettled: true, id: `${a.id}.p${i}` }))
+         acts = acts.filter(x => !isPersuasion(x)); if (!acts.length) return }
+       for (const key of answerKeys(a.params)) { const d = ctx.state.polity.debate?.[key]; if (!d) continue
+-        if (!acts.length) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
+-        d.proposal = { act: acts[0], ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts) } : {}), turn: ctx.state.meta.turn } } },
++        if (!acts.length && !(a.params.draft && a.params.saved?.acts?.length)) { if (d.bill) delete ctx.state.polity.debate[key]; else delete d.proposal; continue }      // an empty package withdraws a law from its assembly
++        d.proposal = { ...(acts.length ? { act: acts[0] } : {}), ...(a.params.acts ? { acts } : {}), ...(a.params.draft ? { draft: true, vetoes: verdicts(ctx, a, acts), ...(a.params.saved?.acts?.length ? { saved: structuredClone(a.params.saved) } : {}) } : {}), turn: ctx.state.meta.turn } } },
+     affectedCells: () => [] })
+   // overruleDecision {questionKey}: the Government sets aside an answer or a law that the vote adopted at the end of last turn, before it takes effect (designer 2026-12-28).
+   reg.register({ id: 'overruleDecision', module: 'administration', class: 'event', early: true, gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+diff --git a/src/modules/administration/decision.js b/src/modules/administration/decision.js
+index 915c913..06f8527 100644
+--- a/src/modules/administration/decision.js
++++ b/src/modules/administration/decision.js
+@@ -117,15 +117,15 @@ export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted
+   if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
+   ctx.bump() }
+ 
+-/** Module hook, called by the engine in step 2 after the orders: a saved draft is accepted by itself in the last turn of its debate (designer 2026-12-29), exactly as if the Government pressed Accept now.
++/** Module hook, called by the engine in step 2 after the orders: a draft saved with the button (`proposal.saved`; later changes do not count) is accepted by itself in the last turn of its debate (designer 2026-12-29), exactly as if the Government pressed Accept now.
+  *  Returns those orders, one per package. What Accept would refuse (a Veto, a measure no longer possible) is refused here too, and the debate ends undecided. An extended debate goes on, and so does its draft. */
+ export function dueDrafts(ctx) {
+-  const turn = ctx.state.meta.turn, due = Object.entries(ctx.state.polity?.debate ?? {}).filter(([, d]) => d.proposal?.draft && d.assembly && !d.bill && !d.decided && !d.expired && turn + 1 - d.since >= debateLength(ctx, d)).sort(([a], [b]) => (a < b ? -1 : 1)); if (!due.length) return []
++  const turn = ctx.state.meta.turn, due = Object.entries(ctx.state.polity?.debate ?? {}).filter(([, d]) => d.proposal?.draft && d.proposal.saved?.acts?.length && d.assembly && !d.bill && !d.decided && !d.expired && turn + 1 - d.since >= debateLength(ctx, d)).sort(([a], [b]) => (a < b ? -1 : 1)); if (!due.length) return []
+   const byKey = Object.fromEntries(ctx.derive.polity.topics().map(q => [q.key, q])), packages = new Map()
+   for (const [key, d] of due) { const q = byKey[key]; if (!q || extendedNow(ctx, q)) continue
+-    const country = countryOf(ctx, q), acts = actsOf(d.proposal), id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(acts)}`
+-    if (!packages.has(id)) packages.set(id, { country, acts, vetoes: d.proposal.vetoes ?? [], keys: [] }); packages.get(id).keys.push(key) }
+-  return [...packages.values()].map(({ country, acts, vetoes, keys }, i) => ({ id: `draft.${turn}.${i}`, actor: { kind: 'government', country }, type: 'proposeAnswer', visibility: 'public', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true, saved: true } })) }
++    const country = countryOf(ctx, q), { acts, vetoes = [] } = d.proposal.saved, id = `${country}|${d.since + debateLength(ctx, d)}|${JSON.stringify(acts)}`
++    if (!packages.has(id)) packages.set(id, { country, acts, vetoes, keys: [] }); packages.get(id).keys.push(key) }
++  return [...packages.values()].map(({ country, acts, vetoes, keys }, i) => ({ id: `draft.${turn}.${i}`, actor: { kind: 'government', country }, type: 'proposeAnswer', visibility: 'public', params: { questionKey: keys[0], questionKeys: keys, acts, vetoes, accept: true, due: true } })) }
+ 
+ /** Module hook, called by the engine before an action is applied: a Rights/Duties act taken by the Government while a Question of its Country is being debated counts as a concession
+  *  for every such debate whose faction gains from it (kb internal politics, Question handling: "a Right granted during a debate counts"). */
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 7b36a55..7a72bf6 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -56,7 +56,7 @@ const needText = n => n.replaceAll('_', ' ')
+ const levyWhy = w => [`${count(w.men)} men under arms${w.own ? `, ${count(w.own)} of them from these groups` : ''}`, ...(Object.keys(w.eats).length ? [`they use up ${Object.entries(w.eats).map(([g, q]) => `${count(q)} ${g}`).join(' and ')} a turn`] : []), w.threats.length ? `they serve against ${w.threats.slice(0, 3).map(t => app.client.state.countries[t.country]?.name ?? t.country).join(', ')}` : 'no country threatens you'].join('; ')
+ /** Measures of the ordinary forms in words. */
+ const SAY = {
+-  proposeAnswer: p => { const on = [...new Set((p.questionKeys ?? [p.questionKey]).map(k => needText(topicName(k.split('|')[1]))))].join(', '), n = p.acts?.length ?? (p.act ? 1 : 0); return p.saved ? `Accept your saved draft on ${on}, as its debate ends` : p.accept ? `Accept the measures on ${on}` : !n ? `Withdraw the measures on ${on}` : p.draft ? `Save the draft on ${on}` : `Put the measures on ${on} to the vote` },
++  proposeAnswer: p => { const on = [...new Set((p.questionKeys ?? [p.questionKey]).map(k => needText(topicName(k.split('|')[1]))))].join(', '), n = p.acts?.length ?? (p.act ? 1 : 0); return p.due ? `Accept your saved draft on ${on}, as its debate ends` : p.accept ? `Accept the measures on ${on}` : !n && !p.saved ? `Withdraw the measures on ${on}` : p.draft ? `Keep the draft on ${on}` : `Put the measures on ${on} to the vote` },
+   persuade: p => `Persuade those who raised ${needText(topicName(p.questionKey.split('|')[1]))}: opinion of you +${pct(p.amount)}`,
+   setAssembly: p => (p.level === 'empire' ? `${p.on ? 'Found' : 'Close'} the Council` : `${p.on ? 'Found' : 'Close'} ${p.regions.length > 1 ? 'Assemblies' : 'an Assembly'} in ${p.regions.join(', ')}`),
+   demobilize: p => `Send the levy of ${scopeText(p.scope)} home`,
+@@ -87,8 +87,8 @@ async function draw() {
+   const v = d.vote, player = !!app.client.state.countries[me]?.isPlayer, groups = debateGroups(app.client, me)
+   const button = (text, onclick, props = {}) => h('button', { ...props, onclick }, text)
+   const drop = async () => { for (const o of app.client.orders.filter(o => o.type === 'proposeAnswer' && o.actor.country === me && d.keys.includes(o.params.questionKey))) await app.client.removeOrder(o.id) }
+-  const send = async (acts, state, more = {}) => { const vetoes = settleVetoes(app.client, me, d.keys[0], acts, d); await drop()
+-    if (acts.length || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts, vetoes, [state]: true, ...more } }) }
++  const send = async (acts, state, more = {}, saved = d.saved) => { const vetoes = settleVetoes(app.client, me, d.keys[0], acts, d); if (saved === 'now') saved = acts.length ? { acts, vetoes } : null; await drop()      // what was last saved with the button goes along with every later change
++    if (acts.length || saved || d.proposed) await app.client.submit({ actor: { kind: 'government', country: me }, type: 'proposeAnswer', params: { questionKey: d.keys[0], questionKeys: d.keys, acts, vetoes, [state]: true, ...(saved && state !== 'vote' ? { saved: { acts: saved.acts, vetoes: saved.vetoes } } : {}), ...more } }) }
+   const law = d.law, set = async list => { const acts = law && list.every(isPersuasion) ? [] : list; await send(acts, law ? 'vote' : 'draft'); await draw() }      // any change turns an accepted package back into a draft; a law stays before its body
+   const has = act => d.acts.some(a => same(a, act))
+   // one law per subject and scope: a newer entry for the same tax, Right or good replaces the older one
+@@ -139,7 +139,7 @@ async function draw() {
+   // what happens without a decision, and whom the measures leave out: fixed above the scrolling part
+   const blocked = d.vetoes.some(v => v.length), weak = v?.weak ?? [], foreign = d.vetoes.flat().some(k => !k.includes('|')), missed = d.acts.length ? d.issues.filter(i => !i.addressed) : []
+   const why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first, or force them through.' : weak.length ? 'A weak veto stands. Win two thirds of the vote, or force it through.' : v?.invalid ? v.invalid : null
+-  const lines = !d.open ? [] : [...(d.accepted || (d.acts.length && !why) ? [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.acts.length ? ' The draft cannot be accepted as it is.' : ''}`)),
++  const lines = !d.open ? [] : [...(d.accepted || (d.saved && !d.saved.why) ? [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.saved ? ` The saved draft cannot be accepted as it is: ${d.saved.why.split('|').join(' ')}.` : ''}`)),
+     ...(law && !d.accepted && d.acts.length ? [`${d.vote?.passes ? `The vote is in favour: the law passes when you end the turn, and is in force a turn later.` : `The vote is not in favour. Without ${v?.objected?.length ? 'two thirds' : 'a majority'} of the vote, or your Accept, by the end of turn ${d.due - 1} the law lapses.`}`] : []),
+     ...(weak.length && !d.forced ? [`Weak veto by ${weak.slice(0, 3).map(who).join(', ')}${weak.length > 3 ? ` and ${weak.length - 3} more` : ''}: two thirds of the vote are needed, ${pct(v.share)} are in favour.`] : []),
+     ...(v?.bound?.length ? [`The majority is against it, and for ${count(peopleIn(v.bound))} people its decision is obligatory: to accept anyway is unlawful, and they will obey less.`] : []),
+@@ -176,12 +176,12 @@ async function draw() {
+     v?.share != null ? h('p', null, `${pct(v.share)} of the voting weight in favour`, h('span', { class: 'muted' }, `. ${v.objected.length ? 'A weak veto is raised, so two thirds pass it' : 'More than half pass it'}. You can accept it without them${law ? ', but those against will resent it as unfair' : ''}; only a veto stops you, and you can force it through.`)) : d.open && !list.length ? h('p', { class: 'muted' }, 'Nobody holds a seat, a Petition Right or a Veto here.') : null, mood,
+     list.length ? h('details', null, h('summary', null, `Voters (${list.length})`), h('div', { class: 'deb-scroll' }, list.map(c => h('div', { class: 'deb-row' }, h('span', null, who(c.cell)), h('span', { class: 'muted' }, `weight ${c.weight}`), c.yes == null ? null : badge(c.yes ? 'for' : 'against', c.yes ? 'good' : 'bad'))))) : null)
+ 
+-  const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? d.forced ? 'Forced through the veto: carried out when you end the turn. Any change makes it a draft again.' : 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : !d.acts.length ? '' : why ?? (law ? '' : `Draft: accepted when the debate ends, at the end of turn ${d.due - 1}, unless you change or discard it.`)),
+-    button(law ? 'Withdraw the law' : 'Discard draft', async () => { await set([]) }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length }),
+-    button(law ? 'Leave it to the vote' : 'Save draft', async () => { if (d.acts.length && (d.order || d.accepted)) await send(d.acts, law ? 'vote' : 'draft'); await close() }, { id: 'debate-save', class: 'third', title: law ? 'The vote is taken when you end the turn; the law passes with more than half, or two thirds against a weak veto' : 'Keep the measures and decide later. If you do not decide, the draft is accepted when the debate ends' }),
++  const foot = h('div', { class: 'row neg-foot' }, d.open ? [h('span', { class: 'muted' }, d.accepted ? d.forced ? 'Forced through the veto: carried out when you end the turn. Any change makes it a draft again.' : 'Accepted: carried out when you end the turn. Any change makes it a draft again.' : d.acts.length && !player ? 'Proposed by this AI Government' : law ? (d.acts.length && why) || '' : `${d.acts.length && why ? `${why} ` : ''}${d.saved ? d.saved.same ? `Saved: accepted when the debate ends, at the end of turn ${d.due - 1}, unless you decide otherwise.` : `Changed since you saved it. Unless you save again, the draft as you saved it (${d.saved.acts.length} ${d.saved.acts.length === 1 ? 'measure' : 'measures'}) is accepted at the end of turn ${d.due - 1}.` : d.acts.length ? 'Not saved: it will not be accepted when the debate ends.' : ''}`),
++    button(law ? 'Withdraw the law' : 'Discard draft', async () => { await send([], law ? 'vote' : 'draft', {}, null); await draw() }, { id: 'debate-discard', class: 'no', disabled: !d.acts.length && !d.saved }),
++    button(law ? 'Leave it to the vote' : 'Save draft', async () => { if (!law) await send(d.acts, 'draft', {}, 'now'); else if (d.acts.length && (d.order || d.accepted)) await send(d.acts, 'vote'); await close() }, { id: 'debate-save', class: 'third', title: law ? 'The vote is taken when you end the turn; the law passes with more than half, or two thirds against a weak veto' : 'Keep the measures and decide later. If you do not decide, the draft as saved now is accepted when the debate ends; later changes count only if you save again' }),
+     d.acts.length && (blocked || weak.length) && !d.accepted ? button('Force through veto', async () => { await send(d.acts, 'accept', { force: true }); await close() }, { id: 'debate-force', class: 'third', disabled: foreign || !!v?.invalid, title: foreign ? 'Another country refuses it: that can not be forced' : 'Carried out when you end the turn. Those whose veto you ignore will resent it hugely, the other holders of a veto less. A weak veto costs much less where no Council or Assembly speaks on the matter' }) : null,
+     button('Accept', async () => { await send(d.acts, 'accept'); await close() }, { id: 'debate-accept', class: 'yes', disabled: !!why || d.accepted, title: why ?? 'The debate counts as addressed; the measures are carried out when you end the turn' }),
+-    d.accepted || !d.acts.length ? button('Close', close) : null] : [badge(d.status), button('Close', close, { class: 'primary' })])
++    button('Close', close, { title: d.accepted || law || !d.acts.length || d.saved?.same ? null : 'Your changes stay here, but they are not saved' })] : [badge(d.status), button('Close', close, { class: 'primary' })])
+ 
+   const top = host.querySelector('.neg-body')?.scrollTop ?? 0
+   host.replaceChildren(h('div', { class: 'sheet neg deb-sheet' }, h('div', { class: 'deb-head' }, h('h3', null, 'Debates'), tabs, warnings), h('div', { class: 'neg-body' }, h('div', null, pack, wanted, persuasion, measures), h('div', null, vote, outlook, issues, effects)), foot))
+diff --git a/tests/debate_screen.test.js b/tests/debate_screen.test.js
+index 6b4d75f..227168c 100644
+--- a/tests/debate_screen.test.js
++++ b/tests/debate_screen.test.js
+@@ -281,18 +281,20 @@ test('the map of the Regions is there without measures, and says nothing about a
+ 
+ // ---- round 16 (2026-12-29)
+ import { widest } from '../src/client/debateScreen.js'
++/** What the screen queues: the working draft `acts`, with the package as it was last saved with the button. */
++const savedAs = (w, saved, acts = saved, vetoes = saved.map(() => [])) => { const o = order(w, 'draft', acts); return { ...o, params: { ...o.params, saved: { acts: saved, vetoes } } } }
+ const BREAD = { type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }
+ test('a saved draft is accepted by itself in the last turn of its debate, not before', async () => {
+   const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
+-  await w.c.submit(order(w, 'draft', [BREAD])); let last
++  await w.c.submit(savedAs(w, [BREAD])); let last
+   while (w.c.state.meta.turn < end) { assert.equal(P().decided, undefined, `turn ${w.c.state.meta.turn}`); last = await w.c.endTurn() }
+   assert.ok(P().decided.accepted); assert.equal(P().decided.turn, end - 1); assert.equal(w.c.state.economy.goodTariffs[w.me].Bread, 0.01)
+-  assert.ok(last.report.orders.some(o => o.type === 'proposeAnswer' && o.params.saved)); assert.ok(last.report.orders.some(o => o.type === 'setTariff'))
++  assert.ok(last.report.orders.some(o => o.type === 'proposeAnswer' && o.params.due)); assert.ok(last.report.orders.some(o => o.type === 'setTariff'))
+ })
+ test('a draft saved in the very last turn counts; one under a Veto does not, and the report says why', async () => {
+   for (const vetoes of [[[]], [['a|b|c']]]) { const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
+     while (w.c.state.meta.turn < end - 1) await w.c.endTurn()
+-    const o = order(w, 'draft', [BREAD]); await w.c.submit({ ...o, params: { ...o.params, vetoes } }); const { report } = await w.c.endTurn()
++    await w.c.submit(savedAs(w, [BREAD], [BREAD], vetoes)); const { report } = await w.c.endTurn()
+     assert.equal(!!P().decided?.accepted, !vetoes[0].length); assert.equal(report.rejected.some(r => r.type === 'proposeAnswer' && /veto by/.test(r.reasons.join())), !!vetoes[0].length) }
+ })
+ test('an empty package is no draft: the debate runs out undecided', async () => {
+@@ -308,3 +310,18 @@ test('of demands of the same type only the more general one stays, taxes excepte
+   assert.equal(widest(ctx, w.me, [row(law('LegalImmunity', at(a)), 'security', 1), row(law('MarriageAutonomy', all), 'solidarity', 1)]).length, 2)
+   const seats = widest(ctx, w.me, [row(law('Council', at(a), { domains: ['war'] }), 'security', 1), row(law('Council', all, { domains: ['taxLaw'] }), 'fairness', 1)]); assert.equal(seats.length, 1); assert.deepEqual(seats[0].act.params.entries[0].domains, ['taxLaw', 'war'])
+ })
++
++// ---- round 17 (2026-12-29): only the button saves
++test('a draft that was never saved with the button leaves the debate undecided; changes after the last save do not count', async () => {
++  const COAL = { type: 'setTariff', params: { good: 'Coal', rate: 0.02 } }, play = async sent => { const w = await debating(), key = w.d.keys[0], P = () => w.c.state.polity.debate[key], end = P().since + P().duration
++    for (const f of sent) await w.c.submit(f(w)); const d = debateScreen(w.c, { key, country: w.me }); await w.c.endTurn(); const after = debateScreen(w.c, { key, country: w.me })
++    while (w.c.state.meta.turn < end) await w.c.endTurn(); return { d, after, decided: P()?.decided, tariffs: w.c.state.economy.goodTariffs?.[w.me] ?? {} } }
++  const never = await play([w => order(w, 'draft', [BREAD])]); assert.equal(never.d.saved, null); assert.equal(never.decided, undefined); assert.notEqual(never.tariffs.Bread, 0.01)
++  const changed = await play([w => savedAs(w, [BREAD], [COAL])]); assert.equal(changed.d.saved.same, false); assert.equal(changed.d.saved.why, null); assert.deepEqual(changed.after.acts, [COAL]); assert.deepEqual(changed.after.saved.acts, [BREAD])
++  assert.ok(changed.decided.accepted); assert.equal(changed.tariffs.Bread, 0.01); assert.notEqual(changed.tariffs.Coal, 0.02)
++  const emptied = await play([w => savedAs(w, [BREAD], [])]); assert.deepEqual(emptied.after.acts, []); assert.ok(emptied.decided.accepted); assert.equal(emptied.tariffs.Bread, 0.01)
++  const same = await play([w => savedAs(w, [BREAD])]); assert.equal(same.d.saved.same, true)
++})
++test('Discard drops the saved draft too', async () => {
++  const w = await debating(), key = w.d.keys[0]; await w.c.submit(savedAs(w, [BREAD])); await w.c.endTurn(); await w.c.submit(order(w, 'draft', [])); await w.c.endTurn(); assert.equal(w.c.state.polity.debate[key].proposal, undefined)
++})
+diff --git a/tests/messages.test.js b/tests/messages.test.js
+index f5185d8..af83ee1 100644
+--- a/tests/messages.test.js
++++ b/tests/messages.test.js
+@@ -87,7 +87,8 @@ test('Next problem: only talks with something on the table from the other side a
+   c.orders.push({ id: 'o', type: 'sendTerms', actor: gov(me), params: { with: them } }); assert.deepEqual(talks(), [], 'answered this turn'); c.orders.length = 0; n.accepted.b = true; assert.deepEqual(talks(), [], 'signed')
+   const list = ['a', 'b'].map(key => ({ key })), shown = new Set(), go = l => nextProblem(l, shown)?.key; assert.equal(go([]), undefined); assert.deepEqual([go(list), go(list), go(list)], ['a', 'b', 'a']); assert.equal(go([{ key: 'new' }, ...list]), 'new') })
+ 
+-test('Next problem: a Question in debate counts until it has a draft; your own law in debate does not', async () => {
++test('Next problem: a Question in debate counts until a draft is saved with the button; your own law in debate does not', async () => {
+   const c = await boot(); let list = []; for (let i = 0; i < 25 && !list.length; i++) { await c.endTurn(); list = problemsOf(c, me).filter(p => p.screen[0] === 'debate') }
+-  assert.ok(list.length, 'a Question comes up in the demo'); const key = list[0].screen[1], all = debateGroups(c, me).find(g => g.issues.some(q => q.key === key)).issues; for (const q of all) c.state.polity.debate[q.key].proposal = { acts: [] }
++  assert.ok(list.length, 'a Question comes up in the demo'); const key = list[0].screen[1], all = debateGroups(c, me).find(g => g.issues.some(q => q.key === key)).issues; const put = p => { for (const q of all) c.state.polity.debate[q.key].proposal = p }, there = () => problemsOf(c, me).some(p => p.screen[1] === key), acts = [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }]
++  put({ draft: true, acts }); assert.equal(there(), true, 'measures that were not saved do not answer it'); put({ draft: true, acts: [], saved: { acts, vetoes: [[]] } })
+   assert.equal(problemsOf(c, me).some(p => p.screen[1] === key), false) })

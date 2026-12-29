@@ -1,0 +1,227 @@
+diff --git a/kb/ai_war__kb.md b/kb/ai_war__kb.md
+index 45cc4f7..f348684 100644
+--- a/kb/ai_war__kb.md
++++ b/kb/ai_war__kb.md
+@@ -35,6 +35,7 @@ demands(me, enemy, table) = greedy over occupied(me, enemy) not already ceded on
+                     // the largest set the enemy would sign now; provinces that do not fit are skipped, later ones are still tried
+ ```
+ - **Reading the enemy's evaluation.** `demands` reads the enemy's `peace_evaluation`, the quantity the negotiation meter shows (exact in alpha, `diplomacy__kb.md`); with fog of war it becomes an estimate and this rule is revisited.
++- **A beaten enemy (2026-12-27)** approves everything (`war__kb.md`, Rule 46b), so `demands` is then all of its land that the AI occupies.
+ - **Open** a conference when the war is active, not internal, both sides are Countries, the Country is a party, no conference is open for the war, no conference for this war was **withdrawn** within `ai.peace.cooldown` turns (placeholder 3; read from the closed sessions Diplomacy keeps, not stored here), and `weary` or `demands` is not empty. Only one AI side opens per turn (the first by Country id).
+ - **Propose** in an open conference of its war (opened by anyone) in which the Country has put no term: put every Cede of `demands` as an obligatory term, one `putTerm` each, on the turn after the session exists (a session is created during resolution, so planning sees it next turn). A conference in which the Country already has a term gets no new order; a weary Country with no demands puts nothing (a white peace).
+ - **Retract and soften (rev 2, proposed 2026-12-20; numbers placeholders)**: in an open conference the AI keeps its own Cede terms honest. A term whose province the AI no longer occupies is retracted at once. When the enemy still would not sign the obligatory table and a term of the AI is at least `ai.peace.soften` (2) turns old, the AI withdraws its least populous Cede term, one per turn, until the table is signable or empty. Once terms are gone the AI puts back only demands the enemy would sign (the demand rule above), so the table cannot loop.
+@@ -76,5 +77,5 @@ demands(me, enemy, table) = greedy over occupied(me, enemy) not already ceded on
+   - Data Structures > Principles = 2
+   - Data Structures > Inputs (read-only) = 1
+   - Data Structures > Reserved interface (post-alpha) = 1
+-  - Data Structures > Peace Conference (confirmed 2026-12-13) = 2
++  - Data Structures > Peace Conference (confirmed 2026-12-13) = 3
+   - Rules = 8
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index a17117d..375c3fd 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -172,7 +172,7 @@ Negotiation(A, B) = { terms (each side's proposals; the Peace Conference's are s
+   - **Terms.** Peace terms: **Cede** a province and the treaty terms Dependency, Alliance, Confederation, Cooperation, **Demand** and **Sanction** (confirmed 2026-12-15; no Merger in alpha); each carries a class, **obligatory** (the default) or **optional**.
+   - **Satisfaction** is the side's **`peace_evaluation` of the obligatory terms** on the table (both stacks), not the mean treaty stance; the walk-out threshold and the AI sign-off use the same approval level and gap.
+   - **Optional terms** are accepted or refused one by one by their recipient: an AI recipient accepts an optional term when its `peace_evaluation` of the obligatory terms plus that term approves; a player recipient names the optional terms it accepts when signing off (none named = all). Any edit clears the acceptances.
+-  - **Sign-off and the `war` Veto (2026-12-03).** Signing off is the Government decision that ends the war and is gated by the `war` Veto domain of the signing Country; putting and removing terms is not gated. In a Peace Conference an edit signs nobody off and clears both sign-offs. An AI side signs off only when the same gate would not block it.
++  - **Sign-off and the `war` Veto (2026-12-03).** Signing off is the Government decision that ends the war and is gated by the `war` Veto domain of the signing Country; putting and removing terms is not gated. In a Peace Conference an edit signs nobody off and clears both sign-offs. An AI side signs off only when the same gate would not block it. A **beaten** Country signs any table, without the gate, and cannot leave (2026-12-27, designer; `war__kb.md`, Rule 46b).
+   - **White Peace (2026-12-03).** No obligatory term and no accepted optional term at conclusion: the war ends, nothing changes hands, no treaty is made, the Occupation of both sides is removed. Shown in the UI as **White Peace** with an explanation, never as a lack of terms; derived, never stored.
+   - **Conclusion** installs the obligatory terms and the accepted optional terms **without the treaty Veto ratification**, removes Occupation and ends the war; the conference then closes. A Cede whose province no longer belongs to the ceding side is struck (2026-12-03, built on the designer's order, to be confirmed; proposed 2026-12-04: the same check guards the one-shot Propose Peace, `war__kb.md`). A conference whose war ends by another path closes without a mark.
+   - **AI Countries (2026-12-04, proposed)** open a conference and put their demands with the player's own acts (`openPeaceConference`, `putTerm`; the rules are `ai_war__kb.md`); their sign-off, optional-term choices and walk-out are this file's automatic step above. AI proposals in a treaty session: `ai_diplomacy__kb.md`, Rules 12-14.
+@@ -473,7 +473,7 @@ deniability cost.
+   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1
+   - Data Structures > Leverage (general) = 1
+   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3
+-  - Data Structures > Negotiation Session (2026-11-10) = 13
++  - Data Structures > Negotiation Session (2026-11-10) = 14
+   - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3
+   - Data Structures > Sanction / Dependency / Alliance = 5
+   - Data Structures > Cooperation / Facilitation Grant = 1
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 2ba85ac..dd383fb 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -40,6 +40,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
+            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
+ // ∞ is the position after 100: turns run until Stop. Any multi-turn run stops on an urgent message, diplomacy news and a war declared on the player included.
++// Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
+ ```
+ - **ScopePicker** is global: every workspace reads the current Scope.
+ - **OrdersTray** collects this turn's queued dial changes, commitments and
+@@ -313,7 +314,8 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
+ - **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties the rebels want, and secession). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
+   - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
+   - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
+-- **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it.
++- **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it. One button takes the whole land of the side, occupied or not, another all that is occupied (2026-12-27).
++- **A beaten side** (`war__kb.md`, Rule 46b; 2026-12-27) is named at the top: it must accept any terms and cannot veto them. A beaten player is told the same and has no Leave.
+ - **Demands of your allies** (Peace Conference; 2026-12-27): for each ally in this war, its obligatory and optional demands, each with a tick that supports it. While an obligatory one is missing, the screen says that this is a separate peace, that the ally fights on, and what it will think of you.
+ - **Confederation** (2026-12-27): ticks for the joint spheres, and one line per duty for either side, with the amount set beside what the giver has now.
+ - **A peace that failed** (2026-12-27): when a signed peace did not come about, the message log says why, and the conference shows the same as a warning the first time it is opened after that.
+@@ -437,7 +439,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ - *Map*: land coloured by trade zone, Country borders as thick lines over it. An arrow per net flow between zones, and a dashed one between Countries inside one zone; red at the end the goods leave, green at the end they reach, thicker for more.
+ 
+ **World**
+-- *Relations* (merged with the Mirror 2026-12-27, designer): one row per Country with the state of affairs, the tie, what you think of them, what they think of you, their causes for war and their share of world power. **A row opens in place** on the reasons: every remembered act with its turn, the alliance, how its people and its Government see your record, and its causes for war against you (state, structural, event). Below stand the ego-centred treaty graph, where selecting a Country opens the pair sheet (four Leverage readouts, never summed, CBs of both sides, treaties), and **What your rule stands for**: the observed Portrait as a **rose**, five axes, each with its two poles facing each other, named by the nouns of Internal Politics: Extraction and Investment, Homogenization and Pluralism, Fervor and Secularism, Ruthlessness and Restraint, Conservatism and Reformism.
++- *Relations* (merged with the Mirror 2026-12-27, designer): one row per Country with the state of affairs, the tie, what you think of them, what they think of you, their causes for war and their share of world power. **A row opens in place** on the reasons: every remembered act with its turn, the alliance, how its people and its Government see your record, and its causes for war against you (state, structural, event). Below stand, on the left, **Ties**: the ego-centred treaty graph, where a click on a Country marks it and shows its card in Details (four Leverage readouts, never summed, CBs of both sides, treaties); and on the right **Portrait** (both 2026-12-27, designer): the observed Portrait as a **rose**, five axes, each with its two poles facing each other, named by the nouns of Internal Politics: Extraction and Investment, Homogenization and Pluralism, Fervor and Secularism, Ruthlessness and Restraint, Conservatism and Reformism.
+ - **Opinion between Countries is shown from −100% to 100%** (2026-12-27, designer): 0 is indifferent, a bar from the middle, left and red for bad, right and green for good. It is the one share that does not run from 0.
+ - *Countries*: the table has a column **Relations** (2026-12-27, designer) with one state per Country: war, overlord, dependency, confederation, alliance, rivalry, cooperation, wary, or a dash. The first that applies counts. Rivalry: a sanction between the two, or either thinks very badly of the other (about −33% or lower). Wary: a cause for war between the two, or either thinks badly of the other (about −10% or lower). Both confirmed by the designer 2026-12-27.
+ - *Treaties* (reworked 2026-12-27, designer): treaties in force as sentences, each with **End…**, which opens the Foreign Action Screen on it; **the Negotiations card**, read only: who, what is on the table, who signed, how ready the other side is, the outcome, and White Peace. Buttons only lead to a screen: **Negotiate…**, **Peace Conference…** (while at war), **Unilateral act…**, **Open**. Toward a Country you are at war with, **Negotiate…** reads **Propose Peace Conference…** everywhere, and **Open Peace Conference…** once a conference is going on; **Declare war** is not offered against it (2026-12-27). An offer from an AI Country is a row of the card and is answered on the Negotiation Screen.
+@@ -541,7 +543,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 56. **The Negotiation Session and the Peace Conference have their own modal screen; leaving it keeps the draft, and only a sent draft is applied by the next turn (2026-12-25; sending apart from saving 2026-12-27).**
+ 57. **Diplomacy news raises a badge only for something new (2026-12-25).**
+ 58. **Ledger military strength = standing + levied + still mobilizable men (2026-12-25).**
+-59. **The run slider ends in ∞ after 100 (2026-12-25).**
++59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
+ 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
+ 
+ ## Cross-references
+@@ -578,7 +580,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
+   - Data Structures > Interaction Principles (2026-12-27) = 3
+-  - Data Structures > Shell (persistent across workspaces) = 2
++  - Data Structures > Shell (persistent across workspaces) = 3
+   - Data Structures > Workspace (top-level enum, replaces Screen) = 3
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3
+@@ -597,11 +599,11 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+   - Data Structures > Event Draft (staged pipeline for events) = 1
+   - Data Structures > Analysis Widgets = 5
+   - Data Structures > Scope Breakdown (2026-12-27) = 3
+-  - Data Structures > Negotiation Screen (2026-12-25) = 3
++  - Data Structures > Negotiation Screen (2026-12-25) = 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2
+   - Data Structures > Debate Screen (2026-12-26) = 6
+-  - Data Structures > Workspace Specs = 14
++  - Data Structures > Workspace Specs = 15
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+   - Data Structures > Debug Mode = 2
+   - Data Structures > Actions (UI-level) = 4
+-  - Rules = 17
++  - Rules = 18
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 791db98..3f82555 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -630,6 +630,11 @@ Stack(side) = list of Proposals defined by that side; no size limit
+ - **Optional terms are accepted or refused one by one by their recipient.** An AI recipient accepts an optional term when its `peace_evaluation` of the obligatory terms plus that term still approves; a player recipient chooses which optional terms to accept when signing off (none named = all). Editing the table clears every acceptance.
+ - **The `war` Veto gates signing off (2026-12-03, designer).** Signing off the deal is the Government decision that ends the war, so it is gated by the `war` Veto domain of the signing Country's Government, like Propose Peace. The Veto holders judge the deal as it would stand: ending the war relieves the cells, and a province the signer cedes costs the cells of the Region it lies in. Putting and removing terms is **not** gated (a proposal decides nothing). **In a Peace Conference editing the table no longer signs the editor off**: every edit clears both sign-offs, and each side signs off explicitly. An AI side signs off only when the same gate would not block it.
+ - **White Peace (2026-12-03, designer).** A conference that concludes with no obligatory term and no accepted optional term is a **White Peace**: the war ends, no province changes owner, no treaty is made, and the Occupation of both sides on each other's land is removed so that control of occupied provinces returns to their owners. It can be signed on an empty table. The UI names it **White Peace** with this explanation (`ui__kb.md`); it is never shown as a lack of terms. `white_peace` is a derived readout, never stored.
++- **How much can be ceded (2026-12-27, designer).** Any province of the other side may be asked for, up to its whole land, occupied or not. Whether the other side agrees is its own evaluation. A Country that cedes its last province is dissolved (`countries__kb.md`).
++- **A beaten Country must accept any terms (2026-12-27, designer).** A Country is beaten when Countries it is at war with occupy **every** province it holds and **nobody fights beside it** in this war.
++  - It signs whatever its enemy puts on the table, optional terms included; it cannot leave the conference, and its `war` Veto holders cannot refuse. The one-shot Propose Peace is accepted the same way. The winner's own sign-off and Vetoes are unchanged.
++  - One free province, one ally still in the war, or a province held by rebels or by a Country it is not at war with: it is not beaten, and the ordinary evaluation decides.
++  - **(Proposed)** The rule holds for the player's Country too.
+ - **Conclusion.** When both sides have signed off, every obligatory term and every accepted optional term is installed (cessions change the province owner, treaty terms become treaties), the **Occupation of the two sides on each other's land is removed and the war ends**. The session then closes. Peace terms are not put to the treaty Veto holders again (the `war` Veto at sign-off took their place). **Cession re-check (2026-12-03, built on the designer's order):** at conclusion a Cede term whose province no longer belongs to the ceding side is struck with its reason and the other terms are installed, as a failed term is in a treaty session. **(Proposed 2026-12-04)** the same check is made wherever a cession is carried out, so the one-shot Propose Peace carries out a cession only if the province still belongs to the ceding side too.
+ - **Whose Occupation ends (2026-12-27, designer).** Peace with one enemy removes the Occupation of the two sides on each other's land, and nothing else. In general an Occupation ends with a peace when its holder is no longer at war with the owner of the province.
+ - **Allies and the separate peace (2026-12-27, designer).** Allies of a side at the table hand it their obligatory and optional demands (`diplomacy__kb.md`, Negotiation Session).
+@@ -689,6 +694,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
+ 45. **(proposed)** Reinforcement: while a Contingent's supply path is unbroken, it regains lost strength up to `mustered_count` each turn at the cost of its origin cell's Army pool, staying in the same detachment (2026-11-11).
+ 46. **(2026-12-03, confirmed with changes; 2026-12-04 proposed addition marked)** A Peace Conference on the Negotiation Session: one per active war between two Countries, opened ungated by either party; terms Cede, treaty terms, Demand and Sanction (no Merger; Demand and Sanction confirmed 2026-12-15), each obligatory (default) or optional; a side's satisfaction is its `peace_evaluation` of the obligatory terms on the table; optional terms are accepted one by one by their recipient; the `war` Veto domain gates signing off the deal (not opening, not editing), editing does not sign the editor off, and every edit clears both sign-offs; a conference with no obligatory and no accepted optional term concludes as a White Peace (shown as such in the UI); on conclusion the accepted terms are installed (a Cede whose province no longer belongs to the ceding side is struck), Occupation is removed and the war ends; internal conflicts use the same session with Concession and Secession terms drafted by the Government alone (confirmed by the designer 2026-12-16). **(Proposed 2026-12-04)** a cession is carried out only if the province still belongs to the ceding side, on the one-shot path as well; AI Countries open and propose in a Peace Conference through the player's own acts (`ai_war__kb.md`).
+ 46a. **(2026-12-27, designer)** A peace ends only the Occupation between those who made it. A peace without an ally's obligatory demands is a separate peace: the ally fights on, takes over the main role if the signer had it, and holds a Grievance against the signer.
++46b. **(2026-12-27, designer)** A Country whose every province is occupied by its enemies and that has no ally in the war must accept any peace terms, Vetoes notwithstanding. All land of a Country may be asked for, occupied or not.
+ 47. Armies may be placed under a Battle Plan; a manual move order comes first until completed, and the plan sets their Contingents' stance (2026-12-24).
+ 48. A fortress on an occupied province passes its occupier and no longer its builder, unless allied or granted Military Access by the occupier (2026-12-24).
+ 49. A fortress may cover several continuous borders (2026-12-24).
+@@ -765,5 +771,5 @@ Stack(side) = list of Proposals defined by that side; no size limit
+   - Data Structures > Internal armed conflict — sizing and resolution (settled 2026-11-02) = 2
+   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1
+   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1
+-  - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 8
+-  - Rules = 9
++  - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9
++  - Rules = 10
+diff --git a/spec/ai_war__spec.md b/spec/ai_war__spec.md
+index 7ec9498..d85bb0c 100644
+--- a/spec/ai_war__spec.md
++++ b/spec/ai_war__spec.md
+@@ -74,5 +74,5 @@ Rules 14–16: `src/modules/ai/aiFormation.js` (`objectives`, `planFront`, `sort
+   - Data Structures > Principles = 2 / -
+   - Data Structures > Inputs (read-only) = 1 / -
+   - Data Structures > Reserved interface (post-alpha) = 1 / -
+-  - Data Structures > Peace Conference (confirmed 2026-12-13) = 2 / -
++  - Data Structures > Peace Conference (confirmed 2026-12-13) = 3 / -
+   - Rules = 8 / 8
+diff --git a/spec/diplomacy__spec.md b/spec/diplomacy__spec.md
+index 3d2cbac..5f2230c 100644
+--- a/spec/diplomacy__spec.md
++++ b/spec/diplomacy__spec.md
+@@ -156,6 +156,8 @@ negotiationsOf(ctx, country) = every session naming the country, as readouts;  c
+ - AI offers (`negotiation.js` `offerToPlayer`, called by `proposeTreaty`'s apply) and the lapse (`neg.offerPatience`, default 6): written 2026-12-26.
+ 
+ **War ends the talks; allies; a failed peace (2026-12-27).** `treaties.js` `ceaseTalks(ctx)` runs in `warDeclared` after `joinWars`, and in `joinGuaranteedWars`: every open treaty session between two Countries at war gets `state 'withdrawn'`, `closedBy null`, `mark 0`, `reason WAR_BROKE_OUT`; pending proposals between them are dropped. `openNegotiation`, `sendTerms {with}` and `proposeTreaty` (except a Demand) refuse a counterpart at war.
++
++**A beaten side (2026-12-27).** `mustSign(ctx, n, c)` = an external peace session and `derive.war.beaten(c, other)`. `resolveNegotiations`: no walk-out, `sign` with every optional term, no Veto check, the player's Country included, no `failedPeace` note. `acceptTerms` and `sendTerms` of that side have no gate domain; `withdrawNegotiation` fails with `MUST_SIGN`. `talksDesk.beaten {me, them}`.
+ `diplomacy/alliedPeace.js`:
+ - `alliesIn(ctx, w, me)` = Countries with an active war of the same root (`chainedFrom ?? id`) against the same enemy. `demandsOf(ctx, ally, enemy)` = Cede specs over what the ally occupies (obligatory: claim or titular presence ≥ `cb.nationalism.share`, else the most populous one) and an optional MilitaryCap Demand at `peace.ally.cap` 0.75 of the enemy's men; `[]` for the player.
+ - A supported demand is a term with `spec.onBehalf`; `checkTerm` allows it for Cede (recipient = that ally) and Demand, only for a Country of `alliesIn`. One province cannot be ceded to two Countries on one table. The giver of such a Cede is the other side of whoever put it (`giverOf`); a Demand is installed with `from` = the ally.
+@@ -340,7 +342,7 @@ Code: per-rule notes
+   - Data Structures > Government-to-Government standing (settled 2026-11-03) = 1 / 1
+   - Data Structures > Leverage (general) = 1 / -
+   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3 / 3
+-  - Data Structures > Negotiation Session (2026-11-10) = 13 / 13
++  - Data Structures > Negotiation Session (2026-11-10) = 14 / 14
+   - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3 / 3
+   - Data Structures > Sanction / Dependency / Alliance = 5 / 5
+   - Data Structures > Cooperation / Facilitation Grant = 1 / 1
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 15940e9..8454be4 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -285,6 +285,7 @@ Code: `ui/app.js` and the views above
+ 
+ ## Rules
+ 2026-12-25 (kb rules 56-59): `ui/app.js` slider position 101 = `Infinity`; `ui/extras.js` `diploNews` (seen keys per player Country; urgent, so it stops a run); `client/readouts.js` `strengthOf`. Rule 56: the Negotiation Screen. Rule 53: `ACTION_MENU.Foreign` = the two screens (2026-12-27). Diplomacy lens: `client/readouts.js` `diplomacyLens`, `ui/views/map.js` (fill, stripes, legend).
++2026-12-27, round 6: `ui/app.js` `isObserver(name)` (trimmed, case-insensitive) on the name of the played Country in the package; with n = Infinity `runMany` then ignores urgent messages and `diploNews`. `svg()` in `ui/dom.js` takes functions as listeners (`onclick`), which the Ties graph needs. `#land-whole` on the Peace Conference takes every free province of the side itself (not of its dependencies).
+ Code: per-rule notes
+ 1. Scope is global: the filter is read by Polity tables, Laws, Estates, drafts and `scopeTree`; the Map lens ignores it (no highlight).
+ 2. Slice order is reorderable (six permutations); aggregation: extensive sums, intensive by max grievance for heat (not Weight-weighted); hottest child marked.
+@@ -342,7 +343,7 @@ Code: per-rule notes
+ - **2026-12-27**: diplomacy rework (Interaction Principles, Negotiation Screen, Foreign Action Screen). The forms, meter and card of 2026-12-01 to 2026-12-08 named in the older Status lines above that concern talks, treaties and sanctions no longer exist.
+ - **Sync:** (`<section> = <kb rev> / <code rev>`; `-` = no or insufficient code+tests)
+   - Data Structures > Interaction Principles (2026-12-27) = 3 / -
+-  - Data Structures > Shell (persistent across workspaces) = 2 / -
++  - Data Structures > Shell (persistent across workspaces) = 3 / -
+   - Data Structures > Workspace (top-level enum, replaces Screen) = 3 / -
+   - Data Structures > Scope (one syntax, shared with Rights/Duties/Control/Requisition) = 3 / -
+   - Data Structures > Lens System (Map workspace — togglable, instant, non-destructive) = 3 / -
+@@ -361,11 +362,11 @@ Code: per-rule notes
+   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
+   - Data Structures > Analysis Widgets = 5 / -
+   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
+-  - Data Structures > Negotiation Screen (2026-12-25) = 3 / 3
++  - Data Structures > Negotiation Screen (2026-12-25) = 4 / 4
+   - Data Structures > Foreign Action Screen (2026-12-27) = 2 / 2
+   - Data Structures > Debate Screen (2026-12-26) = 6 / 6
+-  - Data Structures > Workspace Specs = 14 / -
++  - Data Structures > Workspace Specs = 15 / -
+   - Data Structures > Docked Detail Panel (live from owning module) = 1 / -
+   - Data Structures > Debug Mode = 1 / -
+   - Data Structures > Actions (UI-level) = 4 / -
+-  - Rules = 17 / -
++  - Rules = 18 / -
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index 32e91ad..223f5fb 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -297,6 +297,8 @@ Code: `step.js` (`sieges`, `W.occupations`), `module.js` (`occupiedShare`, `enac
+ 
+ **After a peace (2026-12-27)**: `enactPeace` ends the war first, then drops an Occupation held by one of the two sides, or lying on a ceded province, unless its holder still has an active war with the owner of the province.
+ 
++**A beaten Country (2026-12-27; kb Rule 46b)**: `beaten(ctx, side, enemy)` in `war/module.js` (derive `war.beaten`): an active external war between the two, every `provincesOfCountry(side)` occupied by a Country at war with it, `alliesIn(ctx, w, side)` empty. `peaceEvaluation` then returns at least `stance.approve`, so the one-shot path, the meters and `demands` of AI — War follow; `proposePeace` of a beaten Country has no gate. Tests: `tests/beaten_peace.test.js`.
++
+ ### Occupation garrison (soft, substitutable — settled 2026-11-02)
+ Code: `garrisonDemand`, `troopsPresent`, `occupationReadout`, `occupationControlCost` in `src/modules/war/readouts.js` (2026-12-12, `tests/war_readouts.test.js`); `martialCost` still implements the civil-war variant and `derive.war.martialCost` now adds `occupationControlCost` for the occupier Country. **Alpha form, (spec decisions) awaiting OK**: computed per occupied province (not per cell); `warHarm` of the cells there (presence-weighted) stands in for `grievance.occupation`; troops present = the occupier's armies standing in it; the unmet share is paid in Control through the new key `war.occ.control` (0 = off, so existing games do not change) instead of `war.martialLaw.control`; `uprisingThreshold` is reported per cell, but no uprising rule consumes it for foreign occupation yet
+ ```js
+@@ -499,5 +501,5 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
+   - Data Structures > Internal armed conflict — sizing and resolution (settled 2026-11-02) = 2 / 2
+   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1 / 1
+   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1 / 1
+-  - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 8 / 8
+-  - Rules = 9 / -
++  - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9 / 9
++  - Rules = 10 / -

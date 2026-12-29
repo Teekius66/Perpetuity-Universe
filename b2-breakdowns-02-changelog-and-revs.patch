@@ -1,0 +1,76 @@
+diff --git a/changelog/2026-12-22.md b/changelog/2026-12-22.md
+index 20bac99..aaeecda 100644
+--- a/changelog/2026-12-22.md
++++ b/changelog/2026-12-22.md
+@@ -244,3 +244,13 @@ No change of results (`tools/bench.mjs` hashes match in five scenarios). Turns a
+ - Proposed: addressed = measures reach half of the raisers' Weight; `group` ranks between cell and Nation.
+ - Known limits: a `group` entry names cell keys, so merged or re-drawn cells drop out of it; tariff, subsidy and price band are Country-wide.
+ - Checked in Chromium on `elental` with a forced grievance. Tests not run.
++
++## Government obligations, promises and ledger — 2026-12-27
++
++- Designer: needs, opinion and income in the right window, not over the Estates table; a debate may promise more than the Government has, unmet promises cause grievance; a debug slider for grievance; a detailed ledger of taxes and spending; obligations as dials ordered by drag, arrows and sliders, applied at once.
++- The spending dial is now one list of all standing payments: debts, subsidies, price bands, purchases, promises, warehouses, persuasion. It moved from Apparatus to Polity > Government.
++- New `economics/budget.js`, `economics/promises.js`, `kernel/books.js`, `client/readoutsLedger.js`, `client/debugGrievance.js`, `ui/views/ledger.js`, `ui/views/debugGrievance.js`. kb Actions, Internal Politics, UI; spec Economics, UI.
++- Fixed: the dial could spend money already used for interest; items nothing pays for (`setSubsidy`, `setPriceBand`, `constructTradeInfra`) took money and gave nothing.
++- Proposed: default order of the list; `promise.grievance` 0.3, from the turn after the promise; interest and warehouses may use the reserve.
++- Known limits: a promise can not be withdrawn; promises of a Government absorbed in a merger lapse.
++- Tests: `tests/ledger.test.js` (6 new). Full suite: the 20 failures already on indev and no others. State hashes after 3 turns on demo, alpha and elental are unchanged, apart from the new record. No UI tests, as asked.
+diff --git a/kb/actions__kb.md b/kb/actions__kb.md
+index 7623ad4..75dd875 100644
+--- a/kb/actions__kb.md
++++ b/kb/actions__kb.md
+@@ -244,7 +244,7 @@ as the saved one would, and keeps the numbers it was started with.
+   - Data Structures > Gating (derived, never stored) = 3
+   - Data Structures > Shared pools = 1
+   - Data Structures > Decision Log write path = 2
+-  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 2
++  - Data Structures > Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03) = 3
+   - Data Structures > Determinism and preview = 2
+   - Data Structures > Existing actions by module (class shown) = 6
+   - Rules = 3
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 49c5edd..750cbfa 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -780,7 +780,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
+ - **2026-12-26 — designer input**: settled, not built: attitudes over needs, comparison groups, service table, Worship pool, Security, Excellence, Superiority (appetite from current Prestige), Control split (Needs, attitudes and debate topics; Non-material needs: delivery; Rules 41-46). **Confirmed 2026-12-27** (proposed the day before): linked-issue packages, carry-weapons Right, service roles of Retinue and Local Jurisdiction, buildings, no new pool for order, the appetite cap on Superiority attitudes, services used the same turn. **Open**: sizes, caps, decay and memory rates (numbers pass).
+ - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-13)
+   - Data Structures > Actor (base unit) = 1
+-  - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 1
++  - Data Structures > Government and Ledger (resource-holder, not a will — settled 2026-11-02) = 2
+   - Data Structures > Government values and Government-to-Government standing (settled 2026-11-03) = 1
+   - Data Structures > Estate Labor Profile (per (Nation, Estate, Region) cell) = 2
+   - Data Structures > Estate Convergence (structural, top-down; per (Nation, Region) cell pair — 2026-11-02) = 1
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index eebf497..9fb3027 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -525,11 +525,11 @@ ledger · Open a Peace Conference / Edit its table / Sign off / Edit Peace Confe
+   - Data Structures > Threshold Meter (fixed-threshold actions) = 1
+   - Data Structures > Event Draft (staged pipeline for events) = 1
+   - Data Structures > Analysis Widgets = 3
+-  - Data Structures > Scope Breakdown (2026-12-27) = 1
++  - Data Structures > Scope Breakdown (2026-12-27) = 2
+   - Data Structures > Negotiation Screen (2026-12-25) = 1
+   - Data Structures > Debate Screen (2026-12-26) = 2
+-  - Data Structures > Workspace Specs = 10
++  - Data Structures > Workspace Specs = 11
+   - Data Structures > Docked Detail Panel (live from owning module) = 1
+-  - Data Structures > Debug Mode = 1
++  - Data Structures > Debug Mode = 2
+   - Data Structures > Actions (UI-level) = 3
+   - Rules = 13
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 31ba61f..2b13d4a 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -315,7 +315,7 @@ Code: per-rule notes
+   - Data Structures > Threshold Meter (fixed-threshold actions) = 1 / -
+   - Data Structures > Event Draft (staged pipeline for events) = 1 / -
+   - Data Structures > Analysis Widgets = 3 / -
+-  - Data Structures > Scope Breakdown (2026-12-27) = 1 / 1
++  - Data Structures > Scope Breakdown (2026-12-27) = 2 / 2
+   - Data Structures > Negotiation Screen (2026-12-25) = 1 / -
+   - Data Structures > Debate Screen (2026-12-26) = 2 / 2
+   - Data Structures > Workspace Specs = 7 / -

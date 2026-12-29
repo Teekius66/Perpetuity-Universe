@@ -1,0 +1,683 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index d0c342d..3081da1 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -25,7 +25,7 @@ Designer. They hold on every screen where the player decides something (debates,
+ 4. **Selectors list only what can be chosen here.** Countries, provinces, goods and people that have no direct or indirect part in the matter are left out. An indirect part counts: an overlord may cede a province of its dependency where that Dependency allows it. A choice can be changed at any time until it is sent, without starting over.
+    - A choice that belongs here but is not possible now is greyed, with the reason, not hidden.
+ 5. **Selectors go as deep as the rules allow.** General terms come first (every good at 1%), and a breakdown opens on demand with one control for each good, service, Region, Nation or Estate. A line follows the general value until it is changed; one button returns it.
+-6. **Only numbers are typed**, and each number also has a slider or arrows. Everything else is chosen from ready options named in human words. Where the name is not enough, a line under it or a tooltip says what it does.
++6. **Only numbers are typed** (and names the player gives, such as a Battle Plan's), and each number also has a slider or arrows. Everything else is chosen from ready options named in human words. Where the name is not enough, a line under it or a tooltip says what it does.
+ 7. **Shares are shown as 0–100%**, never 0–1. Stored values do not change.
+ 8. **Every action shows a medium-detailed breakdown**: which numbers change, from what to what, and, where it helps, one sentence on what this leads to in the game. A map or mini-map is added when the effect has a place.
+    - A number the player has to choose stands beside the numbers that tell how much is enough (price, need, what is held).
+@@ -166,8 +166,10 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
+ - the enemy side's casualties (total and per round) carry the visibility stamp — **exact in alpha**, `estimated` once fog-of-war exists.
+ 
+ ### Mobilization and Standing Army controls (2026-11-10)
+-- **Region card**: the primary control is **"Mobilize Region"** (the main tooltip); beside it a separate **"Mobilize Empire"** button. A preview lists the covered cells and what each will contribute by its own Levy obligation × `involuntary_compliance`. **Demobilize** is the counterpart on each.
+-- **Actor-cell card**: **Mobilize this cell** for a single cell (War, `Mobilize(scope)`).
++- **Military › Mobilization (2026-12-27, designer)**: Regions are ticked in the table or on a mini-map (any number; Select all, Clear). A Region with nothing to raise and no levy in the field is greyed, with the reason; where no one owes a levy at all, the tab says so and leads to the Levy Duty reform. **Mobilize…** and **Demobilize…** act on the ticked Regions; an order already queued for a Region is shown on its line.
++- **Mobilization window (2026-12-27, designer)**: the one place where a mobilization is confirmed. One line per Region with a **slider for the share of its levy (0–100%)** and beside it the **men it gives in absolute numbers**, updated while the slider moves; also men already in the field, Cold Weapons needed and in stock, and upkeep per turn. With several Regions a general slider comes first and each line follows it until changed; one button returns a line. 0%, or a share too small for one man, leaves a Region out. The total shows the men raised, the army after it and any treaty limit. What cannot be raised is red with the reason and switches the confirm button off; so does a Veto (the holders are named; Force through stays available). Confirming queues one order per Region and replaces the one queued before.
++- **Region card**: **Mobilize Region** and **Mobilize Empire** (every Region that can send men) open that window; **Demobilize** opens its counterpart, which lists the men who go home and the upkeep saved.
++- **Actor-cell card**: **Mobilize this cell** opens it for a single cell (War, `Mobilize(scope)`).
+ - **Military tab**: the **standing-share dial** per cell with bulk scope filters. Changing it is a political decision — a Government order goes through an Event Draft with the gating panel; a **cell petition** appears as a Question. The widget shows who pays the upkeep, the Government's compensation (spending dial) and the covered cells' compliance state.
+ 
+ ### Veto Factors Panel (2026-11-10)
+@@ -435,7 +437,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ **Diplomacy badge (2026-12-25)**: a message and tab badge for a session opened by the other side, a term the other side adds, or an incoming proposal; once each, never again for an unchanged table.
+ 
+ **Military tabs added (2026-12-24)**
+-- *Plans*: a form (objective, target, setting) creating a Battle Plan (War); one card per plan and one for armies under manual command; armies are **dragged onto a plan** (a per-army select does the same without a mouse); **Auto-assign** shares all armies under manual command among the plans by strength; a card's **Edit goals** changes that plan's objective and targets; an army on a manual order is marked. Changes are queued orders, and the cards show the queued state.
++- *Plans*: a form (name, objective, target, setting) creating a Battle Plan (War); one card per plan and one for armies under manual command; armies are **dragged onto a plan** (a per-army select does the same without a mouse); **Auto-assign** shares all armies under manual command among the plans by strength; the **title of a plan is its goal filter** (2026-12-27, designer): name, objective, target and setting stand in the title, always open to change, with no separate window; a change applies at once, and while the new goal lacks a target the plan keeps the old one and the title says so; an army on a manual order is marked. Changes are queued orders, and the cards show the queued state.
+ - *Forts*: one row per fortress of the Country (held by it or on its land), however many borders it covers: borders, Region, controller, hard/soft, standing/reduced, upkeep (garrison men under arms), garrison strength and full strength. No build button here.
+ 
+ **Ledger columns (2026-12-24)**
+@@ -491,12 +493,12 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 23. Armies are ordered by left-clicking the army, then left-clicking the target province; the order is queued with a route preview (2026-11-10).
+ 24. A province held by a Country that does not own it is cross-hatched in the controller's colour; occupation and siege state is shown from War's derived readouts, never stored in the UI (2026-11-10).
+ 25. A battle is one Battle Report message; tactic matchups are highlighted green (proper) and red (bad counter) with a text/icon label, and the enemy side follows the visibility stamp (2026-11-10).
+-26. Mobilization is offered per Region (primary), per Empire and per cell; the standing-share dial changes through a draft with gating or arrives as a petition Question (2026-11-10).
++26. Mobilization is offered per Region (primary, any number of Regions ticked, each with its share of the levy; 2026-12-27), per Empire and per cell; the standing-share dial changes through a draft with gating or arrives as a petition Question (2026-11-10).
+ 27. The gating panel includes a Veto factors panel; unobservable factors show `unknown` (2026-11-10).
+ 28. Withdrawing from a negotiation always shows the restart-from-scratch warning first (2026-11-10).
+ 29. **A Peace Conference that would conclude with no obligatory and no accepted optional term is shown as White Peace with its explanation — never as an empty list or a lack of terms; signing off a peace deal goes through the gating panel because the `war` Veto gates it (2026-12-03).**
+ 30. **Progressive disclosure (2026-12-23): a level offers about 4-6 objects (exceptions allowed); long lists of objects expand on demand; **the 4-6 limit never applies to ledgers and statistics tables, which show as much as possible, paginated (2026-12-24)**; cards fold; actions are reached as category > topic > action. Every object stays explorable in full depth.**
+-31. **Nothing is typed except numbers (2026-12-23): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip. A number also has a slider or arrows (2026-12-27).**
++31. **Nothing is typed except numbers and the names the player gives, such as a Battle Plan's (2026-12-23; names 2026-12-27): every other choice is a button, select or tick box; every button is named plainly or carries a tooltip. A number also has a slider or arrows (2026-12-27).**
+ 32. **Ledgers (2026-12-24): Polity has Region, Nation and Estate ledgers (population, grievance, compliance and other key values); Diplomacy (renamed from World) has a Country ledger (population, military strength, output, all four Leverages).**
+ 33. **Military is its own workspace (2026-12-24): armies, strength per army, detachment and army type, compositions, resource consumption, mobilization potential. A mobilization line shows the current state first and bold (mobilized red, demobilized green), the other state after it; the standing army is always red.**
+ 34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) and as its own column after demand (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 87616bd..b79ea2a 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -114,10 +114,12 @@ standing_share(cell) ∈ [0,1]   // fraction of the cell's own levy pool kept as
+ - **Upkeep is paid by the cells.** A standing unit costs more upkeep than a levy unit (`standing_upkeep_mult` > 1, numbers pass) because it is always active and withdrawn from production; the cost falls on the origin cell's own Wealth and goods. The **Government may compensate** by setting its spending dial (a subsidy to those cells — direct intervention, `internal_politics__kb.md`), partly or fully. An uncompensated burden enters `burden_share` and the entitlement-loss acceptance function.
+ - **Mobilization** is scoped with the shared filter syntax:
+ ```
+-Mobilize(scope ∈ cell | Region | Empire)     // standing commitment on Army labour;
+-                                             // released by Demobilize
+-  each covered cell contributes its own Levy obligation × involuntary_compliance
++Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army labour;
++         share ∈ (0, 100%], default 100%)    // released by Demobilize
++  each covered cell contributes share × its own Levy obligation × involuntary_compliance
+ ```
++- **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
++
+ The **Region** scope is the default act, **Empire** mobilizes every cell by its own obligation (cells are not equal: obligations differ by Rights/Duties), and a single **cell** may be mobilized on its own. Mobilized levy and standing units may be combined in one army; multi-origin stacking Coordination cost applies as before.
+ - Standing and levy units use the same Combat Envelope, Supply and Casualty rules; only the claim on labour, the upkeep and the persistence differ. Class of Mobilize/Demobilize and the `standing_share` change follows `actions__kb.md` (commitment / dial).
+ 
+@@ -457,7 +459,7 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
+ 
+ ### Battle Plans (2026-12-24)
+ ```
+-plan  = { id, owner, objective, target, setting }        // a player's standing instruction; army.plan = id
++plan  = { id, owner, objective, target, setting, name? } // a player's standing instruction; army.plan = id
+ objective ∈ defend(Regions) | defend_country(Countries) | screen_plan(another plan) | capture_province(province)
+           | capture_region(Regions) | capture_country(Country) | eliminate(countries X, Y, …; Regions D, E, …)
+ setting   ∈ aggressive | balanced | cautious
+@@ -478,6 +480,7 @@ The player adds armies to a plan and AI control moves them. **A manual move orde
+ Plans run at the start of step 4, before movement, only against Countries the owner is at war with.
+ - **Several Regions, whole countries (2026-12-24)**: defend and capture_region take any number of Regions and treat them as one area; defend_country is every land province the listed Countries hold by law; capture_country is every land province of the chosen Country.
+ - **Editing and auto-assign (2026-12-25)**: a plan's objective and targets are changed in place; it keeps its id, setting and armies. One order assigns every army under manual command to the plans shown, splitting their strength as evenly as whole armies allow (strongest first, to the plan that has received least).
++- **Name (2026-12-27, designer)**: the player may name a plan when creating it and rename it at any time; an unnamed plan is called "Battle plan 1", "Battle plan 2" and so on. The name has no effect on the plan and stays when its goal changes.
+ - **Defend the whole country (2026-12-25)** takes a list of Countries to defend, the owner preselected (and the default if none is named): every land province those Countries hold by law; the front is where it borders land controlled by neither them nor the owner.
+ - **Armies of a plan merge (2026-12-24)** until few enough for the task: a plan keeps 1 to 3 armies by front length. Alpha numbers (placeholders): one army per `war.plan.frontPerArmy` = 4 provinces of front, at most `war.plan.maxArmies` = 3. Front = border provinces (defence), wanted provinces already touched (capture), enemy army positions (eliminate), otherwise 1. Surplus armies march to the nearest of the strongest ones and join it.
+ 
+@@ -659,7 +662,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
+ 28. Movement is blocked across an edge between two Mountain hexes unless it is a `mountain_pass` (see World Map Rule 15); supply routes obey the same edge rule.
+ 29. A unit is `levy` or `standing`; `standing_share(cell)` is set by a political decision (Government order or cell petition), covered cells comply or resist with the actions available to them, and standing units stay origin-traced (2026-11-10).
+ 30. Standing upkeep is paid by the origin cells, at a higher rate than levy; the Government may compensate through its spending dial; an uncompensated burden feeds `burden_share` (2026-11-10).
+-31. Mobilization is scoped (cell / Region / Empire); every covered cell contributes by its own Levy obligation × `involuntary_compliance` (2026-11-10).
++31. Mobilization is scoped (cell / Region / Empire); every covered cell contributes by its own Levy obligation × `involuntary_compliance` (2026-11-10), times the share of the levy called up, set per Region (2026-12-27).
+ 32. The Retinue scalar scales a cell's generation of Shock Infantry, Pike Infantry, Skirmishers, Cavalry and Siege Corps — never Artillery or Meteomancy/Theurgy — and changes pool output only, never a Fairness term; the boosted output feeds `pool_share` (2026-11-10).
+ 33. Peace Conference proposals are stacks: obligatory proposals are accepted or refused only, optional ones individually; no size limit — the recipient's capability assessment bounds what is accepted (2026-11-10).
+ 34. A Battle Report is the derived resolution trace, rendered as one message; the player's side is exact, the enemy side follows the visibility stamp; it stores no engine state (2026-11-10).
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 6955d44..4786256 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -86,8 +86,12 @@ Code: none (no Message Feed; the turn report has no battle data; `state.war.scor
+ - **(target)**: one message per battle from War's `BattleReport` (not in code), rows per round with green/red labelled tactics and casualties, enemy side stamped.
+ 
+ ### Mobilization and Standing Army controls (2026-11-10)
+-Code: none — no `mobilize`, `demobilize` or standing-share type exists in War (`actions__spec.md`); the only army form is `fieldUnits` (origin cell, pool, men, muster province)
+-- **(target)**: "Mobilize Region" (primary), "Mobilize Empire", "Mobilize this cell" with a preview of covered cells × Levy × `involuntary_compliance`; standing-share dial on the Military tab (draft with gating, or a petition Question).
++Code: `src/ui/views/mobilize.js`, `src/client/readoutsMobilization.js`; the standing share is the `setStandingShare` form.
++- `mobilizationTab(forces)`: ticks in `app.ui.mobPick` (Set of Region ids), shared by the table and `minimap`; the buttons redraw without a page render.
++- `openMobilize(mode, scopes)`: the window (`#mobSheet`), mode `mobilize` or `demobilize`, scopes of kind region or cell. A line's own share is null while it follows the general one. Every slider movement asks the `mobilization` readout; an overtaken answer is dropped. The Veto is asked once per line through `preview`. Confirm removes the queued order of the same scope and submits `{scope, share, armor}` for each line that gives at least one man.
++- `openDraft('mobilize' | 'demobilize')` leads here (`mobilizeFrom`): a Region or cell opens the window, any other Scope the tab. `mobilizeEmpire` takes every Region with someone to send.
++- Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`).
++- Not built: the petition Question for the standing share.
+ 
+ ### Veto Factors Panel (2026-11-10)
+ Code: `client/readouts.js` (`preview`), `ui/app.js` (`openDraft`, `renderTray`)
+@@ -286,7 +290,7 @@ Code: per-rule notes
+ 19. Scope highlight: not in code. The treemap is below the map (2026-12-23).
+ 20. Message Feed and badges: not in code; a modal report instead.
+ 21. Laws UI offers only declared choices: not in code (free text).
+-22–27. Symbols, click-to-move, occupation hatch, Battle Report, Mobilization, Veto factors: not in code (see sections).
++22–27. Symbols, click-to-move, occupation hatch, Battle Report, Veto factors: not in code (see sections). Mobilization: `ui/views/mobilize.js`.
+ 28. The withdraw draft shows the restart-from-scratch warning in its help text before it can be queued (in code since 2026-12-01; not a separate confirmation step).
+ 29. **A Peace Conference row shows White Peace with its explanation whenever the readout's `whitePeace` is true, never an empty list; signing is a tick on the Peace Conference, blocked with the holders when the `war` gate refuses it (2026-12-27).**
+ 30. Disclosure: `dom.card` folds (state by title, UI-local), `dom.table` pages by 6, `forms.ACTION_MENU` + `app.actionMenu` give category > topic > action (replaces the Draft select). Every Government ActionType has a form except the internal `ratifyTreaty`, `aiMemo` and the AI-only `setStance`. Borders: `views/map.js drawBorders`.
+@@ -299,7 +303,7 @@ Code: per-rule notes
+ 
+ ### UI pass 2026-12-24 (kb rules 50-55)
+ - `EngineClient.submit` applies a `dial` at once (`applyDial`: validate, gate, apply, Decision Log) on a copy of the state; invalid, refused or costed dials stay queued.
+-- `ui/views/plans.js` (2026-12-25): `goalForm` serves both New battle plan and a card's Edit goals (`app.ui.planEdit`); `#plan-auto` calls `splitArmies` (`ui/split.js`); `defend_country` ticks `planDraft.defend`.
++- `ui/views/plans.js` (2026-12-27): `goalBar` is the goal filter in the title of every plan and of New battle plan; a complete change is saved at once, one without a target waits in `app.ui.planEdits[planId]`; `pickList` is the drop-down tick list (`app.ui.planOpen`); `#plan-auto` calls `splitArmies` (`ui/split.js`); `defend_country` ticks `planDraft.defend`.
+ - `ui/contextmenu.js`: `menuFor(own)` filters `ACTION_MENU`; opened by `contextmenu` on the map canvas; also offers merge, province transfer and one-click plans.
+ - Map workspace: `body.mapws` gives the map 75vw. Paint state `app.ui.paint = {to, provinces}`; a drag starting on a painted province erases. Confirm opens the `transferProvinces` draft.
+ - `openMerge(at)`: two drop lists; submits `orderMerge`, `cancelMerge`.
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index c13e1d5..7b07e4f 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -46,11 +46,12 @@ Code: `src/modules/war/mobilization.js` (`standingShare`, `levyOwed`, `mobilizat
+ // standing_share: dial entries, resolved per cell (most specific scope wins, kernel resolveState)
+ standingShare(ctx, key) = resolveState(state.war.standing, key, ctx) ?? 0
+ setStandingShare {scope, value:0..1}     // dial; gate 'retinue' (spec decision: domain for armed-force Rights); public; also reachable as a cell petition Question (polity)
+-mobilize {scope: cell|Region|Empire, templateId, at?}     // commitment; public; gate 'retinue'
++mobilize {scope: cell|Region|Empire, share?, armor?, templateId, at?}     // commitment; public; gate 'retinue'; share in (0, 1], left out = 1
+ demobilize {scope}                                         // releases the commitment; labour returns at once
+ mobilizedTotal(cell) = duty(cell,'Levy') × compliance(cell).involuntary          // Levy Duty from polity (ctx.derive.polity.duty), compliance from polity
+ standingPart(cell)   = mobilizedTotal(cell) × standingShare(cell)  -> kind 'standing', rest -> kind 'levy'   (same pool shares)
+ ```
++- `share` (2026-12-27): `calledUp(owed, share)` takes round(share × the men owed) in a Region from the cells' Contingents, evenly, odd men by largest remainder; `mobilizationPlan(ctx, country, scope, share)` applies the Cold Weapons limit after it. The UI sends one order per Region. Tests: `tests/war_levy_share.test.js`.
+ - Covered cells: `cellsCovered(scope)`; Region is the default scope, Empire = every cell of the Country, cell = single cell. Each covered cell contributes by its own obligation × compliance; cells resist through their permitted/granted/defiance actions (no loyalty stock).
+ - Upkeep: a `standing` unit's upkeep goods are drawn as for any unit, with `war.standing.upkeepMult` > 1 applied to its `upkeep`; the cost is debited from the **origin cell's** Wealth and goods (not the Government Ledger) **(spec decision; needs an Economics hook: `upkeepBySource` must carry `payer`)**. The Government may subsidise through its spending dial (`standingSubsidy` item, polity); the uncompensated part is `ctx.derive.war.standingBurden(cellKey)`, read by polity into `burden_share` and the entitlement-loss acceptance function.
+ - Same Combat Envelope, Supply, Casualty rules for both kinds; levy labour returns to production on demobilize (no peacetime claim); standing keeps `labourCommitted` in peace.
+@@ -254,9 +255,9 @@ Code: `actions.js` (`setTactic`), `combat.js` (`tacticMod`), `positions.js` (`ta
+ 
+ ### Battle Plans (2026-12-24)
+ Code: `src/modules/war/plans.js`
+-- State: `war.plans[id] = {id, owner, objective, target, setting}` (id `bp.<country>.<n>`, chosen by the client), `army.plan`, `army.manual`.
++- State: `war.plans[id] = {id, owner, objective, target, setting, name?}` (id `bp.<country>.<n>`, chosen by the client), `army.plan`, `army.manual`.
+ - `OBJECTIVES`: `defend` (own Region id), `defend_country` (`{countries: []}`, non-empty; null = the owner), `screen_plan` (plan id), `capture_province` (province id), `capture_region` (Region id), `eliminate` (`{countries: [], regions: []}`; countries non-empty).
+-- Actions (dials, covert): `setBattlePlan {planId, objective, target, setting}` (create or replace), `assignBattlePlan {armyId, planId|null}` (the plan need not exist yet), `deleteBattlePlan {planId}`.
++- Actions (dials, covert): `setBattlePlan {planId, objective, target, setting, name?}` (create or replace; `name` at most `PLAN_NAME_MAX` = 40 letters, left out = keep, empty = drop; `planName(plan)` gives the shown name), `assignBattlePlan {armyId, planId|null}` (the plan need not exist yet), `deleteBattlePlan {planId}`.
+ - `orderMove` by a player Country sets `army.manual`; `runBattlePlans` clears it once the path is empty and skips the army until then. A besieging army inside a capture target is left in place.
+ - `runBattlePlans(ctx)` runs at step 4 before `step4`; it writes `path`/`destination` with the reroute rule of `orderMove` and sets unit stances.
+ 
+diff --git a/src/client/engineClient.js b/src/client/engineClient.js
+index 0847ef3..4734f69 100644
+--- a/src/client/engineClient.js
++++ b/src/client/engineClient.js
+@@ -17,8 +17,9 @@ import { adminReadouts } from './readoutsAdmin.js'
+ import { diplomacyReadouts } from './readoutsDiplomacy.js'
+ import { breakdownReadouts } from './readoutsBreakdown.js'
+ import { ledgerReadouts } from './readoutsLedger.js'
++import { mobilizationReadouts } from './readoutsMobilization.js'
+ import { playerStatus, switchPlayer, observeOnly } from '../modules/countries/lifecycle.js'
+-const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts }
++const AHEAD_DELAY = 1500, AHEAD_MAX = 10, READOUTS = { ...readouts, ...adminReadouts, ...diplomacyReadouts, ...breakdownReadouts, ...ledgerReadouts, ...mobilizationReadouts }
+ export class EngineClient {
+   constructor() { this.modules = createModules(); this.registry = createRegistry(); this.orders = []; this.history = []; this.background = null; this.resolving = false; this.spawn = null; this.ahead = null; this.aheadTurns = 0; this.aheadTimer = null; this.halt = null }
+   async init(pkg, baseRuleset) { this.stale(); this.version = 0; this.ruleset = effectiveRuleset(baseRuleset, pkg.overrides); this.state = buildState(pkg, this.ruleset); this.seq = 0; this.orders = []; this.history = []; this._view = null; this.prepare(); return this.snapshotMeta() }
+diff --git a/src/client/readoutsMobilization.js b/src/client/readoutsMobilization.js
+new file mode 100644
+index 0000000..908b655
+--- /dev/null
++++ b/src/client/readoutsMobilization.js
+@@ -0,0 +1,25 @@
++// client/readoutsMobilization.js — what calling up part of the levy gives, per Region (ui__kb: Mobilization window). Derived with the same rules the order uses (war/mobilization.js).
++import { mobilizationPlan, demobilizable, levyOwed, calledUp, covered, standingShare } from '../modules/war/mobilization.js'
++import { needOf } from '../modules/war/logistics.js'
++import { needsWeapons } from '../modules/war/pools.js'
++import { regionStock } from '../modules/war/stock.js'
++import { unitKind } from '../modules/war/kinds.js'
++const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
++
++export const mobilizationReadouts = {
++  /** `levies` = [{scope, share}]. Per line: `owed` men at the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `why` when none is; then the total against a treaty limit. */
++  mobilization(client, ctx, { country, levies }) {
++    const W = ctx.state.war, level = ctx.derive.economics.priceLevel(), price = g => (ctx.ruleset.goods[g]?.baseValue ?? 1) * level, perMan = ctx.T('war.field.goodsPerMan')
++    const upkeep = units => { const goods = needOf(ctx, units); return { coin: r2(sum(Object.entries(goods).map(([g, q]) => q * price(g)))), goods: Object.fromEntries(Object.entries(goods).map(([g, q]) => [g, r2(q)])) } }
++    const men = units => Math.round(sum(units.map(u => u.n)))
++    const lines = levies.map(({ scope, share }) => {
++      const keys = covered(ctx, country, scope), region = scope.region, field = demobilizable(ctx, country, scope)
++      const all = keys.map(key => ({ key, pools: levyOwed(ctx, key) })), levy = part => calledUp(all, part).flatMap(o => Object.entries(o.pools)), count = list => sum(list.map(([, n]) => n))
++      const asked = levy(share), parts = share > 0 ? mobilizationPlan(ctx, country, scope, share).flatMap(g => g.parts) : [], owed = count(levy(1))
++      const units = parts.flatMap(p => { const standing = Math.round(p.n * standingShare(ctx, p.cell)); return [{ pool: p.pool, originCell: p.cell, n: standing, kind: 'standing' }, { pool: p.pool, originCell: p.cell, n: p.n - standing, kind: 'levy' }].filter(u => u.n > 0) })
++      const raised = men(units), weapons = { need: Math.ceil(count(asked.filter(([p]) => needsWeapons(ctx.ruleset.pools[p]))) * perMan), stock: Math.floor(regionStock(ctx, region, 'Cold Weapons')) }
++      const why = raised ? null : !owed ? (keys.some(k => Number(ctx.derive.polity.duty(k, 'Levy', ctx.T('war.levy.default'))) > 0) ? 'nobody who owes a levy is free and trained' : 'no Levy Duty is laid on anyone here') : count(asked) ? 'no Cold Weapons in stock' : null
++      return { scope, region, share, owed, asked: count(asked), men: raised, weapons, why, field: men(field), upkeep: upkeep(units), fieldUpkeep: upkeep(field) } })
++    const now = men(Object.values(W.armies).filter(a => a.owner === country).flatMap(a => a.units.map(id => W.units[id]))), raised = sum(lines.map(l => l.men)), cap = ctx.derive.diplomacy?.militaryCap(country) ?? Infinity
++    return { lines, total: { men: raised, now, after: now + raised, cap: cap < Infinity ? cap : null, over: raised > 0 && now + raised > cap, coin: r2(sum(lines.map(l => l.upkeep.coin))), field: sum(lines.map(l => l.field)), fieldCoin: r2(sum(lines.map(l => l.fieldUpkeep.coin))) } } },
++}
+diff --git a/src/modules/war/mobilization.js b/src/modules/war/mobilization.js
+index c2d25c3..2865d66 100644
+--- a/src/modules/war/mobilization.js
++++ b/src/modules/war/mobilization.js
+@@ -1,6 +1,6 @@
+ // war/mobilization.js — standing_share, Mobilize and Demobilize (kb war__kb.md: Levy, Standing Army and Mobilization; spec war__spec.md). Alpha shape, (spec decision) awaiting OK:
+ //  - `standing_share` is a dial: entries {scope, value, declaredTurn, seq} per Country in `state.war.standing[country]`, most specific scope wins (kernel `resolveState`), silent = 0.
+-//  - Mobilize{scope: cell | Region | Empire, at?}: each covered cell contributes floor(free army-pool labour x its Levy Duty x involuntary compliance), per Army pool, limited by Cold Weapons in its Region
++//  - Mobilize{scope: cell | Region | Empire, share?, at?}: each covered cell contributes `share` (1 if not given) of floor(free army-pool labour x its Levy Duty x involuntary compliance), per Army pool, limited by Cold Weapons in its Region
+ //    (`war.field.goodsPerMan`, as fieldUnits). One army per Region at the muster point (`at`, else the province with the most people of the first covered cell's Nation). Per cell and pool one `standing` Contingent
+ //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
+ //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
+@@ -44,12 +44,19 @@ export function generation(ctx, key) {
+   return out }
+ /** Men a cell owes this turn per Army pool (the generation rule above). */
+ export const levyOwed = generation
++/** Calls up `share` of what the cells owe, [{key, pools: {pool: men}}]: round(share x all men), spread evenly; the odd men go to the largest remainders, so many small cells do not each round down to nobody. */
++export function calledUp(owed, share = 1) {
++  if (share >= 1) return owed
++  const all = owed.flatMap(o => Object.entries(o.pools).map(([pool, n]) => ({ key: o.key, pool, exact: n * share, n: Math.floor(n * share) })))
++  let left = Math.round(sum(all.map(x => x.exact))) - sum(all.map(x => x.n))
++  for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
++  return owed.map(o => ({ key: o.key, pools: Object.fromEntries(all.filter(x => x.key === o.key && x.n > 0).map(x => [x.pool, x.n])) })) }
+ /** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
+-export function mobilizationPlan(ctx, country, scope) {
++export function mobilizationPlan(ctx, country, scope, share = 1) {
+   const byRegion = {}; for (const k of covered(ctx, country, scope)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
+   const gpm = ctx.T('war.field.goodsPerMan'), plan = []
+   for (const region of Object.keys(byRegion).sort()) {
+-    const owed = byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k) })), armed = p => needsWeapons(ctx.ruleset.pools[p])
++    const owed = calledUp(byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k) })), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
+     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
+     if (!(wantAll > 0)) continue
+     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
+@@ -82,13 +89,14 @@ export function registerMobilizationActions(reg) {
+   reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
+       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
++      if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
+       if (a.params.templateId !== undefined && !getTemplate(ctx, a.actor.country, a.params.templateId)) return { ok: false, reasons: ['unknown template'] }
+-      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope), men = sum(plan.map(p => p.men))
++      const cap = ctx.derive.diplomacy?.militaryCap(a.actor.country) ?? Infinity, plan = mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share), men = sum(plan.map(p => p.men))
+       if (!(men > 0)) return { ok: false, reasons: ['nobody owes a levy (no Levy Duty, no free Army labour, or no Cold Weapons)'] }
+       if (cap < Infinity && men + sum(Object.values(ctx.state.war.armies).filter(x => x.owner === a.actor.country).map(x => sum(x.units.map(id => ctx.state.war.units[id].n)))) > cap) return { ok: false, reasons: ['MilitaryCap axis: ceiling reached'] }
+       return { ok: true } },
+     impact: () => ({ cost: 0.05, relief: 0 }),
+-    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope)) {
++    apply: (ctx, a) => { for (const g of mobilizationPlan(ctx, a.actor.country, a.params.scope, a.params.share)) {
+       takeRegionStock(ctx, g.region, 'Cold Weapons', g.armedMen * ctx.T('war.field.goodsPerMan'))
+       const id = ctx.nextId('a'), units = [], start = musterPoint(ctx, g.region, g.parts, a.params.at)
+       for (const p of g.parts) { const c = cells(ctx)[p.cell], standing = Math.round(p.n * standingShare(ctx, p.cell))
+@@ -105,6 +113,6 @@ export function registerMobilizationActions(reg) {
+         const army = W.armies[u.army]; if (army) army.units = army.units.filter(x => x !== u.id); delete W.units[u.id] }
+       for (const [id, ar] of Object.entries(W.armies)) if (!ar.units.length) delete W.armies[id] } })
+ }
+-function demobilizable(ctx, country, scope) {
++export function demobilizable(ctx, country, scope) {
+   const keys = new Set(covered(ctx, country, scope)), W = ctx.state.war
+   return Object.values(W.units).filter(u => unitKind(u) === 'levy' && keys.has(u.originCell) && W.armies[u.army]?.owner === country).sort((a, b) => (a.id < b.id ? -1 : 1)) }
+diff --git a/src/modules/war/plans.js b/src/modules/war/plans.js
+index b5e32fd..c968c24 100644
+--- a/src/modules/war/plans.js
++++ b/src/modules/war/plans.js
+@@ -1,5 +1,5 @@
+ // war/plans.js — Battle Plans (kb war__kb.md: Battle Plans; spec war__spec.md). The player assigns armies to a plan and the plan moves them; a manual move order comes first.
+-// `war.plans[id] = {id, owner, objective, target, setting}`; membership is `army.plan`. All numbers are placeholders.
++// `war.plans[id] = {id, owner, objective, target, setting, name?}`; membership is `army.plan`. All numbers are placeholders.
+ import { findPath, bfsDistance } from './graph.js'
+ import { atWar, armyStrength } from './step.js'
+ import { mergeInto, canJoin } from './formation.js'
+@@ -10,6 +10,9 @@ export const targetRegions = t => (typeof t === 'string' ? [t] : t?.regions ?? [
+ export const defendedCountries = plan => (plan.target?.countries?.length ? plan.target.countries : [plan.owner])
+ /** ratio: own / enemy strength needed to attack; stance: given to every Contingent the plan controls. */
+ export const SETTINGS = { aggressive: { ratio: 0.8, stance: 'aggressive' }, balanced: { ratio: 1.1, stance: 'balanced' }, cautious: { ratio: 1.5, stance: 'cautious' } }
++export const PLAN_NAME_MAX = 40
++/** The name the player gave, else a number from the id. */
++export const planName = p => p.name || `Battle plan ${String(p.id).split('.').pop()}`
+ const W = ctx => ctx.state.war, P = ctx => ctx.state.world.provinces
+ const near = (ctx, p) => ctx.derive.worldmap.neighbors(p)
+ const ctrl = (ctx, p) => W(ctx).occupations[p]?.occupier ?? P(ctx)[p]?.owner
+@@ -33,10 +36,13 @@ export function registerPlanActions(reg) {
+   const own = (ctx, a) => String(a.params?.planId).startsWith(`bp.${a.actor.country}.`)
+   const base = { module: 'war', class: 'dial', gateDomain: () => null, defaultVisibility: 'covert', costs: () => [] }
+   reg.register({ ...base, id: 'setBattlePlan',
+-    validate: (ctx, a) => { const { planId, objective, target, setting } = a.params ?? {}
++    validate: (ctx, a) => { const { planId, objective, target, setting, name } = a.params ?? {}
+       if (!own(ctx, a)) return no('not your plan'); if (!OBJECTIVES.includes(objective) || !SETTINGS[setting]) return no('unknown objective or setting')
++      if (name !== undefined && !(typeof name === 'string' && name.trim().length <= PLAN_NAME_MAX)) return no(`a name has at most ${PLAN_NAME_MAX} letters`)
+       const bad = targetProblem(ctx, a.actor.country, planId, objective, target); return bad ? no(bad) : { ok: true } },
+-    apply: (ctx, a) => { const { planId: id, objective, target, setting } = a.params; (W(ctx).plans ??= {})[id] = { id, owner: a.actor.country, objective, target, setting } } })
++    // `name` left out keeps the name the plan has; an empty one drops it.
++    apply: (ctx, a) => { const { planId: id, objective, target, setting } = a.params, plans = (W(ctx).plans ??= {}), name = (a.params.name ?? plans[id]?.name ?? '').trim()
++      plans[id] = { id, owner: a.actor.country, objective, target, setting, ...(name ? { name } : {}) } } })
+   // The plan may be created in the same turn, so it is not required to exist: an army naming a missing plan is simply not controlled.
+   reg.register({ ...base, id: 'assignBattlePlan',
+     validate: (ctx, a) => (W(ctx).armies[a.params?.armyId]?.owner === a.actor.country && (a.params.planId === null || own(ctx, a)) ? { ok: true } : no('not your army or plan')),
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 6bcf10e..1730677 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -8,6 +8,7 @@ import { h, bar, card, fmt, short, badge, tabs, kv, rawView, table } from './dom
+ import { scopeOf, scopeLabel } from './scope.js'
+ import { FORMS, buildOrder, defaults, describeOrder } from './forms.js'
+ import { closeContextMenu } from './contextmenu.js'
++import { mobilizeFrom } from './views/mobilize.js'
+ import * as mapView from './views/map.js'
+ import * as polityView from './views/polity.js'
+ import * as apparatusView from './views/apparatus.js'
+@@ -169,6 +170,7 @@ async function draftOptions() {
+     selectedProvince: sel } }
+ 
+ export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
++  if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index 3951faf..ba5d0a4 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -5,6 +5,7 @@ import { select, openDraft, renderAll } from './app.js'
+ import { covers } from '../kernel/scope.js'
+ import { scopeLabel } from './scope.js'
+ import { breakdown } from './views/breakdown.js'
++import { mobilizeEmpire } from './views/mobilize.js'
+ 
+ // ---- Message Feed and attention badges
+ export function collect(app, rep, turn) {
+@@ -74,7 +75,7 @@ export function explore(value, label = 'Explore everything') {
+ export async function regionCard(app, id) {
+   const r = await app.q('regionCard', { id }), act = type => () => { app.ui.filter = { region: id }; openDraft(type) }
+   return card(`Region ${id}`, kv({ Owner: r.owner, Capital: r.capital ?? '—', Provinces: r.provinces.length, Population: r.population, 'Observation committed': r.observation, 'Control received': r.control, 'Hottest cell': r.hottest ? h('a', { class: 'link', onclick: () => select('cell', r.hottest) }, r.hottest) : '—' }),
+-    r.owner === app.me() ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: act('mobilize') }, 'Mobilize Region'), h('button', { onclick: () => { app.ui.filter = {}; openDraft('mobilize') } }, 'Mobilize Empire'), h('button', { onclick: act('demobilize') }, 'Demobilize'), h('button', { onclick: () => openDraft('setRegionCapital') }, 'Set capital')) : null,
++    r.owner === app.me() ? h('div', { class: 'row' }, h('button', { class: 'primary', onclick: act('mobilize') }, 'Mobilize Region'), h('button', { onclick: mobilizeEmpire }, 'Mobilize Empire'), h('button', { onclick: act('demobilize') }, 'Demobilize'), h('button', { onclick: () => openDraft('setRegionCapital') }, 'Set capital')) : null,
+     await breakdown(app, { region: id }), h('h4', null, 'Cells'), table([{ key: 'key', label: 'cell' }, { key: 'population', label: 'pop', num: true }, { key: 'heat', label: 'grievance', render: c => bar(c.heat, { tone: 'bad' }) }], r.cells, { sortKey: 'population', onRow: c => select('cell', c.key) }), explore(r)) }
+ export async function nationsTab(app) {
+   const ns = await app.q('nations', { country: app.me() })
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index c23a50b..f2bb842 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -152,7 +152,8 @@ export function buildOrder(type, values, o) {
+   const r = f.build(values, o); return r.error ? { error: r.error } : { order: { actor: { kind: 'government', country: o.me }, type, params: r.params } } }
+ export const defaults = (type, o) => Object.fromEntries((FORMS[type]?.fields(o) ?? []).map(f => [f.name, f.default ?? (f.type === 'multi' ? [] : f.type === 'check' ? false : '')]))
+ const brief = v => (v && typeof v === 'object' ? (Array.isArray(v) ? v.map(brief).join(', ') : v.kind === 'empire' ? 'the whole country' : Object.values(v).map(brief).filter(Boolean).join(' \u00b7 ')) : v === true ? 'yes' : v === false ? 'no' : v ?? '')
+-export const describeOrder = order => { const what = Object.values(order.params ?? {}).map(brief).filter(x => x !== '').join(', '); return `${FORMS[order.type]?.title ?? order.type}${what ? `: ${what.length > 90 ? `${what.slice(0, 90)}\u2026` : what}` : ''}` }
++const levyOrder = ({ type, params: p }) => { const where = p.scope?.kind === 'empire' ? 'the whole country' : brief({ ...p.scope, kind: '' }); return type === 'demobilize' ? `Send the levy of ${where} home` : `Mobilize ${where}: ${Math.round((p.share ?? 1) * 100)}% of the levy${p.armor ? `, armour ${Math.round(p.armor * 100)}%` : ''}` }
++export const describeOrder = order => { if (order.type === 'mobilize' || order.type === 'demobilize') return levyOrder(order); const what = Object.values(order.params ?? {}).map(brief).filter(x => x !== '').join(', '); return `${FORMS[order.type]?.title ?? order.type}${what ? `: ${what.length > 90 ? `${what.slice(0, 90)}\u2026` : what}` : ''}` }
+ // Nothing is typed (Rule 31): the answer to a debated Question is one of the orders already queued.
+ FORMS.buildFortress.help = 'Each border needs 3000 coin in the Ledger and 150 free Builders in its Region; the borders must join end to end. An order that lacks any of this is rejected at End Turn.'
+ FORMS.proposeAnswer = { group: 'Apparatus', title: 'Propose an answer to a debate', help: 'Queue the act first, then choose it here as the answer the assembly votes on.',
+diff --git a/src/ui/pickers.js b/src/ui/pickers.js
+index 109167e..387acff 100644
+--- a/src/ui/pickers.js
++++ b/src/ui/pickers.js
+@@ -20,5 +20,5 @@ export function pick(fd, o, v) {
+   if (n === 'domains') return multi(['war', 'taxLaw', 'treaty', 'market', 'retinue'])
+   return fd }
+ export const TIPS = {
+-  setTaxLaw: 'Set market and wealth tax rates for the Scope', placeRequisition: 'Take a share of a good from the Scope', reformRightsDuties: 'Grant, forbid or lift a Right or Duty', mobilize: 'Raise the levy in the Scope', demobilize: 'Send levies home', fieldUnits: 'Raise a new army from one cell', orderMove: 'March an army to a province', setTactic: 'Choose how an army fights', declareWar: 'Start a war with chosen goals', borrow: 'Take a loan for the Government', defaultDebt: 'Repudiate Government debts', persuade: 'Spend money to win a faction over', proposeAnswer: 'Put a Government act to a debate', extendDebates: 'Keep a Question discussed longer', setControlAllocation: 'Decide where Control goes', setObservationAllocation: 'Decide where Observation goes',
++  setTaxLaw: 'Set market and wealth tax rates for the Scope', placeRequisition: 'Take a share of a good from the Scope', reformRightsDuties: 'Grant, forbid or lift a Right or Duty', mobilize: 'Call up part or all of the levy, Region by Region', demobilize: 'Send levies home', fieldUnits: 'Raise a new army from one cell', orderMove: 'March an army to a province', setTactic: 'Choose how an army fights', declareWar: 'Start a war with chosen goals', borrow: 'Take a loan for the Government', defaultDebt: 'Repudiate Government debts', persuade: 'Spend money to win a faction over', proposeAnswer: 'Put a Government act to a debate', extendDebates: 'Keep a Question discussed longer', setControlAllocation: 'Decide where Control goes', setObservationAllocation: 'Decide where Observation goes',
+   'End Turn': 'Resolve this turn', 'Actions…': 'Every Government action, by category', Fit: 'Show the whole map', '+': 'Zoom in', '−': 'Zoom out', '✕': 'Remove', '↑': 'Raise priority', '↓': 'Lower priority', Preview: 'Check validity and Vetoes without doing anything', 'Queue order': 'Add to this turn\u2019s orders', Cancel: 'Close without queuing', Commitments: 'Standing commitments', 'Queue changes': 'Queue this dial as an order', Empire: 'Clear the Scope' }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index a0655b6..9540a9d 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -83,3 +83,5 @@ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{h
+ /* Polity > Government, orders for goods */
+ .ord-cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:8px 16px;align-items:start}.ord-sum{grid-column:1/-1}@media (max-width:800px){.ord-cols{grid-template-columns:minmax(0,1fr)}}
+ .ord-sum button.ok{border-color:var(--ok);color:var(--ok);margin:6px 0}.ord-sum button:disabled{opacity:.45;cursor:not-allowed}
++#draft .sheet.mob-sheet{width:min(960px,96vw);max-height:86vh}.mob-lines{max-height:46vh;overflow:auto}.mob-lines th{position:sticky;top:0;background:var(--panel)}tr.mob-bad{background:rgba(192,57,43,.14)}.mob-sheet button:disabled,.mob-buttons button:disabled{opacity:.45;cursor:not-allowed}
++.plan-title{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.plan-name{font-weight:600;color:var(--accent);width:190px}.plan-pick{position:relative}.plan-pick>summary{cursor:pointer;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}.plan-pick>.multi{position:absolute;z-index:5;left:0;top:100%;min-width:240px;max-height:260px;overflow:auto;flex-direction:column;flex-wrap:nowrap;background:var(--panel);border:1px solid var(--accent);border-radius:6px;padding:8px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+diff --git a/src/ui/views/military.js b/src/ui/views/military.js
+index c7bfb17..1effd54 100644
+--- a/src/ui/views/military.js
++++ b/src/ui/views/military.js
+@@ -4,10 +4,9 @@ import { select, openDraft, renderAll } from '../app.js'
+ import { openTalks } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
+ import { plansTab } from './plans.js'
++import { mobilizationTab } from './mobilize.js'
+ const goods = g => Object.entries(g).map(([k, v]) => `${k} ${fmt(v, 1)}`).join(', ') || '—'
+ const cost = c => `${fmt(c.coin, 1)} coin (${goods(c.goods)})`
+-// current state on the left, bold; red = mobilized, green = demobilized
+-const both = r => h('span', null, h('b', { class: r.mobilized ? 'red' : 'green', title: 'Current state' }, r.mobilized ? `Mobilized: ${cost(r.on)}` : 'Demobilized: 0 coin'), h('span', { class: 'muted', title: 'The other state' }, r.mobilized ? ' | Demobilized: 0 coin' : ` | Mobilized: ${cost(r.on)}`))
+ export async function render(app) {
+   const u = app.ui, tab = u.tab.Military ?? 'Armies', f = await app.q('forces', { country: app.me() }), go = (label, type, preset) => h('button', { onclick: () => openDraft(type, preset) }, label)
+   const head = h('div', { class: 'row toolbar' }, tabs(['Armies', 'Plans', 'Forts', 'Strength', 'Mobilization', 'Wars'], tab, async t => { u.tab.Military = t; await renderAll() }))
+@@ -19,8 +18,7 @@ export async function render(app) {
+     return h('div', null, head, card(`Forts (${rows.length}) · ${rows.reduce((s, r) => s + r.men, 0)} garrison men at your forts`, table([{ key: 'borders', label: 'borders' }, { key: 'region', label: 'Region' }, { key: 'controller', label: 'controlled by' }, { key: 'type', label: 'type' }, { key: 'state', label: 'state' }, num('men', 'upkeep (garrison men)'), num('strength', 'garrison strength'), num('capacity', 'full strength')], rows, { empty: 'No fortresses.' }),
+       h('p', { class: 'muted' }, 'A fortress costs no coin. A garrison is held by a province at war, so two forts of one province share it. Forts are built from Actions › Economy › Building.'))) }
+   if (tab === 'Strength') return h('div', null, head, card('Strength by army type', table([{ key: 'pool', label: 'type' }, num('men', 'men'), num('standing', 'standing'), num('levy', 'levy'), num('strength', 'strength'), { key: 'c', label: 'consumes per turn', render: r => cost(r.consumption) }], f.types, { empty: 'No troops.' })), card('Total resource consumption per turn', h('p', null, cost(f.total.consumption))))
+-  if (tab === 'Mobilization') return h('div', null, head, card('Standing army', h('b', { class: 'red' }, `${f.standing.men} men: ${cost(f.standing.cost)}`), h('div', { class: 'row' }, go('Set standing share', 'setStandingShare'))),
+-    card('Levies by Region', table([{ key: 'region', label: 'Region' }, num('levy', 'levies in the field'), num('potential', 'can still mobilize'), { key: 'state', label: 'consumption per turn', render: both, sort: r => (r.mobilized ? 1 : 0) }, { key: 'x', label: '', render: r => go(r.mobilized ? 'Demobilize' : 'Mobilize', r.mobilized ? 'demobilize' : 'mobilize') }], f.regions)))
++  if (tab === 'Mobilization') return h('div', null, head, await mobilizationTab(f))
+   const m = await app.q('military', { country: app.me() })
+   return h('div', null, head, card('Wars', table([{ key: 'a', label: 'attacker' }, { key: 'b', label: 'defender' }, { key: 'state', label: 'state', render: w => (w.ended != null ? `ended t${w.ended}` : w.active ? 'ACTIVE' : 'declared') }], m.wars, { empty: 'At peace.' }), h('div', { class: 'row' }, go('Declare war', 'declareWar'), m.wars.some(w => w.active && !w.ended && [w.a, w.b].includes(app.me())) ? h('button', { onclick: () => openTalks({ peace: true }) }, 'Peace Conference\u2026') : null)),
+     card('Occupations', table([{ key: 'province', label: 'province' }, { key: 'occupier', label: 'occupier' }], m.occupations, { empty: 'None.' })), m.blocs.length ? card('Rebel blocs', table([{ key: 'id', label: 'bloc' }, { key: 'status', label: 'status', render: b => badge(b.status) }, { key: 'x', label: '', render: b => (b.status === 'active' && b.country !== app.me() ? h('button', { onclick: () => openActs(b.country) }, 'Act\u2026') : '') }], m.blocs)) : null)
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+new file mode 100644
+index 0000000..3b1435a
+--- /dev/null
++++ b/src/ui/views/mobilize.js
+@@ -0,0 +1,84 @@
++// ui/views/mobilize.js — Military › Mobilization (Regions ticked in a table or on a mini-map) and the window that confirms a call-up or sends levies home (ui__kb: Mobilization and Standing Army controls).
++import { h, card, table, badge, fmt } from '../dom.js'
++import { app, openDraft, renderAll } from '../app.js'
++import { minimap } from '../minimap.js'
++import { scopeLabel } from '../scope.js'
++import { count } from '../bundleForm.js'
++const coin = x => `${fmt(x, 1)} coin`, pct = share => Math.round(share * 100), same = (a, b) => JSON.stringify(a) === JSON.stringify(b), regionScope = region => ({ kind: 'region', region })
++const queuedFor = (orders, scope, type) => orders.filter(o => o.type === type && o.actor.country === app.me() && same(o.params.scope, scope))
++const shareOf = o => o.params.share ?? 1
++
++/** Opens the window for a scope picked elsewhere (a Region card, a menu, a cell); a scope with no window of its own leads to the tab. */
++export async function mobilizeFrom(mode, scope) {
++  if (scope.kind === 'region' || scope.kind === 'cell') return openMobilize(mode, [scope])
++  app.ui.workspace = 'Military'; app.ui.tab.Military = 'Mobilization'; return renderAll() }
++export async function mobilizeEmpire() {
++  const { regions } = await app.q('forces', { country: app.me() }), able = regions.filter(r => r.potential > 0)
++  return able.length ? openMobilize('mobilize', able.map(r => regionScope(r.region))) : mobilizeFrom('mobilize', { kind: 'empire' }) }
++
++export async function mobilizationTab(f) {
++  const u = app.ui, map = await app.q('map'), orders = await app.q('orders'), full = await app.q('mobilization', { country: app.me(), levies: f.regions.map(r => ({ scope: regionScope(r.region), share: 1 })) }), why = new Map(full.lines.map(l => [l.region, l.why])), able = new Map(f.regions.map(r => [r.region, r])), usable = r => r.potential > 0 || r.levy > 0
++  const picked = u.mobPick = new Set([...(u.mobPick ?? [])].filter(r => able.has(r) && usable(able.get(r)))), boxes = new Map(), side = h('div'), buttons = h('div', { class: 'row mob-buttons' })
++  const chosen = test => f.regions.filter(r => picked.has(r.region) && test(r)).map(r => regionScope(r.region))
++  const toggle = region => { const r = able.get(region); if (!r || !usable(r)) return; if (!picked.delete(region)) picked.add(region); draw() }
++  const all = on => { picked.clear(); if (on) f.regions.filter(usable).forEach(r => picked.add(r.region)); draw() }
++  const draw = () => {
++    for (const [region, box] of boxes) box.checked = picked.has(region)
++    side.replaceChildren(minimap(map, app.me(), picked, { width: 300, height: 260, onRegion: toggle }))
++    const up = chosen(r => r.potential > 0), home = chosen(r => r.levy > 0)
++    buttons.replaceChildren(h('button', { id: 'mob-all', onclick: () => all(true) }, 'Select all'), h('button', { id: 'mob-none', disabled: !picked.size, onclick: () => all(false) }, 'Clear'),
++      h('button', { id: 'mob-open', class: 'primary', disabled: !up.length, title: up.length ? 'Choose how much of each levy to call up' : 'Tick a Region that can still send men', onclick: () => openMobilize('mobilize', up) }, `Mobilize ${up.length || ''}\u2026`),
++      h('button', { id: 'mob-home', disabled: !home.length, title: home.length ? 'Send the levies of these Regions home' : 'Tick a Region with a levy in the field', onclick: () => openMobilize('demobilize', home) }, `Demobilize ${home.length || ''}\u2026`)) }
++  const tick = r => { const box = h('input', { type: 'checkbox', checked: picked.has(r.region), disabled: !usable(r), 'data-region': r.region, 'aria-label': r.region, onchange: () => toggle(r.region) }); boxes.set(r.region, box); return h('label', { title: why.get(r.region) }, box, ` ${r.region}`) }
++  const queued = r => { const up = queuedFor(orders, regionScope(r.region), 'mobilize')[0], home = queuedFor(orders, regionScope(r.region), 'demobilize')[0]
++    return h('span', null, up ? badge(`call up ${pct(shareOf(up))}%`, 'warn') : null, home ? badge('going home', 'ok') : null, up || home ? null : '\u2014') }
++  const upkeep = r => (r.levy ? h('b', { class: 'red' }, coin(r.on.coin)) : r.potential ? h('span', { class: 'muted' }, `${coin(r.on.coin)} if all are called up`) : '\u2014')
++  const rows = table([{ key: 'region', label: 'Region', render: tick }, { key: 'levy', label: 'levies in the field', num: true }, { key: 'potential', label: 'can still send', num: true, render: r => r.potential || h('span', { class: 'muted' }, why.get(r.region) ?? '0') }, { key: 'state', label: 'upkeep per turn', render: upkeep, sort: r => (r.levy ? r.on.coin : 0) }, { key: 'queued', label: 'ordered this turn', render: queued }], f.regions)
++  draw()
++  // a Country that never laid the Duty on anyone has no levy at all: say so and lead to the reform
++  const idle = f.regions.every(r => /Levy Duty/.test(why.get(r.region) ?? '')) ? h('div', { class: 'row', id: 'mob-duty' }, h('span', { class: 'bf-warn' }, 'Nobody in your country owes a levy, so no one can be called up.'), h('button', { class: 'primary', onclick: () => openDraft('reformRightsDuties', { entry: 'duties:Levy', value: 0.1 }) }, 'Lay a Levy Duty\u2026')) : null
++  return h('div', null, card('Standing army', h('b', { class: 'red' }, `${f.standing.men} men: ${coin(f.standing.cost.coin)}`), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setStandingShare') }, 'Set standing share'))),
++    card('Levies by Region', h('p', { class: 'muted' }, 'Tick the Regions here or on the map. How much of each levy to call up is chosen in the next step.'), idle, buttons, h('div', { class: 'split' }, rows, side))) }
++
++/** The window. mobilize: a share of the levy per line, with the men it gives; demobilize: who goes home. One order per line, replacing the one queued before. */
++export async function openMobilize(mode, scopes) {
++  const up = mode === 'mobilize', me = app.me(), host = document.getElementById('draft'), orders = await app.q('orders'), order = (scope, params = {}) => ({ actor: { kind: 'government', country: me }, type: mode, params: { scope, ...params } })
++  const before = up ? scopes.map(s => queuedFor(orders, s, mode)[0]) : [], d = { all: 1, armor: before.find(Boolean)?.params.armor ?? 0 }
++  const rows = scopes.map((scope, i) => ({ scope, own: before[i] ? shareOf(before[i]) : null })), share = r => r.own ?? d.all
++  // who refuses does not depend on the share, so it is asked once
++  const holders = new Set(); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) pv.holders.forEach(k => holders.add(String(k).split('|').join(' \u00b7 '))) }
++  const close = () => host.replaceChildren(), total = h('div', { id: 'mob-total' }), foot = h('div', { class: 'neg-foot' })
++  /** Slider and box in per cent; every movement counts at once. */
++  const slider = (value, set, label, id) => { const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label, id }), box = h('input', { type: 'number', class: 'bf-num', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label })
++    const show = x => { range.value = box.value = pct(x) }, hear = el => () => { const x = Math.min(100, Math.max(0, Math.round(+el.value || 0))) / 100; if (el === range) box.value = pct(x); else range.value = pct(x); set(x) }
++    range.oninput = hear(range); box.oninput = hear(box); box.onchange = () => show(Math.min(1, Math.max(0, (+box.value || 0) / 100)))
++    return { el: h('span', { class: 'bf-slide' }, range, box, ' %'), show } }
++  for (const r of rows) { r.cells = Object.fromEntries(['field', 'men', 'weapons', 'upkeep', 'note'].map(k => [k, h('td', { class: k === 'note' ? '' : 'num' })])); r.line = h('tr', { 'data-line': scopeLabel(r.scope) })
++    if (up) { r.slide = slider(share(r), x => { r.own = x; refresh() }, `Share of the levy of ${scopeLabel(r.scope)}`); r.back = h('button', { title: 'Follow the value for all Regions', onclick: () => { r.own = null; r.slide.show(d.all); refresh() } }, 'As all') } }
++  const many = rows.length > 1, general = up && many ? slider(d.all, x => { d.all = x; for (const r of rows) if (r.own === null) r.slide.show(x); refresh() }, 'Share of the levy, all Regions', 'mob-all-share') : null
++  const ask = () => app.q('mobilization', { country: me, levies: rows.map(r => ({ scope: r.scope, share: up ? share(r) : 0 })) }), few = a => (a.length > 3 ? `${a.slice(0, 3).join(', ')} and ${a.length - 3} more` : a.join(', '))
++  let asked = 0
++  async function refresh() {
++    const turn = ++asked, q = await ask(); if (turn !== asked) return       // a later movement of a slider has overtaken this answer
++    const bad = []
++    q.lines.forEach((l, i) => { const r = rows[i], c = r.cells, tiny = l.owed > 0 && !l.asked, wrong = up && share(r) > 0 && !l.men && !tiny; if (wrong) bad.push(scopeLabel(r.scope)); r.line.className = wrong ? 'mob-bad' : ''
++      c.field.textContent = count(l.field); if (!up) { c.upkeep.textContent = coin(l.fieldUpkeep.coin); return }
++      c.men.replaceChildren(h('b', null, count(l.men)), h('span', { class: 'muted' }, ` of ${count(l.owed)}`)); c.weapons.textContent = `${count(l.weapons.need)} of ${count(l.weapons.stock)}`; c.upkeep.textContent = coin(l.upkeep.coin)
++      c.note.replaceChildren(wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : ''); r.back.hidden = !many || r.own === null })
++    const t = q.total, stops = [...(bad.length ? [`nobody can be raised in ${few(bad)} (set 0% to leave it out)`] : []), ...(t.over ? [`a treaty limits your army to ${count(t.cap)} men`] : [])], none = up ? !t.men : !t.field, veto = holders.size > 0
++    total.replaceChildren(h('p', null, up ? [h('b', { id: 'mob-men' }, `${count(t.men)} men`), ` called up for ${coin(t.coin)} per turn. Your army grows from ${count(t.now)} to ${count(t.after)} men${t.cap === null ? '' : ` (a treaty allows ${count(t.cap)})`}.`] : [h('b', { id: 'mob-men' }, `${count(t.field)} men`), ` go home and ${coin(t.fieldCoin)} per turn is saved. Your army shrinks from ${count(t.now)} to ${count(t.now - t.field)} men.`]),
++      h('p', { class: 'muted' }, up ? 'They leave their work until you send them home. Each Region forms one army.' : 'They return to work at once. Standing troops stay under arms.'))
++    const send = force => async () => { const { lines } = await ask(); for (const [i, r] of rows.entries()) { for (const o of queuedFor(await app.q('orders'), r.scope, mode)) await app.client.removeOrder(o.id)
++        if (!up || lines[i].men > 0) await app.client.submit({ ...order(r.scope, up ? { share: share(r), armor: d.armor } : {}), ...(force ? { forceThroughControl: true } : {}) }) }
++      close(); app.ui.mobPick?.clear(); app.ui.trayOpen = true; await renderAll() }
++    const names = [...holders], off = none || stops.length > 0
++    foot.replaceChildren(stops.length ? h('div', { class: 'bf-why' }, `Confirm is off: ${stops.join('; ')}.`) : '', veto ? h('div', { class: 'bf-why' }, `Refused by ${few(names)}.`) : '',
++      h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { id: 'mob-cancel', title: 'Close without ordering anything', onclick: close }, 'Cancel'), veto ? h('button', { id: 'mob-force', class: 'bad', disabled: off, title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: send(true) }, 'Force through') : null,
++        h('button', { id: 'mob-go', class: 'primary', disabled: off || veto, title: 'Queue the order for this turn', onclick: send(false) }, up ? `Mobilize ${count(t.men)} men` : `Send ${count(t.field)} men home`))) }
++  const head = up ? ['Region', 'In the field', 'Share of the levy', 'Men', 'Cold Weapons', 'Upkeep per turn', '', ''] : ['Region', 'Men in the field', 'Upkeep saved per turn']
++  for (const r of rows) { const c = r.cells; r.line.append(h('td', null, scopeLabel(r.scope)), c.field, ...(up ? [h('td', null, r.slide.el), c.men, c.weapons, c.upkeep, c.note, h('td', null, r.back)] : [c.upkeep])) }
++  const title = `${up ? 'Mobilize' : 'Demobilize'} ${many ? `${rows.length} Regions` : scopeLabel(rows[0].scope)}`
++  await refresh()
++  host.replaceChildren(h('div', { class: 'sheet mob-sheet', id: 'mobSheet' }, h('h3', null, title), general ? h('div', { class: 'row' }, h('b', null, 'All Regions'), general.el, h('span', { class: 'muted' }, 'A Region follows this value until you change its own.')) : null,
++    h('div', { class: 'mob-lines' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, head.map(x => h('th', null, x)))), h('tbody', null, rows.map(r => r.line)))),
++    up ? h('div', { class: 'row' }, h('span', null, 'Armour share'), slider(d.armor, x => { d.armor = x }, 'Armour share', 'mob-armor').el, h('span', { class: 'muted' }, 'More armour: fewer losses, slower march.')) : null, total, foot)) }
+diff --git a/src/ui/views/plans.js b/src/ui/views/plans.js
+index 1bf5d0d..ca75d6e 100644
+--- a/src/ui/views/plans.js
++++ b/src/ui/views/plans.js
+@@ -1,7 +1,8 @@
+-// ui/views/plans.js — Military › Plans (ui__kb, Rule 44): make a Battle Plan and drag armies onto it. Every change is a queued order; the cards show the queued state.
++// ui/views/plans.js — Military › Plans (ui__kb, Rule 44): make a Battle Plan and drag armies onto it. A plan's title is its goal filter: name, objective, target and setting, always open to change. Every change is a queued order; the cards show the queued state.
+ import { h, card, badge } from '../dom.js'
+ import { renderAll } from '../app.js'
+ import { splitArmies } from '../split.js'
++import { planName, PLAN_NAME_MAX } from '../../modules/war/plans.js'
+ const OBJECTIVES = { defend: 'Defend Regions', defend_country: 'Defend the whole country', screen_plan: 'Screen another plan', capture_province: 'Capture a province', capture_region: 'Capture Regions', capture_country: 'Capture a whole country', eliminate: 'Eliminate armies' }
+ const MULTI = new Set(['defend', 'capture_region'])                  // these take several Regions
+ const SETTINGS = ['aggressive', 'balanced', 'cautious']
+@@ -11,66 +12,79 @@ const PLAN_ORDERS = ['setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan']
+ export function withQueued({ plans, armies }, orders) {
+   const P = new Map(plans.map(p => [p.id, p])), A = new Map(armies.map(a => [a.id, { ...a }]))
+   for (const o of orders.filter(o => PLAN_ORDERS.includes(o.type))) { const q = o.params
+-    if (o.type === 'setBattlePlan') P.set(q.planId, { id: q.planId, objective: q.objective, target: q.target, setting: q.setting, queued: P.get(q.planId)?.queued ?? !P.has(q.planId) })
++    if (o.type === 'setBattlePlan') P.set(q.planId, { id: q.planId, objective: q.objective, target: q.target, setting: q.setting, name: q.name ?? P.get(q.planId)?.name, queued: P.get(q.planId)?.queued ?? !P.has(q.planId) })
+     else if (o.type === 'deleteBattlePlan') { P.delete(q.planId); for (const a of A.values()) if (a.plan === q.planId) a.plan = null }
+     else if (A.has(q.armyId)) A.get(q.armyId).plan = q.planId }
+   return { plans: [...P.values()].sort((a, b) => a.id.localeCompare(b.id)), armies: [...A.values()] } }
+ 
++// A click elsewhere closes an open tick list.
++const closeLists = (ui, keep) => document.querySelectorAll('.plan-pick[open]').forEach(el => { if (el.contains(keep)) return; ui.planOpen?.delete(el.dataset.pick); el.open = false })
++let listening = false
++
+ export async function plansTab(app) {
++  if (!listening) { listening = true; document.addEventListener('pointerdown', e => closeLists(app.ui, e.target)) }
+   const me = app.me(), u = app.ui, orders = await app.q('orders'), map = await app.q('map'), world = await app.q('world', { country: me })
+   const { plans, armies } = withQueued(await app.q('plans', { country: me }), orders)
++  const redraw = () => renderAll({ quiet: true })                    // no "loading" flash: the page keeps its place
+   const submit = (type, params) => app.client.submit({ actor: { kind: 'government', country: me }, type, params })
+   const drop = async match => { for (const o of orders) if (match(o)) await app.client.removeOrder(o.id) }
+   const assign = async (armyId, planId) => { await drop(o => o.type === 'assignBattlePlan' && o.params.armyId === armyId); await submit('assignBattlePlan', { armyId, planId }); await renderAll() }
+   const remove = async p => { await drop(o => (o.type === 'setBattlePlan' || o.type === 'assignBattlePlan') && o.params.planId === p.id); if (!p.queued) await submit('deleteBattlePlan', { planId: p.id }); await renderAll() }
+-  const save = async p => { await drop(o => o.type === 'setBattlePlan' && o.params.planId === p.id); await submit('setBattlePlan', { planId: p.id, objective: p.objective, target: p.target, setting: p.setting }); await renderAll() }
++  const save = async p => { await drop(o => o.type === 'setBattlePlan' && o.params.planId === p.id); await submit('setBattlePlan', { planId: p.id, objective: p.objective, target: p.target, setting: p.setting, ...(p.name !== undefined ? { name: p.name } : {}) }); await redraw() }
+   const provinces = Object.keys(map.provinces), regions = [...new Set(provinces.filter(p => map.provinces[p].owner === me).map(p => map.regions[p]))].filter(Boolean).sort()
+   const nameOf = id => world.others.find(o => o.id === id)?.name ?? app.pkg.countries.countries[id]?.name ?? id
+   const allRegions = [...new Set(Object.values(map.regions))].filter(Boolean).sort()
+   const regionLabel = r => `${r} (${nameOf(map.provinces[Object.keys(map.regions).find(p => map.regions[p] === r)]?.owner) ?? 'unowned'})`
+   const targets = (objective, self) => objective === 'defend' ? regions.map(r => [r, r])
+     : objective === 'capture_country' ? world.others.map(o => [o.id, o.name])
+-    : objective === 'screen_plan' ? plans.filter(p => p.id !== self).map(p => [p.id, p.id])
++    : objective === 'screen_plan' ? plans.filter(p => p.id !== self).map(p => [p.id, planName(p)])
+     : objective === 'capture_region' ? allRegions.filter(r => !regions.includes(r)).map(r => [r, regionLabel(r)])
+     : provinces.filter(p => map.provinces[p].terrain !== 'Sea' && map.provinces[p].owner !== me).sort((a, b) => (a === u.selected?.id ? -1 : b === u.selected?.id ? 1 : a.localeCompare(b))).map(p => [p, `${p} (${map.provinces[p].owner ?? 'unowned'})`])
+-  const describe = p => p.objective === 'defend_country' ? `Defend the whole country: ${(p.target?.countries ?? [me]).map(nameOf).join(', ')}`
+-    : p.objective !== 'eliminate' ? `${OBJECTIVES[p.objective] ?? p.objective} ${p.objective === 'capture_country' ? nameOf(p.target) : p.target?.regions?.join(', ') ?? p.target}`
+-    : `Eliminate armies of ${p.target.countries.map(nameOf).join(', ')} in ${p.target.regions.length ? p.target.regions.join(', ') : 'any Region'}`
+-  const checks = (title, options, picked) => h('fieldset', null, h('legend', null, title), h('span', { class: 'multi' }, options.map(([v, l]) => h('label', null,
+-    h('input', { type: 'checkbox', checked: picked.includes(v), onchange: async e => { if (e.target.checked) picked.push(v); else picked.splice(picked.indexOf(v), 1); await renderAll() } }), l))))
+   const sel = (options, value, onchange, title) => h('select', { title, onchange: e => onchange(e.target.value) }, options.map(([v, l]) => h('option', { value: v, selected: v === value }, l)))
+   const chip = a => h('span', { class: 'chip', 'data-army': a.id, draggable: 'true', title: 'Drag onto a plan', ondragstart: e => e.dataTransfer.setData('text/plain', a.id) }, `${a.id} · ${a.men} men at ${a.position} `, a.manual ? badge('manual order', 'warn') : null, a.merge ? badge(`merging at ${a.merge}`, 'muted') : null,
+-    sel([['', 'no plan'], ...plans.map(p => [p.id, p.id])], a.plan ?? '', v => assign(a.id, v || null), 'Move to a plan'))
++    sel([['', 'no plan'], ...plans.map(p => [p.id, planName(p)])], a.plan ?? '', v => assign(a.id, v || null), 'Move to a plan'))
+   const zone = (planId, ...kids) => h('div', { class: 'col dropzone', ondragover: e => e.preventDefault(), ondrop: e => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain'); if (armies.some(a => a.id === id)) assign(id, planId) } }, kids)
+   const members = planId => armies.filter(a => (a.plan ?? null) === planId).map(chip)
+-  /** Objective and target controls on a draft `d`, shared by the new-plan card and a plan's "Edit goals". `self` = the edited plan's id. */
+-  const goalForm = (d, self, extra, submitButton) => {
+-    const hunting = d.objective === 'eliminate', multi = MULTI.has(d.objective), whole = d.objective === 'defend_country', options = hunting || whole ? [] : targets(d.objective, self)
+-    if (!hunting && !multi && !whole && !options.some(([v]) => v === d.target)) d.target = options[0]?.[0] ?? ''
+-    d.defend ??= [me]
+-    const picked = () => d.regions.filter(r => options.some(([v]) => v === r))
+-    const target = () => (hunting ? { countries: [...d.countries], regions: [...d.regions] } : multi ? { regions: picked() } : whole ? { countries: [...d.defend] } : d.target)
+-    const ready = hunting ? d.countries.length > 0 : multi ? picked().length > 0 : whole ? d.defend.length > 0 : !!d.target
+-    return [h('div', { class: 'row' },
+-      sel(Object.entries(OBJECTIVES), d.objective, async v => { d.objective = v; d.target = ''; d.regions = []; await renderAll() }, 'Objective'),
+-      hunting || multi || whole ? null : sel(options, d.target, v => { d.target = v }, 'Target'),
+-      extra, submitButton(ready, target)),
+-    whole ? checks('Countries to defend', [[me, `${nameOf(me)} (own)`], ...world.others.map(o => [o.id, o.name])], d.defend) : null,
+-    multi ? checks('Regions (tick one or more)', options, d.regions) : null,
+-    hunting ? [checks('Armies of', world.others.map(o => [o.id, o.name]), d.countries), checks('In Regions (none ticked = anywhere)', allRegions.map(r => [r, regionLabel(r)]), d.regions)] : null] }
+-  const draftOf = p => ({ id: p.id, objective: p.objective, target: typeof p.target === 'string' ? p.target : '', countries: [...(p.objective === 'eliminate' ? p.target.countries : [])],
++  /** Tick list that drops down from the title; it stays open while the player ticks. */
++  const open = u.planOpen ??= new Set()
++  const pickList = (id, title, options, picked, changed, none = 'choose\u2026') => { const key = `${id}:${title}`, names = options.filter(([v]) => picked.includes(v)).map(([, l]) => l)
++    const el = h('details', { class: 'plan-pick', open: open.has(key), 'data-pick': key }, h('summary', { title: names.join(', ') || null }, `${title}: ${names.length ? names.slice(0, 2).join(', ') + (names.length > 2 ? ` +${names.length - 2}` : '') : none}`),
++      h('span', { class: 'multi' }, options.length ? options.map(([v, l]) => h('label', null, h('input', { type: 'checkbox', value: v, checked: picked.includes(v), onchange: e => { if (e.target.checked) picked.push(v); else picked.splice(picked.indexOf(v), 1); changed() } }), ` ${l}`)) : h('span', { class: 'muted' }, 'Nothing to choose.')))
++    el.addEventListener('toggle', () => { if (!el.isConnected) return; if (el.open) open.add(key); else open.delete(key) }); return el }
++  /** The goal filter in a plan's title, on a draft `d`. `changed(target)` hears every change, with null while the goal lacks a target. */
++  const goalBar = (d, id, changed) => {
++    const hunting = d.objective === 'eliminate', multi = MULTI.has(d.objective), whole = d.objective === 'defend_country', free = !hunting && !multi && !whole, options = hunting || whole ? [] : targets(d.objective, id)
++    // what the plan aims at now stays on the list, taken or not
++    if (d.objective === 'capture_region') for (const r of d.regions) if (!options.some(([v]) => v === r)) options.unshift([r, regionLabel(r)])
++    if (d.objective === 'capture_province' && d.target && map.provinces[d.target] && !options.some(([v]) => v === d.target)) options.unshift([d.target, `${d.target} (${map.provinces[d.target].owner ?? 'unowned'})`])
++    if (multi) d.regions = d.regions.filter(r => options.some(([v]) => v === r))
++    const known = options.some(([v]) => v === d.target)
++    const target = () => (hunting ? (d.countries.length ? { countries: [...d.countries], regions: [...d.regions] } : null) : multi ? (d.regions.length ? { regions: [...d.regions] } : null)
++      : whole ? (d.defend.length ? { countries: [...d.defend] } : null) : options.some(([v]) => v === d.target) ? d.target : null)
++    const tell = () => changed(target()), foes = world.others.map(o => [o.id, o.name])
++    return { target, parts: [sel(Object.entries(OBJECTIVES), d.objective, v => { d.objective = v; d.target = ''; d.regions = []; d.countries = []; tell() }, 'Objective'),
++      free ? sel([...(known ? [] : [['', options.length ? 'choose a target\u2026' : 'nothing to choose']]), ...options], known ? d.target : '', v => { d.target = v; tell() }, 'Target') : null,
++      whole ? pickList(id, 'Countries', [[me, `${nameOf(me)} (own)`], ...foes], d.defend, tell) : null,
++      multi ? pickList(id, 'Regions', options, d.regions, tell) : null,
++      hunting ? [pickList(id, 'Armies of', foes, d.countries, tell), pickList(id, 'In', allRegions.map(r => [r, regionLabel(r)]), d.regions, tell, 'any Region')] : null] } }
++  const settings = (value, on) => sel(SETTINGS.map(s => [s, s]), value, on, 'Setting: how strong the plan must be before it attacks')
++  const nameBox = (value, shown, on) => h('input', { type: 'text', class: 'plan-name', maxlength: PLAN_NAME_MAX, value, placeholder: shown, title: 'Name of the plan; click to rename', 'aria-label': 'Name of the plan', onkeydown: e => { if (e.key === 'Enter') e.target.blur() }, onchange: e => on(e.target.value.trim()) })
++  const draftOf = p => ({ objective: p.objective, target: typeof p.target === 'string' ? p.target : '', countries: [...(p.objective === 'eliminate' ? p.target.countries : [])],
+     regions: p.objective === 'defend' || p.objective === 'capture_region' ? [...(p.target?.regions ?? [p.target])] : [...(p.target?.regions ?? [])], defend: [...(p.objective === 'defend_country' ? p.target?.countries ?? [me] : [me])] })
+   const nextId = () => { let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++; return `bp.${me}.${n}` }
+-  const d = u.planDraft ??= { objective: 'defend', setting: 'balanced', target: '', countries: [], regions: [] }
+-  const editor = p => goalForm(u.planEdit, p.id, h('button', { onclick: async () => { u.planEdit = null; await renderAll() } }, 'Cancel'),
+-    (ready, target) => h('button', { class: 'primary', id: 'plan-save', disabled: !ready, onclick: () => { const e = u.planEdit; u.planEdit = null; return save({ id: p.id, objective: e.objective, target: target(), setting: p.setting }) } }, 'Save goals'))
+-  const planList = [card('New battle plan', goalForm(d, null, sel(SETTINGS.map(s => [s, s]), d.setting, v => { d.setting = v }, 'Setting'),
+-    (ready, target) => h('button', { class: 'primary', id: 'plan-create', disabled: !ready, onclick: () => save({ objective: d.objective, setting: d.setting, target: target(), id: nextId() }) }, 'Create plan'))),
+-  plans.map(p => card(`${p.id} · ${describe(p)}`, zone(p.id, members(p.id).length ? members(p.id) : h('p', { class: 'muted' }, 'Drag armies here.')),
+-    u.planEdit?.id === p.id ? editor(p) : null,
+-    h('div', { class: 'row' }, sel(SETTINGS.map(s => [s, s]), p.setting, v => save({ ...p, setting: v }), 'Setting'),
+-      h('button', { 'data-edit-plan': p.id, onclick: async () => { u.planEdit = u.planEdit?.id === p.id ? null : draftOf(p); await renderAll() } }, 'Edit goals'),
+-      h('button', { onclick: () => remove(p) }, 'Delete plan'))))]
++  const blank = () => ({ name: '', objective: 'defend', setting: 'balanced', target: '', countries: [], regions: [], defend: [me] })
++  const d = u.planDraft ??= blank(), fresh = goalBar(d, 'new', redraw), id = nextId()
++  // Goals changed but not yet complete (no target chosen): kept here, while the plan itself keeps its old goal.
++  const pending = u.planEdits ??= {}
++  for (const k of Object.keys(pending)) if (!plans.some(p => p.id === k)) delete pending[k]
++  const planCard = p => { const edit = pending[p.id] ?? draftOf(p), mine = members(p.id)
++    const bar = goalBar(edit, p.id, target => { if (target === null) { pending[p.id] = edit; return redraw() } delete pending[p.id]; return save({ ...p, objective: edit.objective, target }) })
++    return h('section', { class: 'card', 'data-plan': p.id }, h('div', { class: 'plan-title' }, nameBox(p.name ?? '', planName({ id: p.id }), name => save({ ...p, name })), bar.parts, settings(p.setting, v => save({ ...p, setting: v }))),
++      pending[p.id] ? h('p', { class: 'bf-warn' }, `Choose a target. Until then the plan keeps its old goal (${OBJECTIVES[p.objective].toLowerCase()}).`) : null,
++      zone(p.id, mine.length ? mine : h('p', { class: 'muted' }, 'Drag armies here.')), h('div', { class: 'row' }, h('button', { onclick: () => remove(p) }, 'Delete plan'))) }
++  const planList = [card('New battle plan', h('div', { class: 'plan-title', id: 'plan-new' }, nameBox(d.name, planName({ id }), v => { d.name = v }), fresh.parts, settings(d.setting, v => { d.setting = v }),
++    h('button', { class: 'primary', id: 'plan-create', disabled: fresh.target() === null, onclick: () => { u.planDraft = null; return save({ id, objective: d.objective, setting: d.setting, target: fresh.target(), name: d.name }) } }, 'Create plan'))),
++  plans.map(planCard)]
+   const loose = armies.filter(a => !a.plan)
+   const autoAssign = async () => { for (const [armyId, planId] of splitArmies(plans, loose, armies)) { await drop(o => o.type === 'assignBattlePlan' && o.params.armyId === armyId); await submit('assignBattlePlan', { armyId, planId }) } await renderAll() }
+   const pool = card('Armies under manual command', h('button', { id: 'plan-auto', disabled: !plans.length || !loose.length, title: 'Share these armies among all plans by strength', onclick: autoAssign }, 'Auto-assign'), zone(null, members(null).length ? members(null) : h('p', { class: 'muted' }, 'None.')))
+diff --git a/tests/war_levy_share.test.js b/tests/war_levy_share.test.js
+new file mode 100644
+index 0000000..75db33d
+--- /dev/null
++++ b/tests/war_levy_share.test.js
+@@ -0,0 +1,51 @@
++// Share of the levy called up per Region (war__kb: Levy, Standing Army and Mobilization), its readout, and the names of Battle Plans.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import { mobilizationPlan } from '../src/modules/war/mobilization.js'
++import { planName } from '../src/modules/war/plans.js'
++import { describeOrder } from '../src/ui/forms.js'
++const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
++const V = { kind: 'government', country: 'vantiria' }, menOf = plan => plan.reduce((s, g) => s + g.men, 0)
++const boot = async () => { const rs = await readJson('data/ruleset.json'); rs.tuning['mig.rate'] = { value: 0 }; rs.tuning['pop.growth'] = { value: 0 }
++  const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), rs)
++  c.state.polity.law.vantiria.duties.Levy = [{ scope: { kind: 'empire' }, value: 0.5, declaredTurn: 0, seq: 1 }]
++  for (const w of Object.values(c.state.economy.warehouses)) (w.stock ??= {})['Cold Weapons'] = 1e6
++  return c }
++const regionsOf = c => mobilizationPlan(c.ctx(), 'vantiria', { kind: 'empire' }).map(g => g.region)
++const scope = region => ({ kind: 'region', region })
++
++test('a share calls up that part of a Region\'s levy; the readout, the plan and the army agree', async () => {
++  const c = await boot(), [region] = regionsOf(c), full = menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(region))), half = menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(region), 0.5))
++  assert.ok(full > 20); assert.ok(half > 0 && half === Math.round(full / 2), `${half} of ${full}`)
++  const { lines: [line], total } = await c.query('mobilization', { country: 'vantiria', levies: [{ scope: scope(region), share: 0.5 }] })
++  assert.equal(line.men, half); assert.equal(line.owed, full); assert.equal(total.after, total.now + half)
++  await c.submit({ actor: V, type: 'mobilize', params: { scope: scope(region), share: 0.5 } }); const { report } = await c.endTurn(); assert.deepEqual(report.rejected, [])
++  const mustered = Object.values(c.state.war.armies).filter(a => a.owner === 'vantiria').flatMap(a => a.units).reduce((s, id) => s + c.state.war.units[id].mustered, 0); assert.ok(Math.abs(mustered - half) <= 1, `${mustered} vs ${half}`)
++})
++
++test('each Region takes its own share; scarce Cold Weapons limit the men after the share', async () => {
++  const c = await boot(), [a, b] = regionsOf(c); assert.ok(b, 'two Regions owe a levy')
++  const q = await c.query('mobilization', { country: 'vantiria', levies: [{ scope: scope(a), share: 1 }, { scope: scope(b), share: 0.25 }] })
++  assert.equal(q.lines[0].men, menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(a)))); assert.equal(q.lines[1].men, menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(b), 0.25))); assert.equal(q.total.men, q.lines[0].men + q.lines[1].men)
++  for (const w of Object.values(c.state.economy.warehouses)) w.stock['Cold Weapons'] = 0
++  c.version++; const none = (await c.query('mobilization', { country: 'vantiria', levies: [{ scope: scope(a), share: 1 }] })).lines[0]
++  if (!none.men) assert.match(none.why, /Cold Weapons/); assert.ok(none.men < q.lines[0].men)
++})
++
++test('a share outside (0, 1] is refused; none given means the whole levy', async () => {
++  const c = await boot(), [region] = regionsOf(c), check = share => c.registry.get('mobilize').validate(c.ctx(), { actor: V, params: { scope: scope(region), ...(share === undefined ? {} : { share }) } }).ok
++  assert.deepEqual([0, -0.1, 1.1, '0.5', null].map(check), [false, false, false, false, false]); assert.deepEqual([undefined, 0.3, 1].map(check), [true, true, true])
++  assert.equal(describeOrder({ type: 'mobilize', params: { scope: scope('North'), share: 0.35, armor: 0 } }), 'Mobilize North: 35% of the levy')
++})
++
++test('a Battle Plan is named when made and renamed later; a new goal keeps the name, an empty name drops it', async () => {
++  const c = await boot(), id = 'bp.vantiria.1', set = params => c.submit({ actor: V, type: 'setBattlePlan', params: { planId: id, objective: 'defend_country', target: null, setting: 'balanced', ...params } }), plan = () => c.state.war.plans[id]
++  await set({}); assert.equal(planName(plan()), 'Battle plan 1')
++  await set({ name: '  Hold the river ' }); assert.equal(planName(plan()), 'Hold the river')
++  await set({ objective: 'defend', target: { regions: [regionsOf(c)[0]] } }); assert.equal(plan().name, 'Hold the river')
++  const bad = c.registry.get('setBattlePlan').validate(c.ctx(), { actor: V, params: { planId: id, objective: 'defend_country', target: null, setting: 'balanced', name: 'x'.repeat(41) } }); assert.equal(bad.ok, false)
++  await set({ name: '' }); assert.equal(plan().name, undefined)
++})

@@ -1,0 +1,125 @@
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index b79ea2a..90676e7 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -119,6 +119,7 @@ Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army la
+   each covered cell contributes share × its own Levy obligation × involuntary_compliance
+ ```
+ - **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
++- **Never more than the levy (2026-12-27, designer)**: a cell's men already under arms count toward its obligation, so all orders together call up at most 100% of the levy. The obligation is measured on the cell's trained men, those at work and those serving. If it falls below the number serving, nobody is sent home by that alone; no more are called.
+ 
+ The **Region** scope is the default act, **Empire** mobilizes every cell by its own obligation (cells are not equal: obligations differ by Rights/Duties), and a single **cell** may be mobilized on its own. Mobilized levy and standing units may be combined in one army; multi-origin stacking Coordination cost applies as before.
+ - Standing and levy units use the same Combat Envelope, Supply and Casualty rules; only the claim on labour, the upkeep and the persistence differ. Class of Mobilize/Demobilize and the `standing_share` change follows `actions__kb.md` (commitment / dial).
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index 7b07e4f..f2a49a9 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -51,7 +51,7 @@ demobilize {scope}                                         // releases the commi
+ mobilizedTotal(cell) = duty(cell,'Levy') × compliance(cell).involuntary          // Levy Duty from polity (ctx.derive.polity.duty), compliance from polity
+ standingPart(cell)   = mobilizedTotal(cell) × standingShare(cell)  -> kind 'standing', rest -> kind 'levy'   (same pool shares)
+ ```
+-- `share` (2026-12-27): `calledUp(owed, share)` takes round(share × the men owed) in a Region from the cells' Contingents, evenly, odd men by largest remainder; `mobilizationPlan(ctx, country, scope, share)` applies the Cold Weapons limit after it. The UI sends one order per Region. Tests: `tests/war_levy_share.test.js`.
++- `share` (2026-12-27): `calledUp(owed, share)` takes round(share × the men owed) in a Region from the cells' Contingents, evenly, odd men by largest remainder; `mobilizationPlan(ctx, country, scope, share)` applies the Cold Weapons limit after it. `generation(ctx, key, serving)` = floor((free + serving) × Duty × compliance − serving), where `serving` = men under arms per origin cell (`underArms`: every unit, wounded included). The UI sends one order per Region. Tests: `tests/war_levy_share.test.js`.
+ - Covered cells: `cellsCovered(scope)`; Region is the default scope, Empire = every cell of the Country, cell = single cell. Each covered cell contributes by its own obligation × compliance; cells resist through their permitted/granted/defiance actions (no loyalty stock).
+ - Upkeep: a `standing` unit's upkeep goods are drawn as for any unit, with `war.standing.upkeepMult` > 1 applied to its `upkeep`; the cost is debited from the **origin cell's** Wealth and goods (not the Government Ledger) **(spec decision; needs an Economics hook: `upkeepBySource` must carry `payer`)**. The Government may subsidise through its spending dial (`standingSubsidy` item, polity); the uncompensated part is `ctx.derive.war.standingBurden(cellKey)`, read by polity into `burden_share` and the entitlement-loss acceptance function.
+ - Same Combat Envelope, Supply, Casualty rules for both kinds; levy labour returns to production on demobilize (no peacetime claim); standing keeps `labourCommitted` in peace.
+diff --git a/src/client/readoutsMobilization.js b/src/client/readoutsMobilization.js
+index 908b655..184591b 100644
+--- a/src/client/readoutsMobilization.js
++++ b/src/client/readoutsMobilization.js
+@@ -1,5 +1,5 @@
+ // client/readoutsMobilization.js — what calling up part of the levy gives, per Region (ui__kb: Mobilization window). Derived with the same rules the order uses (war/mobilization.js).
+-import { mobilizationPlan, demobilizable, levyOwed, calledUp, covered, standingShare } from '../modules/war/mobilization.js'
++import { mobilizationPlan, demobilizable, levyOwed, calledUp, covered, underArms, standingShare } from '../modules/war/mobilization.js'
+ import { needOf } from '../modules/war/logistics.js'
+ import { needsWeapons } from '../modules/war/pools.js'
+ import { regionStock } from '../modules/war/stock.js'
+@@ -7,18 +7,18 @@ import { unitKind } from '../modules/war/kinds.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
+ 
+ export const mobilizationReadouts = {
+-  /** `levies` = [{scope, share}]. Per line: `owed` men at the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `why` when none is; then the total against a treaty limit. */
++  /** `levies` = [{scope, share}]. Per line: `owed` men still to come from the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `why` when none is; then the total against a treaty limit. */
+   mobilization(client, ctx, { country, levies }) {
+-    const W = ctx.state.war, level = ctx.derive.economics.priceLevel(), price = g => (ctx.ruleset.goods[g]?.baseValue ?? 1) * level, perMan = ctx.T('war.field.goodsPerMan')
++    const W = ctx.state.war, level = ctx.derive.economics.priceLevel(), price = g => (ctx.ruleset.goods[g]?.baseValue ?? 1) * level, perMan = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx)
+     const upkeep = units => { const goods = needOf(ctx, units); return { coin: r2(sum(Object.entries(goods).map(([g, q]) => q * price(g)))), goods: Object.fromEntries(Object.entries(goods).map(([g, q]) => [g, r2(q)])) } }
+     const men = units => Math.round(sum(units.map(u => u.n)))
+     const lines = levies.map(({ scope, share }) => {
+       const keys = covered(ctx, country, scope), region = scope.region, field = demobilizable(ctx, country, scope)
+-      const all = keys.map(key => ({ key, pools: levyOwed(ctx, key) })), levy = part => calledUp(all, part).flatMap(o => Object.entries(o.pools)), count = list => sum(list.map(([, n]) => n))
++      const all = keys.map(key => ({ key, pools: levyOwed(ctx, key, serving) })), levy = part => calledUp(all, part).flatMap(o => Object.entries(o.pools)), count = list => sum(list.map(([, n]) => n))
+       const asked = levy(share), parts = share > 0 ? mobilizationPlan(ctx, country, scope, share).flatMap(g => g.parts) : [], owed = count(levy(1))
+       const units = parts.flatMap(p => { const standing = Math.round(p.n * standingShare(ctx, p.cell)); return [{ pool: p.pool, originCell: p.cell, n: standing, kind: 'standing' }, { pool: p.pool, originCell: p.cell, n: p.n - standing, kind: 'levy' }].filter(u => u.n > 0) })
+       const raised = men(units), weapons = { need: Math.ceil(count(asked.filter(([p]) => needsWeapons(ctx.ruleset.pools[p]))) * perMan), stock: Math.floor(regionStock(ctx, region, 'Cold Weapons')) }
+-      const why = raised ? null : !owed ? (keys.some(k => Number(ctx.derive.polity.duty(k, 'Levy', ctx.T('war.levy.default'))) > 0) ? 'nobody who owes a levy is free and trained' : 'no Levy Duty is laid on anyone here') : count(asked) ? 'no Cold Weapons in stock' : null
++      const why = raised ? null : !owed ? (keys.some(k => Number(ctx.derive.polity.duty(k, 'Levy', ctx.T('war.levy.default'))) > 0) ? (field.length ? 'the whole levy is already in the field' : 'nobody who owes a levy is free and trained') : 'no Levy Duty is laid on anyone here') : count(asked) ? 'no Cold Weapons in stock' : null
+       return { scope, region, share, owed, asked: count(asked), men: raised, weapons, why, field: men(field), upkeep: upkeep(units), fieldUpkeep: upkeep(field) } })
+     const now = men(Object.values(W.armies).filter(a => a.owner === country).flatMap(a => a.units.map(id => W.units[id]))), raised = sum(lines.map(l => l.men)), cap = ctx.derive.diplomacy?.militaryCap(country) ?? Infinity
+     return { lines, total: { men: raised, now, after: now + raised, cap: cap < Infinity ? cap : null, over: raised > 0 && now + raised > cap, coin: r2(sum(lines.map(l => l.upkeep.coin))), field: sum(lines.map(l => l.field)), fieldCoin: r2(sum(lines.map(l => l.fieldUpkeep.coin))) } } },
+diff --git a/src/modules/war/mobilization.js b/src/modules/war/mobilization.js
+index 2865d66..7446d47 100644
+--- a/src/modules/war/mobilization.js
++++ b/src/modules/war/mobilization.js
+@@ -1,6 +1,6 @@
+ // war/mobilization.js — standing_share, Mobilize and Demobilize (kb war__kb.md: Levy, Standing Army and Mobilization; spec war__spec.md). Alpha shape, (spec decision) awaiting OK:
+ //  - `standing_share` is a dial: entries {scope, value, declaredTurn, seq} per Country in `state.war.standing[country]`, most specific scope wins (kernel `resolveState`), silent = 0.
+-//  - Mobilize{scope: cell | Region | Empire, share?, at?}: each covered cell contributes `share` (1 if not given) of floor(free army-pool labour x its Levy Duty x involuntary compliance), per Army pool, limited by Cold Weapons in its Region
++//  - Mobilize{scope: cell | Region | Empire, share?, at?}: each covered cell contributes `share` (1 if not given) of what is left of its levy (army-pool labour x its Levy Duty x involuntary compliance, less its men under arms), per Army pool, limited by Cold Weapons in its Region
+ //    (`war.field.goodsPerMan`, as fieldUnits). One army per Region at the muster point (`at`, else the province with the most people of the first covered cell's Nation). Per cell and pool one `standing` Contingent
+ //    (share = standing_share) and one `levy` Contingent (the rest); a Contingent is one pool x one origin cell. A silent Levy Duty (`war.levy.default` 0) means no obligation.
+ //  - Demobilize{scope}: the covered cells' levy units of the Country go; their labour returns at once (wounded included); empty armies are removed. Standing units stay.
+@@ -27,16 +27,19 @@ export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind)
+ export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
+ 
+ /** Generation (kb war__kb.md: Contingents and Army Composition, Generation; spec decision on the inputs, awaiting OK nothing: confirmed 2026-12-12).
+- *  mobilized_total(cell)  = floor(Levy Duty x involuntary compliance x the cell's FREE Army labour, all pools together)
++ *  mobilized_total(cell)  = floor(Levy Duty x involuntary compliance x (the cell's FREE Army labour, all pools together, + its men already under arms)) - those men, never below 0:
++ *                           repeated orders together never call up more than the full levy (designer 2026-12-27)
+  *  pool_share(cell, p)    = labour[p] / sum of the cell's Army-pool labour           (the pools it actually generates; the Retinue boost is already inside, see retinue.js)
+  *  contribution(cell, p)  = mobilized_total x pool_share; a Contingent exists iff contribution >= war.contingent.minShare x mobilized_total, or p is exempt (Artillery, Siege Corps, Mages)
+  *  A share under the threshold is simply not deployed: those people stay in production. A pool cannot give more than its own free labour.
+  *  Returns {pool: men} for the pools that deploy. */
+ export const MIN_SHARE_EXEMPT = ['Artillery', 'Siege Corps', 'Meteomancy/Theurgy']      // the last is the Mage pool
+-export function generation(ctx, key) {
++/** Men under arms per origin cell, wounded included. */
++export function underArms(ctx) { const out = {}; for (const u of Object.values(ctx.state.war?.units ?? {})) out[u.originCell] = (out[u.originCell] ?? 0) + u.n + sum((u.wounded ?? []).map(w => w.n)); return out }
++export function generation(ctx, key, serving = underArms(ctx)) {
+   const c = cells(ctx)[key], pools = armyPools(ctx), duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0), inv = ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0))
+   const lab = Object.fromEntries(pools.map(p => [p, Math.max(0, c.labour[p] ?? 0)])), free = Object.fromEntries(pools.map(p => [p, Math.max(0, (c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0))]))
+-  const output = sum(Object.values(lab)), total = Math.floor(sum(Object.values(free)) * duty * inv), out = {}; if (!(output > 0) || !(total > 0)) return out
++  const output = sum(Object.values(lab)), gone = serving[key] ?? 0, total = Math.floor((sum(Object.values(free)) + gone) * duty * inv - gone), out = {}; if (!(output > 0) || !(total > 0)) return out
+   const minShare = TK(ctx, 'war.contingent.minShare')
+   for (const p of pools) { if (!(lab[p] > 0)) continue
+     const contribution = total * lab[p] / output; if (!(contribution >= minShare * total || MIN_SHARE_EXEMPT.includes(p))) continue
+@@ -54,9 +57,9 @@ export function calledUp(owed, share = 1) {
+ /** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit. Shared by validate and apply. */
+ export function mobilizationPlan(ctx, country, scope, share = 1) {
+   const byRegion = {}; for (const k of covered(ctx, country, scope)) { const r = cells(ctx)[k].region; (byRegion[r] ??= []).push(k) }
+-  const gpm = ctx.T('war.field.goodsPerMan'), plan = []
++  const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), plan = []
+   for (const region of Object.keys(byRegion).sort()) {
+-    const owed = calledUp(byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k) })), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
++    const owed = calledUp(byRegion[region].map(k => ({ key: k, pools: levyOwed(ctx, k, serving) })), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
+     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
+     if (!(wantAll > 0)) continue
+     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
+diff --git a/tests/war_levy_share.test.js b/tests/war_levy_share.test.js
+index 75db33d..aafd7c0 100644
+--- a/tests/war_levy_share.test.js
++++ b/tests/war_levy_share.test.js
+@@ -35,6 +35,14 @@ test('each Region takes its own share; scarce Cold Weapons limit the men after t
+   if (!none.men) assert.match(none.why, /Cold Weapons/); assert.ok(none.men < q.lines[0].men)
+ })
+ 
++test('repeated orders never call up more than the full levy; men sent home can be called again', async () => {
++  const c = await boot(), [region] = regionsOf(c), left = () => menOf(mobilizationPlan(c.ctx(), 'vantiria', scope(region))), full = left()
++  const serving = () => Object.values(c.state.war.units).reduce((s, u) => s + u.n, 0), order = async (type, params = {}) => { await c.submit({ actor: V, type, params: { scope: scope(region), ...params } }); return (await c.endTurn()).report }
++  await order('mobilize', { share: 0.5 }); const half = serving(); assert.ok(Math.abs(left() + half - full) <= full * 0.1 + 2, `${half} serving, ${left()} left of ${full}`)
++  await order('mobilize'); for (let i = 0; i < 3; i++) await order('mobilize'); assert.ok(serving() <= full * 1.05 + 1, `${serving()} of ${full}`)
++  await order('demobilize'); assert.ok(left() > full * 0.9)
++})
++
+ test('a share outside (0, 1] is refused; none given means the whole levy', async () => {
+   const c = await boot(), [region] = regionsOf(c), check = share => c.registry.get('mobilize').validate(c.ctx(), { actor: V, params: { scope: scope(region), ...(share === undefined ? {} : { share }) } }).ok
+   assert.deepEqual([0, -0.1, 1.1, '0.5', null].map(check), [false, false, false, false, false]); assert.deepEqual([undefined, 0.3, 1].map(check), [true, true, true])

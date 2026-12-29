@@ -1,0 +1,817 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 78f7d21..dc99994 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -386,7 +386,12 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+   affecting the cell.
+ - *Nations*: see the Workspace block (derived readouts only).
+-- *Laws*: matrix of Rights/Duties entries (rows) × scope columns. Each
++- *Laws* (designer, 2026-12-28: every law window follows the Interaction Principles): the matrix below, and **one window for all laws**, opened by its button, by a cell of the matrix (with these people and that entry chosen) and by every law in the menus.
++  - *Left*: the target groups (filters and map), then a chapter each for Rights, Duties, taxes, requisitions, nations (ruling nations, the policy toward each, demands for autonomy), estates (limits on moving, merging), border and central planning, tariffs, subsidies and price limits. A law made in a debate uses the same panels.
++  - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so.
++  - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells may be **imposed by Control** with a tick, a foreign one may not. "Keep these and choose for other people" adds laws for another group to the same bunch.
++  - *Consequences next turn*, of the whole bunch and worked out by the real turn: per Estate and in all, burden (taxes and goods taken), grievance, Opinion, output and Wealth, each with the part that comes from these laws, and how many people petition, refuse or are ready to take up arms. One button enacts everything.
++- *Laws matrix*: Rights/Duties entries (rows) × scope columns. Each
+   entry shows its effective value and whether it is inherited or overridden
+   (per the scope ladder and Precedence flag, `internal_politics__kb.md`); silence is shown as "allowed (default)". Edits go
+   through a reform draft. Convergence distance between cell pairs is a readout.
+@@ -499,7 +504,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 18. Borders: Country bold + Region thin, in every lens (Owner lens: Region bold, Country heavier); foreign Countries are pale and un-subdivided in the Regions rendering.
+ 19. The Scope is always visible on the map (highlight); the scope tree sits under the map.
+ 20. Turn results are a non-modal Message Feed; attention is shown as red badges on the owning tabs.
+-21. The Laws UI offers only ruleset-declared choices; free-text/JSON values exist only in Debug Mode.
++21. The Laws UI offers only ruleset-declared choices; nothing but numbers is typed.
+ 22. Settlement and army markers are readouts: fortress = triangle, city without fortress = square, Region capital (its stored `capital_province`) = bold circle, army = circle with an arrow for the previous turn's direction; density is threshold-gated (2026-11-10).
+ 23. Armies are ordered by left-clicking the army, then left-clicking the target province; the order is queued with a route preview (2026-11-10).
+ 24. A province held by a Country that does not own it is cross-hatched in the controller's colour; occupation and siege state is shown from War's derived readouts, never stored in the UI (2026-11-10).
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 89590a2..e37fa31 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -218,6 +218,16 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ ```
+   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
+ - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
++- **Polity — the law window (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; test `tests/laws.test.js`)**
++```js
++openLaws(chapter = 'rights', {scope?, focus?})      // openDraft(type) without `take` goes here for every type in LAW_CHAPTER
++entryFacts(client, {country, kind, keys, scope}) -> {people, groups, prestige, trained, called, indebted, lent, bought, tolls, rich, ..., entries: {id: {weight, now, held, reach, reachNow, own}}}
++realmFacts(client, {country}) -> {openness, trade, posture, waste, nations, gaps, pairs, ...}
++checkLaws(client, {country, acts, forced: Set<subjectOf>}) -> [{ok, why, refusers, foreign, imposed, dial}]      // from the `preview` query
++new LawForecast(client).get(country, orders, onChange) -> {done, error, base, end}      // two PackageForecast runs of one turn: with and without the laws
++lawEffect(base.cells, end.cells) -> {rows: per Estate, total: {people, burden, output, wealth, grievance, opinion}}
++```
++  Chapters are panels of the contract `{title, scoped?, help, body(P, V), acts(P, V)}`: those of `views/measures.js` and three of its own (nations, estates, border). `lawPanel(kind)` serves both windows; its values are `add | remove | inherit | <per cent>`. `snapshot` (client/packageForecast.js) also holds `output` and `burden`. `openDraft` checks while the fields change (no Preview button) and its button is off while the order can not pass; a debate package still takes a vetoed measure.
+ - **Polity — Estates, Debug Mode**: `ui/views/debugGrievance.js`, query `grievanceLevel({country, nation?, estate?, region?, need})`, `EngineClient.debugSetGrievance(scope, need, value)` (`client/debugGrievance.js`).
+ - **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
+ - **Apparatus — Question slate and debates card** (kb `administration__kb.md` Question Active Slate, Assembly Queue; query `slate(country)` from `client/readoutsAdmin.js`):
+@@ -263,7 +273,7 @@ Code: `ui/views/dock.js` (`dockContent`), readouts `provinceCard`, `cellCard`, `
+ Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj, debug)`; not read), `ui/debugShell.js` (a separate debug shell; not read)
+ 
+ **Debug war (2026-12-26)**: with Debug ticked, World > Countries has a checkbox per other Country and the button `#debug-war`. `EngineClient.debugDeclareWar(targets)` (`client/debugWar.js`) takes effect at once: it ends the active treaties that forbid that war (Confederation, non-aggression Alliance) with no breach, CB or reputation mark, then applies `declareWar` with no goals, past validation, Veto gates and costs. Sanctions and other treaties stay. Hostilities start on the normal schedule.
+-- A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). **(code-led)** free-text value entry exists in every Laws/reform draft regardless of Debug Mode (kb: Debug-only).
++- A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). Free-text values in law drafts are gone since 2026-12-28.
+ 
+ ### Actions (UI-level)
+ Code: `ui/app.js` and the views above
+@@ -293,7 +303,7 @@ Code: per-rule notes
+ 18. Borders and Regions rendering: not in code.
+ 19. Scope highlight: not in code. The treemap is below the map (2026-12-23).
+ 20. Message Feed and badges: not in code; a modal report instead.
+-21. Laws UI offers only declared choices: not in code (free text).
++21. Laws UI offers only declared choices: in code (`ui/lawPanel.js`, `ui/views/laws.js`, 2026-12-28).
+ 22–27. Symbols, click-to-move, occupation hatch, Battle Report, Veto factors: not in code (see sections). Mobilization: `ui/views/mobilize.js`.
+ 28. The withdraw draft shows the restart-from-scratch warning in its help text before it can be queued (in code since 2026-12-01; not a separate confirmation step).
+ 29. **A Peace Conference row shows White Peace with its explanation whenever the readout's `whitePeace` is true, never an empty list; signing is a tick on the Peace Conference, blocked with the holders when the `war` gate refuses it (2026-12-27).**
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+new file mode 100644
+index 0000000..0c97ea1
+--- /dev/null
++++ b/src/client/lawBook.js
+@@ -0,0 +1,77 @@
++// client/lawBook.js — what the law window reads (ui__kb, Laws): the numbers beside each Right and Duty, the facts of the laws on borders, estates and nations, the check of a bunch of laws, and their consequences next turn.
++// Derived only: the consequences come from the real turn engine, played once with the laws and once without them.
++import { parseCellKey } from '../kernel/ids.js'
++import { resolveEntry } from '../kernel/scope.js'
++import { scopeCtx } from '../modules/administration/module.js'
++import { netPosition } from '../modules/polity/demotion.js'
++import { convergenceCandidates } from '../modules/polity/convergence.js'
++import { retinueScalar } from '../modules/war/internal.js'
++import { fieldablePools } from '../modules/war/pools.js'
++import { planKey, postureOf } from '../modules/economics/planning.js'
++import { titularOf } from '../modules/nations/core.js'
++import { policyOf, TKp } from '../modules/nations/policy.js'
++import { PackageForecast } from './packageForecast.js'
++import { borderFacts } from './measureFacts.js'
++
++const sum = a => a.reduce((s, x) => s + x, 0), size = v => (typeof v === 'number' ? v : v && !(Array.isArray(v) && !v.length) ? 1 : 0)
++const cellsOf = ctx => ctx.state.polity.cells, people = (ctx, keys) => sum(keys.map(k => cellsOf(ctx)[k].population))
++const mean = (ctx, keys, f) => { const n = people(ctx, keys); return n > 0 ? sum(keys.map(k => f(k) * cellsOf(ctx)[k].population)) / n : 0 }
++/** The living cells of a Country. */
++export const ownCells = (ctx, country) => Object.keys(cellsOf(ctx)).filter(k => cellsOf(ctx)[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
++const trained = (ctx, k) => { const c = cellsOf(ctx)[k]; return sum(fieldablePools(ctx).map(p => Math.max(0, (c.labour?.[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)))) }
++
++/** The chosen cells as the Rights and Duties are weighed against them. `entries[id]` = {weight, now: the average size, held: people who have it,
++ *  reach: the share of them a law for `scope` would hold for (the others have a narrower law of their own), reachNow: the part of `now` that is theirs, own: whether `scope` has a law on it}. */
++export function entryFacts(client, { country, kind, keys, scope = { kind: 'empire' } }) {
++  const ctx = client.viewCtx(), P = ctx.derive.polity, all = people(ctx, keys), E = ctx.state.economy, mine = new Set(keys), zones = new Set(keys.map(k => ctx.derive.economics.cellZone(k)))
++  const debt = keys.filter(k => netPosition(ctx, k) < 0), read = (k, id) => (kind === 'rights' ? P.right(k, id) : P.duty(k, id, 0))
++  const sc = scopeCtx(ctx, country), at = JSON.stringify(scope), law = id => ctx.state.polity.law[country]?.[kind]?.[id] ?? [], reached = id => { const mark = {}, list = [...law(id).filter(e => JSON.stringify(e.scope) !== at), { scope, value: mark, declaredTurn: ctx.state.meta.turn, seq: Infinity }]; return keys.filter(k => resolveEntry(list, k, sc)?.value === mark) }
++  return { people: all, groups: keys.length, prestige: mean(ctx, keys, k => P.prestige(k)), trained: sum(keys.map(k => trained(ctx, k))), retinue: sum(keys.map(k => trained(ctx, k) * retinueScalar(ctx, k))),
++    called: sum(keys.map(k => trained(ctx, k) * P.compliance(k).involuntary * (1 - (cellsOf(ctx)[k].defiance?.duty ?? 0)))), indebted: { groups: debt.length, people: people(ctx, debt) },
++    lent: sum((E.obligations ?? []).filter(o => mine.has(o.creditor)).map(o => o.principal)), bought: E.lastIncome ? sum(keys.map(k => Math.abs(E.lastIncome[k]?.purchases ?? 0))) : null,
++    tolls: sum(Object.entries(E.lastTrade?.levies ?? {}).filter(([z]) => zones.has(z)).flatMap(([, l]) => Object.entries(l.to ?? {}).filter(([k]) => mine.has(k)).map(([, x]) => x))), rich: keys.filter(k => cellsOf(ctx)[k].wealth > cellsOf(ctx)[k].population * ctx.T('infra.richPerCap')).length, mobilityShare: ctx.T('mob.eligibleShare'),
++    entries: Object.fromEntries(Object.entries(ctx.ruleset[kind] ?? {}).map(([id, def]) => [id, { weight: def.prestigeWeight ?? 0, now: mean(ctx, keys, k => size(read(k, id))), held: sum(keys.filter(k => size(read(k, id)) > 0).map(k => cellsOf(ctx)[k].population)),
++      ...(ks => ({ reach: all > 0 ? people(ctx, ks) / all : 0, reachNow: all > 0 ? sum(ks.map(k => size(read(k, id)) * cellsOf(ctx)[k].population)) / all : 0 }))(reached(id)), own: law(id).some(e => JSON.stringify(e.scope) === at) }])) } }
++
++/** The laws for the whole Country that are not Rights, Duties or rates: how open the border is, central planning, the ruling Nations and the policy toward each, and moving between Estates. */
++export function realmFacts(client, { country }) {
++  const ctx = client.viewCtx(), g = ctx.state.admin.governments[country], own = ownCells(ctx, country), total = people(ctx, own), of = f => own.filter(k => f(parseCellKey(k)))
++  const border = borderFacts(ctx, country), titular = titularOf(ctx, country), names = i => [...new Set(own.map(k => parseCellKey(k)[i]))].sort(), estates = names('estate')
++  const nations = [...new Set([...names('nation'), ...titular])].map(nation => { const ks = of(k => k.nation === nation); return { nation, people: people(ctx, ks), share: total > 0 ? people(ctx, ks) / total : 0, titular: titular.includes(nation), policy: policyOf(ctx, country, nation), demand: ctx.state.countries[country]?.autonomy?.[nation]?.status === 'demanded' } }).sort((a, b) => b.people - a.people)
++  const at = Object.fromEntries(estates.map(e => { const ks = of(k => k.estate === e); return [e, { people: people(ctx, ks), prestige: mean(ctx, ks, k => ctx.derive.polity.prestige(k)), mobility: mean(ctx, ks, k => Number(ctx.derive.polity.right(k, 'EstateMobility')) || 0) }] }))
++  const gaps = estates.flatMap(from => estates.filter(to => to !== from).map(to => ({ from, to, now: ctx.state.polity.mobilityGap?.[country]?.[`${from}>${to}`] ?? null, rise: at[to].prestige - at[from].prestige, people: at[from].people, mobility: at[from].mobility })))
++  return { openness: g.borderPolicy ?? 1, trade: border && { in: sum(Object.values(border).map(b => b.in.value)), out: sum(Object.values(border).map(b => b.out.value)) }, posture: postureOf(ctx, country), waste: planKey(ctx, 'planning.waste'),
++    nations, impact: { titular: ctx.T('titular.impact'), coordination: TKp(ctx, 'assim.accommodate.coord') }, gaps, mobilityShare: ctx.T('mob.eligibleShare'), pairs: convergenceCandidates(ctx).filter(p => own.includes(p[0])) } }
++
++/** What a law is about: two laws with the same subject replace each other. */
++export function subjectOf(a) { const p = a.params ?? {}, e = p.entries?.[0]
++  return JSON.stringify([a.type, e ? [e.kind, e.id, e.scope] : a.type === 'setTaxLaw' ? p.scope : p.good ?? p.nation ?? (p.from ? [p.from, p.to] : null)]) }
++/** The check of every law of the bunch: {ok, why, refusers, foreign, dial}. `forced` = the subjects the player imposes by Control. A foreign refusal can not be imposed. */
++export async function checkLaws(client, { country, acts, forced = new Set() }) {
++  const out = []
++  for (const a of acts) { const p = await client.query('preview', { order: { actor: { kind: 'government', country }, ...a } }), foreign = p.foreign ?? [], imposed = p.blocked && !foreign.length && forced.has(subjectOf(a))
++    out.push({ ok: p.valid && (!p.blocked || imposed), why: p.valid ? null : p.reasons.join('; '), refusers: p.blocked ? p.holders : [], foreign, imposed: !!imposed, dial: p.class === 'dial' }) }
++  return out }
++
++/** Orders of the bunch, as they are sent. */
++export const lawOrders = (country, acts, checks = []) => acts.map((a, i) => ({ actor: { kind: 'government', country }, ...a, ...(checks[i]?.imposed ? { forceThroughControl: true } : {}) }))
++/** Two snapshots (client/packageForecast.js) set side by side, per Estate and in all, for the living cells of both: tax and goods taken, grievance (the worst need of each group), Opinion, Wealth and output. */
++export function lawEffect(base, end) {
++  const both = Object.keys(end).filter(k => base[k]), rows = {}
++  const worst = c => Math.max(0, ...Object.values(c.grievance)), add = (r, k) => { const a = base[k], b = end[k], n = b.population; r.groups++; r.people += n
++    for (const [x, f, w] of [['burden', c => c.burden, 1], ['output', c => c.output, 1], ['wealth', c => c.wealth, 1], ['grievance', worst, n], ['opinion', c => c.opinion, n]]) { r[x].from += f(a) * w; r[x].to += f(b) * w } }
++  const blank = name => ({ name, groups: 0, people: 0, ...Object.fromEntries(['burden', 'output', 'wealth', 'grievance', 'opinion'].map(x => [x, { from: 0, to: 0 }])) }), total = blank(null)
++  for (const k of both) { const e = parseCellKey(k).estate; add(rows[e] ??= blank(e), k); add(total, k) }
++  const done = r => { for (const x of ['grievance', 'opinion']) for (const s of ['from', 'to']) r[x][s] /= r.people || 1; return r }
++  return { rows: Object.values(rows).map(done).sort((a, b) => b.people - a.people), total: done(total) } }
++/** The consequences of a bunch next turn, against the same turn without it. `get(country, orders, onChange)` -> {done, error, base, end}: two forecast rows ({forms, cells}), null until they are there; `onChange` hears the same
++ *  shape again whenever one of the two runs moves on or fails (it must not ask again: a failed run would start over). */
++export class LawForecast {
++  constructor(client) { const lane = extra => new PackageForecast(new Proxy(client, { get: (t, k) => (k === 'orders' ? [...t.orders, ...extra()] : Reflect.get(t, k, t)) }))
++    Object.assign(this, { laws: [], without: lane(() => []), with: lane(() => this.laws) }) }
++  get(country, orders, onChange) {
++    this.laws = orders.map((o, i) => ({ id: `law.${String(i).padStart(3, '0')}`, ...o }))
++    const ask = { country, keys: [], acts: [], turns: 1 }, tell = () => onChange(now()), a = this.without.get(ask, tell), b = this.with.get(ask, tell)
++    const now = () => ({ done: a.done && b.done, error: a.error ?? b.error, base: a.rows[0] ?? null, end: b.rows[0] ?? null })
++    return now() }
++  stop() { this.without.stop(); this.with.stop() } }
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+new file mode 100644
+index 0000000..e30c30d
+--- /dev/null
++++ b/src/client/lawWords.js
+@@ -0,0 +1,50 @@
++// client/lawWords.js — every Right and Duty in human words for the law screens (ui__kb, Interaction Principle 6): its name, the group it is listed under, and what it does.
++// `inert` = the engine reads it for Prestige only so far; the screens say so instead of promising an effect.
++export const RIGHT_GROUPS = ['Say in government', 'Trade and money', 'Freedom and courts', 'Arms and land']
++const right = (group, name, doc, inert = false) => ({ group: RIGHT_GROUPS[group], name, doc, inert })
++export const RIGHT = {
++  Council: right(0, 'Council seat', 'A place in the council. The seat can refuse only the laws ticked below it.'),
++  Petition: right(0, 'Petition', 'Their issues reach the council sooner, and refusing to hear them costs more.'),
++  'Veto.war': right(0, 'Veto over war', 'They can refuse a declaration of war or an annexation.'),
++  'Veto.treaty': right(0, 'Veto over treaties', 'They can refuse what you sign with other countries.'),
++  'Veto.taxLaw': right(0, 'Veto over taxes', 'They can refuse taxes and tariffs.'),
++  'Veto.market': right(0, 'Veto over markets', 'They can refuse requisitions, border rules and limits on trade.'),
++  'Veto.skilledLabour': right(0, 'Veto over skilled labour', 'They can refuse laws on skilled trades.'),
++  'Veto.administration': right(0, 'Veto over administration', 'They can refuse changes to seats, levies, local courts, moving between estates and regions.'),
++  'Veto.retinue': right(0, 'Veto over private armies', 'They can refuse laws on private armies.'),
++  'Veto.autonomyTitular': right(0, 'Veto over ruling nations', 'They can refuse a change of the ruling nations or of the policy toward a nation.'),
++  MarketAccess: right(1, 'Use of the market', 'Without it they can buy nothing on the market and live on what they are given.'),
++  ForeignTradeAccess: right(1, 'Trade abroad', 'They may trade with other countries.', true),
++  TariffExemption: right(1, 'Freedom from tariffs', 'They pay no tariffs.', true),
++  Lending: right(1, 'Lending money', 'They may lend, to people and to the Government. Without it there is less credit.'),
++  Minting: right(1, 'Minting coin', 'They buy precious metal and coin it for a profit. More coins raise prices.'),
++  TradeInfraConstruction: right(1, 'Building trade roads', 'The rich among them build roads and depots with their own money.'),
++  MovementAutonomy: right(2, 'Freedom to move', 'They may leave their region. Forcing them to resettle breaks this right.'),
++  EstateMobility: right(2, 'Moving between estates', 'How many of those who may change estate do so. The limits are set under Estates.'),
++  MarriageAutonomy: right(2, 'Freedom to marry', 'They marry without asking.', true),
++  LegalImmunity: right(2, 'Immunity from courts', 'Ordinary courts can not judge them.', true),
++  LocalJurisdiction: right(2, 'Own local courts', 'They judge their neighbours, and take a toll on the goods that enter their trade zone.'),
++  SkilledLabourPermissions: right(2, 'Access to skilled trades', 'They may take up skilled work.', true),
++  Retinue: right(3, 'Private army', 'The share of their own trained men who serve them. If they rebel, these men fight you.'),
++  Settlement: right(3, 'Settling new land', 'They may claim and settle land that nobody owns.'),
++}
++export const DUTY = {
++  Levy: { name: 'Military levy', doc: 'The share of their trained men you can call up.' },
++  Requisition: { name: 'Feeding the army', doc: 'In war, armies take food and goods from them. In peace it takes nothing.' },
++  Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
++  SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'They owe skilled work.', inert: true },
++  Corvee: { name: 'Forced labour', doc: 'They owe work on the land and on roads.', inert: true },
++  Hospitality: { name: 'Housing officials and troops', doc: 'They must house and feed those you send.', inert: true },
++  LoyaltyOath: { name: 'Oath of loyalty', doc: 'They swear to the Government.', inert: true },
++  Taxation: { name: 'Taxes', doc: 'Set under Taxes.' },
++}
++export const lawWord = (kind, id) => (kind === 'rights' ? RIGHT : DUTY)[id] ?? { name: id, doc: '', group: RIGHT_GROUPS[2] }
++/** What a seat in the council can refuse. */
++export const DOMAIN = { war: 'war', treaty: 'treaties', taxLaw: 'taxes', market: 'markets', skilledLabour: 'skilled labour', administration: 'administration', retinue: 'private armies', autonomyTitular: 'ruling nations' }
++export const POLICY = [
++  { v: 'none', l: 'No policy', doc: 'They change at their own pace.' },
++  { v: 'accommodate', l: 'Respect their ways', doc: 'They feel safer in their identity. It holds some of your Coordination every turn.' },
++  { v: 'fund_culture', l: 'Fund their culture', doc: 'They get more of the culture that is made, and become like you more slowly.' },
++  { v: 'language_policy', l: 'One official language', doc: 'They become like you faster, and their identity suffers a little.' },
++  { v: 'suppress', l: 'Suppress', doc: 'They become like you fastest, and their identity suffers much.' },
++]
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index 8d590bd..2ad566a 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -40,7 +40,7 @@ const VALUES = {
+   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
+   reformRightsDuties: p => { const values = {}, kind = p.entries[0]?.kind
+     for (const e of p.entries) { if (e.kind !== kind || e.id === 'Taxation' || e.precedence) return null
+-      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else return null
++      const v = e.value; if (typeof v === 'number') values[`${kind}:${e.id}`] = pc(v); else if (v === true || v === 'all') values[`${kind}:${e.id}`] = 'add'; else if (v === false || (Array.isArray(v) && !v.length)) values[`${kind}:${e.id}`] = 'remove'; else if (v === null) values[`${kind}:${e.id}`] = 'inherit'; else return null
+       for (const x of e.domains ?? []) values[`dom.${x}`] = true }
+     return kind ? { id: kind, values } : null },
+ }
+diff --git a/src/client/measureFacts.js b/src/client/measureFacts.js
+index b3bf746..b5ab336 100644
+--- a/src/client/measureFacts.js
++++ b/src/client/measureFacts.js
+@@ -83,7 +83,7 @@ export function borderFacts(ctx, country) {
+ 
+ /** What the people `keys` sold and own, what they paid in tax last turn, and how many of their groups cannot pay for what they need to survive. */
+ function taxBase(ctx, keys) {
+-  const cells = ctx.state.polity.cells, inc = ctx.state.economy.lastIncome, paid = x => sum(keys.map(k => inc?.[k]?.tax?.[x] ?? 0))
++  const cells = ctx.state.polity.cells, inc = ctx.state.economy.lastIncome, paid = x => sum(keys.map(k => { const t = inc?.[k]?.tax; return t?.due > 0 ? t[x] * t.paid / t.due : 0 }))      // `tax[x]` is what the law asks
+   return { known: !!inc, sales: sum(keys.map(k => cells[k].salesValue ?? 0)), wealth: sum(keys.map(k => cells[k].wealth ?? 0)), paid: { market: paid('market'), wealth: paid('wealth') }, groups: keys.length,
+     poor: new Set(shortages(ctx, keys).filter(r => r.tier === 'subsistence').flatMap(r => r.short.filter(s => s.why === 'money').map(s => s.cell))).size } }
+ 
+diff --git a/src/client/packageForecast.js b/src/client/packageForecast.js
+index 8212e79..253e9cd 100644
+--- a/src/client/packageForecast.js
++++ b/src/client/packageForecast.js
+@@ -31,8 +31,11 @@ export function moodChange(from, to, country) {
+     if (up.groups || down.groups) out.push({ need, what, up, down }) }
+   return out }
+ 
+-/** What the prognosis keeps of every group of a Country, to set two forecasts against each other: {cell: {population, grievance, satisfaction, opinion, wealth}}. */
+-export const snapshot = (ctx, country) => Object.fromEntries(cellsOf(ctx, country).filter(c => c.population > 0).map(c => [c.key, { population: c.population, grievance: { ...c.grievance }, satisfaction: { ...c.satisfaction }, opinion: ctx.derive.polity.opinionGov(c.key), wealth: c.wealth ?? 0 }]))
++/** What a group made last turn, at base prices, and what the Government took of it in taxes and goods. */
++const workOf = (ctx, k) => { const E = ctx.state.economy, x = E.lastIncome?.[k]
++  return { output: Object.entries(E.lastTrade?.cells?.[k] ?? {}).reduce((s, [g, q]) => s + q * (ctx.ruleset.goods[g]?.baseValue ?? 0), 0), burden: (x?.tax?.paid ?? 0) + (x?.requisition ?? 0) } }
++/** What the prognosis keeps of every group of a Country, to set two forecasts against each other: {cell: {population, grievance, satisfaction, opinion, wealth, output, burden}}. */
++export const snapshot = (ctx, country) => Object.fromEntries(cellsOf(ctx, country).filter(c => c.population > 0).map(c => [c.key, { population: c.population, grievance: { ...c.grievance }, satisfaction: { ...c.satisfaction }, opinion: ctx.derive.polity.opinionGov(c.key), wealth: c.wealth ?? 0, ...workOf(ctx, c.key) }]))
+ /** The smallest difference that counts as an effect of the measures. Two forecasts of the same turns differ by nothing else, so it is far below `CHANGE`; wealth is a share of what the group would own. */
+ export const EFFECT = { grievance: 0.001, satisfaction: 0.001, opinion: 0.005, wealth: 0.005 }
+ /** What the measures do: the groups better or worse off in snapshot `end` than in `base`, where nothing was decided: [{need?, what, up, down, by}]. `by` = the average difference over the people it touches. */
+diff --git a/src/ui/app.js b/src/ui/app.js
+index dbb354a..1003064 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -8,6 +8,7 @@ import { h, bar, card, fmt, short, badge, tabs, kv, rawView, table } from './dom
+ import { scopeOf, scopeLabel } from './scope.js'
+ import { FORMS, buildOrder, defaults, describeOrder } from './forms.js'
+ import { closeContextMenu } from './contextmenu.js'
++import { slider } from './bundleForm.js'
+ import { mobilizeFrom } from './views/mobilize.js'
+ import * as mapView from './views/map.js'
+ import * as polityView from './views/polity.js'
+@@ -16,6 +17,8 @@ import * as economyView from './views/economy.js'
+ import * as militaryView from './views/military.js'
+ import * as worldView from './views/world.js'
+ import { pick, TIPS } from './pickers.js'
++import { openLaws, LAW_CHAPTER } from './views/laws.js'
++import { actText } from './views/debate.js'
+ import { formHints } from '../client/formHints.js'
+ import * as X from './extras.js'
+ import { dockContent } from './views/dock.js'
+@@ -120,7 +123,7 @@ async function renderTray() {
+   if (app.ui.trayOpen) {
+     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
+     for (const o of orders) { const pv = await app.q('preview', { order: o })
+-      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
++      body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', LAW_CHAPTER[o.type] ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
+         pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'), ' ',
+         h('button', { class: 'x', onclick: async () => { await app.client.removeOrder(o.id); await renderTray() } }, '✕'))) }
+     if (orders.length) body.append(h('button', { onclick: async () => { await app.client.clearOrders(); await renderTray() } }, 'Clear all')) }
+@@ -157,8 +160,7 @@ async function draftOptions() {
+   const me = app.me(), [est, gov, mil, rules, world, laws, slate] = await Promise.all([app.q('estates', { country: me }), app.q('govCard', { country: me }), app.q('military', { country: me }), app.q('rules'), app.q('world', { country: me }), app.q('laws', { country: me }), app.q('slate', { country: me })])
+   const sc = app.scope(), sel = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null
+   const world2 = await app.q('map'), held = await app.q('commitments', { country: me })
+-  const all = await app.q('estates', {})
+-  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(all.map(e => e.nation))].sort(), provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, owner: p.owner ?? null, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
++  return { queued: await app.q('orders'), defs: rules.defs, needs: rules.needs, pools: rules.pools, nations: [...new Set(est.map(e => e.nation))].sort(), titular: app.client.state.countries[me]?.titularNations ?? [], provinces: Object.entries(world2.provinces).filter(([id]) => !['sea', 'lake'].includes(world2.hexes[id.slice(2)]?.surface ?? world2.hexes[id]?.surface) && world2.provinces[id].terrain !== 'Sea').map(([id, p]) => ({ v: id, owner: p.owner ?? null, l: `${id} · ${p.terrain} · ${p.owner ?? 'unclaimed'}` })),
+     units: mil.mine.flatMap(a => (a.units ?? []).map(u => ({ v: u.id, l: `${a.id}: ${u.pool} ${u.n}` }))), covert: held.filter(c => c.kind === 'covert' || c.kind === 'counterIntel').map(c => ({ v: c.id, l: c.text })),
+     me, scope: sc.scope, scopeError: sc.error, filter: app.ui.filter, gov, rights: rules.rights, duties: rules.duties, goods: rules.goods, armyPools: rules.armyPools, axisNames: rules.axisNames,
+     estates: [...new Set(est.flatMap(e => e.estate.split('+')))].sort(), myCells: est.map(e => e.key), armies: mil.mine.map(a => a.id), wars: mil.wars.filter(w => w.active && !w.ended).map(w => ({ v: w.id, l: `${w.a} vs ${w.b}${w.internal ? ' (internal)' : ''}` })),
+@@ -171,36 +173,42 @@ async function draftOptions() {
+ 
+ export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
++  if (!take && LAW_CHAPTER[type]) return openLaws(LAW_CHAPTER[type])      // laws are made in one window
+   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
+   const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o).map(x => pick(x, o, vals)).filter(Boolean).map(field))
+   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
+     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
+-    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise() }
++    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
+     const input = fd.type === 'wall' ? wall(vals, o) : fd.type === 'rose' ? rose(vals, o, v => on(fd.name, v)) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
+       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
+       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
+       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
+       : fd.pct ? share(fd, vals, v => on(fd.name, v))
++      : fd.type === 'number' && fd.min !== undefined && fd.max !== undefined ? slider(fd, Number(vals[fd.name]) || 0, v => on(fd.name, String(v)), fd.name)
+       : h('input', { type: fd.type === 'number' ? 'number' : 'text', name: fd.name, value: vals[fd.name] ?? '', min: fd.min, max: fd.max, step: fd.step, onchange: e => on(fd.name, e.target.value) })
+     return h(fd.type === 'wall' ? 'div' : 'label', { class: 'fld' }, h('span', null, fd.label), input) }
+   const build = () => buildOrder(type, vals, o)
+-  const preview = async () => { const b = build(); result.replaceChildren(); if (b.error) { result.append(badge(b.error, 'bad')); return null }
++  const go = h('button', { id: 'draft-queue', class: 'yes', onclick: () => queue() }, take ? (save ? 'Save changes' : 'Add to package') : app.client.registry.get(type).class === 'dial' ? 'Apply' : 'Queue order')
++  let asked = 0
++  /** The live check: what is wrong or who refuses, and whether the order can be sent. A debate package takes a vetoed measure and marks it itself. */
++  const preview = async () => { const b = build(), n = ++asked; if (b.error) { result.replaceChildren(badge(b.error, 'bad')); go.disabled = true; return null }
+     if (take && answerOf) b.order.answerOf = answerOf                     // a debate measure may cost more than the Government holds
+-    const pv = await app.q('preview', { order: b.order }); if (!pv.valid) result.append(badge(`invalid: ${(pv.reasons ?? []).join(', ')}`, 'bad'))
+-    else { result.append(badge(pv.class), ' ', pv.gateDomain ? badge(pv.blocked ? `${take ? 'veto by' : 'refused by'} ${pv.holders.join(', ')}` : `${pv.gateDomain} Veto: clear`, pv.blocked ? 'warn' : 'ok') : badge('ungated', 'ok'), ' ', badge(pv.visibility), pv.verdicts.length ? h('div', { class: 'muted' }, 'holders: ' + pv.verdicts.map(v => `${v.cell} (${v.stance})`).join(', ')) : null,
++    const pv = await app.q('preview', { order: b.order }); if (n !== asked) return b.order
++    result.replaceChildren(); go.disabled = !pv.valid || (pv.blocked && !take); if (!pv.valid) result.append(badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'))
++    else { result.append(h('div', null, pv.blocked ? badge(`${take ? 'veto by' : 'refused by'} ${pv.holders.map(k => k.split('|').join(' \u00b7 ')).join(', ')}`, 'warn') : badge('nobody refuses it', 'ok'), ' ', h('span', { class: 'muted' }, pv.class === 'dial' ? 'works at once' : 'at the end of the turn'),
+       pv.meter ? h('div', null, 'Threshold ', bar(pv.meter.committed / (pv.meter.need || 1)), ` ${Math.round(pv.meter.committed)} of ${Math.round(pv.meter.need)} · ${pv.meter.committed >= pv.meter.need ? 'met' : 'below: nothing happens, no refund'}`) : null,
+       pv.verdicts.length ? h('details', null, h('summary', null, 'Veto factors'), h('table', { class: 'grid mini' }, pv.verdicts.map(v => h('tr', null, h('td', null, v.cell), h('td', null, `stance ${v.stance}`), h('td', null, `opinion ${v.opinion}`), h('td', null, `enforceable ${v.involuntary}`))))) : null,
+-      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null) } return b.order }
+-  const dial = app.client.registry.get(type).class === 'dial'
++      pv.blocked && !take ? h('button', { class: 'third', title: 'Impose by Control: the holders lose an entitlement and resent it', onclick: async () => { await app.client.submit({ ...b.order, forceThroughControl: true }); sheet.replaceChildren(); app.ui.trayOpen = true; await renderTray() } }, 'Force through') : null)) } return b.order }
+   const queue = async () => { const order = await preview(); if (!order) return; const pv = await app.q('preview', { order }); if (!pv.valid) return
+     if (take) { sheet.replaceChildren(); return take(order) }
+     const before = (await app.q('orders')).length, after = await app.client.submit(order); sheet.replaceChildren()
+     if (after === before) return renderAll()                                   // a dial: already in force
+     app.ui.trayOpen = true; await renderTray() }
+   sheet.replaceChildren(h('div', { class: 'sheet', id: 'draftSheet' }, h('h3', null, f.title, ' ', f.scoped && !top ? h('span', { class: 'chip' }, 'scope: ' + (o.scopeError ? '⚠' : scopeLabel(o.scope))) : null), f.help ? h('p', { class: 'muted' }, f.help) : null, top ?? null,
+-    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, h('button', { id: 'draft-preview', onclick: preview }, 'Preview'), h('button', { id: 'draft-queue', class: 'yes', onclick: queue }, take ? (save ? 'Save changes' : 'Add to package') : dial ? 'Apply' : 'Queue order'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
++    (redraw(), advise(), fields), hints, result, h('div', { class: 'row' }, go, h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel'))))
++  await preview() }
+ 
+ /** Merge order (ui__kb): the meeting province, then drag armies into the merge list. */
+ export async function openMerge(at) {
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index af2fe6e..323d2d7 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -9,7 +9,7 @@ const PROVINCE = (o, more = {}) => ({ name: 'province', label: 'Target province'
+ export const FORMS = {
+   setTaxLaw: { group: 'Government', title: 'Tax law', scoped: true, help: 'Market and wealth rates for the chosen Scope (most specific scope wins).',
+     fields: o => [num('market', 'Market rate', 0.05, { pct: true, min: 0, max: 1, step: 0.01 }), num('wealth', 'Wealth rate', 0, { pct: true, min: 0, max: 1, step: 0.01 })], build: (v, o) => ({ params: { scope: o.scope, market: +v.market, wealth: +v.wealth } }) },
+-  reformRightsDuties: { group: 'Government', title: 'Reform a Right or Duty', scoped: true, help: 'Set an entry for the chosen Scope. Value: true/false, a number, JSON, or "remove" to delete this scope\'s entry. Council only: the domains its seat can block (comma list, e.g. war, taxLaw); blank means it blocks nothing.',
++  reformRightsDuties: { group: 'Government', title: 'Rights and Duties', scoped: true, help: 'Set an entry for the chosen Scope. Value: true/false, a number, JSON, or "remove" to delete this scope\'s entry. Council only: the domains its seat can block (comma list, e.g. war, taxLaw); blank means it blocks nothing.',
+     fields: o => [sel('entry', 'Entry', [...(o.rights ?? []).map(r => opt(`rights:${r}`, `Right · ${r}`)), ...(o.duties ?? []).map(d => opt(`duties:${d}`, `Duty · ${d}`))]), { name: 'value', label: 'Value', type: 'text', default: 'true' }, { name: 'domains', label: 'Council domains', type: 'text', default: '' }],
+     build: (v, o) => { const [kind, id] = String(v.entry).split(':'); const domains = id === 'Council' ? String(v.domains ?? '').split(',').map(s => s.trim()).filter(Boolean) : []
+       return { params: { entries: [{ kind, id, scope: o.scope, value: parseValue(v.value), ...(domains.length ? { domains } : {}) }] } } } },
+@@ -68,9 +68,9 @@ export const FORMS = {
+     fields: () => [num('magnitude', 'Relative Control boost', 0.5, { min: 0.01, step: 0.05 }), { name: 'addresses', label: 'Needs answered (comma list; blank = every need with a live Question)', type: 'text', default: '' }],
+     build: v => { if (!(+v.magnitude > 0)) return { error: 'the magnitude must be above 0' }; const addresses = String(v.addresses ?? '').split(',').map(s => s.trim()).filter(Boolean); return { params: { magnitude: +v.magnitude, ...(addresses.length ? { addresses } : {}) } } } },
+   liftEmergencyPowers: { group: 'Apparatus', title: 'Lift Emergency Powers', fields: () => [], build: () => ({ params: {} }) },
+-  setMobilityGap: { group: 'Government', title: 'Estate Mobility gap', fields: o => [sel('from', 'From Estate', o.estates), sel('to', 'To Estate', o.estates, o.estates?.[1] ?? o.estates?.[0]), num('gap', 'Max Prestige gap', 1, { step: 0.1 })],
++  setMobilityGap: { group: 'Government', title: 'Moving between estates', fields: o => [sel('from', 'From Estate', o.estates), sel('to', 'To Estate', o.estates, o.estates?.[1] ?? o.estates?.[0]), num('gap', 'Highest step up in Prestige', 1, { min: -10, max: 10, step: 0.5 })],
+     build: v => (v.from === v.to ? { error: 'pick two different Estates' } : { params: { from: v.from, to: v.to, gap: +v.gap } }) },
+-  declareConvergence: { group: 'Government', title: 'Declare Estate Convergence', help: 'Merges cell pairs whose Rights and Duties no longer differ (within the Nation/Region filter).', fields: () => [],
++  declareConvergence: { group: 'Government', title: 'Merge equal estates', help: 'Merges cell pairs whose Rights and Duties no longer differ (within the Nation/Region filter).', fields: () => [],
+     build: (v, o) => ({ params: { scope: o.filter?.nation || o.filter?.region ? { nation: o.filter.nation, region: o.filter.region } : null } }) },
+   propaganda: { group: 'Apparatus', title: 'Government propaganda', scoped: true, help: 'Draws on Coordination. Leave the ideal blank to justify your own public record; otherwise values in [-1, 1] per Portrait axis.',
+     fields: o => [num('amount', 'Coordination directed', 5, { min: 0 }), ...(o.axisNames ?? []).map(a => ({ name: `ideal_${a}`, label: `Ideal · ${a}`, type: 'text', default: '' }))],
+@@ -80,7 +80,7 @@ export const FORMS = {
+   fieldUnits: { group: 'War', title: 'Field an army', fields: o => [sel('originCell', 'Origin cell', o.myCells), sel('pool', 'Army pool', o.armyPools), num('n', 'Men', 20, { min: 1 }), { name: 'at', label: 'Muster at', type: 'text', default: o.selectedProvince ?? '' }],
+     build: v => ({ params: { originCell: v.originCell, composition: { [v.pool]: +v.n }, at: v.at || undefined } }) },
+   orderMove: { group: 'War', title: 'Order an army to move', fields: o => [sel('armyId', 'Army', o.armies), { name: 'to', label: 'To province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.armyId && v.to ? { params: { armyId: v.armyId, to: v.to } } : { error: 'army and destination required' }) },
+-  setPlanningPosture: { group: 'Government', title: 'Set the planning posture', fields: () => [num('posture', 'Central planning (0 = market, 1 = fully planned)', 0)], build: v => ({ params: { posture: Number(v.posture) } }) },
++  setPlanningPosture: { group: 'Government', title: 'Central planning', fields: () => [num('posture', 'Central planning (0 = market, 1 = fully planned)', 0)], build: v => ({ params: { posture: Number(v.posture) } }) },
+   constructTradeInfra: { group: 'Government', title: 'Build trade infrastructure', fields: o => [{ name: 'province', label: 'Province', type: 'text', mine: true, default: o.selectedProvince ?? '' }, num('levels', 'Levels to add', 5, { min: 1, max: 100, step: 1 })], build: v => (v.province ? { params: { province: v.province, levels: Number(v.levels) } } : { error: 'no province' }) },
+   performRitual: { group: 'Government', title: 'Perform a Ritual', fields: o => [sel('ritual', 'Ritual', ['rain_calling', 'consecration', 'war_storm']), { name: 'province', label: 'Province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.province ? { params: { ritual: v.ritual, province: v.province } } : { error: 'no province' }) },
+   grantWealth: { group: 'Government', title: 'Grant Wealth to a Region', fields: o => [sel('region', 'Region', o.regions), num('amount', 'Ledger to give', 50)], build: v => (v.region ? { params: { region: v.region, amount: Number(v.amount) } } : { error: 'no Region' }) },
+@@ -98,11 +98,11 @@ export const FORMS = {
+       if (floor !== null && ceiling !== null && floor > ceiling) return { error: 'the floor must not exceed the ceiling' }; return { params: { good: v.good, floor, ceiling } } } },
+   setSubsidy: { group: 'Government', title: 'Subsidise a good\u2019s production', fields: () => [{ name: 'good', label: 'Good', type: 'text', default: 'Grain' }, num('perUnit', 'Paid per unit produced (0 stops it)', 0.1, { min: 0 })],
+     build: v => (!v.good ? { error: 'name a good' } : !(Number(v.perUnit) >= 0) ? { error: 'the subsidy per unit must be 0 or more' } : { params: { good: v.good, perUnit: Number(v.perUnit) } }) },
+-  setTitularNations: { group: 'Government', title: 'Declare the titular Nations', fields: () => [{ name: 'nations', label: 'Nation ids, comma-separated', type: 'text', default: '' }], build: v => { const nations = String(v.nations ?? '').split(',').map(s => s.trim()).filter(Boolean); return nations.length ? { params: { nations } } : { error: 'name at least one Nation' } } },
++  setTitularNations: { group: 'Government', title: 'Ruling nations', fields: o => [{ name: 'nations', label: 'Ruling nations', type: 'text', default: (o.titular ?? []).join(',') }], build: v => { const nations = String(v.nations ?? '').split(',').map(s => s.trim()).filter(Boolean); return nations.length ? { params: { nations } } : { error: 'name at least one Nation' } } },
+   investigateCell: { group: 'Government', title: 'Look into a cell', help: 'Spends Observation, scaled to the cell\u2019s people, for one turn to see that cell\u2019s Questions as they are.', fields: o => [sel('cell', 'Cell', o.myCells ?? [])], build: v => (v.cell ? { params: { cell: v.cell } } : { error: 'no cell' }) },
+   commissionAudit: { group: 'Government', title: 'Commission an audit', help: 'Spends Observation for one turn to see the escalation of a Region\u2019s Questions as it is.', fields: o => [sel('region', 'Region', o.regions)], build: v => (v.region ? { params: { region: v.region } } : { error: 'no Region' }) },
+-  answerAutonomy: { group: 'Government', title: 'Answer a demand for autonomy', help: 'Granting gives the Nation\u2019s cells the titular-autonomy Veto. Refusing, or leaving it unanswered, turns its rebels toward independence.', fields: o => [sel('nation', 'Nation', (o.gov.autonomy ?? []).filter(d => d.status === 'demanded').map(d => ({ v: d.nation, l: d.nation }))), { name: 'grant', label: 'Grant', type: 'check' }], build: v => (v.nation ? { params: { nation: v.nation, grant: !!v.grant } } : { error: 'no open demand' }) },
+-  setAssimilationPolicy: { group: 'Government', title: 'Policy toward a Nation', fields: () => [{ name: 'nation', label: 'Nation id', type: 'text', default: '' }, sel('policy', 'Policy', [opt('none', 'No policy'), opt('suppress', 'Suppress: make them like us'), opt('accommodate', 'Accommodate: respect their ways'), opt('fund_culture', 'Fund their culture')])], build: v => (v.nation && v.policy ? { params: { nation: v.nation.trim(), policy: v.policy } } : { error: 'a Nation and a policy' }) },
++  answerAutonomy: { group: 'Government', title: 'Answer a demand for autonomy', help: 'Granting gives the Nation\u2019s cells the titular-autonomy Veto. Refusing, or leaving it unanswered, turns its rebels toward independence.', fields: o => [sel('nation', 'Nation', (o.gov.autonomy ?? []).filter(d => d.status === 'demanded').map(d => ({ v: d.nation, l: d.nation }))), sel('grant', 'Answer', [opt('yes', 'Grant: they get a veto over laws on nations'), opt('no', 'Refuse: their rebels turn toward independence')])], build: v => (v.nation ? { params: { nation: v.nation, grant: v.grant === true || v.grant === 'yes' } } : { error: 'no open demand' }) },
++  setAssimilationPolicy: { group: 'Government', title: 'Policy toward a Nation', fields: () => [{ name: 'nation', label: 'Nation id', type: 'text', default: '' }, sel('policy', 'Policy', [opt('none', 'No policy'), opt('suppress', 'Suppress: make them like us'), opt('accommodate', 'Accommodate: respect their ways'), opt('fund_culture', 'Fund their culture'), opt('language_policy', 'One official language')])], build: v => (v.nation && v.policy ? { params: { nation: v.nation.trim(), policy: v.policy } } : { error: 'a Nation and a policy' }) },
+   setGarrisonPriority: { group: 'War', title: 'Set a Region\u2019s garrison priority', fields: o => [sel('region', 'Region', o.regions), num('value', 'Priority (0 = field units first, 1 = garrisons first)', 0.5)], build: v => (v.region ? { params: { region: v.region, value: Number(v.value) } } : { error: 'no Region' }) },
+   sally: { group: 'War', title: 'Sally from a besieged province', fields: o => [{ name: 'province', label: 'Besieged province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.province ? { params: { province: v.province } } : { error: 'no province' }) },
+   assault: { group: 'War', title: 'Assault with Siege Corps', fields: o => [sel('armyId', 'Army', o.armies)], build: v => (v.armyId ? { params: { armyId: v.armyId } } : { error: 'no army' }) },
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+new file mode 100644
+index 0000000..3c5865c
+--- /dev/null
++++ b/src/ui/lawPanel.js
+@@ -0,0 +1,52 @@
++// ui/lawPanel.js — the Rights and the Duties as a panel (ui__kb, Laws): every entry with its name in plain words, what it does, what the chosen people have now, ready choices or a slider, and what the choice changes.
++// Used by the law window (views/laws.js) and by the Debate Screen (views/measures.js). Values: `rights:<id>` / `duties:<id>` = 'add' | 'remove' | 'inherit' | a number in per cent, absent = don't change; `dom.<domain>` = a domain the council seat can refuse.
++import { h } from './dom.js'
++import { app } from './app.js'
++import { slider } from './bundleForm.js'
++import { entryFacts } from '../client/lawBook.js'
++import { RIGHT_GROUPS, lawWord, DOMAIN } from '../client/lawWords.js'
++
++const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
++const open = new Set()                                                          // the groups the player unfolded or folded, kept between openings
++const numeric = (rules, kind, id) => ['scalar', 'amount', 'rate'].includes(rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool'))
++
++/** What the size `v` (0..1) of an entry means for the chosen people, from `entryFacts`. */
++const MEANS = {
++  Levy: (F, v) => `${num(F.trained)} trained men live there and you can reach about ${num(F.called)} of them: this calls up about ${num(F.called * v)}. Men in the army do no other work.`,
++  Retinue: (F, v) => `${num(F.trained)} trained men live there: about ${num(F.trained * v)} would follow them instead of you if they rebelled.`,
++  EstateMobility: (F, v) => `Each turn about ${num(F.people * F.mobilityShare * v)} of ${num(F.people)} people could change estate, where the limits allow it.`,
++  Demotion: (F, v) => (F.indebted.groups ? `${F.indebted.groups} groups (${num(F.indebted.people)} people) owe more than they own${v > 0 ? ' and would start to sink' : ''}.` : 'None of them owe more than they own: nobody is hit today.'),
++  MarketAccess: (F, v) => (F.bought === null ? 'What they buy is known after the first turn.' : v ? `They bought goods for ${num(F.bought)} last turn.` : `They bought goods for ${num(F.bought)} last turn. Without the market they lose all of it, and hunger and unrest follow.`),
++  Lending: (F, v) => `They have lent ${num(F.lent)}.${v ? '' : ' Old loans stay; there will be no new ones, so credit gets dearer.'}`,
++  LocalJurisdiction: (F, v) => (F.tolls > 0 ? `Their tolls brought them ${num(F.tolls)} last turn${v ? '' : ', which they would lose'}.` : v ? 'They will take a toll on goods that enter their trade zone; the others there pay it.' : null),
++  TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
++}
++/** Lines under one entry. `v` = the chosen size, null = no change. */
++function hints(kind, id, F, v) {
++  const e = F.entries[id], w = lawWord(kind, id), up = v === null ? 0 : (kind === 'rights' ? 1 : -1) * e.weight * (v * e.reach - e.reachNow), say = MEANS[id]?.(F, v ?? e.now)
++  return [say, v === null ? null : Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.',
++    v !== null && e.reach < 0.999 ? h('span', { class: 'deb-lack' }, `${num(F.people * (1 - e.reach))} of ${num(F.people)} people have a law of their own on this, which stays: choose exactly them to change it.`) : null,
++    v !== null && w.inert ? 'It has no other effect in the game yet.' : null].filter(Boolean) }
++
++export function lawPanel(kind) {
++  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), domains = P => P.rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5)), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
++  function entry(P, V, F, id) {
++    const key = `${kind}:${id}`, w = lawWord(kind, id), e = F.entries[id], sized = numeric(P.rules, kind, id), told = h('div', { class: 'deb-hint' }), control = h('span'), row = h('div', { class: 'law-entry', 'data-law': key })
++    const held = e.held, now = sized ? (held <= 0 ? 'none' : `${pct(e.now)}${held < F.people * 0.999 ? ' on average' : ''}`) : held <= 0 ? 'nobody' : held >= F.people * 0.999 ? 'everyone' : `${num(held)} of ${num(F.people)} people`
++    const set = v => { if (v === null) delete V[key]; else V[key] = v; draw(); row.dispatchEvent(new Event('change', { bubbles: true })) }
++    const seat = id === 'Council' ? h('div', { class: 'deb-checks' }, 'The seat can refuse laws on: ', domains(P).map(x => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: !!V[`dom.${x}`], onchange: ev => { V[`dom.${x}`] = ev.target.checked } }), DOMAIN[x] ?? x))) : null
++    const draw = () => { const on = given(V, key), v = !on || V[key] === 'inherit' ? null : V[key] === 'add' ? 1 : V[key] === 'remove' ? 0 : Number(V[key]) / 100
++      row.className = on ? 'law-entry bf-own' : 'law-entry'
++      const radio = (x, label, title, off = false) => h('label', { title, class: off ? 'deb-same' : '' }, h('input', { type: 'radio', disabled: off, name: `law.${key}`, value: x, checked: (V[key] ?? 'keep') === x, onchange: () => set(x === 'keep' ? null : x) }), label)
++      control.replaceChildren(...(sized ? [slider({ label: w.name, min: 0, max: 100, step: 1, unit: '%' }, on && V[key] !== 'inherit' ? Number(V[key]) : +(e.now * 100).toFixed(1), x => set(String(x)), key), on ? h('button', { onclick: () => set(null) }, 'Don’t change') : null].filter(Boolean)
++        : [h('span', { class: 'deb-tri' }, radio('add', 'Grant'), radio('keep', 'Don’t change'), radio('remove', 'Take away'), radio('inherit', 'As the wider law', e.own ? 'Lifts the law for exactly these people; what holds for the wider group applies to them again' : 'These people have no law of their own on this', !e.own))]))
++      if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
++      told.replaceChildren(...hints(kind, id, F, v).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
++    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(seat ? [seat] : [])); draw(); return row }
++  return { scoped: true, help: 'Only what you change becomes law.',
++    body: (P, V) => { const F = entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope }), list = ids(P); if (kind === 'duties') return h('div', { class: 'law-list' }, list.map(id => entry(P, V, F, id)))
++      return h('div', { class: 'law-list' }, RIGHT_GROUPS.map((g, i) => { const mine = list.filter(id => lawWord(kind, id).group === g), changed = mine.some(id => given(V, `${kind}:${id}`))
++        return mine.length ? h('details', { class: 'deb-subgroup', open: changed || (open.has(g) ? open.has(`${g}+`) : i === 0), ontoggle: e => { open.add(g); if (e.target.open) open.add(`${g}+`); else open.delete(`${g}+`) } }, h('summary', null, g), mine.map(id => entry(P, V, F, id))) : null })) },
++    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove'
++      const value = v === 'inherit' ? null : word ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
++      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains(P).filter(x => V[`dom.${x}`]) } : {}) }] } } }) } }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 7474bfa..d3cf923 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -90,3 +90,5 @@ button.yes:disabled,button.no:disabled,button.third:disabled,.bf-sheet button:di
+ button.yes,button.no,button.third{color:#fff;font-weight:600}button.yes{background:#2e8b57;border-color:#2e8b57}button.no{background:#b83227;border-color:#b83227}button.third{background:#127e8c;border-color:#127e8c}
+ .rose-chart{max-width:100%;font-size:11px}.rose-chart .ring{fill:none;stroke:var(--line)}.rose-chart .ring.mid{stroke:var(--muted);stroke-dasharray:3 3}.rose-chart .petal{fill:var(--muted);fill-opacity:.35;stroke:var(--panel)}.rose-chart .petal.lean{fill:var(--accent);fill-opacity:.8}.rose-chart .petal-name{fill:var(--muted)}.rose-chart .petal-name.lean{fill:var(--fg);font-weight:600}
+ .neg-ask{display:block;padding:2px 0}
++.law-entry{padding:6px 8px;margin:3px 0;border-bottom:1px solid rgba(128,128,128,.25)}.law-entry.bf-own{background:rgba(46,139,87,.1)}.law-line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.law-force{display:block;font-weight:400;color:var(--fg)}.law-total{font-weight:600}
++#lawSheet .deb-goods,#lawSheet .bf-goods{max-height:none}@media (max-width:800px){.law-line{grid-template-columns:minmax(0,1fr)}}
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 7091cd4..b5735a7 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -4,6 +4,7 @@ import { app, renderAll, openDraft } from '../app.js'
+ import { FORMS, SCREENS } from '../forms.js'
+ import { openTalks } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
++import { lawWord, DOMAIN } from '../../client/lawWords.js'
+ import { orderText } from '../../client/termWords.js'
+ import { namer } from '../../client/negotiationScreen.js'
+ import { debateScreen, debateGroups, settleVetoes } from '../../client/debateScreen.js'
+@@ -37,7 +38,7 @@ export const MEASURES = {
+ }
+ 
+ const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+-const entryText = e => `${e.value === null ? 'Lift the law on' : e.value === true ? 'Grant' : e.value === false ? 'Forbid' : `Set to ${JSON.stringify(e.value)}:`} ${e.id} for ${scopeText(e.scope)}`
++const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return typeof e.value === 'number' ? `${name}: ${pct(e.value)} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value === true || e.value === 'all' ? 'Grant' : 'Take away'}: ${name}${e.domains?.length ? ` (can refuse laws on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ')})` : ''}, for ${who}` }
+ /** Measures of the ordinary forms in words. */
+ const SAY = {
+   governmentBuy: p => `Buy ${count(p.qty)} ${p.good} in ${p.province}`, governmentSell: p => `Sell ${count(p.qty)} ${p.good} in ${p.province}`, buildWarehouse: p => `Build storage for ${count(p.amount)} goods in ${p.province}`,
+@@ -45,7 +46,7 @@ const SAY = {
+   borrow: p => `Borrow ${count(p.amount)}`, setBorderPolicy: p => `Open the border to ${pct(p.openness)}`, setMobilityGap: p => `Allow moving from ${p.from} to ${p.to} up to a Prestige gap of ${p.gap}`, structuralReform: p => `Move ${pct(p.shift)} of the work of ${[p.nation, p.estate].filter(Boolean).join(' ')} into ${p.pool}`,
+   setTitularNations: p => `Titular Nations: ${p.nations.join(', ')}`, setAssimilationPolicy: p => `Policy toward ${p.nation}: ${p.policy.replaceAll('_', ' ')}`, answerAutonomy: p => `${p.grant ? 'Grant' : 'Refuse'} autonomy to ${p.nation}`,
+   directResettlement: p => `Resettle ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}`, expel: p => `Expel ${pct(p.share)} of ${scopeText(p.scope)} to ${p.province}, taking ${pct(p.confiscate ?? 0)} of what they own` }
+-const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
++export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? a.params.entries.map(entryText).join('; ')
+   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
+     : a.type === 'setTariff' ? `Tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
+     : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+new file mode 100644
+index 0000000..c281adf
+--- /dev/null
++++ b/src/ui/views/laws.js
+@@ -0,0 +1,104 @@
++// ui/views/laws.js — the law window (ui__kb, Laws and Interaction Principles): every law of the Country in one place. Choose the people, change as many laws as you like, see each one checked and what the whole bunch does next turn, enact once.
++import { h, badge } from '../dom.js'
++import { app, renderAll } from '../app.js'
++import { slider } from '../bundleForm.js'
++import { PANELS, whoCard, blankEditor } from './measures.js'
++import { actText } from './debate.js'
++import { measureFacts } from '../../client/measureFacts.js'
++import { realmFacts, checkLaws, lawOrders, lawEffect, subjectOf, LawForecast } from '../../client/lawBook.js'
++import { POLICY } from '../../client/lawWords.js'
++
++const num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
++const given = (V, k) => V[k] !== undefined && V[k] !== ''
++const hint = (...lines) => h('div', { class: 'deb-hint' }, lines.filter(Boolean).map(l => h('div', null, l)))
++/** A slider over a value in force; it changes nothing until it is moved, and "Don't change" puts it back. `note(value, changed)` = the lines under it. */
++function setting(V, key, f, now, note) {
++  const el = h('div'), draw = () => { const on = given(V, key), v = on ? Number(V[key]) : now ?? Math.max(f.min ?? 0, 0)
++    el.replaceChildren(h('span', { class: on ? '' : 'deb-same' }, slider(f, v, x => { V[key] = String(x); draw(); el.dispatchEvent(new Event('change', { bubbles: true })) }, key)), on ? h('button', { onclick: () => { delete V[key]; draw() } }, 'Don’t change') : '', hint(...note(v, on))) }
++  draw(); return el }
++const choices = (V, key, now, options) => h('div', { class: 'bf-options' }, options.map(o => h('label', null, h('input', { type: 'radio', name: `law.${key}`, value: o.v, checked: (V[key] ?? now) === o.v, onchange: () => { if (o.v === now) delete V[key]; else V[key] = o.v } }), ` ${o.l}`, h('span', { class: 'muted' }, ` ${o.doc}`))))
++const field = (label, ...kids) => h('div', { class: 'bf-field' }, h('div', { class: 'bf-label' }, label), h('div', null, kids))
++
++/** The laws without a panel in the Debate Screen; same contract as `PANELS`, with `P.realm` = `realmFacts`. */
++const OWN = {
++  border: { title: 'Border and central planning', help: 'For the whole country. These two work at once.',
++    body: ({ realm: R }, V) => [field('Open border', setting(V, 'open', { label: 'Open border', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.openness * 100), v => [`At ${v}%, trade, loans and movement with other countries run at ${v}% of what they could be; at 0% nothing crosses.`, R.trade ? `Last turn you bought goods for ${num(R.trade.in)} abroad and sold for ${num(R.trade.out)}.` : 'Trade is known after the first turn.'])),
++      field('Central planning', setting(V, 'plan', { label: 'Central planning', min: 0, max: 100, step: 5, unit: '%' }, Math.round(R.posture * 100), (v, on) => [`At ${v}%, ${v ? `${v}% of the choice of what to make follows the plan: food, clothing and fuel first, luxuries last` : 'people make what sells best'}.`, h('span', { class: v > 0 ? 'deb-lack' : 'muted' }, `Planning wastes work: output is ${pct(R.waste * v / 100)} lower than without it${on ? ` (now ${pct(R.waste * R.posture)})` : ''}.`)]))],
++    acts: (P, V) => [...(given(V, 'open') ? [{ type: 'setBorderPolicy', params: { openness: Number(V.open) / 100 } }] : []), ...(given(V, 'plan') ? [{ type: 'setPlanningPosture', params: { posture: Number(V.plan) / 100 } }] : [])] },
++  nations: { title: 'Nations', help: 'Which nations the country belongs to, and how you treat each of them.',
++    body: ({ realm: R }, V) => R.nations.map(n => h('div', { class: 'law-entry', 'data-nation': n.nation }, h('b', null, n.nation), h('span', { class: 'muted' }, ` ${num(n.people)} people, ${pct(n.share)} of the country`),
++      n.demand ? field('Demand for autonomy', choices(V, `auto:${n.nation}`, 'later', [{ v: 'later', l: 'Answer later', doc: 'No answer counts as a refusal after a few turns.' }, { v: 'yes', l: 'Grant', doc: 'They get a veto over laws on nations, and are content.' }, { v: 'no', l: 'Refuse', doc: 'Their rebels turn toward independence.' }])) : null,
++      field('Ruling nation', h('label', null, h('input', { type: 'checkbox', checked: V[`rule:${n.nation}`] ?? n.titular, onchange: e => { if (e.target.checked === n.titular) delete V[`rule:${n.nation}`]; else V[`rule:${n.nation}`] = e.target.checked } }), ' The country is theirs'), hint(n.titular ? 'Losing this hurts their standing and their view of you.' : 'Gaining this raises their Prestige and their view of you.')),
++      field('Policy', choices(V, `policy:${n.nation}`, n.policy, POLICY.map(o => (o.v === 'accommodate' ? { ...o, doc: `${o.doc.replace('some', num(R.impact.coordination))}` } : o)))))),
++    acts: ({ realm: R }, V) => { const rule = R.nations.filter(n => V[`rule:${n.nation}`] ?? n.titular).map(n => n.nation), out = R.nations.some(n => V[`rule:${n.nation}`] !== undefined) ? [{ type: 'setTitularNations', params: { nations: rule } }] : []
++      for (const n of R.nations) { if (V[`policy:${n.nation}`]) out.push({ type: 'setAssimilationPolicy', params: { nation: n.nation, policy: V[`policy:${n.nation}`] } }); const a = V[`auto:${n.nation}`]; if (a && a !== 'later') out.push({ type: 'answerAutonomy', params: { nation: n.nation, grant: a === 'yes' } }) }
++      return out } },
++  estates: { title: 'Estates', help: 'Between which estates people may move, and merging estates that no longer differ.',
++    body: ({ realm: R }, V) => [h('p', { class: 'muted' }, 'People may move when the step up in Prestige is not above the limit. How many do so is the Right “Moving between estates”.'),
++      R.gaps.length ? h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, ['From', 'To', 'Step in Prestige', 'Limit'].map(x => h('th', null, x)))), h('tbody', null, R.gaps.map(g => h('tr', null, h('td', null, g.from), h('td', null, g.to), h('td', { class: 'num' }, num(g.rise)),
++        h('td', null, setting(V, `gap:${g.from}>${g.to}`, { label: `${g.from} to ${g.to}`, min: -10, max: Math.max(10, Math.ceil(Math.abs(g.rise)) + 2), step: 0.5 }, g.now, (v, on) => [g.now === null && !on ? 'No limit is set: nobody may move.' : g.rise > v ? `On average the step is above this limit: most may not move.` : g.mobility > 0 ? `Open: about ${num(g.people * g.mobility * R.mobilityShare)} of ${num(g.people)} people a turn.` : h('span', { class: 'deb-lack' }, 'Open, but these people lack the Right to move between estates.')])))))) ) : h('p', { class: 'muted' }, 'You have one estate only.'),
++      field('Merge equal estates', h('label', null, h('input', { type: 'checkbox', checked: !!V.merge, disabled: !R.pairs.length, onchange: e => { if (e.target.checked) V.merge = '1'; else delete V.merge } }), R.pairs.length ? ` Merge ${R.pairs.length} pairs` : ' Merge them'), hint(R.pairs.length ? 'Estates of one nation and region with the same Rights and Duties become one. This can not be undone.' : 'Not possible now: no two estates have the same Rights and Duties.'), R.pairs.length ? h('div', { class: 'deb-scroll' }, R.pairs.map(p => h('div', { class: 'muted' }, p.map(k => k.split('|').join(' · ')).join(' with ')))) : null)],
++    acts: ({ realm: R }, V) => [...R.gaps.filter(g => given(V, `gap:${g.from}>${g.to}`)).map(g => ({ type: 'setMobilityGap', params: { from: g.from, to: g.to, gap: Number(V[`gap:${g.from}>${g.to}`]) } })), ...(V.merge ? [{ type: 'declareConvergence', params: { scope: null } }] : [])] },
++}
++const CHAPTERS = [...['rights', 'duties', 'taxes', 'requisition'].map(id => [id, PANELS]), ...['nations', 'estates', 'border'].map(id => [id, OWN]), ...['tariffs', 'subsidies', 'priceBands'].map(id => [id, PANELS])]
++/** The chapter of the window where a law is made. */
++export const LAW_CHAPTER = { reformRightsDuties: 'rights', setTaxLaw: 'taxes', placeRequisition: 'requisition', setTariff: 'tariffs', setSubsidy: 'subsidies', setPriceBand: 'priceBands', setBorderPolicy: 'border', setPlanningPosture: 'border', setTitularNations: 'nations', setAssimilationPolicy: 'nations', answerAutonomy: 'nations', setMobilityGap: 'estates', declareConvergence: 'estates' }
++
++const ui = { forecast: null, client: null, run: 0 }
++/** Opens the window. `chapter` = the one unfolded first; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
++export async function openLaws(chapter = 'rights', { scope = app.ui.filter, focus = null } = {}) {
++  const me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, open = new Set([chapter]), forced = new Set()
++  for (const k of ['nation', 'estate', 'region']) if (scope?.[k]) E.pick[k].add(scope[k])
++  let V = {}, kept = [], bodies = {}, seen = '', checks = []
++  if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
++  const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
++  const who = await whoCard(d, E, () => redraw(true)), realm = realmFacts(app.client, { country: me })
++  const params = id => { const keys = who.keys(); return { rules: app.rules, relevant: new Set(), drafted: {}, refresh: () => draw(id), scope: who.scope(), keys, realm, goods: [...app.rules.goods], facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
++  const draw = id => { const def = Object.fromEntries(CHAPTERS)[id][id], P = params(id), el = bodies[id]; el.replaceChildren(h('p', { class: 'muted' }, def.help), ...[def.scoped && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : def.body(P, V)].flat().filter(Boolean)) }
++  const redraw = scopedOnly => { for (const [id, set] of CHAPTERS) if (open.has(id) && !(scopedOnly && !set[id].scoped)) draw(id); collect() }
++
++  /** The laws chosen now; a chapter that is not complete says why. */
++  const chosen = () => { const problems = [], live = CHAPTERS.flatMap(([id, set]) => { if (!Object.keys(V).length) return []
++    try { const P = params(id); return set[id].scoped && !P.keys.length ? [] : set[id].acts(P, V) } catch (e) { problems.push(e.message); return [] } })
++    const now = new Set(live.map(subjectOf)); return { acts: [...kept.filter(a => !now.has(subjectOf(a))), ...live], problems, live } }
++  const list = h('div', { id: 'law-list' }), result = h('div', { id: 'law-effect' }), foot = h('div', { class: 'row neg-foot' })
++  let timer = null
++  const collect = () => { clearTimeout(timer); timer = setTimeout(async () => { if (run !== ui.run) return
++    const c = chosen(), mark = JSON.stringify([c, [...forced]]); if (mark === seen) return; seen = mark
++    const found = await checkLaws(app.client, { country: me, acts: c.acts, forced }); if (run !== ui.run || mark !== seen) return
++    checks = found; show(c) }, 120) }
++  /** Takes a law out: a kept one from the list, else the choices that make it. */
++  const drop = a => { const s = subjectOf(a), all = V, makes = k => { V = Object.fromEntries(Object.entries(all).filter(([x]) => x !== k)); return !chosen().live.some(x => subjectOf(x) === s) }
++    if (kept.includes(a)) kept = kept.filter(x => x !== a); else V = Object.fromEntries(Object.entries(all).filter(([k]) => !makes(k)))
++    redraw() }
++  const names = list => `${list.slice(0, 3).map(k => k.split('|').join(' · ')).join(', ')}${list.length > 3 ? ` and ${list.length - 3} more` : ''}`
++  const show = ({ acts, problems, live }) => {
++    const bad = checks.filter(c => !c.ok).length + problems.length
++    list.replaceChildren(h('h4', null, `Chosen laws (${acts.length})`), ...problems.map(p => h('div', { class: 'bf-why' }, p)), ...(acts.length ? [] : [h('p', { class: 'muted' }, 'Nothing is changed yet. Open a chapter on the left and change as many laws as you like.')]),
++      ...acts.map((a, i) => { const c = checks[i], s = subjectOf(a); return h('div', { class: `deb-measure ${c.ok ? 'bf-on' : 'bf-bad'}` }, h('span', null, actText(a), h('span', { class: 'muted' }, c.dial ? ' (at once)' : ' (at the end of the turn)'), c.why ? h('div', { class: 'bf-why' }, `Not possible: ${c.why}`) : null,
++        c.refusers.length ? h('div', { class: c.imposed ? 'bf-warn' : 'bf-why' }, `Veto by ${names(c.refusers)}`, c.foreign.length ? '. Another country refuses it, so it can not be imposed.' : h('label', { class: 'law-force' }, h('input', { type: 'checkbox', checked: c.imposed, onchange: e => { if (e.target.checked) forced.add(s); else forced.delete(s); collect() } }), ' Impose it by Control: they obey, and resent it as unfair for long')) : null), h('button', { class: 'x', title: 'Take this law out', onclick: () => drop(a) }, '✕')) }),
++      live.length ? h('button', { title: 'Keeps these laws in the list and clears the choices, so that you can set other laws for other people', onclick: () => { kept = acts; V = {}; redraw() } }, 'Keep these and choose for other people') : '')
++    foot.replaceChildren(h('button', { class: 'yes', id: 'law-enact', disabled: !acts.length || !!bad, onclick: () => enact(acts) }, acts.length > 1 ? `Enact ${acts.length} laws` : 'Enact'), h('button', { class: 'no', onclick: close }, 'Cancel'), h('span', { class: 'bf-why' }, bad ? `${bad} of the chosen laws can not pass. Change it, take it out or impose it.` : ''))
++    if (!acts.length || bad) { ui.forecast.stop(); return result.replaceChildren(acts.length ? h('p', { class: 'muted' }, 'The consequences are shown once every law can pass.') : '') }
++    const mark = seen; effect(ui.forecast.get(me, lawOrders(me, acts, checks), f => { if (run === ui.run && mark === seen) effect(f) })) }
++
++  const effect = f => { if (f.error) return result.replaceChildren(h('p', { class: 'bf-why' }, `The consequences could not be worked out: ${String(f.error).split('\n')[0]}`))
++    if (!f.done) return result.replaceChildren(h('h4', null, 'Consequences next turn'), h('p', { class: 'muted' }, 'Working them out…'))
++    const x = lawEffect(f.base.cells, f.end.cells), signed = (v, say) => `${v > 0 ? '+' : '−'}${say(Math.abs(v))}`
++    const cell = (r, key, { share = false, goodUp = true } = {}) => { const a = r[key], by = a.to - a.from, least = share ? 0.0005 : Math.max(0.5, 0.0005 * Math.abs(a.from)), still = Math.abs(by) < least
++      return h('td', { class: 'num', title: `${share ? pct(a.from) : num(a.from)} without these laws, ${share ? pct(a.to) : num(a.to)} with them` }, share ? pct(a.to) : num(a.to), ' ', h('span', { class: still ? 'muted' : (by > 0) === goodUp ? 'deb-ok' : 'deb-lack' }, still ? '±0' : share ? signed(by, pct) : a.from > 0 ? `${signed(by, num)} (${signed(by / a.from, pct)})` : signed(by, num))) }
++    const row = (r, name) => h('tr', { class: name ? 'law-total' : '' }, h('td', null, name ?? r.name), h('td', { class: 'num' }, num(r.people)), cell(r, 'burden', { goodUp: false }), cell(r, 'grievance', { share: true, goodUp: false }), cell(r, 'opinion', { share: true }), cell(r, 'output'), cell(r, 'wealth'))
++    const forms = [['petition', 'petitions'], ['refusal', 'refuse taxes and duties'], ['armed', 'ready to take up arms']].map(([k, l]) => ({ l, a: f.base.forms[k].people, b: f.end.forms[k].people })).filter(y => y.a || y.b)
++    result.replaceChildren(h('h4', null, 'Consequences next turn'), h('p', { class: 'muted' }, 'Each number is what it will be with these laws, and how much of it comes from them.'),
++      h('div', { class: 'bf-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, [['Estate'], ['People'], ['Burden', 'taxes and goods taken from them'], ['Grievance', 'the worst need of each group, on average'], ['Opinion', 'of the Government, from −100% to 100%'], ['Output', 'what they make in a turn, at base prices'], ['Wealth']].map(([l, t]) => h('th', { title: t ?? null }, l)))), h('tbody', null, x.rows.map(r => row(r)), row(x.total, 'All')))),
++      forms.length ? h('p', null, 'Not complying: ', forms.map((y, i) => [i ? '; ' : '', `${num(y.b)} people ${y.l} `, h('span', { class: y.b > y.a ? 'deb-lack' : y.b < y.a ? 'deb-ok' : 'muted' }, `(${y.b === y.a ? '±0' : signed(y.b - y.a, num)})`)])) : h('p', { class: 'deb-ok' }, 'Everybody complies.'), h('p', { class: 'muted' }, 'Laws go on working after this turn: Prestige, movement between estates and the ways of a nation change slowly.')) }
++
++  const enact = async acts => { const orders = lawOrders(me, acts, checks); close(); let queued = false
++    for (const o of orders) { const before = app.client.orders.length; if (await app.client.submit(o) > before) queued = true }
++    if (queued) app.ui.trayOpen = true
++    await renderAll() }
++
++  const chapters = CHAPTERS.map(([id, set]) => { bodies[id] = h('div', { 'data-chapter': id }); return h('details', { class: 'deb-group', open: open.has(id), ontoggle: e => { if (e.target.open === open.has(id)) return; if (e.target.open) { open.add(id); draw(id) } else open.delete(id) } }, h('summary', null, set[id].title, set[id].scoped ? h('span', { class: 'muted' }, ' for the target groups') : null), bodies[id]) })
++  const left = h('div', { class: 'bf-left' }, who.el, chapters), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet' }, h('h3', null, 'Laws'), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
++  for (const e of ['input', 'change', 'click']) left.addEventListener(e, collect)
++  host.replaceChildren(sheet); redraw(); if (focus) left.querySelector(`[data-law="${focus}"]`)?.closest('details')?.setAttribute('open', ''), left.querySelector(`[data-law="${focus}"]`)?.scrollIntoView({ block: 'center' }) }
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index deb25fa..3ca4ae8 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -5,6 +5,7 @@ import { geometry, hexPath } from '../hexmap.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { estateParts } from '../../kernel/scope.js'
+ import { measureFacts, subsidyEffect } from '../../client/measureFacts.js'
++import { lawPanel } from '../lawPanel.js'
+ import { DIMS, targetScope } from '../../client/measureEdit.js'
+ 
+ const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+@@ -34,7 +35,7 @@ export async function whoCard(d, E, onChange = () => {}) {
+   const kept = E.fixed, keep = kept ? tick(`the ${kept.size} groups of this measure as they are (untick to choose by the filters)`, true, on => { E.fixed = on ? kept : null }) : null
+   const el = card('Who the measure applies to', h('p', { class: 'muted' }, 'Tick to filter; nothing ticked in a row means all of it. One tick in each row is one group.'),
+     h('div', { class: 'deb-who' }, h('div', null, DIMS.map(dim => section(dim, `${dim[0].toUpperCase()}${dim.slice(1)}s`, h('div', { class: 'deb-checks' }, dimValues(dim).map(v => tick(v, E.pick[dim].has(v), on => (on ? E.pick[dim].add(v) : E.pick[dim].delete(v))))))),
+-    tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }), E.fixed ? keep : null, summary), canvas))
++    d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
+   paint()
+   return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
+ }
+@@ -57,26 +58,6 @@ const field = (V, key, props = {}) => h('input', { type: 'number', name: key, cl
+ const grid = (head, rows) => h('div', { class: 'deb-scroll deb-goods' }, h('table', { class: 'grid mini' }, h('thead', null, h('tr', null, head.map(x => h('th', null, x)))), h('tbody', null, rows)))
+ const goodRow = (P, good, ...cells) => h('tr', { class: P.relevant.has(good) ? 'deb-rel' : '', 'data-good': good }, h('td', null, good), cells.map(c => h('td', null, c)))
+ const NO_HELP = 'This scope doesn’t need help'
+-const lawType = (rules, kind, id) => rules.defs?.[kind]?.[id]?.valueType ?? (kind === 'duties' ? 'amount' : ['Retinue', 'EstateMobility'].includes(id) ? 'scalar' : 'bool')
+-
+-/** What a Duty of a size asks of the chosen people. A Duty that only counts in Prestige and opinion says so. */
+-const dutyNote = (id, v, f) => (id === 'Levy' ? `${num(f.people)} people, of whom about ${num(f.men)} trained men can be called up${v === null ? '' : `; ${num(f.men * v / 100)} at ${num(v)} %`}.`
+-  : id === 'Requisition' ? 'Taken only in war, to feed armies in the Region.' : id === 'Demotion' ? null : `On ${num(f.people)} people. It lowers their Prestige and they resent a rise; it brings the Government no goods or money yet.`)
+-
+-/** Rights or Duties: Add / Don't change / Remove, or a slider for the ones that have a size. */
+-function lawPanel(kind) {
+-  const ids = P => P.rules[kind].filter(id => id !== 'Taxation'), domains = P => P.rules.rights.filter(id => id.startsWith('Veto.')).map(id => id.slice(5))
+-  const nowText = n => (n.mixed ? 'varies' : typeof n.value === 'boolean' ? (n.value ? 'yes' : 'no') : n.value == null ? 'none' : Array.isArray(n.value) || n.value === 'all' ? (n.value === 'all' ? 'all' : `${n.value.length} allowed`) : typeof n.value === 'number' ? pct(n.value) : JSON.stringify(n.value))
+-  return { scoped: true, help: 'Only what you change is put in the package.',
+-    body: (P, V) => h('div', { class: 'deb-scroll' }, ids(P).map(id => { const key = `${kind}:${id}`, now = P.facts.now[key] ?? {}, numeric = ['scalar', 'amount', 'rate'].includes(lawType(P.rules, kind, id))
+-      const control = numeric ? slider(V, key, { now: now.mixed ? null : typeof now.value === 'number' ? now.value * 100 : 0, note: kind === 'duties' ? v => dutyNote(id, v, P.facts) : null })
+-        : h('span', { class: 'deb-tri' }, [['add', 'Add'], ['keep', 'Don’t change'], ['remove', 'Remove']].map(([v, label]) => h('label', null, h('input', { type: 'radio', name: key, value: v, checked: (V[key] ?? 'keep') === v, onchange: () => { V[key] = v } }), label)))
+-      return h('div', { class: 'deb-row' }, h('span', null, id, numeric ? null : h('span', { class: 'muted' }, ` (now: ${nowText(now)})`)), control,
+-        id === 'Council' ? h('span', { class: 'deb-checks' }, 'blocks: ', domains(P).map(x => check(x, !!V[`dom.${x}`], on => { V[`dom.${x}`] = on }))) : null) })),
+-    acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`) && V[`${kind}:${id}`] !== 'keep').map(id => { const v = V[`${kind}:${id}`]
+-      const value = v === 'add' || v === 'remove' ? (id === 'SkilledLabourPermissions' ? (v === 'add' ? 'all' : []) : v === 'add') : Number(v) / 100
+-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(id === 'Council' && v === 'add' ? { domains: domains(P).filter(x => V[`dom.${x}`]) } : {}) }] } } }) } }
+-
+ /** The lack of the need a good covers, and what would mend it. `N` = one good of the facts' `goods`. */
+ const span = p => (!p ? 'no market' : p.max - p.min < 0.005 * p.max ? price(p.min) : `${price(p.min)} to ${price(p.max)}`)
+ const price = x => (x === 0 ? '0' : Math.abs(x) < 1 ? String(+x.toPrecision(2)) : num(x))
+@@ -155,7 +136,7 @@ export const PANELS = {
+       const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
+       if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
+       return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
+-  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country. Highlighted goods answer the needs under debate.',
++  tariffs: { title: 'Tariffs', help: 'Rates on goods crossing the border, for the whole country.',
+     body: (P, V) => grid(['Good', 'Tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) })))),
+     acts: (P, V) => P.goods.filter(g => given(V, `tariff:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`tariff:${good}`]) / 100 } })) },
+   subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. 0 ends a subsidy.',
+@@ -202,5 +183,5 @@ export async function openPanel(id, d, E, add, edit = null) {
+     if (!acts.length) { problem.textContent = 'Nothing chosen.'; return }
+     sheet.replaceChildren(); await add(acts) }
+   refresh()
+-  sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help), who?.el, body, problem,
++  sheet.replaceChildren(h('div', { class: 'sheet deb-panel', id: 'measureSheet', 'data-panel': id }, h('h3', null, def.title), h('p', { class: 'muted' }, def.help, id === 'tariffs' && relevant.size ? ' Highlighted goods answer the needs under debate.' : null), who?.el, body, problem,
+     h('div', { class: 'row neg-foot' }, h('button', { class: 'yes', id: 'measure-add', onclick: submit }, edit ? 'Save changes' : 'Add to package'), h('button', { class: 'no', onclick: () => sheet.replaceChildren() }, 'Cancel')))) }
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index c6497c5..77d7ad3 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -8,6 +8,8 @@ import { ledgerCard, taxCard, obligationsCard } from './ledger.js'
+ import { ordersCard } from './orders.js'
+ import { grantsCard } from './grants.js'
+ import { grievanceDebug } from './debugGrievance.js'
++import { openLaws } from './laws.js'
++import { lawWord } from '../../client/lawWords.js'
+ import { matchesFilter, scopeLabel, dominantNations } from '../scope.js'
+ const TABS = ['Ledgers', 'Questions', 'Estates', 'Nations', 'Laws', 'Government']
+ export async function render(app, { ests }) {
+@@ -32,12 +34,12 @@ export async function render(app, { ests }) {
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+   if (tab === 'Laws') { const L = await app.q('laws', { country: me }), cols = L.columns, sc = app.scope()
+     const pend = []; for (const o of (await app.q('orders')).filter(o => o.type === 'reformRightsDuties')) { const pv = await app.q('preview', { order: o }); for (const e of o.params.entries) pend.push({ ...e, ok: pv.valid && !pv.blocked }) }
+-    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key], v = x.mixed ? 'mixed' : x.value === undefined || x.value === null ? '—' : x.value === true ? '✓' : x.value === false ? '✗' : JSON.stringify(x.value)
+-      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${r.id} @ ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => { u.filter = c.scope.kind === 'estate' ? { estate: c.scope.estate } : c.scope.kind === 'nation' ? { nation: c.scope.nation } : {}; openDraft('reformRightsDuties', { entry: `${r.kind}:${r.id}`, value: x.value == null ? '' : String(x.value === true ? 'true' : JSON.stringify(x.value)) }) } }, v) }
+-    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).map(r => h('tr', null, h('td', null, r.id, ' ', h('span', { class: 'muted' }, r.valueType ?? '')), cols.map(c => cell(r, c))))])))
+-    return h('div', null, head, card('Laws matrix · click a cell to draft a reform for that scope', h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Rights default to allowed when no law speaks (silence = allowed). Highlighted cells are set at exactly that scope; the rest are inherited.')),
+-      card('Estate Convergence & Mobility', h('p', null, L.convergence.length ? `${L.convergence.length} candidate pair(s) with checklist distance 0: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
+-        h('p', null, 'Mobility gaps: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openDraft('setMobilityGap') }, 'Set Mobility gap'), h('button', { onclick: () => openDraft('declareConvergence') }, 'Declare Convergence')))) }
++    const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key], v = x.mixed ? 'varies' : lawValue(x.value)
++      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawWord(r.kind, r.id).name} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaws(r.id === 'Taxation' ? 'taxes' : r.kind, { scope: c.scope, focus: `${r.kind}:${r.id}` }) }, v) }
++    const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).map(r => h('tr', null, h('td', { title: lawWord(r.kind, r.id).doc }, lawWord(r.kind, r.id).name), cols.map(c => cell(r, c))))])))
++    return h('div', null, head, card('Laws · click a cell to change that law', h('div', { class: 'row' }, h('button', { class: 'primary', id: 'open-laws', onclick: () => openLaws() }, 'Change laws')), h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Highlighted cells have a law of their own; the others follow the law of a wider group.')),
++      card('Moving between estates and merging them', h('p', null, L.convergence.length ? `${L.convergence.length} pairs of estates have the same Rights and Duties and may merge: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
++        h('p', null, 'Limits on moving: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openLaws('estates') }, 'Change')))) }
+   const book = await app.q('ledgerBook', { country: me }), g = await app.q('govCard', { country: me }), sl = await app.q('slate', { country: me }), sc = app.scope()
+   return h('div', null, head, card('Government', kv({ Ledger: g.ledger, 'Upkeep unmet': share(g.upkeepFraction), 'Control supply': g.controlSupply, 'Control bonus (coercion)': g.controlBonus, 'Martial-law cost': g.martialCost, Coordination: sl.coordinationSupply, Observation: sl.observationSupply }), rawView(g, u.debug)),
+     ledgerCard(book), taxCard(book), await ordersCard(app, book), grantsCard(app), obligationsCard(app, book),
+@@ -49,5 +51,7 @@ export async function render(app, { ests }) {
+     g.autonomy?.length ? card('Demands for autonomy', h('ul', null, g.autonomy.map(d => h('li', null, `${d.nation}: ${d.status} (since turn ${d.since})`)))) : null,
+     g.requisitions.length ? card('Requisitions', h('ul', null, g.requisitions.map(r => h('li', null, `${r.target?.good ?? r.good} ${r.amount}`)))) : null)
+ }
++/** The value of a law in one cell of the matrix. */
++const lawValue = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? '—' : v === true || v === 'all' ? '✓' : v === false ? '✗' : typeof v === 'number' ? share(v) : typeof v === 'object' ? Object.entries(v).map(([k, x]) => `${k} ${share(x)}`).join(', ') : String(v))
+ const share = x => `${+((x ?? 0) * 100).toFixed(1)}%`
+ const parse = k => { const [nation, estate, region] = k.split('|'); return { nation, estate, region } }
+diff --git a/tests/laws.test.js b/tests/laws.test.js
+new file mode 100644
+index 0000000..154a6d5
+--- /dev/null
++++ b/tests/laws.test.js
+@@ -0,0 +1,82 @@
++// The law window's read side (ui__kb, Laws): client/lawBook.js and client/lawWords.js on the demo package.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { entryFacts, realmFacts, checkLaws, lawOrders, lawEffect, subjectOf, ownCells, LawForecast } from '../src/client/lawBook.js'
++import { RIGHT, DUTY, RIGHT_GROUPS, DOMAIN, POLICY } from '../src/client/lawWords.js'
++import { snapshot } from '../src/client/packageForecast.js'
++import { editOf } from '../src/client/measureEdit.js'
++
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8'))
++async function demo(turns = 2) { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), await readJson('data/ruleset.json')); for (let i = 0; i < turns; i++) await c.endTurn(); return { c, me: c.state.player } }
++const reform = (kind, id, scope, value) => ({ type: 'reformRightsDuties', params: { entries: [{ kind, id, scope, value }] } })
++const EMPIRE = { kind: 'empire' }, PEASANTS = { kind: 'estate', estate: 'peasants' }
++/** The consequences once both runs are done. */
++const effectOf = (c, me, acts, checks) => new Promise((resolve, reject) => { const tell = r => { if (r.error) reject(new Error(r.error)); else if (r.done) resolve(r) }; tell(new LawForecast(c).get(me, lawOrders(me, acts, checks), tell)) })
++
++test('every Right, Duty, council domain and policy of the ruleset has a name in plain words', async () => {
++  const rules = await readJson('data/ruleset.json')
++  for (const id of Object.keys(rules.rights)) { assert.ok(RIGHT[id]?.name && RIGHT[id].doc, id); assert.ok(RIGHT_GROUPS.includes(RIGHT[id].group), id); if (id.startsWith('Veto.')) assert.ok(DOMAIN[id.slice(5)], id) }
++  for (const id of Object.keys(rules.duties)) assert.ok(DUTY[id]?.name && DUTY[id].doc, id)
++  assert.deepEqual(POLICY.map(p => p.v).sort(), ['accommodate', 'fund_culture', 'language_policy', 'none', 'suppress'])
++})
++
++test('a Right marked as without effect is read by no rule of the engine', async () => {
++  const files = (await fs.readdir('src/modules', { recursive: true })).filter(f => f.endsWith('.js')), code = (await Promise.all(files.map(f => fs.readFile(`src/modules/${f}`, 'utf8')))).join('\n')
++  const reads = id => new RegExp(`(right|duty|R|dutyValue)\\??\\.?\\((ctx, )?[\\w.]+, '${id.replace('.', '\\.')}'`).test(code)
++  for (const [id, w] of [...Object.entries(RIGHT), ...Object.entries(DUTY)]) if (w.inert) assert.equal(reads(id), false, id)
++  assert.ok(reads('MovementAutonomy') && reads('Levy'))
++})
++
++test('the numbers beside an entry follow the law that is made', async () => {
++  const { c, me } = await demo(), keys = ownCells(c.viewCtx(), me).filter(k => k.split('|')[1] === 'peasants'), before = entryFacts(c, { country: me, kind: 'duties', keys })
++  await c.submit({ actor: { kind: 'government', country: me }, ...reform('duties', 'Hospitality', PEASANTS, 0.5) }); await c.endTurn()
++  const after = entryFacts(c, { country: me, kind: 'duties', keys: keys.filter(k => c.state.polity.cells[k]) }); assert.equal(before.entries.Hospitality.now, 0); assert.ok(Math.abs(after.entries.Hospitality.now - 0.5) < 1e-9)
++  assert.ok(Math.abs(after.entries.Hospitality.held - after.people) < 1e-6)
++})
++
++test('a bunch is checked law by law; an imposed Veto passes, an impossible law never does', async () => {
++  const { c, me } = await demo(), tax = { type: 'setTaxLaw', params: { scope: EMPIRE, market: 0.9, wealth: 0.9 } }, none = { type: 'declareConvergence', params: { scope: null } }
++  for (const k of ownCells(c.viewCtx(), me)) c.state.polity.cells[k].opinionGovMods = [{ id: 't', value: -5, decay: { kind: 'const', rate: 0 } }]
++  c.state.polity.law[me].rights['Veto.taxLaw'] = [{ scope: EMPIRE, value: true }]; c.version = (c.version ?? 0) + 1; c._view = null
++  const [a, b] = await checkLaws(c, { country: me, acts: [tax, none] }); assert.equal(a.ok, false); assert.ok(a.refusers.length); assert.equal(b.ok, realmFacts(c, { country: me }).pairs.length > 0)
++  const forced = new Set([subjectOf(tax), subjectOf(none)]), [x, y] = await checkLaws(c, { country: me, acts: [tax, none], forced }); assert.equal(x.ok && x.imposed, true); assert.equal(y.imposed, false)
++  assert.deepEqual(lawOrders(me, [tax, none], [x, y]).map(o => !!o.forceThroughControl), [true, false])
++})
++
++test('two laws on the same matter have one subject, laws for other people another', () => {
++  assert.equal(subjectOf(reform('rights', 'Council', EMPIRE, true)), subjectOf(reform('rights', 'Council', EMPIRE, false)))
++  assert.notEqual(subjectOf(reform('rights', 'Council', EMPIRE, true)), subjectOf(reform('rights', 'Council', PEASANTS, true)))
++  assert.notEqual(subjectOf({ type: 'setTariff', params: { good: 'Bread', rate: 0 } }), subjectOf({ type: 'setTariff', params: { good: 'Grain', rate: 0 } }))
++})
++
++test('the consequences are those of the turn that is then played, and the game itself is untouched', async () => {
++  const { c, me } = await demo(), acts = [{ type: 'setTaxLaw', params: { scope: EMPIRE, market: 0.3, wealth: 0.05 } }, reform('rights', 'MarketAccess', PEASANTS, false)], state = JSON.stringify(c.state)
++  const r = await effectOf(c, me, acts, await checkLaws(c, { country: me, acts })), x = lawEffect(r.base.cells, r.end.cells); assert.equal(JSON.stringify(c.state), state); assert.equal(c.orders.length, 0)
++  assert.ok(x.total.burden.to > x.total.burden.from); assert.ok(Math.abs(x.total.people - x.rows.reduce((s, y) => s + y.people, 0)) < 1e-6)
++  for (const o of lawOrders(me, acts)) await c.submit(o)
++  await c.endTurn(); assert.deepEqual(r.end.cells, snapshot(c.viewCtx(), me))
++})
++
++test('laws that change nothing show no consequences', async () => {
++  const { c, me } = await demo(), r = await effectOf(c, me, []), { total } = lawEffect(r.base.cells, r.end.cells)
++  for (const k of ['burden', 'output', 'wealth', 'grievance', 'opinion']) assert.equal(total[k].from, total[k].to, k)
++})
++
++test('a law lifted for a group can be changed again from a debate package', () => {
++  const cells = [{ key: 'a|peasants|r', nation: 'a', estate: 'peasants', region: 'r' }, { key: 'a|nobility|r', nation: 'a', estate: 'nobility', region: 'r' }]
++  assert.equal(editOf(reform('rights', 'Lending', PEASANTS, null), { cells, raisers: new Set(), forms: {} }).values['rights:Lending'], 'inherit')
++})
++
++test('a law for the whole country does not reach groups that have a law of their own', async () => {
++  const { c, me } = await demo(), keys = ownCells(c.viewCtx(), me), pop = f => keys.filter(f).reduce((s, k) => s + c.state.polity.cells[k].population, 0), F = scope => entryFacts(c, { country: me, kind: 'rights', keys, scope }).entries
++  const all = F(EMPIRE); assert.ok(Math.abs(all.Council.reach - pop(k => k.split('|')[1] !== 'nobility') / pop(() => true)) < 1e-9); assert.equal(all.Council.reachNow, 0); assert.equal(all.Council.own, false); assert.ok(Math.abs(all.Minting.reach - 1) < 1e-9)
++  assert.equal(F({ kind: 'estate', estate: 'nobility' }).Council.own, true)
++})
++
++test('a forecast that fails is reported once and does not start over', async () => {
++  const { c, me } = await demo(0); let told = 0; c.state.polity.cells[Object.keys(c.state.polity.cells)[0]].opinionGovMods = [{ id: 't', value: 1, decay: { kind: 'unknown' } }]; c.version = (c.version ?? 0) + 1; c._view = null
++  const error = await new Promise(resolve => { new LawForecast(c).get(me, [], r => { told++; if (r.error) setTimeout(() => resolve(r.error), 900) }) }); assert.ok(error); assert.ok(told <= 2, `${told}`)
++})
+diff --git a/tools/ui_smoke.py b/tools/ui_smoke.py
+index ff51531..d7ab651 100644
+--- a/tools/ui_smoke.py
++++ b/tools/ui_smoke.py
+@@ -23,19 +23,18 @@ try:
+         pg.click('#ws-Polity'); pg.click('button.tab:text-is("Government")'); pg.wait_for_timeout(250)
+         pg.select_option('#scope-estate', 'peasants'); pg.wait_for_timeout(300)
+         check('scope label shows the Estate', 'peasants' in pg.inner_text('#scope-label'))
+-        pg.click('#draft-tax'); pg.wait_for_selector('#draftSheet'); pg.fill('input[name=market]', '0.2'); pg.dispatch_event('input[name=market]', 'change'); pg.click('#draft-preview'); pg.wait_for_timeout(300)
+-        check('preview shows the taxLaw gate verdict', 'taxLaw' in pg.inner_text('#verdict'), pg.inner_text('#verdict'))
+-        pg.click('#draft-queue'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
++        pg.click('#draft-tax'); pg.wait_for_selector('#lawSheet'); pg.eval_on_selector('input[name="tax.market"]', "e => { e.value = 20; e.dispatchEvent(new Event('input', { bubbles: true })) }"); pg.wait_for_timeout(500)
++        check('the law window lists the tax', 'Tax 20%' in pg.inner_text('#law-list'), pg.inner_text('#law-list'))
++        pg.click('#law-enact'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
+         pg.click('#end'); pg.wait_for_timeout(1200)
+         law = ev("elental.client.state.polity.law.vantiria.duties.Taxation")
+         check('law now holds an Estate-scoped entry (taxes are not country-wide only)', any(e['scope'].get('kind') == 'estate' and e['scope'].get('estate') == 'peasants' and abs(e['value']['market'] - 0.2) < 1e-9 for e in law), json.dumps(law)[:200])
+         if pg.locator('#modal .sheet').count(): pg.click('#modal button.primary')
+-        # 3 invalid scope (Nation + Estate without Region) is flagged and cannot be drafted
++        # 3 invalid scope (Nation + Estate without Region) is flagged
+         pg.select_option('#scope-nation', 'vantir'); pg.wait_for_timeout(300); check('Nation+Estate flagged', 'bad' in (pg.get_attribute('#scope-label', 'class') or ''))
+-        pg.click('#draft-tax'); pg.wait_for_selector('#draftSheet'); pg.click('#draft-preview'); pg.wait_for_timeout(250); check('preview refuses an impossible scope', 'Region' in pg.inner_text('#verdict'), pg.inner_text('#verdict')); pg.click('#draftSheet button:text-is("Cancel")')
+         pg.click('#scope-reset'); pg.wait_for_timeout(300)
+         # 4 Laws matrix: click a cell opens a pre-filled Reform draft
+-        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#draftSheet'); check('Laws cell opens a Reform draft', 'Reform' in pg.inner_text('#draftSheet')); pg.click('#draftSheet button:text-is("Cancel")')
++        pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'Council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
+         # 5 Estates row -> docked cell card; Map hex -> docked province card
+         pg.click('button.tab:text-is("Estates")'); pg.wait_for_timeout(300); pg.locator('table.grid tbody tr.click').first.click(); pg.wait_for_timeout(500); check('Estates row docks a cell card', 'Cell ' in pg.inner_text('#dock'))
+         pg.click('#ws-Map'); pg.wait_for_timeout(400); box = pg.locator('#map').bounding_box(); pg.mouse.click(box['x'] + box['width'] * 0.3, box['y'] + box['height'] * 0.4); pg.wait_for_timeout(500); check('Map click docks a province card', 'Province p:' in pg.inner_text('#dock'), pg.inner_text('#dock')[:80])

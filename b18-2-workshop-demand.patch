@@ -1,0 +1,308 @@
+diff --git a/data/ruleset.json b/data/ruleset.json
+index 812460d502cdc6f5c10ee020a2b0426cab4b85ec..9a74ab9bbc0feb2e08fb28341bdeb4b827ecc640 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -1607,6 +1607,10 @@
+    "value": 0.8,
+    "status": "placeholder"
+   },
++  "price.workshops": {
++   "value": 1,
++   "status": "placeholder"
++  },
+   "flow.share": {
+    "value": 0.5,
+    "status": "placeholder"
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index c4038f80ea7d186eb320f11309fd4a8ce1adaa34..995aff3e7f2bb5cd464c473f716e17c56fa0b60b 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -211,6 +211,7 @@ price(good, zone) = base_value(good) × scarcity(good, zone) × price_level   //
+ - **Tiers cost more (designer, 2026-12-29)**: made goods cost considerably more than raw ones. Alpha numbers: a semi-processed good is worth **5 times** the raw goods in it, a light or heavy good (and transport goods) **10 times**. Where a recipe takes one of several inputs, the dearest counts, so no choice of input makes the work a loss (Draft Animals follow Livestock, not Fine Horses). The money metal stays 1. Raw goods keep their values. This holds in every scenario.
+ - **scarcity** is derived from the zone's supply–demand balance at resolution, in **a single pass** inside Economics' step (no stored prices, no equilibrium solver).
+ - Cross-zone flows move goods from surplus to shortage up to `throughput_cap`, net of tariffs.
++- **Workshops count (proposed 2026-12-29)**: demand is what people and armies want **and what the workshops asked for** this turn; the supply it is weighed against is the stock plus what the workshops used up. A zone whose workshops got all they asked for is in balance; one that ran out of Timber pays more for it and draws it in from other zones, abroad included; and a zone keeps what its own workshops lacked before anything leaves. Before, raw and semi-processed goods were priced as if nobody wanted them and hardly left their zone. `price.workshops` sets how far they count (1 = fully, 0 = the old rule).
+ - The global `price_level` applies to all goods; the numeraire's own scarcity is expressed through `price_level`, not through its own multiplier (settled 2026-11-03).
+ - Open: scarcity function shape (numbers pass).
+ 
+diff --git a/scenarios/alpha/tuning.defaults.json b/scenarios/alpha/tuning.defaults.json
+index 907a287f399873d4a3942ea39a96a6ab096fa28b..de348c3cec8dd551f75b8f3cad13a1995ba95101 100644
+--- a/scenarios/alpha/tuning.defaults.json
++++ b/scenarios/alpha/tuning.defaults.json
+@@ -10,6 +10,7 @@
+  "scar.min": {"value": 0.25, "status": "placeholder"},
+  "scar.max": {"value": 4, "status": "placeholder"},
+  "scar.elasticity": {"value": 0.8, "status": "placeholder"},
++ "price.workshops": {"value": 1, "status": "placeholder"},
+  "flow.share": {"value": 0.5, "status": "placeholder"},
+  "flow.friction": {"value": 0.05, "status": "placeholder"},
+  "zone.capBase": {"value": 100, "status": "placeholder"},
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index 1a21c47705b33fb16f21727324da7d9feb89c22c..df9d61ee8172d29b66e4b68f5856e8fc40114e27 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -9,7 +9,7 @@ State and conventions:
+ state.economy = { warehouses: Record<provId, {capacity: number|null /*null = unlimited, JSON-safe*/, stock: Record<good, number>}>,
+                   tradeInfra: Record<provId, number>, obligations: Obligation[], coinage: {supply, ratio0, lastVolume, issuers?: Record<CountryId, {fineness, face, seigniorage}>},   // issuers: written by `mint` (2026-11-29)
+                   land: Record<provId, {holder: CellKey, share: number}[]>, lastOutput: Record<provId, number> /*@cache*/,
+-                  lastMarket: Record<zone, Record<good, {stock, demand, price}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
++                  lastMarket: Record<zone, Record<good, {stock, demand /*people and armies*/, price, used?, asked? /*workshops, this turn*/}>> /*@cache for the Economy workspace*/, lastRate: Record<zone, number> /*@cache*/,
+                   lastConsumption: Record<CellKey, …> /*@cache, Consumption Tiers*/, lastTrade: {zones, supply, used, army} /*@cache, Trade-Zone Edges*/ }
+ state.admin.governments[country].poolUnmet: Record<pool, number>          // written by ledgerUpdate every turn (replaced, never accumulated); read by produceCCO
+ state.admin.governments[country].borrowRequest?: number                   // (2026-11-29) this turn's Borrow demand, written by `borrow`, cleared by creditClearing
+@@ -158,10 +158,12 @@ Code: `step.js` (`pricePass`), `derive.js` (`scarcity`, `priceLevel`)
+ ```js
+ price(g, z) = baseValue(g) × scarcity(S[z][g], Dm[z][g]) × priceLevel          // derived at resolution, nothing stored (lastMarket is a re-derivable cache)
+ scarcity(S, D) = clamp((D + T('scar.eps')) / (S + T('scar.eps')), T('scar.min'), T('scar.max')) ^ T('scar.elasticity')
+-pricePass: S = zone stock;  Dm = cells' tier needs (best alternative by stock) + military demand; pre = base × scarcity × level
++pricePass: S = zone stock + used;  Dm = cells' tier needs (best alternative by stock) + military demand + asked; pre = base × scarcity × level
++  asked = recipe inputs asked for by derived demand at the start of production (ctx.scratch.asked);  used = lastTrade.used summed over the zone's Regions;  both × price.workshops (1; 0 = as before 2026-12-29)
+   for each zone edge, each good: cap = throughputCap(a,b) × (diplomacy.tradeFactor(a,b,g) ?? 1);  [lo, hi] by pre price
+     if pre(hi) > pre(lo) × (1 + T('flow.friction')): q = min(cap, max(0, S[lo] − Dm[lo]) × T('flow.share'), stock(lo)) → move goods lo → hi, update S
+   final price(g, z) recomputed once from post-flow balances (no equilibrium solver)
++balanceOf(lastMarket record) → {supply: stock + used, demand: demand + asked, spare, lack}      // price bands, agreementEffect, borderShortages, subsidy facts
+ ```
+ - **2026-12-29**: base values by tier in `tools/buildRuleset.mjs`: semi = 5 × and light, heavy, transport = 10 × the raw goods in one unit (the dearest where inputs have alternatives; Draft Animals follow Livestock); Refined Precious Metals stays 1. Test: `tests/economics_prices.test.js`.
+ - **(code-led)** friction is `flow.friction` scaled by the weaker hub's infrastructure (`friction(a, b)`, in `derive.js`), not `1 / max(eps.infra, minTradeInfra(edge))`; no tariffs inside the flow (Estate-Tariffs target); `currentFlow` stored per turn since 2026-12-14; price pass runs after production and Requisition. Open: scarcity shape (numbers pass).
+diff --git a/src/client/measureFacts.js b/src/client/measureFacts.js
+index f0e64a9261b56071bf0a22a31496e682f83654a8..09cc44f8e77efe5a460ab1ca7896f6bfaaa85027 100644
+--- a/src/client/measureFacts.js
++++ b/src/client/measureFacts.js
+@@ -2,7 +2,7 @@
+ import { parseCellKey } from '../kernel/ids.js'
+ import { leverKey } from '../modules/economics/levers.js'
+ import { fieldablePools } from '../modules/war/pools.js'
+-import { scarcity, internalRate } from '../modules/economics/derive.js'
++import { balanceOf, scarcity, internalRate } from '../modules/economics/derive.js'
+ import { orderNeed } from '../modules/economics/orders.js'
+ import { openGrants } from '../modules/economics/grants.js'
+ import { tradeZones, regionTrade } from './readoutsGoods.js'
+@@ -56,14 +56,14 @@ export function makersFacts(ctx, keys) {
+   const E = ctx.state.economy, sums = {}
+   for (const k of keys) { const market = E.lastMarket?.[ctx.derive.economics.cellZone(k)]
+     for (const [good, q] of Object.entries(E.lastTrade?.cells?.[k] ?? {})) { const m = market?.[good]; if (!m || !(q > 0)) continue
+-      const s = (sums[good] ??= { made: 0, got: 0, normal: 0, cut: 0 }); s.made += q; s.got += q * m.price; s.normal += q * (m.price + (m.cut ?? 0)) / scarcity(ctx, m.stock, m.demand); s.cut += q * (m.cut ?? 0) } }
++      const s = (sums[good] ??= { made: 0, got: 0, normal: 0, cut: 0 }); s.made += q; s.got += q * m.price; s.normal += q * (m.price + (m.cut ?? 0)) / scarcity(ctx, balanceOf(m).supply, balanceOf(m).demand); s.cut += q * (m.cut ?? 0) } }
+   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => { const s = sums[good]; return [good, s ? { price: s.got / s.made, normal: s.normal / s.made, cut: s.cut / s.made } : null] })) }
+ 
+ /** Per good, the share of what the Country's markets wanted last turn that its own makers covered (at most 1; null when nobody wanted any). A subsidy lowers the price only as far as this. */
+ export function coverFacts(ctx, country) {
+   const E = ctx.state.economy, Z = tradeZones(ctx), made = {}, want = {}
+   for (const [k, goods] of Object.entries(E.lastTrade?.cells ?? {})) if (ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country) for (const [good, q] of Object.entries(goods)) made[good] = (made[good] ?? 0) + q
+-  for (const [z, market] of Object.entries(E.lastMarket ?? {})) if (Z[z]?.owner === country) for (const [good, m] of Object.entries(market)) want[good] = (want[good] ?? 0) + m.demand
++  for (const [z, market] of Object.entries(E.lastMarket ?? {})) if (Z[z]?.owner === country) for (const [good, m] of Object.entries(market)) want[good] = (want[good] ?? 0) + balanceOf(m).demand
+   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => [good, want[good] > 0 ? Math.min(1, (made[good] ?? 0) / want[good]) : null])) }
+ /** What a subsidy of `v` a unit would do at last turn's market (economics/levers.js `priceCut`), from the facts of the subsidies: what people pay, what the makers get, what it costs, and what it takes (`feeds`) until those short of money can buy all they need;
+  *  null when that can not be reached. `reach` = the part of what people want that the makers cover. */
+@@ -113,7 +113,7 @@ export function measureFacts(client, { country, id, keys }) {
+   if (id === 'taxes') { const rates = keys.map(k => ctx.derive.polity.duty(k, 'Taxation', { market: 0, wealth: 0 })); return { market: range(rates.map(r => r.market ?? 0)), wealth: range(rates.map(r => r.wealth ?? 0)), base: taxBase(ctx, keys) } }
+   if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), inner: perGood(x => internalRate(ctx, country, x)), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country), regions: regionTrade(ctx, country) }
+   if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
+-  if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => (zone && e.lastMarket?.[zone]?.[x]) || null), stock: perGood(x => g.inventory?.[x] ?? 0),
++  if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => { const m = zone && e.lastMarket?.[zone]?.[x]; return m ? { ...m, ...balanceOf(m), demand: m.demand } : null }), stock: perGood(x => g.inventory?.[x] ?? 0),
+     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
+   if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => orderNeed(ctx, country, x)), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }
+   if (id === 'grantWealth') return { ledger: g.ledger ?? 0, ...wealthNeed(ctx, keys) }
+diff --git a/src/modules/economics/agreement.js b/src/modules/economics/agreement.js
+index 03ca25b7d4ee486615c2ece6673bde93b4bea5f7..0bf1d74be4eb8cf26ebea5836a7fc103346c954a 100644
+--- a/src/modules/economics/agreement.js
++++ b/src/modules/economics/agreement.js
+@@ -1,6 +1,6 @@
+ // economics/agreement.js — what a trade agreement between two Countries would change, in Wealth a turn, read from last turn's market (economics kb, Trade-Zone Network; ai_diplomacy kb, Rule 20). Derived only.
+ import { once } from '../../kernel/still.js'
+-import { friction, throughputCap, zoneEdges } from './derive.js'
++import { balanceOf, friction, throughputCap, zoneEdges } from './derive.js'
+ import { rateOn, zoneTrade } from './trade.js'
+ const pairOf = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), clamp01 = x => Math.min(1, Math.max(0, x))
+ const kept = (ctx, key, make) => { const m = ctx._plan; if (!m) return once(ctx, key, make); if (!m.has(key)) m.set(key, make()); return m.get(key) }
+@@ -35,7 +35,7 @@ export function agreementEffect(ctx, a, b, terms = {}) {
+     for (const good of Object.keys(M?.[y] ?? {})) {
+       const up = M[y][good].price <= (M[z]?.[good]?.price ?? 0), lo = up ? M[y][good] : M[z]?.[good], hi = up ? M[z]?.[good] : M[y][good]; if (!lo || !hi || !(hi.price > lo.price * (1 + rough * (1 - open))) || hi.price > lo.price * (1 + rough * (1 - held))) continue      // a wider gap moves goods without the agreement; what stays put then is held back by something else
+       const [from, to] = (up ? [y, z] : [z, y]).map(p => ctx.state.world.provinces[p].owner), cap = through * (D?.tradeFactor?.(y, z, good) ?? 1) * pass(from, to, good)
+-      trade += Math.min(cap, Math.max(0, lo.stock - lo.demand) * ctx.T('flow.share')) * lo.price } }
++      trade += Math.min(cap, balanceOf(lo).spare * ctx.T('flow.share')) * lo.price } }
+   return { tariffs, trade } }
+ /** The same as one number. */
+ export const agreementWorth = (ctx, a, b, terms) => { const e = agreementEffect(ctx, a, b, terms); return e.tariffs + e.trade }
+diff --git a/src/modules/economics/derive.js b/src/modules/economics/derive.js
+index 0c295e9025dd743651267ac6563d536aff818b15..b4f79c4de635ffc7c32629328748fbd9bed5750e 100644
+--- a/src/modules/economics/derive.js
++++ b/src/modules/economics/derive.js
+@@ -145,6 +145,8 @@ export const throughputCap = (ctx, a, b) => ctx.T('zone.capBase') * Math.min(ctx
+ 
+ // ---- scarcity / prices
+ export const scarcity = (ctx, S, D) => Math.min(ctx.T('scar.max'), Math.max(ctx.T('scar.min'), (D + ctx.T('scar.eps')) / (S + ctx.T('scar.eps')))) ** ctx.T('scar.elasticity')
++/** What a record of `economy.lastMarket` weighs against each other: `supply` = stock and what the workshops used up, `demand` = people, armies and what the workshops asked for; `spare` = what could leave, `lack` = what is missing. */
++export const balanceOf = m => { const supply = m.stock + (m.used ?? 0), demand = m.demand + (m.asked ?? 0); return { supply, demand, spare: Math.max(0, supply - demand), lack: Math.max(0, demand - supply) } }
+ /** `scarcity` with its numbers read once, for loops over many goods. */
+ export function scarcityOf(ctx) { const max = ctx.T('scar.max'), min = ctx.T('scar.min'), eps = ctx.T('scar.eps'), e = ctx.T('scar.elasticity'); return (S, D) => Math.min(max, Math.max(min, (D + eps) / (S + eps))) ** e }
+ export const priceLevel = ctx => { const e = ctx.state.economy.coinage; return ((e.supply / e.lastVolume) / e.ratio0) ** ctx.T('money.kappa') }
+diff --git a/src/modules/economics/levers.js b/src/modules/economics/levers.js
+index 19355db2a8836c99a843599b23fe4bb2663313da..c2708ce4bb8812352dab506283de9e071e41b6de 100644
+--- a/src/modules/economics/levers.js
++++ b/src/modules/economics/levers.js
+@@ -3,6 +3,7 @@
+ // Both levers spend only a share of the start-of-turn Ledger (so they cannot starve the mandatory upkeep): `ctx.scratch.lever[country] = {subsidies, bands, proceeds}`, read by ledgerUpdate; the spending priorities (budget.js) may allow less. All numbers are placeholders.
+ import { purchase, buyQuote } from './trade.js'
+ import { planned } from './budget.js'
++import { balanceOf } from './derive.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ export const LEVER_DEFAULTS = { 'band.step': 0.25, 'band.budgetShare': 0.2, 'subsidy.budgetShare': 0.3, 'subsidy.passThrough': 0.5, 'subsidy.minPrice': 0.1 }
+@@ -44,8 +45,8 @@ export function applyPriceBands(ctx, h, L0) {
+     const p = capitalOf(ctx, country); if (!p) continue
+     const zone = ctx.derive.economics.zoneOf(p), b = book(ctx, country), room = () => Math.max(0, Math.min(leverKey(ctx, 'band.budgetShare') * (L0[country] ?? 0) - b.subsidies, planned(ctx, country, 'priceBands')) - b.bands), step = leverKey(ctx, 'band.step')
+     for (const good of Object.keys(bands).sort()) { const { floor, ceiling } = bands[good], m = ctx.state.economy.lastMarket?.[zone]?.[good]; if (!m) continue
+-      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * Math.max(0, m.stock - m.demand), p, room()); b.bands += got.cost }
+-      else if (ceiling != null && m.price > ceiling) { const q = Math.min(g.inventory?.[good] ?? 0, step * Math.max(0, m.demand - m.stock)); if (q > 1e-9) { g.inventory[good] -= q; h.add(zone, good, q); b.proceeds += q * buyQuote(ctx, p, good).price } } } } }
++      if (floor != null && m.price < floor) { const got = purchase(ctx, country, good, step * balanceOf(m).spare, p, room()); b.bands += got.cost }
++      else if (ceiling != null && m.price > ceiling) { const q = Math.min(g.inventory?.[good] ?? 0, step * balanceOf(m).lack); if (q > 1e-9) { g.inventory[good] -= q; h.add(zone, good, q); b.proceeds += q * buyQuote(ctx, p, good).price } } } } }
+ 
+ const ownerOfCell = ctx => k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
+ /** [cell key, what the subsidies promise it for this turn's production]. */
+diff --git a/src/modules/economics/shortages.js b/src/modules/economics/shortages.js
+index 40a7e353e7abec95b69c771d400a4c3402acc04d..cbebbb512d6db4b43e3c9cfe8c545500ae09c6af 100644
+--- a/src/modules/economics/shortages.js
++++ b/src/modules/economics/shortages.js
+@@ -2,6 +2,7 @@
+ import { once } from '../../kernel/still.js'
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { rateOn } from './trade.js'
++import { balanceOf } from './derive.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), W = ctx => ctx.derive.worldmap
+ export const shortageKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? { 'shortage.deprived': 0.5 }[k]
+ 
+@@ -14,7 +15,7 @@ function ranOut(ctx, zone, good, out = []) {
+ /** For each border Region of a Country and each need that some of its cells miss by `shortage.deprived` (half) or more, if a foreign trade zone that touches the Region has some of the good left over:
+  *  {region, tier, item, any, cells, people, share (of the Region's people), need, missing, sellers: [{country, zone, good, into?, price, surplus, export, import}]}, the most people first.
+  *  Most made goods are made to order, so few zones have any left over: a seller of what the Region's own zone ran out of while making the good counts too, with `into` = the good it is for (Grain for Bread).
+- *  `missing` = what those cells lack of it; `surplus` = stock beyond that zone's own demand; `export`/`import` = the tariffs that stand between (theirs, one's own); sellers of the good itself first, then the cheapest, tariffs included.
++ *  `missing` = what those cells lack of it; `surplus` = what that zone holds beyond its own demand, its workshops' included; `export`/`import` = the tariffs that stand between (theirs, one's own); sellers of the good itself first, then the cheapest, tariffs included.
+  *  Cells that are kept from the market or from foreign goods by law are left out: no tariff helps them. */
+ export function borderShortages(ctx, country) {
+   return once(ctx, `economics.borderShortages.${country}`, () => {
+@@ -34,7 +35,7 @@ export function borderShortages(ctx, country) {
+     const out = []
+     for (const r of lack.values()) { const sellers = []
+       const wanted = new Map(r.any.map(g => [g, null])); for (const k of r.cells) for (const g of r.any) for (const x of ranOut(ctx, E.lastTrade.home?.[k], g)) if (!wanted.has(x)) wanted.set(x, g)
+-      for (const s of next.get(r.region).values()) for (const [good, into] of wanted) { const m = M[s.zone][good], surplus = m ? m.stock - m.demand : 0; if (!(surplus >= 1) || (D?.tradeFactor?.(s.zone, home, good) ?? 1) <= 0) continue
++      for (const s of next.get(r.region).values()) for (const [good, into] of wanted) { const m = M[s.zone][good], surplus = m ? balanceOf(m).spare : 0; if (!(surplus >= 1) || (D?.tradeFactor?.(s.zone, home, good) ?? 1) <= 0) continue
+         sellers.push({ ...s, good, ...(into ? { into } : {}), price: m.price, surplus, export: rateOn(ctx, s.country, country, good, 'export'), import: rateOn(ctx, country, s.country, good, 'import') }) }
+       if (sellers.length) { const full = s => s.price * (1 + s.export + s.import); sellers.sort((a, b) => !!a.into - !!b.into || full(a) - full(b) || (a.country < b.country ? -1 : 1)); out.push({ ...r, share: r.people / (people[r.region] || 1), sellers }) } }
+     return out.sort((a, b) => b.people - a.people || (a.region < b.region ? -1 : 1)) }) }
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index 199bc8fcd3cb44379d99dbc84d420e3751e87e29..1f2ba268382044c70dc9f616a7ff3318ec6583e3 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -71,18 +71,19 @@ function production(ctx) {
+   const askInput = (z, any, q, Dm) => { let left = q; if (any.length > 1) for (const [a, has] of byStock(z, any)) { const t = Math.min(left, has); if (t > 0) { Dm[a] = (Dm[a] ?? 0) + t; left -= t } }
+     if (left > 0) { const a = source(z, any); Dm[a] = (Dm[a] ?? 0) + left } }
+   // derived demand: final consumption, propagated backward through recipes (net of stock); drives value added and caps runs
+-  const pops = zonePopulations(ctx), need = {}, demand = {}, wanted = new Float64Array(nZ * nG)                // need[z][g] = net units still to be produced this turn; `wanted` = demand by index
++  const pops = zonePopulations(ctx), need = {}, demand = {}, wanted = new Float64Array(nZ * nG), asked = new Float64Array(nZ * nG)                // need[z][g] = net units still to be produced this turn; `wanted` = demand by index
+   S.zones.forEach((z, zi) => { const Dm = {}
+     const pop = pops[z] ?? 0
+     for (const tier of TIERS) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spread(ctx, S, zi, item, item.perCapita * pop)) Dm[g] = (Dm[g] ?? 0) + q
+     for (const [g, q] of Object.entries(ctx.scratch.mil[z] ?? {})) Dm[g] = (Dm[g] ?? 0) + q
+     need[z] = {}; demand[z] = Dm
++    for (const g in Dm) asked[zi * nG + gi(g)] -= Dm[g]                              // what the recipes ask = all demand less the final one
+     for (const tier of TIERS_DOWN) for (const [g, d, i] of byTier[tier] ?? []) {
+       const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n <= 1e-9) continue; need[z][g] = n
+       const runs = n / d.recipe.outQty; for (const inp of d.recipe.inputs) askInput(zi, inp.any, runs * inp.qty, Dm) }
+     for (const [g, , i] of byTier.semi ?? []) { const n = Math.max(0, (Dm[g] ?? 0) - S.total(zi, i)); if (n > 1e-9) need[z][g] = n }
+-    for (const g in Dm) { const i = gi(g); if (i !== undefined) wanted[zi * nG + i] = Dm[g] } })
+-  ctx.scratch.need = need; ctx.scratch.demand = demand
++    for (const g in Dm) { const i = gi(g); if (i !== undefined) { wanted[zi * nG + i] = Dm[g]; asked[zi * nG + i] = Math.max(0, asked[zi * nG + i] + Dm[g]) } } })
++  ctx.scratch.need = need; ctx.scratch.demand = demand; ctx.scratch.asked = asked
+   const scarcity = D.scarcityOf(ctx), signals = new Float64Array(nZ * nG), seen = new Int32Array(nZ * nG).fill(-1)      // a signal holds until a stock moves (`S.version`)
+   const signalAt = (z, g) => { const i = z * nG + g; if (seen[i] !== S.version) { seen[i] = S.version; signals[i] = scarcity(S.total(z, g), wanted[i]) } return signals[i] }
+   ctx.scratch.signal = (p, g) => signalAt(S.zoneAt[S.pi.get(p)], gi(g))
+@@ -201,8 +202,12 @@ function pricePass(ctx) {
+   zones.forEach((z, zi) => { const pop = pops[z] ?? 0
+     for (const tier of TIERS) for (const item of ctx.ruleset.consumption[tier] ?? []) for (const [g, q] of spread(ctx, S, zi, item, item.perCapita * pop)) Dm[zi * nG + S.gi.get(g)] += q })
+   for (const [z, m] of Object.entries(ctx.scratch.mil ?? {})) { const zi = S.zi.get(z); if (zi !== undefined) for (const [g, q] of Object.entries(m)) Dm[zi * nG + S.gi.get(g)] += q }
++  // What the workshops asked for this turn counts like the people's demand, and what they used up like stock: a zone whose workshops got all they asked for is in balance, one that ran out of Timber pays more for it and draws it in (kb, Prices).
++  const asked = new Float64Array(nZ * nG), used = new Float64Array(nZ * nG), weigh = ctx.ruleset?.tuning?.['price.workshops']?.value ?? 1
++  if (weigh > 0) { for (let i = 0; i < asked.length; i++) asked[i] = weigh * (ctx.scratch.asked?.[i] ?? 0)
++    for (const [z, rs] of Object.entries(ctx.state.economy.lastTrade?.used ?? {})) { const zi = S.zi.get(z); if (zi !== undefined) for (const gs of Object.values(rs)) for (const [g, q] of Object.entries(gs)) used[zi * nG + S.gi.get(g)] += weigh * q } }
+   const lvl = ctx.derive.economics.priceLevel(), scarcity = D.scarcityOf(ctx), base = names.map(g => ctx.ruleset.goods[g].baseValue), P = ctx.state.world.provinces
+-  const before = new Float64Array(nZ * nG), at = i => base[i % nG] * scarcity(have[i], Dm[i]) * lvl      // the price before the flows, kept up to date as goods move
++  const before = new Float64Array(nZ * nG), at = i => base[i % nG] * scarcity(have[i] + used[i], Dm[i] + asked[i]) * lvl      // the price before the flows, kept up to date as goods move
+   for (let z = 0; z < nZ; z++) for (let g = 0; g < n; g++) before[z * nG + g] = at(z * nG + g)
+   const owners = zones.map(z => P[zs[z][0]]?.owner ?? null), share = ctx.T('flow.share')
+   noteTaken(ctx); ctx.scratch.borderFlows = []; ctx.scratch.innerFlows = []; ctx.scratch.flows = []; ctx.state.economy.currentFlow = {}
+@@ -210,7 +215,7 @@ function pricePass(ctx) {
+     for (let gi = 0; gi < n; gi++) {                                     // cross-zone flows: one pass, capped by throughput
+       const up = before[za * nG + gi] <= before[zb * nG + gi], zl = up ? za : zb, zh = up ? zb : za, l = zl * nG + gi, h = zh * nG + gi
+       if (!(before[h] > before[l] * (1 + rough * access))) continue
+-      let surplus = Math.max(0, have[l] - Dm[l]); if (!(surplus > 0)) continue
++      let surplus = Math.max(0, have[l] + used[l] - Dm[l] - asked[l]); if (!(surplus > 0)) continue
+       const g = names[gi]; if (foreign) surplus *= exportable(ctx, owners[zl], g)
+       const lo = up ? a : b, hi = up ? b : a, origin = owners[zl], destination = owners[zh], toll = foreign || !origin ? 0 : D.internalRate(ctx, origin, g)
+       const cap = through * (ctx.derive.diplomacy?.tradeFactor(a, b, g) ?? 1) * (foreign ? (1 - rateOn(ctx, origin, destination, g, 'export')) * (1 - rateOn(ctx, destination, origin, g, 'import')) : toll > 0 ? 1 - toll * crossing(ctx, lo, hi) : 1)
+@@ -224,12 +229,12 @@ function pricePass(ctx) {
+         if (foreign) noteForeign(ctx, lo, hi, g, q)
+         if (foreign) ctx.scratch.borderFlows.push({ from: lo, to: hi, origin, destination, good: g, value: worth }) } } }
+   const wanted = {}, subsidised = ctx.scratch.subsidised ?? {}
+-  if (Object.keys(subsidised).length) for (let z = 0; z < nZ; z++) { const w = (wanted[owners[z]] ??= {}); for (let g = 0; g < n; g++) w[names[g]] = (w[names[g]] ?? 0) + Dm[z * nG + g] }
++  if (Object.keys(subsidised).length) for (let z = 0; z < nZ; z++) { const w = (wanted[owners[z]] ??= {}); for (let g = 0; g < n; g++) w[names[g]] = (w[names[g]] ?? 0) + Dm[z * nG + g] + asked[z * nG + g] }
+   const price = new Float64Array(nZ * nG), market = ctx.state.economy.lastMarket = {}      // @cache: the Economy workspace's Goods & Prices (rederivable)
+   for (let z = 0; z < nZ; z++) { const c = owners[z], row = market[zones[z]] = {}
+     for (let gi = 0; gi < n; gi++) { const g = names[gi], i = z * nG + gi, full = ctx.ruleset.goods[g].numeraire ? base[gi] * 1 * lvl : before[i], lot = subsidised[c]?.[g], cut = lot ? priceCut(ctx, lot, wanted[c][g], full) : 0      // a subsidy lowers what people pay (levers.js)
+-      price[i] = full - cut; row[g] = { stock: have[i], demand: Dm[i], price: price[i] }; if (cut > 0) row[g].cut = cut } }
+-  homePrices(ctx, S, (z, gi, more) => { const i = z * nG + gi, P0 = price[i]; return ctx.ruleset.goods[names[gi]].numeraire ? P0 : P0 * scarcity(have[i] + more, Dm[i]) / scarcity(have[i], Dm[i]) })
++      price[i] = full - cut; row[g] = { stock: have[i], demand: Dm[i], price: price[i] }; if (asked[i] > 0) { row[g].used = used[i]; row[g].asked = asked[i] } if (cut > 0) row[g].cut = cut } }
++  homePrices(ctx, S, (z, gi, more) => { const i = z * nG + gi, P0 = price[i]; return ctx.ruleset.goods[names[gi]].numeraire ? P0 : P0 * scarcity(have[i] + used[i] + more, Dm[i] + asked[i]) / scarcity(have[i] + used[i], Dm[i] + asked[i]) })
+   ctx.scratch.price = (g, z) => price[S.zi.get(z) * nG + S.gi.get(g)]      // final scarcity from post-flow balances; the numeraire's own scarcity is in price_level (flows above still follow it)
+ }
+ /** Goods granted in kind (Government grant, 2026-11-29) are eaten first: take from `cell.provision` over the item's alternatives, in order, up to `need`; returns the quantity taken. */
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index 1358513f4f9b0e9f2be5d72dfac5cf56aba17336..6daf3d0412700361fdeafdc818e3a9c04c4e78c0 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -106,8 +106,8 @@ const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost =
+     lost > 0.01 * M.normal ? `Without a subsidy the makers get ${pct(lost / M.normal)} less than the normal price of ${price(M.normal)}, because there is more than people buy.` : null,
+     N.made * v > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
+ const bandNote = (F, g) => { const N = F.goods[g], m = F.market[g]
+-  return [m ? `Market of the capital: ${num(m.stock)} for sale, ${num(m.demand)} wanted. You hold ${num(F.stock[g])}.` : `You hold ${num(F.stock[g])}.`, lackLine(N), fairLine(N),
+-    m && m.demand > m.stock ? `A ceiling under today’s price sells ${num(Math.min(F.stock[g], F.step * (m.demand - m.stock)))} from your stock a turn${F.stock[g] > 0 ? '' : ': buy some first'}.` : m && m.stock > m.demand ? `A floor over today’s price buys up to ${num(F.step * (m.stock - m.demand))} a turn, for ${num(F.cap)} at most over all goods.` : null] }
++  return [m ? `Market of the capital: ${num(m.stock)} for sale, ${num(m.demand)} wanted${m.asked > 0 ? `, ${num(m.asked)} asked by workshops during the turn` : ''}. You hold ${num(F.stock[g])}.` : `You hold ${num(F.stock[g])}.`, lackLine(N), fairLine(N),
++    m && m.lack > 0 ? `A ceiling under today’s price sells ${num(Math.min(F.stock[g], F.step * m.lack))} from your stock a turn${F.stock[g] > 0 ? '' : ': buy some first'}.` : m && m.spare > 0 ? `A floor over today’s price buys up to ${num(F.step * m.spare)} a turn, for ${num(F.cap)} at most over all goods.` : null] }
+ 
+ const grantTurns = V => Math.max(0, Math.round(Number(V.turns) || 0))
+ /** The order that goes with a grant, as the action takes it; null when the box is not ticked. By default it runs as long as the grant does. */
+diff --git a/tests/economics_workshop_demand.test.js b/tests/economics_workshop_demand.test.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..882ae83872c41e70eaaa6ee9aa5310cfbf425fdf
+--- /dev/null
++++ b/tests/economics_workshop_demand.test.js
+@@ -0,0 +1,29 @@
++// Prices and flows count what the workshops need (economics kb, Prices, 2026-12-29).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { balanceOf, scarcity } from '../src/modules/economics/derive.js'
++
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), rules = await readJson('data/ruleset.json'), sum = a => a.reduce((s, x) => s + x, 0), near = (a, b, m) => assert.ok(Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b)), `${m}: ${a} vs ${b}`)
++async function play(weight, turns = 2) { const rs = structuredClone(rules); rs.tuning['price.workshops'] = { value: weight }; const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), rs); for (let i = 0; i < turns; i++) await c.endTurn(); return c }
++const [on, off] = [await play(1), await play(0)], markets = c => Object.entries(c.state.economy.lastMarket).flatMap(([z, gs]) => Object.entries(gs).map(([g, m]) => ({ z, g, m })))
++
++test('balanceOf: a record without workshops is stock against demand', () => {
++  assert.deepEqual(balanceOf({ stock: 10, demand: 4, price: 1 }), { supply: 10, demand: 4, spare: 6, lack: 0 }); assert.deepEqual(balanceOf({ stock: 2, demand: 1, used: 5, asked: 9, price: 1 }), { supply: 7, demand: 10, spare: 0, lack: 3 })
++})
++test('the price follows people, armies and workshops against stock and what was used up', () => {
++  const ctx = on.viewCtx(), T = on.state.economy.lastTrade; let seen = 0
++  for (const { z, g, m } of markets(on)) { if (!(m.asked > 0)) continue; seen++
++    near(m.used, sum(Object.values(T.used[z] ?? {}).map(r => r[g] ?? 0)), `${g} used in ${z}`)
++    assert.ok(m.used <= m.asked * (1 + 1e-6) + 1e-6 || rules.goods[g].tier === 'raw', `${g} in ${z}`) }
++  assert.ok(seen > 0)
++  const [a, b] = ['Grain', 'Timber'].map(g => markets(on).filter(x => x.g === g && x.m.asked > 0)).flat().filter((x, i, l) => l.length > 1 && (i === 0 || i === l.length - 1)), s = x => scarcity(ctx, balanceOf(x.m).supply, balanceOf(x.m).demand)
++  near(a.m.price / b.m.price, rules.goods[a.g].baseValue * s(a) / (rules.goods[b.g].baseValue * s(b)), 'two prices stand to each other like base value times scarcity')
++})
++test('weight 0 gives the old rule: nothing is recorded, raw inputs look unwanted', () => {
++  assert.ok(markets(off).every(({ m }) => m.asked === undefined && m.used === undefined))
++  const mean = c => { const l = markets(on).filter(x => x.m.asked > 0 && rules.goods[x.g].tier === 'raw').map(x => c.state.economy.lastMarket[x.z]?.[x.g]?.price).filter(x => x > 0); return sum(l) / l.length }
++  assert.ok(mean(on) > mean(off))
++})

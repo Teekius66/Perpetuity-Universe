@@ -1,0 +1,285 @@
+diff --git a/data/ruleset.json b/data/ruleset.json
+index 9a74ab9bbc0feb2e08fb28341bdeb4b827ecc640..6388f4c61993098f376418ae560d8eeb1d1d67af 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -3246,7 +3246,11 @@
+    "status": "placeholder"
+   },
+   "ai.trade.minShare": {
+-   "value": 0.0001,
++   "value": 0.1,
++   "status": "settled"
++  },
++  "ai.trade.openAt": {
++   "value": 0.5,
+    "status": "placeholder"
+   },
+   "ai.peace.standstill": {
+diff --git a/kb/ai_diplomacy__kb.md b/kb/ai_diplomacy__kb.md
+index 2c958cd2dfa44b5ab95aee9b2f34f8d1a1bc5cf0..79cce91b8a71fe2025fe25de24b02e139dbb9c3a 100644
+--- a/kb/ai_diplomacy__kb.md
++++ b/kb/ai_diplomacy__kb.md
+@@ -72,7 +72,10 @@ The Decision Log is read as evidence (what has already been tried, what worked,
+ 17. **Review of alliances (2026-12-28, proposed).** Every 5 turns an AI Government looks at its alliances older than 10 turns and gives up the one that costs it most beyond its worth, one at a time and never during a shared war. Breaking it has the usual consequences.
+ 18. **War against a rival (2026-12-28, proposed).** Beside Rule 5, the AI attacks a rival across a land border when it holds a usable CB, the armies of all who would fight on its side clearly outweigh the others, 15 turns have passed since its last war, and not in the first 6 turns of a game. It starts no war in which its side is the weaker one.
+ 19. **Rebels abroad (2026-12-28, proposed).** The AI recognises rebels of its own Nation as before. It guarantees them, which is war with their Country at once, only when that Country is its rival, its side is not the weaker one, it is in no other war, and no other Country protects them.
+-20. **No empty trade offers (2026-12-29, designer).** The AI proposes a trade agreement only when it is expected to change something, judged by last turn's trade between the two: the tariffs no longer paid, and the goods that would newly cross the border. The offer is a Tariff Exemption or a Trade Agreement with real terms, whichever changes more, never a bare "cooperation". Two Countries that trade nothing get no such offer. The effect must be **at least 0.01% of what the proposing Country's people take in a turn** (all Wealth income of its cells, not its taxes; designer 2026-12-29). The expectation is an estimate: trade changes from turn to turn.
++20. **When a trade treaty is worth asking for (designer 2026-12-29; replaces the earlier thresholds).** One of two reasons is enough:
++   - **The trade is noticeable**: the trade the treaty is about comes to **10% or more of what the proposing Country's people take in a turn** (all Wealth income of its cells, not its taxes). **Proposed**: this counts the goods that cross between the two now and that the treaty frees from tariffs or eases, plus those that would newly cross. A treaty that changes nothing never counts.
++   - **People at the border go without**: cells of a border Region lack **50% or more** of their need for a good that a trade zone next door, in the other Country, has to sell (`economics__kb.md`, Shortages at the border). The AI then asks that no tariffs be taken on those goods; where no tariff stands in the way it asks for an easier market (half open).
++   For the first reason the offer is a Tariff Exemption, a Trade Agreement or, **only to a friend** (proposed), a completely open border, whichever is about the most trade; never a bare "cooperation". The amounts are estimates from last turn's trade.
+ 21. **Gifts and threats (2026-12-29, designer).** In treaty talks the AI adds an act of its own when the other side would not sign the bare offer and the act brings it round, provided the AI still wants the deal:
+    - a **gift** of goods, only from stores with enough to spare (**proposed**: at most a quarter of what a store holds beyond its own demand);
+    - a **threat**, only as the stronger side, toward a Country it does not like and that trades with it: an extra tariff first, an embargo if that is not enough. The stronger side may also ask that the other take **no tariffs on its goods**, with nothing in return.
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index 391459bc190db2b99dc3bc5ea422822b6e21971e..b9aaf3d8470fb7e628cc9f6ca8fbb848f31fdd84 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -253,6 +253,7 @@ AxisGrant = { axis, terms, scope }
+ 
+ - **Border openness (settled 2026-11-15, alpha shape)**: the trade axes also fix how open the border between two Countries is. **Openness** is a number in [0, 1], the **share of goods that can cross the border**: a Resource export ban closes one good, a TradeAccess embargo (or an Embargo action) closes every good, and a border with every good closed reads 0; an unrestricted border, or two provinces of one Country, read 1. It is symmetric between the two Countries and never stored. It says how freely goods cross; it no longer joins trade zones (designer, 2026-12-29). Only a border that treaties make **completely transparent** does: full trade access, every good free of tariffs on both sides, no imposed tariff and an openness of 1 (`economics__kb.md`, Trade-Zone Network). **Tariffs** will lower openness by their rate once designed (Action Catalogue, Trade); until then only embargoes and export bans do.
+ 
++- **Opening a border completely (designer 2026-12-29)**: one term of the talks gives full access (100%) and waives every tariff both ways. While it stands, with no embargo or special tariff between the two and both border policies fully open, the border is completely transparent and trade zones may grow across it (`economics__kb.md`, Trade-Zone Network). The same may be reached by separate treaties.
+ - **Agreed tariff ceilings (2026-12-27, designer: "all goods decreased to 1%", or each good by itself)**: a TradeAccess term may name a ceiling for all goods and other ceilings for single goods, binding both Countries or one of them. The tariff charged across that border is never above the ceiling, whatever the State tariff or an Impose Tariff act says. A newer agreement on ceilings between the same two Countries that binds the same side replaces the older one.
+   - A side that lowers its own tariffs more than the other side does values the agreement less, and the other way round **(confirmed 2026-12-27; size is a placeholder)**.
+ 
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 9481d72a3fd6637218fa2bd75711b30537380f74..6a185bf31708d14d54034b5ef9129535c19c9f01 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -352,6 +352,7 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
+ - **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties, better or worse for the rebels than now, secession, and complete surrender). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
+   - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
+   - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
++- **Trade terms** say which goods the people at either border lack and the other side sells, and what still stands in the way of a completely open border (2026-12-29).
+ - **Unilateral actions** (designer 2026-12-29): a box of its own below Terms you can add. Choose who does it and toward whom (the other side, or a third Country that matters to the deal), then tick acts as on the Foreign Action Screen. What is ticked for another pair stays in the draft. Not offered to rebels.
+ - **Provinces** (Peace Conference only): on a map or by Region, both ways; the land of a dependency is offered where its overlord may cede it. One button takes the whole land of the side, occupied or not, another all that is occupied (2026-12-27).
+ - **A beaten side** (`war__kb.md`, Rule 46b; 2026-12-27) is named at the top: it must accept any terms and cannot veto them. A beaten player is told the same and has no Leave.
+diff --git a/scenarios/alpha/tuning.defaults.json b/scenarios/alpha/tuning.defaults.json
+index de348c3cec8dd551f75b8f3cad13a1995ba95101..29341d50910d0f63acf646f5ebe9dec1061d4209 100644
+--- a/scenarios/alpha/tuning.defaults.json
++++ b/scenarios/alpha/tuning.defaults.json
+@@ -417,7 +417,8 @@
+ "price.smallState": {"value": 0.5, "status": "placeholder"},
+ "price.shelter": {"value": 1.2, "status": "placeholder"},
+ "price.overrun": {"value": 1, "status": "placeholder"},
+-"ai.trade.minShare": {"value": 0.0001, "status": "placeholder"},
++"ai.trade.minShare": {"value": 0.1, "status": "settled"},
++"ai.trade.openAt": {"value": 0.5, "status": "placeholder"},
+ "ai.peace.standstill": {"value": 8, "status": "placeholder"},
+ "civil.rebelWeight": {"value": 2.5, "status": "placeholder"},
+ "civil.surrender": {"value": 0.35, "status": "placeholder"},
+diff --git a/spec/ai_diplomacy__spec.md b/spec/ai_diplomacy__spec.md
+index 60c66b5f65a4f35354b126d946353a1c0285c9b3..1f4ebffe72d19c43a1af6f26fd192357a87f8727 100644
+--- a/spec/ai_diplomacy__spec.md
++++ b/spec/ai_diplomacy__spec.md
+@@ -93,7 +93,7 @@ Turn procedure (per non-player Country; the player is read as an ordinary B): `s
+ 11. **Fog.** Exact reads (`reads.js` is the single swap point for estimates).
+ 
+ 12. Treaty talks: `aiTalkOrders` (`src/modules/ai/aiTalks.js`), orders `openNegotiation`, `putTerm`, `withdrawNegotiation`; tuning `ai.talk.cooldown` (code default 4).
+-   Trade offers (Rule 20, 2026-12-29): `agreementEffect(ctx, a, b, terms) -> {tariffs, trade}` in `economics/agreement.js`, read from `lastTrade`, `currentFlow`, `lastMarket` and `zoneTrade`, shared across one planning pass; `worthTrading` (also `reads.worthTrading`, used by the candidates) compares it with `ai.trade.minShare` (0.0001) × `wealthIncome(ctx, me)` (sum of `economy.lastIncome[cell].total`; `economics/agreement.js`) and asks for more than 0. `offerFor` picks exemption or access at `ai.dip.trade.level`.
++   Trade offers (Rule 20, 2026-12-29): `agreementEffect -> {tariffs, trade}` and `agreementCover` (value of the flows a treaty eases + new trade; 0 without an effect) in `economics/agreement.js`, read from `lastTrade`, `currentFlow`, `lastMarket`, `zoneTrade`, shared across one planning pass; full access with a full exemption (`joins`) drops the friction and the capacity limit. `aiTalks.js`: `noticeable` = cover >= `ai.trade.minShare` (0.1, settled) × `wealthIncome(ctx, me)`; `wantsFrom(ctx, me, other) -> {tariffed, free}` from `derive.economics.borderShortages`; `relief` = `{exemption: 100, goods}` or `{access: ai.dip.trade.level}`; open border from regard `ai.trade.openAt` (0.5). `worthTrading` (also `reads.worthTrading`, used by the candidates) = either reason. Tests: `tests/fair_offers.test.js`.
+    Gifts and threats (Rule 21, 2026-12-29): `dealFor(ctx, me, other) -> [offer, act?]` in `aiTalks.js` (`offerFor` = its first term); `threatsFor`, `giftFor`, `openDoor` (`tariffCap: 0, of: other`). Two terms go by one `sendTerms`. Keys `ai.gift.share` 0.25, `ai.gift.margin` 0.05, `ai.threat.tariff` 30, `ai.threat.turns` 10. Tests: `tests/fair_offers.test.js`.
+ 15. Rivals: `aiRivalryOrders` (`ai/aiRivalry.js`, called from `aiRelationsOrders`), orders `imposeTariff`, `imposeSanction`, `denounceTreaty`; tuning `ai.rival.{tariff, turns, embargoAt, liftAt}`. `derivePosture` returns Dominate or Wary toward a rival; `rivalGate` in `config.js` orders its campaigns (Strike, Squeeze, Provoke).
+ 16. `rd.wants` (`wouldSign`) filters treaty and trade candidates; `aiTalkOrders` sorts partners by `regard`; `aiRelationsOrders` courts where `worthTo(me, c) > 0 ≥ worthTo(c, me)`.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index d1d777cfdbbcf1b29367ae67ba60b8782cc2d68a..58e8eb050e6e639a159bc181176ad053851fc052 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -182,6 +182,7 @@ income  = {total, sales, received, tax: {paid, due, market, wealth, ofIncome, of
+ ### Negotiation Screen (2026-12-25)
+ Code: `ui/views/negotiation.js` (`openTalks({with | war | id | peace}, {take})`), `client/negotiationScreen.js` (`talksDesk`, `negotiationOutlook`, `talkPartners`), `client/termCatalog.js` (`offers`), `client/termFacts.js`, `client/termWords.js`. Rewritten 2026-12-27. Tests: `tests/diplomacy_screens.test.js`; tried in Chromium on `elental`.
+ - **Offer** = `{id, group, name, doc, many?, missing?, fields(v), build(v) → term, read(term) → v | null}`; the only place that knows how a choice becomes a term. `read` serves **Change** on a term already on the table.
++- **2026-12-29, trade**: offer `openBorder` (`termCatalog.js`) = `{access: 100, exemption: 100}`, read before `exemption` and `access`; `termFacts` names the goods border people lack (`wantsFrom`) and a border policy that is not fully open.
+ - **2026-12-29**: `draft.acts = [{actor, target, items}]` and `draft.pair = {actor, target}` (the pair on show); `talksDesk().acts` = `{actor, target, actors, targets, offers, goods}`, offers from `actOffers` in the words of `client/actWords.js` (`plainAct`); drafted lines carry `uids`. `ui/views/talksPicker.js` (`openPicker`), columns `client/ties.js` (`byTie`); `openTalks` keeps its forms. `world.js` exports `warTab` and `peaceTab` for `military.js`. `namer(state).D` = the Diplomacy state, for the text of Act terms.
+ - **Draft** = `{items: [{uid, offer, values}], take, give, klass, remove, optional, sign}`, kept per counterpart in the view module. `talksDesk(client, {country, where, draft})` is pure: it lays the bundle on a copy of the table and returns lines with `blocked`, `holders` (own Veto), `refusal` (their Veto, informative), `weight`, `facts`, plus `before`/`after` approval, `effects`, `blocks`, `order`.
+ - Approval % = (satisfaction − walk-out) / `neg.walkoutGap` × 100, cut to 0–100.
+diff --git a/src/client/termCatalog.js b/src/client/termCatalog.js
+index 8bde06aaeeecaf78df1e18735c024357ef99aefd..0497212393c7c0656e35f2bf7f2c812fdfa31959 100644
+--- a/src/client/termCatalog.js
++++ b/src/client/termCatalog.js
+@@ -86,6 +86,7 @@ export function offers(ctx, n, me, N = x => x) {
+   if (isInternal(n)) return internalOffers(ctx, n)
+   const them = otherOf(n, me), peace = isPeace(n), third = thirdCountries(ctx, me, them), goods = Object.keys(ctx.ruleset.goods ?? {}), side = (l, doc) => [{ v: them, l: l(N(them)), doc }, { v: me, l: l('You') }]
+   const trade = (terms, v) => ({ kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms }], ...(v.duration > 0 ? { duration: v.duration } : {}) })
++  const whole = s => { const t = access(s); return !!t && t.access >= 100 && t.exemption >= 100 && !t.goods }
+   const access = s => s.kind === 'Cooperation' && s.axes?.find(g => g.axis === 'TradeAccess')?.terms
+   const against = { name: 'third', label: 'Against', type: 'choice', options: third.map(c => ({ v: c, l: N(c) })), def: third[0] }
+   const demand = (id, axis, name, doc, fields = () => []) => ({ id, group: 'Demands', name, doc, fields, build: v => ({ kind: 'Demand', axes: axisSpec(axis, v) }), read: s => (s.kind === 'Demand' && s.axes?.every(g => g.axis === axis) ? readAxes(s.axes) : null) })
+@@ -95,6 +96,8 @@ export function offers(ctx, n, me, N = x => x) {
+         { name: 'caps', label: 'Highest tariff', type: 'goods', max: 100, unit: '%', def: { all: 1, by: {} } }, DURATION],
+       build: v => trade({ tariffCap: v.caps.all, ...(Object.keys(v.caps.by).length ? { goodCaps: v.caps.by } : {}), ...(v.who === 'both' ? {} : { of: v.who }) }, v),
+       read: s => { const t = access(s); return t && (typeof t.tariffCap === 'number' || t.goodCaps) ? { who: t.of ?? 'both', caps: { all: t.tariffCap ?? 100, by: { ...t.goodCaps } }, duration: s.duration ?? 0 } : null } },
++    { id: 'openBorder', group: 'Trade', name: 'Open the border completely', doc: 'No tariffs either way and full access: the trade zones on both sides can grow into one market with one price.', fields: () => [DURATION],
++      build: v => trade({ access: 100, exemption: 100 }, v), read: s => (whole(s) ? { duration: s.duration ?? 0 } : null) },
+     { id: 'exemption', group: 'Trade', name: 'Waive tariffs', doc: 'Both sides drop a share of whatever tariffs they set, now and later.', fields: () => [{ name: 'share', label: 'Share waived', type: 'number', min: 1, max: 100, step: 1, def: 100, unit: '%' }, { name: 'only', label: 'Only these goods', type: 'ticks', options: goods.map(g => ({ v: g, l: g })), def: [], doc: 'Nothing ticked = every good.', long: true }, DURATION],
+       build: v => trade({ exemption: v.share, ...(v.only.length ? { goods: v.only } : {}) }, v), read: s => { const t = access(s); return t?.exemption ? { share: t.exemption, only: t.goods ?? [], duration: s.duration ?? 0 } : null } },
+     { id: 'market', group: 'Trade', name: 'Open the markets', doc: 'Merchants carry goods over the border for a smaller gain in price, so more is traded.', fields: () => [{ name: 'share', label: 'How open', type: 'number', min: 1, max: 100, step: 1, def: 100, unit: '%' }, DURATION],
+diff --git a/src/client/termFacts.js b/src/client/termFacts.js
+index 54d6b953cab74dae20b478013633a969533612aa..266a3a574de228a6f7a93c75fc7edfdac20ef1bd 100644
+--- a/src/client/termFacts.js
++++ b/src/client/termFacts.js
+@@ -9,6 +9,7 @@ import { SPHERE } from './termWords.js'
+ import { onMap } from '../modules/countries/lifecycle.js'
+ import { landOf, otherOf } from '../modules/diplomacy/negotiation.js'
+ import { pairTrade } from './termCatalog.js'
++import { wantsFrom } from '../modules/ai/aiTalks.js'
+ import { actTarget, actWeight } from '../modules/diplomacy/actTerms.js'
+ import { concessionValue, leavingLand } from '../modules/war/internal.js'
+ import { commitmentParts, keepOf } from '../modules/diplomacy/rivalry.js'
+@@ -75,10 +76,13 @@ export function termFacts(ctx, n, spec, by, me, N) {
+   if (trade?.embargo) for (const c of [me, them]) { const s = stopped(ctx, c, trade.embargo, spec.axes); add(`${side(c)}: trade with ${N(trade.embargo)}`, s.total, s.total - s.value) }
+   else if (typeof trade?.tariffCap === 'number' || trade?.goodCaps) { for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), pct(tariffRate(ctx, c, o) - ceilingCut(ctx, c, o, trade)), '%')
+     notes.push('Tariffs may still be lower than the limit. Cheaper crossing means more goods and less income from the border.') }
++  else if (trade?.access >= 100 && trade.exemption >= 100 && !trade.goods) { for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), 0, '%'); add('Open market between you', pct(tradeAccess(ctx, me, them)), 100, '%')
++    const shut = [me, them].filter(c => (ctx.state.admin?.governments?.[c]?.borderPolicy ?? 1) < 1); notes.push('Your trade zones can then grow over the border into one market, so prices become the same on both sides.', shut.length ? `This needs a fully open border policy, which ${shut.map(c => (c === me ? 'you do' : `${N(c)} does`)).join(' and ')} not have now.` : 'An embargo, or a special tariff between you, closes it again.') }
+   else if (trade?.exemption) { const x = Math.max(tariffExemption(ctx, me, them), trade.goods ? 0 : trade.exemption / 100), cut = r => (trade.goods ? r * (1 - trade.goods.length / Object.keys(ctx.ruleset.goods).length * trade.exemption / 100) : tariffExemption(ctx, me, them) < 1 ? r / (1 - tariffExemption(ctx, me, them)) * (1 - x) : 0)
+     for (const [c, o] of [[me, them], [them, me]]) add(`${side(c)}: average tariff on ${o === me ? 'your' : `${N(o)}\u2019s`} goods`, mean(c, o), Math.round(cut(mean(c, o)) * 10) / 10, '%'); notes.push('It also covers tariffs set later.') }
+   else if (trade?.access) { const now = pct(tradeAccess(ctx, me, them)); add('Open market between you', now, Math.max(now, trade.access), '%'); notes.push('Smaller price differences are enough to move goods, so prices on both sides come closer.') }
+   else if (spec.kind === 'Cooperation') notes.push('No number changes by itself. The people of both sides see a friendly treaty, which makes later ones easier to accept.')
++  if (trade && !trade.embargo) for (const [c, o] of [[me, them], [them, me]]) { const w = wantsFrom(ctx, c, o), list = [...w.tariffed, ...w.free]; if (list.length) notes.push(`${c === me ? 'Your people' : `The people of ${N(c)}`} at the border lack goods that ${o === me ? 'you sell' : `${N(o)} sells`}: ${list.slice(0, 4).join(', ')}${list.length > 4 ? ` and ${list.length - 4} more` : ''}.`) }
+   if (spec.kind === 'Sanction') { const s = stopped(ctx, by, other, spec.axes); add('Trade between you', s.total, s.total - s.value); notes.push('Their markets lose your goods, and yours lose theirs.') }
+   if (spec.kind === 'Demand') { const f = axisFacts(ctx, spec.axes, other, by, N); rows.push(...f.rows); notes.push(...f.notes) }
+   if (spec.kind === 'Dependency') { const S = spec.overlord === by ? other : by, f = axisFacts(ctx, spec.axes ?? [], S, spec.overlord, N); rows.push(...f.rows); notes.push(...f.notes, `Attacking ${N(S)} or breaking the treaty gives a strong cause for war.`) }
+diff --git a/src/client/termWords.js b/src/client/termWords.js
+index 27553fa6ffa06a393912699339e98a39107f8cdf..877bc00a920d112e1369a80265ace12f0f6cd143 100644
+--- a/src/client/termWords.js
++++ b/src/client/termWords.js
+@@ -47,6 +47,7 @@ export function termText(spec, by, other, N) {
+   if (spec.kind === 'Cede') return `${N(spec.recipient === by || spec.onBehalf ? other : by)} cedes ${N(spec.province)} to ${N(spec.recipient)}`
+   if (spec.kind === 'Cooperation') { const t = spec.axes?.find(g => g.axis === 'TradeAccess')?.terms
+     if (t?.embargo) return `${both} stop ${embargo(t)} with ${N(t.embargo)}${time}`
++    if (t?.access >= 100 && t.exemption >= 100 && !t.goods) return `${both} open their border completely to trade, without tariffs${time}`
+     if (t?.access) return `${both} open ${t.access}% of their markets to each other${time}`
+     if (t?.exemption) return `${both} waive ${t.exemption}% of the tariffs on ${t.goods ? `each other's ${listed(t.goods)}` : `each other's goods`}${time}`
+     if (typeof t?.tariffCap === 'number' || t?.goodCaps) { const who = t.of ? `${N(t.of)} takes` : `${both} take`, own = perGood(t.goodCaps)
+diff --git a/src/modules/ai/aiTalks.js b/src/modules/ai/aiTalks.js
+index e5be85912e4c9aef4461d2f415e5fa20f475c2d4..626ddedf11a7ee9f9b242e6b327c501e2314d7d0 100644
+--- a/src/modules/ai/aiTalks.js
++++ b/src/modules/ai/aiTalks.js
+@@ -1,6 +1,6 @@
+ // ai/aiTalks.js — AI Countries open treaty talks (ai_diplomacy__kb, Treaty talks, confirmed 2026-12-15; spec: ai_diplomacy__spec.md). Opt-in with AI-Diplomacy.
+ // Same orders as a player: `openNegotiation`, then on a later turn `putTerm` (the session id exists only once opened). Sign-off and walk-out are Diplomacy's step 7.
+-// A trade offer is a Tariff Exemption or a Trade Agreement, whichever would change more, and is made only when it would change something (kb Rule 20).
++// A trade offer is a Tariff Exemption or a Trade Agreement, or a completely open border, and is made only when the trade is noticeable or people at the border lack goods (kb Rule 20).
+ // An AI Country keeps at most one talk of its own open. It offers only what it would sign itself and, to another AI, what the other would sign too.
+ import { approves } from '../../kernel/stance.js'
+ import { satisfaction, tableOf, checkTerm, hooks } from '../diplomacy/negotiation.js'
+@@ -9,31 +9,43 @@ import { regard } from '../diplomacy/rivalry.js'
+ import { actConsent } from '../diplomacy/actTerms.js'
+ import { turnIncome } from '../diplomacy/confederation.js'
+ import { ceilingCut } from '../diplomacy/tradeActs.js'
+-import { agreementWorth, tradesWith, wealthIncome } from '../economics/agreement.js'
++import { balanceOf } from '../economics/derive.js'
++import { agreementCover, tradesWith, wealthIncome } from '../economics/agreement.js'
+ 
+-export const AI_TALK_DEFAULTS = { 'ai.talk.cooldown': 4, 'ai.trade.minShare': 0.0001, 'ai.gift.share': 0.25, 'ai.gift.margin': 0.05, 'ai.threat.tariff': 30, 'ai.threat.turns': 10, 'ai.dip.trade.level': 50, 'ai.dip.trade.duration': 10 }
++export const AI_TALK_DEFAULTS = { 'ai.talk.cooldown': 4, 'ai.trade.minShare': 0.1, 'ai.trade.openAt': 0.5, 'ai.gift.share': 0.25, 'ai.gift.margin': 0.05, 'ai.threat.tariff': 30, 'ai.threat.turns': 10, 'ai.dip.trade.level': 50, 'ai.dip.trade.duration': 10 }
+ const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_TALK_DEFAULTS[k]
+ export const OFFERS = [{ kind: 'Alliance', tier: 'Defensive', axes: [] }, { kind: 'Alliance', tier: 'BenevolentNeutrality', axes: [] }, { kind: 'Cooperation' }, { kind: 'Cooperation', oneSided: true }]
+ const gov = country => ({ kind: 'government', country })
+ const atWar = (ctx, x, y) => ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(x) && [w.a, w.b].includes(y))
+ 
+-/** Is this effect (Wealth a turn) enough for `me` to propose an agreement: at least `ai.trade.minShare` of what its people take in a turn, and more than nothing? */
+-const enough = (ctx, me, worth) => worth > 0 && worth >= key(ctx, 'ai.trade.minShare') * wealthIncome(ctx, me)
+-export const worthTrading = (ctx, me, other, terms) => enough(ctx, me, agreementWorth(ctx, me, other, terms))
+-/** The trade agreement that would change most between the two, or null when none would change anything worth the talk. */
++/** Is the trade such an agreement is about noticeable for the Government of `me`: at least `ai.trade.minShare` (10%) of what its people take in a turn? (kb Rule 20) */
++const noticeable = (ctx, me, other, terms) => { const c = agreementCover(ctx, me, other, terms); return c > 0 && c >= key(ctx, 'ai.trade.minShare') * wealthIncome(ctx, me) }
++/** The goods people at the border of `me` lack by half or more and `other` sells next door: {tariffed: those a tariff stands on, free: the others}. */
++export function wantsFrom(ctx, me, other) {
++  const tariffed = new Set(), free = new Set()
++  for (const r of ctx.derive.economics?.borderShortages?.(me) ?? []) for (const s of r.sellers) if (s.country === other) (s.export + s.import > 0 ? tariffed : free).add(s.good)
++  return { tariffed: [...tariffed].sort(), free: [...free].sort() } }
++/** What `me` asks of `other` for those people: no tariffs on the goods they lack; where none stand in the way, an easier market. null when there is nothing to ask. */
++function relief(ctx, me, other) {
++  const w = wantsFrom(ctx, me, other), level = key(ctx, 'ai.dip.trade.level'); if (w.tariffed.length) return { exemption: 100, goods: w.tariffed }
++  return w.free.length && (ctx.derive.diplomacy?.tradeAccess?.(me, other) ?? 0) * 100 < level ? { access: level } : null }
++export const worthTrading = (ctx, me, other, terms) => { if (noticeable(ctx, me, other, terms)) return true
++  const r = relief(ctx, me, other); return !!r && (terms.exemption > 0 ? !!r.exemption : !!r.access) }
++/** The trade agreement `me` wants with `other`: the one about the most trade, when that is noticeable (a border completely open only with a friend); else relief for people at the border who lack goods. null when neither holds. */
+ function tradeOffer(ctx, me, other) {
+-  const level = key(ctx, 'ai.dip.trade.level'), best = [{ exemption: level }, { access: level }].map(terms => [terms, agreementWorth(ctx, me, other, terms)]).sort((x, y) => y[1] - x[1])[0]
+-  return enough(ctx, me, best[1]) ? { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms: best[0] }], duration: key(ctx, 'ai.dip.trade.duration') } : null }
++  const level = key(ctx, 'ai.dip.trade.level'), friend = regard(ctx, me, other) >= key(ctx, 'ai.trade.openAt'), best = [...(friend ? [{ exemption: 100, access: 100 }] : []), { exemption: level }, { access: level }].map(terms => [terms, agreementCover(ctx, me, other, terms)]).sort((x, y) => y[1] - x[1])[0]
++  const terms = noticeable(ctx, me, other, best[0]) ? best[0] : relief(ctx, me, other)
++  return terms && { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms }], duration: key(ctx, 'ai.dip.trade.duration') } }
+ 
+ /** What the stronger wants from a neighbour it does not court: no tariffs on its goods, with nothing in return. null when the other takes none, or when it would change too little. */
+ function openDoor(ctx, me, other) {
+   const terms = { tariffCap: 0, of: other }
+-  return hooks.stronger(ctx, me, other) === me && ceilingCut(ctx, other, me, terms) > 0 && enough(ctx, me, agreementWorth(ctx, me, other, { exemption: 100 })) ? { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms }], duration: key(ctx, 'ai.dip.trade.duration') } : null }
++  return hooks.stronger(ctx, me, other) === me && ceilingCut(ctx, other, me, terms) > 0 && (noticeable(ctx, me, other, { exemption: 100 }) || wantsFrom(ctx, other, me).tariffed.length > 0) ? { kind: 'Cooperation', cooperation: ['Trade'], axes: [{ axis: 'TradeAccess', terms }], duration: key(ctx, 'ai.dip.trade.duration') } : null }
+ /** A gift of goods that `me` has to spare and that would win `other` over: `need` = how much its readiness lacks. null when no store of `me` holds enough. */
+ function giftFor(ctx, me, other, need) {
+   const E = ctx.state.economy, P = ctx.state.world.provinces, worth = (need + key(ctx, 'ai.gift.margin')) * turnIncome(ctx, other); let best = null
+   for (const from in E?.warehouses ?? {}) { const M = E.lastMarket?.[from]; if (P[from]?.owner !== me || !M) continue
+-    for (const good in E.warehouses[from].stock ?? {}) { const m = M[good], spare = E.warehouses[from].stock[good] - (m?.demand ?? 0); if (!(m?.price > 0) || !(spare > 0)) continue
++    for (const good in E.warehouses[from].stock ?? {}) { const m = M[good], spare = m ? Math.min(E.warehouses[from].stock[good], balanceOf(m).spare) : 0; if (!(m?.price > 0) || !(spare > 0)) continue
+       const qty = Math.ceil(worth / m.price), share = qty / spare; if (share <= key(ctx, 'ai.gift.share') && (!best || share < best.share)) best = { share, params: { to: other, from, good, qty } } } }
+   return best && { kind: 'Act', actor: me, axes: [], act: { type: 'grantFacilitation', params: best.params } } }
+ /** What `me` could threaten `other` with: only the stronger of the two, only toward someone it does not like, and only when there is trade to stop. The milder threat first. */
+diff --git a/src/modules/economics/agreement.js b/src/modules/economics/agreement.js
+index 0bf1d74be4eb8cf26ebea5836a7fc103346c954a..0700412fb88e7683873b8ebda1feb52b0c1524f6 100644
+--- a/src/modules/economics/agreement.js
++++ b/src/modules/economics/agreement.js
+@@ -22,22 +22,26 @@ export function wealthIncome(ctx, country) {
+     return out }).get(country) ?? 0 }
+ 
+ /** `terms` as in a Trade Agreement (`access`, 0-100) or Tariff Exemption (`exemption`, 0-100, optional `goods`). {tariffs: what traders would no longer pay, trade: the worth of the goods that would newly cross}. Both 0 for two Countries that traded nothing with each other: where no goods go now, an agreement alone does not start them. */
+-export function agreementEffect(ctx, a, b, terms = {}) {
+-  const none = { tariffs: 0, trade: 0 }, x = borderTrade(ctx).get(pairOf(a, b)); if (!x) return none
++export const agreementEffect = (ctx, a, b, terms) => { const { tariffs, trade } = weigh(ctx, a, b, terms); return { tariffs, trade } }
++/** The trade such an agreement is about, in Wealth a turn: what crosses now and would be freed or eased by it, and what would newly cross. 0 when it changes nothing. */
++export const agreementCover = (ctx, a, b, terms) => { const w = weigh(ctx, a, b, terms); return w.tariffs + w.trade > 0 ? w.moved + w.trade : 0 }
++function weigh(ctx, a, b, terms = {}) {
++  const none = { tariffs: 0, trade: 0, moved: 0 }, x = borderTrade(ctx).get(pairOf(a, b)); if (!x) return none
+   const covers = g => !terms.goods || terms.goods.includes(g), freed = clamp01((terms.exemption ?? 0) / 100), D = ctx.derive.diplomacy, held = D?.tradeAccess?.(a, b) ?? 0, open = Math.max(held, clamp01((terms.access ?? 0) / 100))
+   // of what is charged now, an exemption leaves (1 - new) / (1 - old)
+   const left = g => { const old = D?.tariffExemption?.(a, b, g) ?? 0; return covers(g) && freed > old ? (1 - freed) / (1 - old) : 1 }, pass = (from, to, g, k = 1) => (1 - k * rateOn(ctx, from, to, g, 'export')) * (1 - k * rateOn(ctx, to, from, g, 'import'))
+-  let tariffs = 0, trade = 0
++  const joins = (terms.access ?? 0) >= 100 && ((terms.exemption ?? 0) >= 100 || terms.tariffCap === 0) && !terms.goods && !terms.goodCaps && !terms.of      // the border goes: one market, so neither its roughness nor its capacity holds goods back (Diplomacy, openBorder)
++  let tariffs = 0, trade = 0; const eased = new Set()
+   if (freed > 0) for (const f of x.flows) { const k = left(f.good); if (k === 1) continue
+-    tariffs += f.value * (1 - k) * (rateOn(ctx, f.from, f.to, f.good, 'export') + rateOn(ctx, f.to, f.from, f.good, 'import'))
++    eased.add(f); tariffs += f.value * (1 - k) * (rateOn(ctx, f.from, f.to, f.good, 'export') + rateOn(ctx, f.to, f.from, f.good, 'import'))
+     if (f.edge) { const now = pass(f.from, f.to, f.good), cap = throughputCap(ctx, ...f.edge) * (D?.tradeFactor?.(...f.edge, f.good) ?? 1) * now; if (cap > 0 && f.qty >= cap * 0.99) trade += f.value * (pass(f.from, f.to, f.good, k) / now - 1) } }      // the border was full: lower tariffs let more through
+   if (open > held && x.flows.length) for (const [y, z] of x.edges) { const M = ctx.state.economy.lastMarket, rough = friction(ctx, y, z), through = throughputCap(ctx, y, z)
+     for (const good of Object.keys(M?.[y] ?? {})) {
+-      const up = M[y][good].price <= (M[z]?.[good]?.price ?? 0), lo = up ? M[y][good] : M[z]?.[good], hi = up ? M[z]?.[good] : M[y][good]; if (!lo || !hi || !(hi.price > lo.price * (1 + rough * (1 - open))) || hi.price > lo.price * (1 + rough * (1 - held))) continue      // a wider gap moves goods without the agreement; what stays put then is held back by something else
+-      const [from, to] = (up ? [y, z] : [z, y]).map(p => ctx.state.world.provinces[p].owner), cap = through * (D?.tradeFactor?.(y, z, good) ?? 1) * pass(from, to, good)
++      const up = M[y][good].price <= (M[z]?.[good]?.price ?? 0), lo = up ? M[y][good] : M[z]?.[good], hi = up ? M[z]?.[good] : M[y][good]; if (!lo || !hi || !(hi.price > lo.price * (1 + rough * (1 - open))) || (!joins && hi.price > lo.price * (1 + rough * (1 - held)))) continue      // a wider gap moves goods without the agreement; what stays put then is held back by something else
++      const [from, to] = (up ? [y, z] : [z, y]).map(p => ctx.state.world.provinces[p].owner), cap = joins ? balanceOf(hi).demand : through * (D?.tradeFactor?.(y, z, good) ?? 1) * pass(from, to, good)
+       trade += Math.min(cap, balanceOf(lo).spare * ctx.T('flow.share')) * lo.price } }
+-  return { tariffs, trade } }
+-/** The same as one number. */
+-export const agreementWorth = (ctx, a, b, terms) => { const e = agreementEffect(ctx, a, b, terms); return e.tariffs + e.trade }
++  if (open > held && trade > 0) for (const f of x.flows) eased.add(f)
++  let moved = 0; for (const f of eased) moved += f.value
++  return { tariffs, trade, moved } }
+ /** Did goods cross between the two last turn? */
+ export const tradesWith = (ctx, a, b) => !!borderTrade(ctx).get(pairOf(a, b))?.flows.length
+diff --git a/tests/fair_offers.test.js b/tests/fair_offers.test.js
+index 3193f53e60d7ba9816b2fbe901f1ab5c1db2683f..6ca64b3c47e6d2aa161f2e6422cca9b734b39c4a 100644
+--- a/tests/fair_offers.test.js
++++ b/tests/fair_offers.test.js
+@@ -28,8 +28,8 @@ test('a tariff exemption is worth what the traders no longer pay; without trade
+ test('an AI Country offers a trade agreement with real terms, and none where it would change nothing', () => {
+   const offer = offerFor(mk(), 'A', 'B'); assert.deepEqual([offer.kind, offer.axes[0].axis, offer.axes[0].terms, offer.duration], ['Cooperation', 'TradeAccess', { exemption: 50 }, 10])
+   assert.equal(offerFor(mk({ qty: 0 }), 'A', 'B'), null); 
+-  const rich = total => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total } }; c.derive.worldmap = { regionOwner: () => 'A' }; return offerFor(c, 'A', 'B') }      // the exemption frees 40 Wealth a turn
+-  assert.ok(rich(400000), '0.01% of what the people of A take in'); assert.equal(rich(410000), null, 'less than 0.01%'); assert.equal(offerFor(mk(), 'A', 'C'), null)
++  const rich = total => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total } }; c.derive.worldmap = { regionOwner: () => 'A' }; return offerFor(c, 'A', 'B') }      // the exemption eases a trade of 200 Wealth a turn
++  assert.ok(rich(2000), '10% of what the people of A take in'); assert.equal(rich(2100), null, 'less than 10%'); assert.equal(offerFor(mk(), 'A', 'C'), null)
+ })
+ test('Dependency without any demand: refused by a Country that nobody threatens, accepted for shelter from a stronger neighbour, not from a distant or distrusted overlord', () => {
+   const p = { kind: 'Dependency', overlord: 'A', from: 'A', to: 'B', subject: 'B', axes: [] }, signs = o => wouldSign(mk(o), 'B', p)
+@@ -53,3 +53,8 @@ test('a threat is carried out when the other side leaves, and dropped when the d
+   const n = () => ({ id: 'n1', kind: 'treaty', state: 'open', a: 'A', b: 'B', terms: { a: [T], b: [] }, accepted: { a: true, b: false } })
+   withdraw(ctx, n(), 'A', 'withdrawn'); assert.deepEqual(done, [], 'the one who threatened left'); withdraw(ctx, n(), 'B', 'withdrawn'); assert.deepEqual(done, ['imposeTariff'])
+ })
++test('people at the border who lack what the neighbour sells: no tariffs on those goods, or an easier market where none stand in the way; a friend with much trade gets a border completely open', () => {
++  const lacking = (s, o = {}) => { const c = mk(); c.state.polity.cells.x = { region: 'r' }; c.state.economy.lastIncome = { x: { total: 1e6 } }; c.derive.worldmap = { regionOwner: () => 'A' }; c.derive.economics = { borderShortages: x => (x === 'A' ? [{ sellers: [{ country: 'B', good: 'Cloth', export: 0, import: 0, ...s }] }] : []) }; Object.assign(c.derive.diplomacy, o); return offerFor(c, 'A', 'B')?.axes[0].terms ?? null }
++  assert.deepEqual(lacking({ import: 0.3 }), { exemption: 100, goods: ['Cloth'] }); assert.deepEqual(lacking({}), { access: 50 }); assert.equal(lacking({}, { tradeAccess: () => 0.5 }), null, 'the market is that open already'); assert.equal(lacking({ country: 'C' }), null, 'another Country sells it')
++  const friend = mk(); friend.ruleset.tuning['ai.trade.openAt'] = { value: -9 }; assert.deepEqual(offerFor(friend, 'A', 'B').axes[0].terms, { exemption: 100, access: 100 })
++})

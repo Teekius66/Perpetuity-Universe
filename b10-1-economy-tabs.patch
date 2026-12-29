@@ -1,0 +1,138 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index e1f319b0f4198aee7e77591b0fd53192b7819809..baddb7ed088996f8368e7e30e46780cf796f21ca 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -66,7 +66,7 @@ Workspace ∈ { Map, Apparatus, Polity, Economy, World }          // Apparatus b
+ Map       — lens picker; renderings: map | regions | table | detail
+ Apparatus — C/C/O pools, Control/Observation Allocation, Emergency Powers, propaganda draws
+ Polity    — tabs: Questions | Estates | Nations | Laws | Government
+-Economy   — Pools | Goods & Prices | Trade | Trade Zones | Flow | Ledger & Credit | Money
++Economy   — Pools | Goods & Prices (Balance | Supply & Demand | Trade) | Flow | Ledger & Credit | Money
+ World     — tabs: Countries | Relations | Treaties | War
+ ```
+ Every non-Map workspace scrolls vertically; horizontal scroll is exclusive to
+@@ -419,12 +419,12 @@ per-turn cost, Government propaganda draw on Coordination, audit/investigation
+ events, border/customs policy, the order/administration split of Control, a shortcut to open debates.
+ 
+ **Economy** — Pools: 20 pools as stacked bars across production/admin/army with
+-the claim priority stack; Goods & Prices: Balance, Supply & Demand (below); Trade (below); Trade Zones:
+-zone map, edge `throughput_cap`/`current_flow`, tariffs; Flow: the flow view;
++the claim priority stack; Goods & Prices: Balance, Supply & Demand, Trade (below; Trade is a subtab here and the
++Trade Zones tab is removed, its information being in Trade, designer 2026-12-28); Flow: the flow view;
+ Ledger & Credit: spending Allocation Dial (floors = upkeep, surplus to discretionary, reserve floor, sink = keep), Borrow/Default drafts, obligation records, net position;
+ Money: `price_level`, fineness per issuer, Mint draft.
+ 
+-**Goods & Prices (2026-12-27)**, two tabs, all for the last turn:
++**Goods & Prices (2026-12-27)**, three subtabs (Trade has its own block below), all for the last turn:
+ - *Balance*: per good the stock with the balance (production minus demand) in brackets, green for a surplus and red for a shortage; production; demand; the balance again as its own column; average price. Demand = what people spent and lacked + what workshops used up + what armies asked for. Clicking a good opens it in the other tab. It has the same good filter, Regions and minimap as Supply & Demand, and they share what is picked (2026-12-27, replaces the province or Region picked on the map).
+ - *Supply & Demand* (reworked by the designer 2026-12-27):
+   - The **good filter** (a good or all goods) and what the details are listed by (cell, Nation, Estate, Region) stay fixed at the top of the page.
+@@ -436,7 +436,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ - State of a need **(limits proposed)**: decent from 95% met, short from 50%, below that starvation (subsistence) or severe shortage (comfort, luxury).
+ - What the game does not record is said on the screen. One figure is worked out instead and labelled so: trade between Countries inside a zone they share (Economics, Trade-Zone Edges).
+ 
+-**Trade (designer 2026-12-27)**, tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
++**Trade (designer 2026-12-27)**, the third subtab of Goods & Prices (2026-12-28), tables in the left half of the screen and a map in the right half, all for the last turn; the good filter is the one of Supply & Demand:
+ - *Stock*: a short table per good and nothing more: amount traded within trade zones, between the Country's own zones, export, import, average price. Traded within a zone = what was spent there less what arrived from other zones and Countries.
+ - *Internal trade*: good, from zone, to zone, amount, worth, price at both ends, local tariff (%), tariffs paid, and the cells that receive them.
+ - *External trade*: each good once per pair of Countries, from the one that sends more: its export, its import and the balance (green in the player's favour, red in the other's), prices, export, import and local tariff (%), tariffs paid both ways, the Countries and cells that receive them, and the zones it went through.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index efda6515550d4821e42a2ee903373a5f22101c4a..ab9e52800a505ceabe5acd77b607c6aace692fdf 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -246,8 +246,8 @@ slate(country) = derive.administration.slate(country) + {heldShare, controlSuppl
+ ```
+   Every number comes from the `slate` readout (Rule 4); the card computes nothing. **Not in code**: a Threshold Meter or above/below line drawn for the slate, the agenda holders' shares per assembly as bars, the answer a debate votes on and its vote tally (the `proposeAnswer` form exists, the display does not), a cost preview for Persuade.
+ - **Apparatus — Emergency Powers card (2026-11-29, `src/ui/views/apparatus.js`)**: reads `slate.emergency` (`derive.administration.emergency(country)`: `{active: false, …factors}` or `{active: true, magnitude, control, coordination, observation, addresses, severity, acceptance, costPerTurn}`). Active: rows Relative Control boost, Control ×, Coordination ×, Observation ×, Needs answered (or `—`), Crisis severity, Mean acceptance, Legitimacy cost per turn (a number prints `—` if the readout is not numeric); inactive: "Not declared". Buttons: Declare Emergency Powers (or Replace the declaration) opens `declareEmergencyPowers`; Lift (shown only while active) opens `liftEmergencyPowers`. Not in code: a preview of the legitimacy cost before declaring.
+-- **Economy**: `economy` readout (pools total/committed/free, goods × zones with stock/demand/price, zones, zone edges with cap and `cross`, price level, coinage, obligations, Ledger) rendered by `views/economy.js` (**not read**; the kb's six tabs and the Flow diagram are not verified). **The readout's `obligations` list only obligations that involve one of the Country's cells (re-read 2026-12-08), so the Government's own `gov:<country>` debts are not in it**; the coinage has an `issuers` record since 2026-11-29: whether the view copes was not checked. The Government's sell / grant / Mint / Borrow / Default drafts are in the Draft menu (since 2026-12-01; Default since 2026-12-07), not on this view (the kb's Ledger & Credit tab would hold the Borrow/Default drafts and the obligation records).
+-- **Economy — Goods & Prices and Trade (2026-12-27, `ui/views/goods.js`, `ui/views/trade.js`, `ui/minimap.js`, `ui/trademap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: tabs Balance and Supply & Demand from `app.ui.goods = {view, good: null|good, regions: Set, by}`; Trade reads the same `good`. `goodFilter(app, ...more)` is a sticky card at the top of `#main`. The right window belongs to the tab while `economyView.filtersInDock(app.ui)` (any selection waits behind it): `dockContent` returns `goodsFilters(app)` (Regions, minimap; both views of Goods & Prices) or `tradeMapCard(app)`. For Trade `renderDock` sets `#body` to two equal columns (window wider than 1000 px) and clears that on the next draw elsewhere. Ticking a Region keeps the scroll position.
++- **Economy**: `economy` readout (pools total/committed/free, goods × zones with stock/demand/price, zones, zone edges with cap and `cross`, price level, coinage, obligations, Ledger) rendered by `views/economy.js` (**not read**; the Flow diagram is not verified; the readout's `zones` and `edges` are shown nowhere since the Trade Zones tab was removed, 2026-12-28). **The readout's `obligations` list only obligations that involve one of the Country's cells (re-read 2026-12-08), so the Government's own `gov:<country>` debts are not in it**; the coinage has an `issuers` record since 2026-11-29: whether the view copes was not checked. The Government's sell / grant / Mint / Borrow / Default drafts are in the Draft menu (since 2026-12-01; Default since 2026-12-07), not on this view (the kb's Ledger & Credit tab would hold the Borrow/Default drafts and the obligation records).
++- **Economy — Goods & Prices and Trade (2026-12-27, `ui/views/goods.js`, `ui/views/trade.js`, `ui/minimap.js`, `ui/trademap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: subtabs Balance, Supply & Demand and Trade (2026-12-28) from `app.ui.goods = {view, good: null|good, regions: Set, by}`; Trade reads the same `good`. `goodFilter(app, ...more)` is a sticky card at the top of `#main`. The right window belongs to the tab while `economyView.filtersInDock(app.ui)` (any selection waits behind it): `dockContent` returns `goodsFilters(app)` (Regions, minimap; Balance and Supply & Demand) or `tradeMapCard(app)` (Trade, `tradeShown(app.ui)`). For Trade `renderDock` sets `#body` to two equal columns (window wider than 1000 px) and clears that on the next draw elsewhere. Ticking a Region keeps the scroll position.
+ ```js
+ balance({country, province?, region?, regions?}) -> [{id, tier, stock, production, demand, diff, price}]      // demand = demandByRegion(ctx) (a lack is booked on the good `spreadDemand` books it on); prices over the zones of lastTrade
+ goodsBreakdown({country, regions?, good?}) -> {recorded, regions /*all own*/, picked, rows: [{id, tier, stock, total, produced, spent, internal, internalMoved, external, externalMoved, generated, taxed}]}
+diff --git a/src/ui/views/economy.js b/src/ui/views/economy.js
+index 7a227e3aa2aa487bfe610cf45aed5cf9d4b95822..01e040d9aea17a960ec5e1ee1ec523196edf96d2 100644
+--- a/src/ui/views/economy.js
++++ b/src/ui/views/economy.js
+@@ -1,12 +1,12 @@
+-// ui/views/economy.js — Economy workspace: Pools | Goods & Prices | Trade | Trade Zones | Flow | Ledger & Credit | Money. Read-only: Economics has no controls; its levers are Polity/Apparatus Events.
+-import { h, card, tabs, table, fmt, bar, kv, badge } from '../dom.js'
++// ui/views/economy.js — Economy workspace: Pools | Goods & Prices (Balance, Supply & Demand, Trade) | Flow | Ledger & Credit | Money. Read-only: Economics has no controls; its levers are Polity/Apparatus Events.
++import { h, card, tabs, table, fmt, bar, kv } from '../dom.js'
+ import { renderAll } from '../app.js'
+ import { render as goodsView, goodsFiltersShown } from './goods.js'
+-import { render as tradeView, tradeShown } from './trade.js'
++import { tradeShown } from './trade.js'
+ /** The right window belongs to the tab, not to the selection. */
+ export const filtersInDock = u => goodsFiltersShown(u) || tradeShown(u)
+ export { tradeShown as halfDock } from './trade.js'
+-const TABS = ['Pools', 'Goods & Prices', 'Trade', 'Trade Zones', 'Flow', 'Ledger & Credit', 'Money']
++const TABS = ['Pools', 'Goods & Prices', 'Flow', 'Ledger & Credit', 'Money']
+ /** The page is as wide as its widest table, so that boxes reach as far as the tables in them; `#main` scrolls. */
+ export async function render(app) { return h('div', { style: { minWidth: 'min-content' } }, await view(app)) }
+ async function view(app) {
+@@ -14,8 +14,6 @@ async function view(app) {
+   if (tab === 'Pools') { const mx = Math.max(1, ...e.pools.map(p => p.total))
+     return h('div', null, head, card('Labour Pools (committed = Bureaucrats/armies/retinues; free = production)', table([{ key: 'id', label: 'pool' }, { key: 'kind', label: 'kind' }, { key: 'total', label: 'total', num: true }, { key: 'bar', label: 'free ▮ army / admin', render: p => h('span', { class: 'stackbar', title: `${p.free} free · ${p.committed} committed` }, h('i', { class: 'ok', style: { width: `${(p.free / mx) * 100}%` } }), h('i', { class: 'warn', style: { width: `${(p.committed / mx) * 100}%` } })), sort: p => p.total }, { key: 'working', label: 'working in production', num: true }, { key: 'committed', label: 'army / admin', num: true }, { key: 'idle', label: 'idle', num: true }], e.pools, { sortKey: 'total' }))) }
+   if (tab === 'Goods & Prices') return h('div', null, head, await goodsView(app))
+-  if (tab === 'Trade') return h('div', null, head, await tradeView(app))
+-  if (tab === 'Trade Zones') return h('div', null, head, card('Zones (hub provinces)', table([{ key: 'hub', label: 'hub' }, { key: 'provinces', label: 'provinces', num: true }, { key: 'owner', label: 'hub owner' }], e.zones)), card('Edges (throughput caps)', table([{ key: 'a', label: 'from' }, { key: 'b', label: 'to' }, { key: 'cap', label: 'cap', num: true }, { key: 'cross', label: 'cross-border', render: r => (r.cross ? badge('cross-border', 'warn') : '') }], e.edges, { empty: 'No edges.', sortKey: 'cap' })))
+   if (tab === 'Flow') return h('div', null, head, card('Resolution order (step 3)', h('div', { class: 'flow' }, ['Extraction by pool labour (Timber by forestation)', 'Production runs (recipes, Crafting/Industry)', 'Cross-zone flows (capped by throughput and treaty axes), price from post-flow balances', 'Consumption cascade: subsistence → comfort → luxury (spillover only after the tier below is met)', 'Taxation and Duties', 'Debt service and credit clearing', 'Teaching (the only pool conversion)', 'Ledger update'].flatMap((x, i) => [i ? h('b', null, '→') : null, h('span', { title: `Step ${i + 1} of the resolution order` }, x)])), kv({ 'Output value last turn (your provinces)': e.lastOutput })))
+   if (tab === 'Ledger & Credit') return h('div', null, head, card('Government Ledger', kv({ Ledger: e.ledger })), card(`Identified obligations (${e.obligations.length})`, e.obligations.length ? table([{ key: 'id', label: 'id' }, { key: 'creditor', label: 'creditor' }, { key: 'debtor', label: 'debtor' }, { key: 'principal', label: 'principal', num: true, render: o => fmt(o.principal, 1) }, { key: 'arrears', label: 'arrears', num: true, render: o => fmt(o.arrears ?? 0, 1) }], e.obligations) : h('p', { class: 'muted' }, 'No debts: every claim is between named cells (no anonymous credit).')))
+   return h('div', null, head, card('Money', kv({ 'Price level': e.priceLevel, 'Coin supply': Math.round(e.coinage.supply), 'Last trade volume': Math.round(e.coinage.lastVolume), 'Reference ratio': e.coinage.ratio0 })))
+diff --git a/src/ui/views/goods.js b/src/ui/views/goods.js
+index 3be6d772a8166b8cd0d3ea2b3a14d3a39971825d..3bb78aa85acb36236f149973f1d0777327387759 100644
+--- a/src/ui/views/goods.js
++++ b/src/ui/views/goods.js
+@@ -1,8 +1,9 @@
+-// ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand. Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
++// ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand | Trade (views/trade.js). Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
+ import { h, card, tabs, table, badge, bar, fmt } from '../dom.js'
+ import { minimap } from '../minimap.js'
+ import { renderAll } from '../app.js'
+-const VIEWS = ['Balance', 'Supply & Demand'], n0 = x => Math.round(x).toLocaleString('en')
++import { render as tradeView } from './trade.js'
++const VIEWS = ['Balance', 'Supply & Demand', 'Trade'], n0 = x => Math.round(x).toLocaleString('en')
+ /** A quantity that is small but not zero never reads as 0. */
+ export const qty = x => (x > 0 && x < 0.5 ? '<1' : n0(x))
+ const TONE = { decent: 'ok', short: 'warn', starvation: 'bad', 'severe shortage': 'bad' }
+@@ -17,8 +18,10 @@ const signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${qty(Math.abs(x))}`
+ const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
+ const colour = x => h('b', { class: tone(x) }, signed(x))
+ 
+-/** The tab (both views) whose Regions and minimap sit in the right window. */
+-export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices'
++/** Balance and Supply & Demand, whose Regions and minimap sit in the right window. */
++export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && !tradeOpen(u)
++/** Whether the subtab picked is Trade. */
++export const tradeOpen = u => u.goods?.view === VIEWS[2]
+ const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
+ /** The good picked at the top of Goods & Prices and of Trade (they share it), or null for all goods. */
+ export const activeGood = app => { const g = stateOf(app.ui).good; return app.rules.goods.includes(g) ? g : null }
+@@ -34,6 +37,7 @@ export function goodFilter(app, ...more) {
+ 
+ export async function render(app) {
+   const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
++  if (G.view === VIEWS[2]) return h('div', null, head, await tradeView(app))
+   const good = activeGood(app), args = { country: app.me(), good, regions: [...G.regions], by: G.by }, d = await app.q('goodsBreakdown', args)
+   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
+   if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope), await balance(app, good, show))
+diff --git a/src/ui/views/trade.js b/src/ui/views/trade.js
+index ed51fd9984174bed38439bb87311e647c7d320f4..99c52908b59f43cd7ada9be425ccae120454d567 100644
+--- a/src/ui/views/trade.js
++++ b/src/ui/views/trade.js
+@@ -1,9 +1,9 @@
+-// ui/views/trade.js — Economy › Trade (ui__kb, Workspace Specs): last turn's routes in tables, and in the right window the map of trade zones with an arrow per flow. Every number is the `tradeRoutes` query's.
++// ui/views/trade.js — Economy › Goods & Prices › Trade (ui__kb, Workspace Specs): last turn's routes in tables, and in the right window the map of trade zones with an arrow per flow. Every number is the `tradeRoutes` query's.
+ import { h, card, table, fmt } from '../dom.js'
+ import { tradeMap } from '../trademap.js'
+-import { goodFilter, activeGood, qty } from './goods.js'
+-/** The tab that takes the right window, at half of the screen, for its map. */
+-export const tradeShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Trade'
++import { goodFilter, activeGood, qty, tradeOpen } from './goods.js'
++/** The subtab that takes the right window, at half of the screen, for its map. */
++export const tradeShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && tradeOpen(u)
+ const pct = x => `${+(x * 100).toFixed(1)}%`, money = x => (x > 0 && x < 0.05 ? '<0.1' : fmt(x, 1)), cellName = k => k.split('|').join(' ')
+ const namer = app => c => app.pkg.countries.countries[c]?.name ?? c ?? 'nobody'
+ const load = app => app.q('tradeRoutes', { country: app.me(), good: activeGood(app) })
