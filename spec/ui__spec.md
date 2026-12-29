@@ -312,6 +312,21 @@ Code: `ui/app.js` (`app.ui.debug`, `#debug` checkbox), `ui/dom.js` (`rawView(obj
 **Debug war (2026-12-26)**: with Debug ticked, World > Countries has a checkbox per other Country and the button `#debug-war`. `EngineClient.debugDeclareWar(targets)` (`client/debugWar.js`) takes effect at once: it ends the active treaties that forbid that war (Confederation, non-aggression Alliance) with no breach, CB or reputation mark, then applies `declareWar` with no goals, past validation, Veto gates and costs. Sanctions and other treaties stay. Hostilities start on the normal schedule.
 - A global checkbox toggles a raw JSON view in cards (`rawView`), which shows the exact readout object that rendered the card (no copy). Free-text values in law drafts are gone since 2026-12-28.
 
+### Localization (2026-12-29)
+Code: `ui/language.js` (selector, button, page), `client/localization.js` (file, translation; pure), `client/uiTexts.js` (texts of the source files; pure), `serve.py` (saving)
+```js
+startLanguage(app) -> draw()                          // called once by boot; draw() again when Debug is switched. app.ui.language = the chosen name
+gatherTexts(read, {ruleset, names}) -> [{section, keys}]   // section = a source file or 'names: …'; each key once
+updateLanguage(old | null, sections, name) -> {text, total, added, removed, localized};  readLanguage(text) -> Map(key -> text)
+translator(map, estates) -> (english) => text;  languageName(typed) -> name | null
+```
+- **No screen calls a translation function.** Screens write English; a `MutationObserver` translates text nodes and the attributes in `TEXT_ATTRIBUTES` before they are painted, and keeps the English behind each, so a change of language needs no redraw. In English nothing is observed. Left alone: `pre`, `textarea`, and anything inside `translate="no"`. An `option` without a `value` gets its English text as `value`.
+- **Finding texts**: "Generate localization" reads the game's own files from `src/ui/app.js` along the imports; a small tokenizer finds strings and templates, and the place each stands in (argument, field, comparison) tells a text from an id. There is no list to keep up: **a new screen needs nothing**, as long as its texts are literals. A text put together by `replace` or from pieces of words is not found. `src/ui` and `src/client` give all texts, the rules (`src/modules`, `engine`, `kernel`) only sentences.
+- **Translating**: whole text; else the pattern that leaves the fewest letters English, its values translated in turn; else sentences, lists, a known beginning. 'MarketAccess' and 'market access' are one key. Results are kept.
+- **File**: UTF-8; `#` starts a note; in a key `=` is `\=`, a leading `#` is `\#`; a line break is `\n`. An update keeps lines, notes, order and line ends, and adds new keys to their section.
+- **serve.py** takes `PUT /localization/<name>.txt` from this computer only (address, Host and Origin are checked) and writes `localization/languages.json`, the list for servers that show no folders. Where PUT fails the file is downloaded.
+- Tests: `tests/localization.test.js`.
+
 ### Actions (UI-level)
 Code: `ui/app.js` and the views above
 - **World, 2026-12-28, round 14**: tab Negotiations = `negotiationsCard(all, me, N, wars, peace)` twice (talks, Peace Conferences), incoming proposals and offers outside the talks; the ids `open-negotiation`, `open-peace`, `open-acts` stay. `treatyType(t)` and `isNeutrality` (`termWords.js`) name the type on screen; the State keeps `kind: 'Alliance'`. `relationState` returns `military` for benevolent neutrality; the offer `neutrality` stands beside `alliance` in `termCatalog.js`. Country card: query `tradeWith {country, other}` (`readoutsDiplomacy.js`) = `{recorded, out, in, totals}` from the routes of `tradeRoutes`. Tests: `tests/trade_with.test.js`.
@@ -408,7 +423,8 @@ Code: per-rule notes
   - Data Structures > Workspace Specs = 22 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
+  - Data Structures > Localization (2026-12-29) = 1 / 1
   - Data Structures > Actions (UI-level) = 4 / -
   - Data Structures > Map Tooltips (2026-12-28) = 2 / 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1 / 1
-  - Rules = 19 / -
+  - Rules = 20 / -

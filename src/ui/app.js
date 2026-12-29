@@ -29,6 +29,7 @@ import { dockContent } from './views/dock.js'
 import { orderText } from '../client/termWords.js'
 import { namer } from '../client/negotiationScreen.js'
 import { newsEndRun } from '../client/messages.js'
+import { startLanguage } from './language.js'
 
 const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
@@ -39,6 +40,7 @@ app.q = (name, args = {}) => app.client.query(name, args)
 app.me = () => app.ui.country
 app.scope = () => scopeOf(app.ui.filter)
 const $ = id => document.getElementById(id)
+let drawLanguage = () => {}
 
 export async function boot(root = document) {
   let pkg, ruleset
@@ -49,7 +51,7 @@ export async function boot(root = document) {
   runAhead()
   await X.diploNews(app, 0)
   window.elental = app                                  // handle for tests and the console (read-only use)
-  $('scn').textContent = pkg.manifest.name; buildTop(); await renderAll(); return app }
+  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll(); return app }
 
 function buildTop() {
   const cs = Object.entries(app.pkg.countries.countries)
@@ -62,7 +64,7 @@ function buildTop() {
   r5.before(h('input', { type: 'range', id: 'runN', min: 1, max: 101, value: Math.min(app.ui.runN, 101), oninput: e => { app.ui.runN = +e.target.value > 100 ? Infinity : +e.target.value; r5.textContent = label() }, onchange: runAhead }))
   window.addEventListener('unhandledrejection', e => { if (!/being resolved/.test(e.reason?.message)) return; e.preventDefault(); $('status').textContent = 'orders are locked while turns are resolving' })
   document.addEventListener('keydown', async e => { if (e.key !== 'Escape') return; closeContextMenu(); if (app.ui.paint) { app.ui.paint = null; return renderAll() } if (!$('draft').firstChild) await clearFocus() })
-  $('debug').onchange = async e => { app.ui.debug = e.target.checked; await renderAll() }
+  $('debug').onchange = async e => { app.ui.debug = e.target.checked; drawLanguage(); await renderAll() }
   $('workspaces').replaceChildren(...Object.keys(WORKSPACES).map(n => h('button', { class: 'ws', id: `ws-${n}`, onclick: async () => { app.ui.workspace = n; X.read(app, n); await renderAll() } }, n)))
   mapView.hookHighlight()
   $('traytoggle').onclick = async () => { app.ui.trayOpen = !app.ui.trayOpen; await renderTray() }

@@ -539,6 +539,21 @@ Adds a **View Raw** control to every panel/card/dashboard element, exposing the
 exact live object already rendering it as formatted JSON — never a separate
 copy. Visibility-only, no gameplay effect, except the acts marked Debug (declare war at once; **raise grievance**, 2026-12-27: a slider in Polity > Estates that sets the grievance over one need for the global Scope, with the compliance it has to pass). Free-text/raw-JSON value entry in the Laws UI exists only under Debug Mode.
 
+### Localization (2026-12-29)
+Designer. The interface can be shown in any language; the game brings the mechanism, the player or designer brings the words.
+```
+Language = 'English' | <name>            // English is the default and has no file
+LanguageFile = localization/<name>.txt   // one line per text: <key>=<localization>; key = the English text
+```
+- **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
+- **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
+- **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
+- **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
+- **Names of a scenario** (Countries, Nations, Regions, characters) are not listed (proposed). A line added by hand for one of them works too.
+- The game never translates by itself: a text the file does not have is shown in English.
+- **Saving**: the game writes the file into its own folder when it is run with `serve.py`, on the same computer. On any other server (GitHub Pages) the browser downloads the file, and it has to be put into `localization/` by hand.
+- Only the game screens (`index.html`) are localized; the Editor and the raw shell are not (proposed).
+
 ### Actions (UI-level)
 Set Scope / SliceOrder · Scope Back / Forward · Toggle Lens (domain, metric, parameter) · Switch render
 (map/regions/table/detail) · Click province/Region/army/cell/Country → Docked Detail
@@ -611,6 +626,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 59. **The run slider ends in ∞ after 100 (2026-12-25).** For a Country named "observer" nothing but Stop ends that run (2026-12-27).
 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
 61. **A table keeps the sorting the player chose (2026-12-29)**, and its page, when a row is clicked, the turn changes or the tab is left and opened again; the default holds only until the first click on a heading. The heading sorted by carries an arrow. Tables with the same columns side by side are sorted each on its own. Every column of Diplomacy > Relations sorts by a click.
+62. **Every text of the interface can be localized (2026-12-29)**: code writes English and compares ids or English, never what is on the screen; see Localization.
 
 ## Cross-references
 - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).
@@ -644,6 +660,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 - **2026-12-27 — designer input (Debate Screen rev 4)**: prognosis for the next turn, estates' opinion first and on a mini-map, expandable groups, numbers to go by in every measure, Requests. Built.
 - **2026-12-27 — designer input, round 5 (Workspace Specs, Rule 53a)**: Mirror merged into Relations as rows that open, opinion from −100% to 100%, War tab in Diplomacy. Built. Proposed: the weights of the balance of power.
 - **2026-12-27 — designer input (Interaction Principles, Negotiation Screen rev 2, Foreign Action Screen, Workspace Specs, Rule 53)**: diplomacy rework: bundles instead of single confirmed acts, "Put term" and "Accept" only in the talks, relevant choices only, detail down to the good, no typed text, 0 to 100%, consequences in numbers. Built.
+- **2026-12-29 — designer input (Localization)**: language selector, language files, "Generate localization" under Debug. Built. Proposed: the choice is kept; scenario names, the Editor and the raw shell are left out.
 - **Rev:** (tracked = every `###` under Data Structures; `Rules` as one section while it has no `###`; bootstrap 2026-11-14)
   - Data Structures > Interaction Principles (2026-12-27) = 3
   - Data Structures > Shell (persistent across workspaces) = 8
@@ -671,7 +688,8 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
   - Data Structures > Workspace Specs = 22
   - Data Structures > Docked Detail Panel (live from owning module) = 2
   - Data Structures > Debug Mode = 2
+  - Data Structures > Localization (2026-12-29) = 1
   - Data Structures > Actions (UI-level) = 4
   - Data Structures > Map Tooltips (2026-12-28) = 2
   - Data Structures > Map Focus and Highlight (2026-12-28) = 1
-  - Rules = 19
+  - Rules = 20

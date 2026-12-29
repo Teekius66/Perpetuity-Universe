@@ -7,6 +7,7 @@ Hosting target is GitHub Pages: everything is static files; the simulation engin
 ```
 python3 serve.py            # then open http://localhost:8000/   (any static server works; file:// does not, because of fetch)
 node tools/headless.mjs demo 20     # same engine, no browser: 20 turns, one summary line per turn
+# language files: turn on Debug, choose or type a language, press "Generate localization"; serve.py saves localization/<language>.txt
 npm run build:data          # regenerates data/ruleset.json and scenarios/demo/*.json
 ```
 **Editor**: open `http://localhost:8000/editor.html` — edit the demo or a blank scenario (map tools, tables, generators, validation, headless playtest), then *Launch in game*.
