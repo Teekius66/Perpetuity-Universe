@@ -1,4 +1,4 @@
-// ui/minimap.js — a small map of one Country with some of its Regions highlighted, or each Region in a colour of its own (`tint(region)`, named on hover by `label(region)`) (the same hex geometry as the game map). Clicking a hex reports its Region. `fill(provinceId)` colours province by province instead; the Regions in `outlined` get a thick border.
+// ui/minimap.js — a small map of one Country with some of its Regions highlighted, or each Region in a colour of its own (`tint(region)`, named on hover by `label(region, provinceId)`) (the same hex geometry as the game map). Clicking a hex reports its Region. `fill(provinceId)` colours province by province instead; the Regions in `outlined` get a thick border.
 // `armies` = [{id, position, men}] are drawn over the map as circles in the Country's colour, those outside its land left out; they take no clicks unless `onArmy(id)` is given, so ticking Regions works through them.
 import { h } from './dom.js'
 import { geometry, hexPath } from './hexmap.js'
@@ -27,10 +27,10 @@ export function minimap(map, country, picked, { width = 240, height = 150, onReg
   const radius = Math.min(g.s * 1.6, Math.max(g.s * .45, 5 / k)); for (const i of spots.keys()) { c.beginPath(); c.arc(...at[i], radius, 0, 7); c.fillStyle = map.countries[country]?.color ?? '#555'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3.5 / k; c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 1 / k; c.stroke() }
   const armiesAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0; let best = null, near = (radius + 3 / k) ** 2
     for (const i of spots.keys()) { const d = (at[i][0] - mx) ** 2 + (at[i][1] - my) ** 2; if (d < near) { near = d; best = i } } return best === null ? null : spots.get(best) }
-  const regionAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
+  const hexAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
     let best = -1, near = g.s * g.s; at.forEach(([x, y], i) => { const d = (x - mx) ** 2 + (y - my) ** 2; if (d < near) { near = d; best = i } })
-    return best < 0 ? null : map.regions[hexes[best].id] }
+    return best < 0 ? null : hexes[best].id }, regionAt = e => map.regions[hexAt(e)]
   if (onRegion) canvas.onclick = e => { const region = regionAt(e); if (region) onRegion(region) }
   else if (onArmy) canvas.onclick = e => { const here = armiesAt(e); if (here) onArmy(here[0].id) }
-  if (label || spots.size) { const plain = canvas.title; canvas.onmousemove = e => { const here = armiesAt(e), region = here || !label ? null : regionAt(e); canvas.title = here ? here.map(a => `Army ${a.id}: ${Math.round(a.men)} men`).join('\n') : label ? (region ? label(region) : '') : plain } }
+  if (label || spots.size) { const plain = canvas.title; canvas.onmousemove = e => { const here = armiesAt(e), p = here || !label ? null : hexAt(e), region = map.regions[p]; canvas.title = here ? here.map(a => `Army ${a.id}: ${Math.round(a.men)} men`).join('\n') : label ? (region ? label(region, p) : '') : plain } }
   return canvas }

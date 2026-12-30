@@ -3,7 +3,7 @@ import { h, card, tabs, table, badge, fmt } from '../dom.js'
 import { renderAll } from '../app.js'
 import { minimap } from '../minimap.js'
 import { sayFacts } from '../../client/lawBook.js'
-import { councilScreen, turnedBody } from '../../client/councilScreen.js'
+import { councilScreen, seatShares, turnedBody } from '../../client/councilScreen.js'
 import { decisionsDue, topicName } from '../../client/debateScreen.js'
 import { actText, openDebateScreen } from './debate.js'
 import { openLaw } from './laws.js'
@@ -18,17 +18,19 @@ function groupsText(r) {
 const scopeText = r => (r.scope.kind === 'empire' ? 'Empire' : `Region ${listed(r.scope.regions)}`)
 
 export const councilShown = u => u.workspace === 'Polity' && u.tab.Polity === 'Council'
-const THERE = { Council: '#2f6fb5', Assembly: '#7d4bb0' }, EMPTY = { Council: '#a9c6e4', Assembly: '#cdb5e6' }, NONE = '#c9c4b8'
-/** Details in Polity > Council: where the Council, or an Assembly, sits. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
+const NOBODY = [200, 45, 35], ALL = { Council: [120, 200, 245], Assembly: [75, 25, 120] }, EMPTY = '#c9c4b8'
+/** Red where nobody holds a seat, light blue (Council) or dark purple (Assembly) where everybody does. */
+export const seatColour = (at, share) => (share === undefined ? EMPTY : `rgb(${NOBODY.map((v, i) => Math.round(v + (ALL[at][i] - v) * share)).join(', ')})`)
+/** Details in Polity > Council: which part of each province's people holds seats in the Council, or in the Assembly of its Region. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
 export async function councilMap(app) {
-  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', has = r => (council ? F.empire : r.exists), seats = r => (council ? r.council : r.seats)
-  const tint = id => { const r = R[id]; return !r || !has(r) ? NONE : seats(r) > 0 ? THERE[at] : EMPTY[at] }
-  const label = id => { const r = R[id], n = r ? people(seats(r)) : 0; if (!r) return id
-    return council ? (F.empire ? `Region ${id}: ${n} people hold Council seats. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
-      : r.exists ? `Region ${id}: an Assembly, ${n} people hold seats in it. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
+  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', shares = seatShares(app.client, me), share = p => shares[p]?.[council ? 'council' : 'assembly'], pct = p => fmt((share(p) ?? 0) * 100, 0)
+  const label = (id, p) => { const r = R[id], n = r ? people(council ? r.council : r.seats) : 0; if (!r) return id
+    return council ? (F.empire ? `Region ${id}: ${pct(p)}% of the people in this province hold Council seats, ${n} people in the whole region. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
+      : r.exists ? `Region ${id}: ${pct(p)}% of the people in this province hold seats in the Assembly, ${n} people in the whole region. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
   const chip = (colour, text) => h('span', { class: 'chip', style: { borderColor: colour } }, text)
-  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, tint, label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
-    h('div', { class: 'legend' }, chip(THERE[at], council ? 'Council, with seats held here' : 'Assembly, with seats held'), chip(EMPTY[at], council ? 'Council, no seats held here' : 'Assembly, no seats held'), chip(NONE, council ? 'no Council' : 'no Assembly')),
+  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, fill: p => seatColour(at, share(p)), outlined: council ? null : new Set(F.regions.filter(r => r.exists).map(r => r.id)), label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
+    h('div', { class: 'legend' }, h('span', null, '0%'), h('span', { style: { display: 'inline-block', width: '120px', height: '12px', background: `linear-gradient(to right, ${seatColour(at, 0)}, ${seatColour(at, 1)})` } }), h('span', null, '100%'), chip(EMPTY, 'no people'), council ? null : chip('#111', 'thick border: there is an Assembly')),
+    h('p', { class: 'muted' }, 'Colour: how much of the people in each province hold seats.'),
     h('p', { class: 'muted' }, council ? 'The Council is one for the whole country. Click the map to found or close it.' : 'Click a region to found or close its Assembly.')) }
 
 /** `dueRow(app, x)` draws a decision that takes effect when the turn ends (views/polity.js). */

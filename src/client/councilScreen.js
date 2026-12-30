@@ -5,6 +5,7 @@ import { voteOn } from '../modules/administration/assembly.js'
 import { actsOf, debateAct, isPersuasion } from '../modules/administration/decision.js'
 import { hasAssembly, seatDomains } from '../modules/polity/say.js'
 import { issueStates } from './debateScreen.js'
+import { ownCells, sayFacts } from './lawBook.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), pct = x => `${Math.round(x * 100)}%`, turnsText = n => (n <= 1 ? 'ends this turn' : `${n} turns left`)
 const isLawKey = key => key.split('|')[1] === 'law'
@@ -37,3 +38,13 @@ export function councilScreen(client, country) {
 export function turnedBody(facts, body, region) {
   if (body === 'Council') return { 'asm.empire': facts.empire ? 'off' : 'on' }
   const r = facts.regions.find(x => x.id === region); return r ? { [`asm.region:${region}`]: r.exists ? 'off' : 'on' } : {} }
+
+/** How much of each province's people hold seats: {[provinceId]: {council, assembly}}, shares from 0 to 1. Nobody sits in a body that does not exist; a province without people is missing. A cell's people are spread over its Region as the Nation is. */
+export function seatShares(client, country) {
+  const ctx = client.viewCtx(), W = ctx.derive.worldmap, F = sayFacts(client, { country }), exists = new Set(F.regions.filter(r => r.exists).map(r => r.id)), out = {}, by = new Map()
+  for (const k of ownCells(ctx, country)) { const r = parseCellKey(k).region; (by.get(r) ?? by.set(r, []).get(r)).push(k) }
+  for (const [region, keys] of by) { const provinces = W.regionProvinces(region), sum = Object.fromEntries(provinces.map(p => [p, { all: 0, council: 0, assembly: 0 }]))
+    for (const k of keys) { const { nation } = parseCellKey(k), n = ctx.state.polity.cells[k].population, here = provinces.map(p => W.presence(p, nation)), total = here.reduce((a, b) => a + b, 0), sits = { council: F.empire && ctx.derive.polity.right(k, 'CouncilNational') === true, assembly: exists.has(region) && ctx.derive.polity.right(k, 'CouncilRegional') === true }
+      provinces.forEach((p, i) => { const x = n * (total ? here[i] / total : 1 / provinces.length); sum[p].all += x; for (const b of ['council', 'assembly']) if (sits[b]) sum[p][b] += x }) }
+    for (const p of provinces) if (sum[p].all > 0) out[p] = { council: sum[p].council / sum[p].all, assembly: sum[p].assembly / sum[p].all } }
+  return out }

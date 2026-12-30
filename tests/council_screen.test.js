@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { EngineClient } from '../src/client/engineClient.js'
 import { readPackage } from '../src/data/loaders/readPackage.js'
-import { councilScreen, turnedBody } from '../src/client/councilScreen.js'
+import { councilScreen, seatShares, turnedBody } from '../src/client/councilScreen.js'
 import { sayFacts } from '../src/client/lawBook.js'
 import { editOf } from '../src/client/measureEdit.js'
 import { turnMessages } from '../src/client/messages.js'
@@ -46,4 +46,13 @@ test('the map of the Council and the Assemblies: a click chooses the opposite of
   assert.deepEqual(turnedBody(F, 'Council', r), filled({ level: 'empire', on: false })); const found = { level: 'region', regions: [r], on: true }; assert.deepEqual(turnedBody(F, 'Assembly', r), filled(found))
   assert.equal((await c.query('preview', { order: act(found) })).valid, true); c.state.polity.law[me].assemblies.regions = { [r]: { since: 0 } }; c.version++; c._view = null
   assert.deepEqual(turnedBody(sayFacts(c, { country: me }), 'Assembly', r), filled({ ...found, on: false })); assert.deepEqual(turnedBody(F, 'Assembly', 'nowhere'), {})
+})
+
+test('the map is coloured by the share of each province\'s people who hold seats: 0 without the body, 1 when everybody has one', async () => {
+  const c = await boot(), L = c.state.polity.law[me], again = () => { c.version++; c._view = null; return seatShares(c, me) }, seat = scope => [{ scope, value: true, declaredTurn: 0 }], F = sayFacts(c, { country: me }), r = F.regions[0].id, W = () => c.viewCtx().derive.worldmap
+  let s = again(); const some = Object.values(s).map(x => x.council); assert.ok(some.some(x => x > 0) && some.every(x => x >= 0 && x < 1)); assert.ok(Object.values(s).every(x => x.assembly === 0))
+  for (const { id, council } of F.regions) { const keys = Object.keys(c.state.polity.cells).filter(k => k.endsWith(`|${id}`)), all = keys.reduce((a, k) => a + c.state.polity.cells[k].population, 0); const list = W().regionProvinces(id).map(p => s[p]?.council ?? 0); if (all) assert.ok(Math.min(...list) <= council / all + 1e-9 && Math.max(...list) >= council / all - 1e-9) }
+  L.rights.CouncilNational = seat({ kind: 'empire' }); L.rights.CouncilRegional = seat({ kind: 'empire' }); L.assemblies.regions = { [r]: { since: 0 } }; s = again()
+  for (const [p, x] of Object.entries(s)) { assert.ok(Math.abs(x.council - 1) < 1e-9); assert.ok(Math.abs(x.assembly - (W().regionProvinces(r).includes(p) ? 1 : 0)) < 1e-9) }
+  L.assemblies.empire = null; assert.ok(Object.values(again()).every(x => x.council === 0))
 })
