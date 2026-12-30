@@ -114,7 +114,7 @@ export function registerMobilizationActions(reg) {
     validate: (ctx, a) => (typeof a.params?.value === 'number' && a.params.value >= 0 && a.params.value <= 1 ? { ok: true } : { ok: false, reasons: ['value must be in [0, 1]'] }),
     apply: (ctx, a) => { (ctx.state.war.standingPetitions ??= {})[a.actor.key] = { cell: a.actor.key, value: a.params.value, turn: ctx.state.meta.turn } } })
   reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
-    validate: (ctx, a) => { const v = a.params?.value; if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
+    validate: (ctx, a) => { const v = a.params?.value, sc = a.params?.scope; if (!(sc?.kind in SPECIFICITY) || (SCOPES.includes(sc.kind) && !scopeValid(sc))) return { ok: false, reasons: ['bad scope'] }
       if (!(typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, reasons: ['value must be in [0, 1]'] }
       return covered(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['the scope covers none of your cells'] } },
     apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), out = a.params.except ?? []      // Regions where a Veto stopped it keep the share they had

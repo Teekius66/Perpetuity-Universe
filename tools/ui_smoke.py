@@ -21,8 +21,7 @@ try:
             check(f'{ws} renders ({len(tabs)} tabs)', pg.locator('pre.err').count() == 0, pg.locator('pre.err').first.inner_text() if pg.locator('pre.err').count() else '')
         # 2 scoped tax law: Estate scope -> draft -> preview -> queue -> end turn -> the law holds a scoped entry
         pg.click('#ws-Polity'); pg.click('button.tab:text-is("Government")'); pg.wait_for_timeout(250)
-        pg.select_option('#scope-estate', 'peasants'); pg.wait_for_timeout(300)
-        check('scope label shows the Estate', 'peasants' in pg.inner_text('#scope-label'))
+        ev("elental.ui.filter = { estate: 'peasants' }")
         pg.click('#draft-tax'); pg.wait_for_selector('#lawSheet'); pg.eval_on_selector('input[name="tax.market"]', "e => { e.value = 20; e.dispatchEvent(new Event('input', { bubbles: true })) }"); pg.wait_for_timeout(500)
         check('the law window lists the tax', 'Tax 20%' in pg.inner_text('#law-list'), pg.inner_text('#law-list'))
         pg.click('#law-enact'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
@@ -30,9 +29,8 @@ try:
         law = ev("elental.client.state.polity.law.vantiria.duties.Taxation")
         check('law now holds an Estate-scoped entry (taxes are not country-wide only)', any(e['scope'].get('kind') == 'estate' and e['scope'].get('estate') == 'peasants' and abs(e['value']['market'] - 0.2) < 1e-9 for e in law), json.dumps(law)[:200])
         if pg.locator('#modal .sheet').count(): pg.click('#modal button.primary')
-        # 3 invalid scope (Nation + Estate without Region) is flagged
-        pg.select_option('#scope-nation', 'vantir'); pg.wait_for_timeout(300); check('Nation+Estate flagged', 'bad' in (pg.get_attribute('#scope-label', 'class') or ''))
-        pg.click('#scope-reset'); pg.wait_for_timeout(300)
+        # 3 the way back to the whole Empire
+        pg.click('#ws-Polity'); pg.wait_for_timeout(300); pg.click('#clear-selection'); pg.wait_for_timeout(300); check('Back to Empire clears the Scope', ev('Object.keys(elental.ui.filter).length') == 0)
         # 4 Laws matrix: click a cell opens a pre-filled Reform draft
         pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'Council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
         # 5 Estates row -> docked cell card; Map hex -> docked province card

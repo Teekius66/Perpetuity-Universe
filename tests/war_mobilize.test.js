@@ -32,6 +32,12 @@ test('setStandingShare: a dial, most specific scope wins, silent = 0, the same s
   assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'empire' }, value: 0.5 }, { kind: 'government', country: 'kerinia' })).rejected.length, 0, 'another Country sets its own dial'); assert.equal(standingShare(c.ctx(), k), 0.1, 'and does not touch ours')
 })
 
+test('setStandingShare: any choice of people is a scope (war kb, Levy and Standing Forces): an Estate, or a filter of several groups', async () => {
+  const c = await boot(), k = vcells(c)[0], [, estate] = k.split('|'), of = e => vcells(c).filter(x => x.split('|')[1] === e), others = vcells(c).filter(x => x.split('|')[1] !== estate)
+  assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'estate', estate }, value: 0.4 })).rejected.length, 0); for (const x of of(estate)) assert.equal(standingShare(c.ctx(), x), 0.4); for (const x of others) assert.equal(standingShare(c.ctx(), x), 0)
+  const estates = [...new Set(vcells(c).map(x => x.split('|')[1]))].slice(0, 2), cells = estates.flatMap(of)
+  assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'group', cells, by: { estate: estates } }, value: 0.6 })).rejected.length, 0); for (const x of cells) assert.equal(standingShare(c.ctx(), x), 0.6) })
+
 test('levyOwed and the plan: free Army labour x the Levy Duty x involuntary compliance, floored; a silent Duty owes nothing', async () => {
   const c = await boot(), x = c.ctx(), k = vcells(c).find(key => Object.keys(levyOwed(x, key)).length); assert.ok(k, 'some cell owes a levy')
   const cell = c.state.polity.cells[k], inv = x.derive.polity.compliance(k).involuntary

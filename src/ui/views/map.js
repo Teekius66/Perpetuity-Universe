@@ -22,7 +22,7 @@ export async function focusPlace(app, place) {
   const u = app.ui, [kind, id] = splitPlace(place), map = await app.q('map'), at = provincesOfPlace(map, place, { armies: await app.q('armies') }), found = Object.keys(at); if (!found.length) return false
   Object.assign(u, { workspace: 'Map', mapMode: 'Map', armed: null, focus: place, mapFocus: found, selected: kind === 'province' || kind === 'region' || kind === 'army' || (kind === 'country' && id !== app.me()) ? { kind, id } : null })
   const f = kind === 'region' && map.provinces[found[0]].owner === app.me() ? { region: id } : {}
-  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f }
+  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) u.filter = f
   await renderAll(); return true }
 export async function render(app) {
   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
@@ -89,7 +89,7 @@ export async function render(app) {
     const double = u.click?.id === id && at - u.click.at < DOUBLE_CLICK_MS, region = map.regions[id], status = document.getElementById('status')
     u.click = double ? null : { id, at }
     const narrow = () => { const f = region && map.provinces[id].owner === app.me() ? { region } : {}      // the politics filter only holds your own Regions
-      if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f } }
+      if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) u.filter = f }
     if (double) { u.armed = null; status.textContent = ''; narrow(); u.selected = region ? { kind: 'region', id: region } : null; return renderAll() }
     if (u.armed && own?.id !== u.armed) { u.click = null; const r = await app.q('route', { armyId: u.armed, to: id })
       if (!r?.path) { status.textContent = 'no route there'; return }
@@ -110,7 +110,7 @@ export async function render(app) {
     h('button', { id: 'paint-cancel', onclick: async () => { u.paint = null; await renderAll() } }, 'Cancel')) : null
   const dipLegend = () => [h('span', null, 'their opinion of you: hostile'), h('i', { style: { display: 'inline-block', width: '90px', height: '10px', background: `linear-gradient(90deg, ${opinionColor(-1)}, ${opinionColor(0)}, ${opinionColor(1)})` } }), h('span', null, 'friendly · stripes:'),
     Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}` }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
-  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}`, style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null)
+  const key = lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null, legend = key ? h('div', { class: 'legend' }, key) : null      // no list of Countries on the Owner lens (designer 2026-12-29)
   const goodsRow = lensKey === 'goods' ? h('div', { class: 'legend' }, [...rules.goods].sort().map(x => h('button', { class: `chip${x === u.lensParam ? ' on' : ''}`, 'data-place': `good:${x}`, title: `Show ${x} on the map`, onclick: async () => { u.lensParam = x; await renderAll() } }, x))) : null
   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))

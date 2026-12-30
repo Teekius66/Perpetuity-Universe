@@ -22,8 +22,8 @@ Code: `ui/bundleForm.js` (diplomacy), `ui/views/measures.js` and `ui/pickers.js`
 ### Shell (persistent across workspaces)
 Code: `ui/app.js` (`boot`, `buildTop`, `run`, `showReport`, `renderTray`), `client/engineClient.js`
 ```js
-TopBar (code): scenario name, turn, Country selector (debug switcher for the player Country — not in kb), workspace buttons, Draft menu (FORM_GROUPS), Orders (n) toggle, Commitments toggle, End Turn (run 1), Run 5, Debug checkbox
-OrdersTray: orders = client.orders; each row = actor + describeOrder + preview verdict badge (Veto: holders | gate domain: clear | invalid: reasons) + ✕; "Clear all"
+TopBar (code): scenario name, turn, Country selector, workspace buttons, language, Session, Run, End Turn (run 1)      #dev (index.html; fixed, bottom right, above #tray): #debug, link to debug.html
+OrdersTray: orders = client.orders; each row = actor + describeOrder + preview verdict badge (Veto: holders | gate domain: clear | invalid: reasons); read-only (2026-12-29)
 CommitmentsLedger: readout `commitments(country)` → armies + standing commitments from state.commitments; only a propaganda commitment has a release button
 Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
 ```
@@ -49,10 +49,11 @@ World: Countries | Relations | Treaties | Negotiations | War                    
 - **(target)**: Nations tab readout `nations(country)` — presence by Region, core strength, Sympathy, titular status, Preference baseline vs current, Nation-level Rights/Duties summary — needs `derive.nations` (`nations__spec.md`, target).
 
 ### Scope (one syntax, shared with Rights/Duties/Control/Requisition)
-Code: `ui/scope.js` (`scopeOf`, `scopeLabel`, `matchesFilter`, `SLICE_ORDERS`), `ui/app.js` (`renderScopePicker`), `client/readouts.js` (`scopeTree`)
+Code: `ui/scope.js` (`scopeOf`, `scopeLabel`, `matchesFilter`, `SLICE_ORDERS`), `client/readouts.js` (`scopeTree`)
+- **2026-12-29, round 22**: no scope bar and no scope history. `app.ui.filter` is set by clicks only (map, ledgers, cards); `#clear-selection` in `renderDock` resets it. `openDraft` puts the Target groups card (`aim`) on every scoped form that is opened without a `scope`: `AIMED`; the `LASTING` ones among them (dials, propaganda) keep the ticks as a filter (`scope.by`). A new scoped form belongs in `AIMED`.
 ```js
 scopeOf({nation, estate, region}) = cell | nationRegion | estateRegion | nation | estate | region | empire           // kinds are those of kernel/scope.js; (nation, estate) without a Region is an error
-SLICE_ORDERS = the six permutations of ['nation','estate','region'];  filter per picker: Nation, Estate, Region selects + Empire reset + slice-order select
+SLICE_ORDERS = the six permutations of ['nation','estate','region']
 scopeTree(country, order, measure: 'population'|'wealth', top?) = nested [{key, level, value, heat: max grievance, children, hottest}]       // hottest = child with max heat at every level
   top: only the `top` cells largest by the measure (ties by key) decide which groups appear; value and heat of a shown group still cover all its cells; returns cells: {shown, all}
   TREE_CELLS = 50 (map.js)
@@ -380,7 +381,7 @@ Code: per-rule notes
 32. `proposeAnswer` takes a queued order as the act. `ui/pickers.js`: `pick` replaces text/JSON fields, `TIPS` + `dom.h` give every button a tooltip. Also: occupation hatch, siege ring, capital circle, fortress triangle, army arrow, scope dimming, Why?, flow chain, threshold meter (covert ops), Veto factors and force-through, pending-law outline, spending dial. JSON concessions/treaties of the one-shot peace are no longer offered (use the Peace Conference). Visibility stamps excluded by the designer.
 33. Readouts `forces`, `countries`, `balance`; `views/military.js`; workspaces Map, Apparatus, Polity, Economy, Military, Diplomacy (`views/world.js`); `dom.table` paginates by 50. Strength = men x cohesion x supply; coin = upkeep goods at base value x price level; Country 'output' = last output of its provinces; 'working' = free labour of a pool some good of the Region employs (display only, the engine's commitment is unchanged).
 34. `economy.lastProduced` (step.js) + `balance` readout: stock, production, demand; `buildFortress` uses a `rose` field and the engine now stores edge ends `a`/`b` (without them a fort on a plain border was not drawn).
-35. kb Rules 38-47: `views/map.js` `pick` (single click: `selected` = province, `filter` = own Region; double click within `DOUBLE_CLICK_MS`: `selected` = Region; army only by its marker); `#back-to-empire` in `renderScopePicker`; `war/forts.js` `fortController` colours `drawEdges`; `buildFortress` under Economy › Building; `views/military.js` Forts tab (`forts` readout); `views/plans.js` Plans tab (`plans` readout, queued orders overlaid, HTML5 drag and drop); `countries` readout = mean Leverage over other Countries (table and Country card); `scope.js` `dominantNations`; `empires` readout = Empire ledger.
+35. kb Rules 38-47: `views/map.js` `pick` (single click: `selected` = province, `filter` = own Region; double click within `DOUBLE_CLICK_MS`: `selected` = Region; army only by its marker); `#clear-selection` in `renderDock` (`ui/app.js`); `war/forts.js` `fortController` colours `drawEdges`; `buildFortress` under Economy › Building; `views/military.js` Forts tab (`forts` readout); `views/plans.js` Plans tab (`plans` readout, queued orders overlaid, HTML5 drag and drop); `countries` readout = mean Leverage over other Countries (table and Country card); `scope.js` `dominantNations`; `empires` readout = Empire ledger.
 36. kb Rules 48-49: `views/plans.js` objectives (tick lists for `eliminate`); `app.js` `wall` field for `buildFortress` (rose toggles borders); `hexmap.js` draws the wall segment; `forts` readout groups borders by `fort`.
 
 37. kb Rule 61: `dom.sorting(id, columns, sortKey)` -> `{key, dir, at, page(at), rows(rows), heads(draw)}` keeps the chosen sorting and page in memory by `id`; `dom.table` uses it (option `id`, else the keys of the columns), and so does the Relations table (`'relations'`). Give an `id` to tables whose columns come and go, or that stand beside one with the same columns.

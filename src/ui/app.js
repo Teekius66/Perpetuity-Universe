@@ -1,4 +1,4 @@
-// ui/app.js — the game shell: TopBar, ScopePicker, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
+// ui/app.js — the game shell: TopBar, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
 // Reads ONLY through EngineClient queries; holds UI-local state only (UI Rule 4). Plain ES modules, no bundler.
 import { openBattleReport } from './battleReport.js'
 import { fortMap } from './fortMap.js'
@@ -37,7 +37,7 @@ const params = new URLSearchParams(location.search), scn = params.get('scenario'
 const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
 export const WORKSPACES = { Map: mapView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
 const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates', colonizeProvince: 'liftFreeColonization' }      // standing commitments the ledger can release, and the form that does it
-export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, back: [], fwd: [], runN: 5 }, rules: null }
+export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, runN: 5 }, rules: null }
 app.q = (name, args = {}) => app.client.query(name, args)
 app.me = () => app.ui.country
 app.scope = () => scopeOf(app.ui.filter)
@@ -115,28 +115,18 @@ export async function renderAll({ quiet = false } = {}) {
   const u = app.ui, ests = await app.q('estates', { country: u.country }), turn = app.client.snapshotMeta().turn
   $('turn').textContent = turn
   for (const n of Object.keys(WORKSPACES)) { const b = $(`ws-${n}`), c = X.badgeCount(app, n); if (b) { b.classList.toggle('on', n === u.workspace); b.replaceChildren(n, c ? h('span', { class: 'dot' }, c) : '') } }
-  renderScopePicker(ests)
   const main = $('main'); if (!quiet) main.replaceChildren(h('div', { class: 'muted pad' }, 'loading…'))
   try { main.replaceChildren(await WORKSPACES[u.workspace].render(app, { ests })) } catch (e) { main.replaceChildren(h('pre', { class: 'err' }, `view error: ${e.stack ?? e}`)); console.error(e) }
   await renderDock(); await renderTray() }
 
-function renderScopePicker(ests) {
-  const f = app.ui.filter, uniq = k => [...new Set(ests.flatMap(e => String(e[k]).split('+')))].sort()
-  const sel = (k, label) => h('label', { class: 'pick', 'data-place': f[k] && k !== 'estate' ? `${k}:${f[k]}` : null }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
-  const sc = scopeOf(f), one = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null, narrowed = !!app.ui.selected || Object.keys(f).length > 0
-  const step = (from, to) => async () => { if (!from.length) return; to.push({ ...app.ui.filter }); app.ui.filter = from.pop(); await renderAll() }
-  $('scope').replaceChildren(h('button', { title: 'Back', disabled: !app.ui.back.length, onclick: step(app.ui.back, app.ui.fwd) }, '←'), h('button', { title: 'Forward', disabled: !app.ui.fwd.length, onclick: step(app.ui.fwd, app.ui.back) }, '→'), h('span', { class: 'muted' }, 'Scope'), sel('nation', 'Nation'), sel('estate', 'Estate'), sel('region', 'Region'), h('button', { id: 'scope-reset', onclick: clearFocus }, 'Empire'),
-    h('span', { class: `chip ${sc.error ? 'bad' : ''}`, id: 'scope-label', title: sc.error ?? 'Scope used by drafts' }, one ? `Province ${one}${f.region ? ` · ${f.region}` : ''}` : sc.error ? '⚠ ' + scopeLabel(f) : scopeLabel(sc.scope)),
-    h('button', { id: 'back-to-empire', title: 'Back to the whole Empire (Esc)', disabled: !narrowed, onclick: clearFocus }, 'Back to Empire')) }
-
 export function select(kind, id) { app.ui.selected = { kind, id }; return renderDock() }
 async function renderDock() {
-  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected
+  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected, narrowed = s || (!economyView.filtersInDock(app.ui) && Object.values(app.ui.filter).some(Boolean))      // the tables may be narrowed with nothing selected: the way back is always here
   $('body').style.gridTemplateColumns = economyView.halfDock(app.ui) && innerWidth > 1000 ? 'minmax(0,1fr) minmax(0,1fr)' : ''      // the Trade map takes half of the screen
-  d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
+  d.replaceChildren(...(narrowed ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
 async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
 
-// ---- Orders tray + Commitments ledger
+// ---- Orders tray (only shows what is queued, designer 2026-12-29) + Commitments ledger
 export async function renderTray() {
   const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
   np.textContent = todo.length ? `Session (${todo.length})` : 'Session'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
@@ -148,9 +138,7 @@ export async function renderTray() {
     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
     for (const o of orders) { const pv = await app.q('preview', { order: o })
       body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', o.type in LAW_WINDOW ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
-        pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'), ' ',
-        h('button', { class: 'x', onclick: async () => { await app.client.removeOrder(o.id); await renderTray() } }, '✕'))) }
-    if (orders.length) body.append(h('button', { onclick: async () => { await app.client.clearOrders(); await renderTray() } }, 'Clear all')) }
+        pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'))) } }
   const led = h('div', { class: 'trayBody' })
   if (app.ui.ledgerOpen) { const cs = await app.q('commitments', { country: app.me() }); led.append(cs.length ? cs.map(c => h('div', { class: 'order' }, badge(c.kind), ' ', c.text, LIFT[c.kind] ? h('button', { onclick: () => openDraft(LIFT[c.kind], { id: c.id }) }, 'release') : null)) : h('p', { class: 'muted' }, 'No standing commitments.')) }
   t.querySelector('#trayBody')?.replaceChildren(body, led, app.ui.feedOpen ? X.feedList(app, battleCard) : '') }
@@ -177,19 +165,19 @@ async function draftOptions() {
     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
     selectedProvince: sel, map: world2 } }
 
-/** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
-const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
-async function aim(target, onChange) {
+/** Orders aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. LASTING ones keep the ticks as a filter; the others are for the people of the moment. */
+const LASTING = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda', 'setStandingShare']), AIMED = new Set([...LASTING, 'governmentGrant', 'directResettlement', 'expel'])
+async function aim(type, target, onChange) {
   const E = blankEditor(), f = app.ui.filter ?? {}
   if (target) { const x = pickOf(target, (await app.q('cells', { country: app.me() })).map(c => ({ ...c, ...parseCellKey(c.key) }))); E.pick = { ...x.pick, cell: x.fixed ?? new Set() } }
   else for (const d of ['nation', 'estate', 'region']) if (f[d]) E.pick[d].add(f[d])
-  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => standing(who.scope(), E.pick) } }
+  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => (LASTING.has(type) ? standing(who.scope(), E.pick) : who.scope()) } }
 export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
   if (!take && type === 'disbandArmy' && preset.armyId) return openDisband(preset.armyId)
   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...(type === 'buildFortress' ? { a: preset.province ?? o.selectedProvince } : {}), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
-  const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
+  const who = AIMED.has(type) && !scope && !take ? await aim(type, preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
   if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))

@@ -35,7 +35,7 @@ Designer. They hold on every screen where the player decides something (debates,
 
 ### Shell (persistent across workspaces)
 ```
-Shell = { TopBar, NextProblem, ScopePicker, OrdersTray, CommitmentsLedger, MessageFeed, DockedDetailPanel }
+Shell = { TopBar, NextProblem, OrdersTray, CommitmentsLedger, MessageFeed, DockedDetailPanel }
 TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced vs committed),
            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
@@ -44,9 +44,11 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
 // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
 // The link can name the Country to start with (designer, 2026-12-29), in every scenario: `index.html?scenario=elental_balance&country=Alatyr`. Its name or its id, capitals do not matter; "observer" works too. Without it, or when the scenario has no such Country (a line in the top bar says so), the scenario's own choice stands.
 ```
-- **ScopePicker** is global: every workspace reads the current Scope.
+- **No filter panel at the top** (designer, 2026-12-29; replaces the global ScopePicker with its Nation, Estate and Region lists and the Back and Forward arrows). Windows choose their people with their own filters (Target groups). The Scope is still there and is set by clicking: a province or Region on the map, a row of the Region, Nation or Estate ledger, "Scope to Nation", "Scope to this cell". **Back to Empire** stands on top of the Details panel while anything is selected or the Scope is narrower than the Empire; Esc does the same.
 - **OrdersTray** collects this turn's queued dial changes, commitments and
   event drafts (planning is simultaneous; Actions pipeline). End Turn submits.
+  **It only shows them** (designer, 2026-12-29): nothing can be changed or taken back there. That is done where the order was given, if that screen offers it: talks, unilateral acts, debate packages, battle plans, an overruled decision.
+- **Debug and raw shell** stand in the bottom right corner of the screen, over the message box (designer, 2026-12-29).
 - **CommitmentsLedger** (drawer) lists every standing commitment with the pool
   it draws on; release or renew in place.
 - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
@@ -95,9 +97,8 @@ ScopeTree(country, SliceOrder) = nested groups of the actor-cell cube
   colour = any intensive readout (grievance − compliance, Opinion-toward-
   Government, ...). Click drills down; breadcrumbs go up.
   **Size limit (2026-12-23)**: the tree shows only the **50 biggest cells** (by population) of the Country; a group with none of them is left out, and a group shown still reads the totals of all its cells.
-- **Back / Forward** (2026-11-09): arrows beside the ScopePicker on every screen that can descend to smaller scopes (treemap, Estates, Laws, Regions rendering). They walk the scope history like a browser; breadcrumbs still go up. History is UI-local state.
 - **Scope highlight on the map**: whatever the global Scope covers is highlighted — a Region scope outlines and brightens its provinces; a Nation / Estate scope shades provinces by that group's presence share; a cell scope highlights its Region. Out-of-scope provinces are dimmed.
-- **Scope by clicking the map (2026-12-24)**: one left click on a province sets the scope to **that province**; a double left click (two clicks on it within 400 ms) sets the scope to the **Region** it belongs to; a **Back to Empire** button, always present beside the ScopePicker, returns to the whole Empire (also Esc). Province scope is a view scope: the province card, the highlight and the province-resolution readouts (goods stock, production, demand) read the province, while Internal Politics readouts and drafts read its Region (a province is never a politics key). On a foreign province the politics filter stays at the Empire.
+- **Scope by clicking the map (2026-12-24)**: one left click on a province sets the scope to **that province**; a double left click (two clicks on it within 400 ms) sets the scope to the **Region** it belongs to; a **Back to Empire** button on top of the Details panel returns to the whole Empire (also Esc). Province scope is a view scope: the province card, the highlight and the province-resolution readouts (goods stock, production, demand) read the province, while Internal Politics readouts and drafts read its Region (a province is never a politics key). On a foreign province the politics filter stays at the Empire.
 - **Aggregation**: extensive readouts sum; intensive readouts are
   Weight-weighted unless the readout declares otherwise. Every aggregate tile
   also shows a **hottest-child marker** (worst child), because cells act and an
@@ -200,6 +201,8 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
 Part of the Event Draft **gating panel**. For each covering Veto holder it lists, next to the stance estimate (self-interest × Preference alignment), the **factors that could keep it from using the Veto in this vote**: the acceptance factors (crisis severity, its own exposure, burden share, visible alternatives), concessions or benefits the Government could add (compensation, a Right granted, which offset an entitlement loss), its Opinion-toward-Government and the Control cost and entitlement loss it would face if the act is forced through; the factors pushing the other way are listed too. Each factor links to its source (Why? entry or stock); factors the player cannot observe show `unknown` under the visibility stamp, never a guess.
 
 **As bars (2026-12-29, designer)**: the factors are shown as one bar per cell, green for those that keep it from using the Veto and red for what is missing (*Laws*, Reasons of a refusal). Shown for those who refuse. Built: the factors of the cell's own stance. Concessions, Opinion and the price of forcing are not in the bar; forcing has its price in the hint of its button.
+
+**Owner lens (designer, 2026-12-29)**: no list of Countries above the map; the tooltip names the owner.
 
 **Diplomacy lens (2026-12-25)**: native resolution Country. Fill = that Country's opinion (Foreign Standing) of the player. Diagonal stripes = ties with the player: cooperation and alliance (green), sanction or embargo (red), dependency (orange; the direction is named in the tooltip and legend); several ties alternate their colours. The occupation cross-hatch stays distinct.
 
@@ -554,7 +557,7 @@ Designer. The interface can be shown in any language; the game brings the mechan
 Language = 'English' | <name>            // English is the default and has no file
 LanguageFile = localization/<name>.txt   // one line per text: <key>=<localization>; key = the English text
 ```
-- **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
+- **Selector** in the top bar, left of "Generate localization": English and every language there is a file for. The choice is kept for the next visit (proposed).
 - **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
 - **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates, and the proper names below). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
 - **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
@@ -613,7 +616,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
 
 38. **One left click on a province scopes that province (2026-12-24)** (Scope).
 39. **A double left click scopes the Region of that province (2026-12-24).**
-40. **A Back to Empire button is always present beside the ScopePicker (2026-12-24).**
+40. **A Back to Empire button stands on top of the Details panel whenever something is selected or the Scope is narrower than the Empire (2026-12-29; before, beside the ScopePicker).**
 41. **Fortresses are coloured as their current controller Country (2026-12-24).**
 42. **Building a fortress is offered with the other construction actions (Economy › Building), not among the military actions (2026-12-24).**
 43. **The Military workspace has a Forts tab: position, upkeep, garrison amount and strength (2026-12-24).**

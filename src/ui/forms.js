@@ -1,5 +1,5 @@
 // ui/forms.js — Event Draft / dial / commitment forms: one spec per Action type. A draft fills `params`, previews (validate + gating verdict), then queues to the Orders tray.
-// Scope-aware actions take the global Scope (ScopePicker) as their `scope`. Pure data + pure builders: no DOM here, so they are unit-tested in Node.
+// Scope-aware actions take the Scope chosen in their window (Target groups) as their `scope`. Pure data + pure builders: no DOM here, so they are unit-tested in Node.
 const opt = (v, l = v) => ({ v, l }), opts = a => (a ?? []).map(x => (typeof x === 'object' ? x : opt(x)))
 const num = (name, label, def, o = {}) => ({ name, label, type: 'number', default: def, ...o }), sel = (name, label, options, def) => ({ name, label, type: 'select', options: opts(options), default: def ?? opts(options)[0]?.v })
 const parseJson = (s, dflt) => { if (s == null || String(s).trim() === '') return { value: dflt }; try { return { value: JSON.parse(s) } } catch { return { error: `not valid JSON: ${String(s).slice(0, 40)}` } } }
