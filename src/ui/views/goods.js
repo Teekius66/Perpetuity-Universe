@@ -58,10 +58,10 @@ export async function render(app) {
   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
   const acts = measures(app, good, d.picked.length < d.regions.length ? d.picked : [])
   if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope, acts), await balance(app, good, show))
-  const [users, need, making, balance] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args), good ? app.q('balance', { country: args.country, regions: args.regions }) : null])
+  const [users, need, making, stocks] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args), good ? app.q('balance', { country: args.country, regions: args.regions }) : null])
   const by = h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))), filter = goodFilter(app, by, scope, acts)
   if (!d.recorded) return h('div', null, head, filter, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
-  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show, balance) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
+  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show, stocks) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
 
 const PALE = [233, 228, 216], GREEN = [46, 139, 87], RED = [192, 57, 43]
 /** Green for more made than spent, red for less; the deeper, the larger. */
