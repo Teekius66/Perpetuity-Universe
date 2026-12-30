@@ -3,6 +3,7 @@
 import { parseCellKey } from '../kernel/ids.js'
 import { runsFor, served, workshopKey, placeWorkshops, idleFor, buildersOf } from '../modules/economics/workshops.js'
 import { regionCells, resourceYield, labourAt, poolLabour, zoneOf } from '../modules/economics/derive.js'
+import { meanSubsidy } from '../modules/economics/levers.js'
 import { planEfficiency } from '../modules/economics/planning.js'
 import { pickRegions, tradeZones } from './readoutsGoods.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
@@ -29,7 +30,7 @@ export const makingReadouts = {
     const made = g => sum([...picked].map(r => sum(Object.values(T?.supply ?? {}).map(rs => rs[r]?.[g] ?? 0)))), into = (g, a) => sum([...picked].map(r => T?.into?.[r]?.[g]?.[a] ?? 0)), gov = ctx.state.admin.governments[country]
     const row = (g, d) => { const at = zs.map(z => T?.making?.[z]?.[g]).filter(Boolean), pool = d.recipe?.pool ?? d.extractPool, price = zs.map(z => E.lastMarket?.[z]?.[g]?.price).filter(x => x !== undefined)
       const held = {}; for (const m of at) if (m.held !== null) { const why = m.held === 'workers' ? 'workers' : d.recipe.inputs[m.held].any.join(' or '); held[why] = (held[why] ?? 0) + Math.max(0, m.need - m.made) }
-      return { id: g, tier: d.tier, made: made(g), pool, workers: workers(pool), sharedWith: Object.entries(G).filter(([x, y]) => x !== g && (y.recipe?.pool ?? y.extractPool) === pool).map(([x]) => x), price: price.length ? sum(price) / price.length : null, subsidy: gov?.subsidies?.[g] ?? 0,
+      return { id: g, tier: d.tier, made: made(g), pool, workers: workers(pool), sharedWith: Object.entries(G).filter(([x, y]) => x !== g && (y.recipe?.pool ?? y.extractPool) === pool).map(([x]) => x), price: price.length ? sum(price) / price.length : null, subsidy: gov?.subsidyFor?.[g] ? meanSubsidy(ctx, country, g, cells.map(k => [k, T?.cells?.[k]?.[g] ?? 0])) : gov?.subsidies?.[g] ?? 0,
         needed: sum(at.map(m => m.need)), madeInZones: sum(at.map(m => m.made)), held: Object.entries(held).filter(([, q]) => q > 0.5).sort((a, b) => b[1] - a[1]).map(([what, qty]) => ({ what, qty })), workshops: standing(ctx, ps, g), extra: sum(at.map(m => m.extra ?? 0)),
         inputs: (d.recipe?.inputs ?? []).map(inp => ({ any: inp.any, each: inp.qty / d.recipe.outQty, goods: inp.any.map(a => ({ good: a, used: into(g, a), stock: stockIn(ctx, ps, a) })) })),
         makes: Object.entries(G).filter(([, y]) => y.recipe?.inputs.some(inp => inp.any.includes(g))).map(([x]) => ({ good: x, used: into(x, g), made: made(x) })).sort((a, b) => b.used - a.used),

@@ -69,7 +69,7 @@ const SAY = {
 export const actText = a => orderText({ actor: { country: app.me() }, ...a }, namer(app.client.state), app.client.state.diplomacy) ?? (a.type === 'reformRightsDuties' ? entriesText(a.params.entries)
   : a.type === 'setTaxLaw' ? `Tax ${pct(a.params.market ?? 0)} on market, ${pct(a.params.wealth ?? 0)} on wealth, for ${scopeText(a.params.scope)}`
     : a.type === 'setTariff' ? `${a.params.border === 'internal' ? 'Internal' : 'External'} tariff ${pct(a.params.rate)}${a.params.good ? ` on ${a.params.good}` : ''}`
-    : a.type === 'setSubsidy' ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`
+    : a.type === 'setSubsidy' ? (a.params.scope ? `Subsidy of ${a.params.perUnit} per unit of ${a.params.good} for ${scopeText(a.params.scope)}` : `Subsidy of ${a.params.perUnit} per unit of ${a.params.good}`)
     : a.type === 'setPriceBand' ? `Price of ${a.params.good}: floor ${a.params.floor ?? 'none'}, ceiling ${a.params.ceiling ?? 'none'}`
     : a.type === 'governmentGrant' ? `Grant ${count(a.params.qty)} ${a.params.good}${a.params.turns > 1 ? ` a turn for ${a.params.turns} turns` : ''} to ${scopeText(a.params.scope)}${a.params.order ? `, and order ${a.params.order.qty == null ? 'what is missing' : `${count(a.params.order.qty)} ${a.params.good}`}${a.params.order.turns > 1 ? ` over ${a.params.order.turns} turns` : ''}` : ''}`
     : a.type === 'grantWealth' && a.params.scope ? `Grant ${count(a.params.amount)} wealth to ${scopeText(a.params.scope)}`

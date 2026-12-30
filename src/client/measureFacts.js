@@ -1,6 +1,6 @@
 // client/measureFacts.js — what a measure of the Debate Screen is chosen against (ui__kb, Debate Screen): the rules in force, what the chosen people lack to survive, and whose debts would be forgiven. Derived only.
 import { parseCellKey } from '../kernel/ids.js'
-import { leverKey } from '../modules/economics/levers.js'
+import { leverKey, subsidyRates } from '../modules/economics/levers.js'
 import { fieldablePools } from '../modules/war/pools.js'
 import { balanceOf, scarcity, internalRate } from '../modules/economics/derive.js'
 import { orderNeed } from '../modules/economics/orders.js'
@@ -60,18 +60,29 @@ export function makersFacts(ctx, keys) {
       const s = (sums[good] ??= { made: 0, got: 0, normal: 0, cut: 0 }); s.made += q; s.got += q * m.price; s.normal += q * (m.price + (m.cut ?? 0)) / scarcity(ctx, balanceOf(m).supply, balanceOf(m).demand); s.cut += q * (m.cut ?? 0) } }
   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => { const s = sums[good]; return [good, s ? { price: s.got / s.made, normal: s.normal / s.made, cut: s.cut / s.made } : null] })) }
 
-/** Per good, the share of what the Country's markets wanted last turn that its own makers covered (at most 1; null when nobody wanted any). A subsidy lowers the price only as far as this. */
-export function coverFacts(ctx, country) {
-  const E = ctx.state.economy, Z = tradeZones(ctx), made = {}, want = {}
-  for (const [k, goods] of Object.entries(E.lastTrade?.cells ?? {})) if (ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country) for (const [good, q] of Object.entries(goods)) made[good] = (made[good] ?? 0) + q
-  for (const [z, market] of Object.entries(E.lastMarket ?? {})) if (Z[z]?.owner === country) for (const [good, m] of Object.entries(market)) want[good] = (want[good] ?? 0) + balanceOf(m).demand
+/** What the Country's markets wanted of each good last turn. */
+function wantFacts(ctx, country) {
+  const Z = tradeZones(ctx), want = {}
+  for (const [z, market] of Object.entries(ctx.state.economy.lastMarket ?? {})) if (Z[z]?.owner === country) for (const [good, m] of Object.entries(market)) want[good] = (want[good] ?? 0) + balanceOf(m).demand
+  return want }
+/** Per good, the share of what the Country's markets wanted last turn that its own makers (or only the makers `keys`) covered (at most 1; null when nobody wanted any). A subsidy lowers the price only as far as this. */
+export function coverFacts(ctx, country, keys = null) {
+  const E = ctx.state.economy, made = {}, want = wantFacts(ctx, country), mine = keys && new Set(keys)
+  for (const [k, goods] of Object.entries(E.lastTrade?.cells ?? {})) if (mine ? mine.has(k) : ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country) for (const [good, q] of Object.entries(goods)) made[good] = (made[good] ?? 0) + q
   return Object.fromEntries(Object.keys(ctx.ruleset.goods).map(good => [good, want[good] > 0 ? Math.min(1, (made[good] ?? 0) / want[good]) : null])) }
+/** The subsidies in force per good: `now` = the rate of the cells `keys` (null when they differ), `others` = what the other makers would be paid for last turn's output, `list` = every subsidy [{good, perUnit, scope}], the later over the earlier. */
+function subsidyFacts(ctx, country, keys, all) {
+  const g = ctx.state.admin.governments[country], goods = Object.keys(ctx.ruleset.goods), rate = subsidyRates(ctx, country), mine = new Set(keys), others = {}
+  for (const k of all) if (!mine.has(k)) for (const [good, q] of Object.entries(ctx.state.economy.lastTrade?.cells?.[k] ?? {})) { const r = rate(k, good); if (r > 0 && q > 0) { const o = (others[good] ??= { paid: 0, made: 0 }); o.paid += r * q; o.made += q } }
+  return { others, now: Object.fromEntries(goods.map(x => { const seen = new Set(keys.map(k => rate(k, x))); return [x, seen.size > 1 ? null : [...seen][0] ?? 0] })),
+    list: goods.flatMap(good => [...(g.subsidies?.[good] > 0 ? [{ good, perUnit: g.subsidies[good], scope: { kind: 'empire' } }] : []), ...(g.subsidyFor?.[good] ?? []).map(e => ({ good, ...e }))]) } }
 /** What a subsidy of `v` a unit would do at last turn's market (economics/levers.js `priceCut`), from the facts of the subsidies: what people pay, what the makers get, what it costs, and what it takes (`feeds`) until those short of money can buy all they need;
- *  null when that can not be reached. `reach` = the part of what people want that the makers cover. */
+ *  null when that can not be reached. `reach` = the part of what people want that the makers cover. With `others` and `want` in the facts, the makers are only a part of the Country's, and the rest keep the subsidy they have. */
 export function subsidyEffect(F, g, v) {
   const N = F.goods[g], M = F.makers[g]; if (!M || !(N.made > 0)) return null
-  const full = M.price + M.cut, reach = F.cover[g] ?? 1, paid = v * Math.min(1, v > 0 ? F.cap / (N.made * v) : 1), cut = Math.min(F.pass * paid * reach, (1 - F.least) * full)
-  const gap = N.need?.gap > 0 && F.pass * reach > 0 ? (M.cut + N.need.gap) / (F.pass * reach) : null
+  const full = M.price + M.cut, reach = F.cover[g] ?? 1, O = F.others?.[g] ?? { paid: 0, made: 0 }, due = N.made * v + O.paid, part = due > F.cap ? F.cap / due : 1, paid = v * part
+  const all = (v > 0 ? N.made : 0) + O.made, wide = made => (F.want?.[g] > 0 ? Math.min(1, made / F.want[g]) : reach), cut = all > 0 ? Math.min(F.pass * (N.made * paid + O.paid * part) / all * wide(all), (1 - F.least) * full) : 0
+  const whole = N.made + O.made, gap = N.need?.gap > 0 && F.pass * wide(whole) > 0 ? Math.max(0, (M.cut + N.need.gap) * whole / (F.pass * wide(whole)) - O.paid) / N.made : null
   return { full, price: full - cut, makers: full - cut + paid, cost: paid * N.made, reach, feeds: gap !== null && M.cut + N.need.gap <= (1 - F.least) * full ? gap : null } }
 
 /** Per good, what crossed the border of the Country last turn: {in, out: {qty, value}}; null before the first turn. */
@@ -113,7 +124,8 @@ export function measureFacts(client, { country, id, keys }) {
   const all = () => Object.keys(ctx.state.polity.cells).filter(k => ctx.state.polity.cells[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country)
   if (id === 'taxes') { const rates = keys.map(k => ctx.derive.polity.duty(k, 'Taxation', { market: 0, wealth: 0 })); return { market: range(rates.map(r => r.market ?? 0)), wealth: range(rates.map(r => r.wealth ?? 0)), base: taxBase(ctx, keys) } }
   if (id === 'tariffs') return { now: perGood(x => e.goodTariffs?.[country]?.[x] ?? e.tariffs?.[country] ?? 0), inner: perGood(x => internalRate(ctx, country, x)), goods: goodsFacts(ctx, all()), border: borderFacts(ctx, country), regions: regionTrade(ctx, country) }
-  if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
+  if (id === 'subsidies') { const whole = all(), part = keys.length < whole.length, G = goodsFacts(ctx, whole), own = part ? goodsFacts(ctx, keys) : G      // needs and prices are the whole Country's: the lower price reaches every market
+    return { ...subsidyFacts(ctx, country, keys, whole), part, want: wantFacts(ctx, country), goods: perGood(x => ({ ...G[x], made: own[x].made })), makers: makersFacts(ctx, keys), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country, keys) } }
   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => { const m = zone && e.lastMarket?.[zone]?.[x]; return m ? { ...m, ...balanceOf(m), demand: m.demand } : null }), stock: perGood(x => g.inventory?.[x] ?? 0),
     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
   if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => ({ ...orderNeed(ctx, country, x), trend: stockTrend(g, x) })), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }

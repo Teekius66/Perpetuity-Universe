@@ -124,7 +124,8 @@ function production(ctx) {
       const feasible = recs.filter(([, d]) => d.recipe.inputs.every(inp => held(inp) > 1e-9))
       for (const [g, d] of recs) { const i = d.recipe.inputs.findIndex(inp => !(held(inp) > 1e-9)); if (i >= 0) note(z, g, 0, 0, 0, i) }
       const planner = ctx.state.world.provinces[ps[0]]?.owner                                             // the zone follows its hub owner's planning posture
-      const value = (g, i) => goodsDef[g].baseValue * scarcity(S.total(zi, i), wants[g] ?? 0) + keptSubsidy(ctx, planner, g)   // live value: authored base x scarcity, and what the makers keep of a subsidy
+      const some = ctx.state.admin.governments[planner]?.subsidyFor, by = some && recs.some(([g]) => some[g]) ? (zoneCells.get(z) ?? []).map(k => [k, labour.cell(k, pool)]) : []      // a subsidy for chosen people counts by their part of the workers
+      const value = (g, i) => goodsDef[g].baseValue * scarcity(S.total(zi, i), wants[g] ?? 0) + keptSubsidy(ctx, planner, g, by)   // live value: authored base x scarcity, and what the makers keep of a subsidy
       const margin = ([g, d, i]) => Math.max(1e-6, value(g, i) * d.recipe.outQty - D.inputCost(goodsDef, d))
       const ws = blendWeights(ctx, planner, feasible.map(([g]) => g), feasible.map(r => margin(r) ** theta), wants, ctx.scratch.mil[z])
       const places = feasible.map(([g, d]) => shops?.room(zi, g, d, wants[g] / d.recipe.outQty) ?? []), room = places.map(l => sum(l.map(x => x.runs)))      // runs that workshops serve

@@ -7,7 +7,7 @@ import { estateParts } from '../../kernel/scope.js'
 import { measureFacts, subsidyEffect } from '../../client/measureFacts.js'
 import { lawPanel } from '../lawPanel.js'
 import { RIGHT, DUTY, RIGHT_GROUPS, lawWord } from '../../client/lawWords.js'
-import { DIMS, targetScope } from '../../client/measureEdit.js'
+import { DIMS, targetScope, standing, targetLabel } from '../../client/measureEdit.js'
 
 const num = x => (x > 0 && x < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
 export const blankEditor = () => ({ pick: { nation: new Set(), estate: new Set(), region: new Set(), cell: new Set() }, raisers: false, fixed: null, values: {}, open: new Set(['who']) })
@@ -43,7 +43,7 @@ export async function whoCard(d, E, onChange = () => {}) {
     d.issues.length ? tick('only the groups that raised these issues', E.raisers, on => { E.raisers = on }) : null, E.fixed ? keep : null, summary), canvas))
   canvas.onclick = e => { const box = canvas.getBoundingClientRect(), region = regionAt((e.clientX - box.left) * canvas.width / box.width, (e.clientY - box.top) * canvas.height / box.height), mark = boxes.get(`region:${region}`); if (mark) mark.click() }
   listCells(); paint()
-  return { el, scope: () => target().scope, keys: () => target().list.map(c => c.key) }
+  return { el, cells, scope: () => target().scope, standing: () => { const { scope } = target(); return E.raisers || E.fixed ? scope : standing(scope, E.pick) }, keys: () => target().list.map(c => c.key) }
 }
 const check = (label, on, change) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: on, onchange: e => change(e.target.checked) }), label)
 
@@ -98,17 +98,19 @@ const innerNote = (F, g, v) => { const b = F.regions?.[g]
   return [!F.regions ? 'Trade is known after the first turn.' : b?.qty > 0 ? `Last turn ${num(b.qty)} passed between your regions (worth ${num(b.value)}); ${num(v)} % brings at most ${num(b.value * v / 100)} a turn, paid by the people of the region that receives them.` : 'None passed between your regions last turn: a tariff brings nothing now.'] }
 const subsidyNote = (F, g, v) => { const N = F.goods[g], M = F.makers[g], lost = M ? M.normal - (M.price + M.cut) : 0, X = subsidyEffect(F, g, v ?? 0)
   if (N.made === null) return [`Price ${span(N.price)}. What is made is known after the first turn.`]
-  if (!M) return ['Nobody in your Country made any last turn: a subsidy has nobody to go to.', lackLine(N)]
-  return [`${num(N.made)} made last turn. ${v > 0 ? `With this subsidy people pay about ${price(X.price)} a unit instead of ${price(X.full)}, and the makers get about ${price(X.makers)}. It costs ${num(X.cost)} a turn` : `People pay ${price(M.price)} a unit, and the makers get the same`}.`,
-    v > 0 && X.reach < 0.95 ? `Your makers cover ${pct(X.reach)} of what people want, so the price falls only for that part.` : null,
+  if (!M) return [F.part ? 'The chosen people made none last turn: a subsidy for them has nobody to go to.' : 'Nobody in your Country made any last turn: a subsidy has nobody to go to.', lackLine(N)]
+  return [v === null ? 'The chosen people get different subsidies today.' : null, `${num(N.made)} made last turn. ${v > 0 ? `With this subsidy people pay about ${price(X.price)} a unit instead of ${price(X.full)}, and the makers get about ${price(X.makers)}. It costs ${num(X.cost)} a turn` : `People pay ${price(M.price)} a unit, and the makers get the same`}.`,
+    v > 0 && X.reach < 0.95 && F.part ? `The chosen makers cover ${pct(X.reach)} of what people want, so the price falls only for that part.` : v > 0 && X.reach < 0.95 ? `Your makers cover ${pct(X.reach)} of what people want, so the price falls only for that part.` : null,
     N.need?.missing > 0 ? lackLine(N) : h('span', { class: 'deb-ok' }, 'Nobody lacks it: people do not need it cheaper.'),
     X.feeds !== null ? `About ${price(X.feeds)} a unit makes it cheap enough for them to buy all they need, for ${num(X.feeds * N.made)} a turn.` : N.need?.money > 0 ? 'No subsidy makes it cheap enough for them: grant wealth or goods.' : N.need?.soldOut > 0 ? 'A lower price does not help where the market has sold out: more must be made first. A subsidy draws people to this work over some turns.' : null,
     lost > 0.01 * M.normal ? `Without a subsidy the makers get ${pct(lost / M.normal)} less than the normal price of ${price(M.normal)}, because there is more than people buy.` : null,
-    N.made * v > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
+    N.made * v + (F.others[g]?.paid ?? 0) > F.cap ? h('span', { class: 'deb-lack' }, `More than the ${num(F.cap)} a turn (${pct(F.capShare)} of the treasury) that may go to subsidies: everyone gets a smaller part.`) : null] }
 const bandNote = (F, g) => { const N = F.goods[g], m = F.market[g]
   return [m ? `Market of the capital: ${num(m.stock)} for sale, ${num(m.demand)} wanted${m.asked > 0 ? `, ${num(m.asked)} asked by workshops during the turn` : ''}. You hold ${num(F.stock[g])}.` : `You hold ${num(F.stock[g])}.`, lackLine(N), fairLine(N),
     m && m.lack > 0 ? `A ceiling under today’s price sells ${num(Math.min(F.stock[g], F.step * m.lack))} from your stock a turn${F.stock[g] > 0 ? '' : ': buy some first'}.` : m && m.spare > 0 ? `A floor over today’s price buys up to ${num(F.step * m.spare)} a turn, for ${num(F.cap)} at most over all goods.` : null] }
 
+/** The subsidies in force and who gets them. */
+const subsidiesNow = P => (P.facts.list.length ? h('div', { class: 'deb-need' }, h('h4', null, 'Subsidies in force'), P.facts.list.map(x => h('div', { class: 'deb-row' }, h('span', null, x.good), h('span', null, x.perUnit > 0 ? price(x.perUnit) : 'none'), h('span', { class: 'muted' }, targetLabel(x.scope, P.cells ?? []))))) : null)
 const grantTurns = V => Math.max(0, Math.round(Number(V.turns) || 0))
 /** The order that goes with a grant, as the action takes it; null when the box is not ticked. By default it runs as long as the grant does. */
 function grantOrder(V) {
@@ -136,7 +138,7 @@ function grantNote(P, V, g, v) {
     order !== null ? (order > 0 ? `You order ${num(order)}.${order + first < lack ? ' That is less than needed.' : ''}` : null) : V.order !== false ? (lack - first > 0 ? `The order buys ${num(lack - first)}${first > 0 ? `; the ${num(first)} missing in the first turn are bought at once` : ''}.` : first > 0 ? `The ${num(first)} missing are bought at once, without an order.` : null) : lack > 0 && n > 1 ? 'Without an order, each turn buys what is missing only when it is due.' : null] }
 const runningGrants = P => (P.facts.running.length ? h('div', { class: 'deb-need' }, h('h4', null, 'Grants that still run'), P.facts.running.map(x => h('div', { class: 'deb-row' }, h('span', null, `${num(x.qty)} ${x.good} a turn, ${x.turns} more ${x.turns === 1 ? 'turn' : 'turns'}`), h('span', { class: 'muted' }, 'stop it in Polity, Government')))) : null)
 
-/** The measures with a panel of their own. `body(P, V)` draws it from the facts, `acts(P, V)` builds the measures; `scoped` ones follow the choice of who. */
+/** The measures with a panel of their own. `body(P, V)` draws it from the facts, `acts(P, V)` builds the measures; `scoped` ones follow the choice of who; a `standing` one keeps several ticks as a filter, so that people who come later are covered. */
 export const PANELS = {
   taxes: { title: 'Taxes', scoped: true, help: 'Rates on what the chosen people sell and on their wealth.',
     body: (P, V) => ['market', 'wealth'].map(x => { const r = P.facts[x]; return h('label', { class: 'fld' }, h('span', null, x === 'market' ? 'Market sales' : 'Wealth'), slider(V, `tax.${x}`, { now: !r ? 0 : r.min === r.max ? r.min * 100 : null, step: 0.5, note: (v, changed) => taxNote(P.facts.base, x, v, changed) })) }),
@@ -147,10 +149,10 @@ export const PANELS = {
   tariffs: { title: 'Tariffs', help: 'Rates for the whole country. External: on goods crossing the border with another country. Internal: on goods passing from one of your regions to another. High internal tariffs also break your trade zones up along the borders of your regions, so fewer goods reach the regions that lack them.',
     body: (P, V) => grid(['Good', 'External tariff', 'Internal tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) }), slider(V, `inner:${g}`, { now: P.facts.inner[g] * 100, note: v => innerNote(P.facts, g, v) })))),
     acts: (P, V) => [['tariff', {}], ['inner', { border: 'internal' }]].flatMap(([key, more]) => P.goods.filter(g => given(V, `${key}:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`${key}:${good}`]) / 100, ...more } }))) },
-  subsidies: { title: 'Subsidies', help: 'Paid per unit to those who make the good, for the whole country. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. 0 ends a subsidy.',
-    body: (P, V) => grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), P.facts.makers[g]?.normal ?? 0, P.facts.now[g])
-      return goodRow(P, g, slider(V, `subsidy:${g}`, { now: P.facts.now[g], max: +top.toPrecision(2), step: 'any', unit: '', box: true, digits: price, note: v => subsidyNote(P.facts, g, v) })) })),
-    acts: (P, V) => P.goods.filter(g => given(V, `subsidy:${g}`)).map(good => ({ type: 'setSubsidy', params: { good, perUnit: Number(V[`subsidy:${good}`]) } })) },
+  subsidies: { title: 'Subsidies', scoped: true, standing: true, help: 'Paid per unit to those of the chosen people who make the good. The makers pass half of it on to the buyers as a lower price and keep the other half, which draws more people to this work. The lower price is for buyers in the whole country. 0 ends a subsidy. A new subsidy replaces what the chosen people had; everyone else keeps theirs.',
+    body: (P, V) => [subsidiesNow(P), grid(['Good', 'Subsidy per unit'], P.goods.map(g => { const N = P.facts.goods[g], top = Math.max(2 * (N.price?.max ?? 1), P.facts.makers[g]?.normal ?? 0, P.facts.now[g] ?? 0, ...P.facts.list.filter(x => x.good === g).map(x => x.perUnit))
+      return goodRow(P, g, slider(V, `subsidy:${g}`, { now: P.facts.now[g], max: +top.toPrecision(2), step: 'any', unit: '', box: true, digits: price, note: v => subsidyNote(P.facts, g, v) })) }))],
+    acts: (P, V) => P.goods.filter(g => given(V, `subsidy:${g}`)).map(good => ({ type: 'setSubsidy', params: { good, perUnit: Number(V[`subsidy:${good}`]), ...(P.scope && P.scope.kind !== 'empire' ? { scope: P.scope } : {}) } })) },
   priceBands: { title: 'Price limits', help: 'The Government buys under the floor and sells from its stock over the ceiling, for the whole country. Leave both empty to keep today’s limits.',
     body: (P, V) => grid(['Good', 'Price in the capital', 'Limits now', 'Floor', 'Ceiling', 'What it does'], P.goods.map(g => { const b = P.facts.now[g], step = { step: P.facts.price[g] > 0 ? +(P.facts.price[g] / 20).toPrecision(1) : 'any' }
       return goodRow(P, g, P.facts.price[g] === null ? '—' : price(P.facts.price[g]), b ? `${b.floor ?? 'none'} to ${b.ceiling ?? 'none'}` : 'none', field(V, `floor:${g}`, step), field(V, `ceiling:${g}`, step), hint(...bandNote(P.facts, g))) })),
@@ -186,7 +188,7 @@ export async function openPanel(id, d, E, add, edit = null) {
   const sheet = document.getElementById('draft'), def = PANELS[id], V = (E.values = { ...edit?.values }), rules = app.rules, relevant = new Set(d.relevantGoods), body = h('div'), problem = h('p', { class: 'deb-lack' })
   const drafted = {}; d.acts.forEach((a, i) => { if (a.type === 'governmentGrant' && i !== edit?.index) drafted[a.params.good] = (drafted[a.params.good] ?? 0) + a.params.qty * Math.max(1, a.params.turns ?? 0) })
   let P = null
-  const refresh = () => { const keys = who?.keys() ?? []; P = { rules, relevant, drafted, refresh, scope: who?.scope(), keys, goods: [...rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: measureFacts(app.client, { country: app.me(), id, keys }) }
+  const refresh = () => { const keys = who?.keys() ?? []; P = { rules, relevant, drafted, refresh, scope: def.standing ? who?.standing() : who?.scope(), cells: who?.cells, keys, goods: [...rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: measureFacts(app.client, { country: app.me(), id, keys }) }
     problem.textContent = ''; body.replaceChildren(...[!who || keys.length ? def.body(P, V) : h('p', { class: 'muted' }, 'No group matches the ticks.')].flat()) }
   const who = def.scoped ? await whoCard(d, E, () => refresh()) : null
   const submit = async () => { if (who && !P.keys.length) { problem.textContent = 'No group matches the ticks.'; return }

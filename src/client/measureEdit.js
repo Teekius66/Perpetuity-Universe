@@ -66,12 +66,12 @@ const VALUES = {
       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
     return { id, values } },
 }
-const SCOPED = new Set(['taxes', 'grantGoods', 'grantWealth', 'forgiveDebts', 'reformRightsDuties'])      // panel ids, and the act of the Rights and Duties
+const SCOPED = new Set(['taxes', 'subsidies', 'grantGoods', 'grantWealth', 'forgiveDebts', 'reformRightsDuties'])      // panel ids, and the act of the Rights and Duties
 /** How to change a measure of the package: {panel, values, pick, raisers, fixed} for one with a panel, {form, values, pick, ...} for one with an ordinary form, null when it has nothing to set or belongs to another screen.
  *  A form is offered only if it builds the very same measure again from the values. */
 export function editOf(act, { cells, raisers, forms, goods, trades, labourPools, skilledGoods }) {
   const p = act.params ?? {}, made = VALUES[act.type]?.(p, { goods, trades, labourPools, skilledGoods })
-  if (made) { const scopes = p.entries ? p.entries.map(e => e.scope) : [p.scope]
+  if (made) { const scopes = p.entries ? p.entries.map(e => e.scope) : [p.scope ?? (act.type === 'setSubsidy' ? { kind: 'empire' } : undefined)]
     if (!SCOPED.has(made.id) && !SCOPED.has(act.type)) return { panel: made.id, values: made.values, ...pickOf({ kind: 'empire' }, cells, raisers) }
     return scopes[0] && scopes.every(s => same(s, scopes[0])) ? { panel: made.id, values: made.values, ...pickOf(scopes[0], cells, raisers) } : null }
   const f = VALUES[act.type] ? null : forms[act.type]; if (!f || !Object.keys(p).length) return null

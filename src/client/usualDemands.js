@@ -72,8 +72,8 @@ export const DEMAND = {
     return q.cells.some(k => rate(k).market > 0 || rate(k).wealth > 0) ? lawFor(ctx, q, scope => { const all = reached(ctx, q.country, scope); return { type: 'setTaxLaw', params: { scope, market: cut('market', all), wealth: cut('wealth', all) } } }) : [] },
   subsidy: (ctx, q) => { const g = ctx.state.admin.governments[q.country], keys = reached(ctx, q.country, { kind: 'empire' }), rows = lacks(ctx, q); if (!rows.length) return []
     const F = { goods: goodsFacts(ctx, keys), makers: makersFacts(ctx, keys), cover: coverFacts(ctx, q.country), cap: leverKey(ctx, 'subsidy.budgetShare') * Math.max(0, g.ledger ?? 0), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice') }
-    for (const good of rows.flatMap(r => r.goods)) { const need = subsidyEffect(F, good, g.subsidies?.[good] ?? 0)?.feeds, perUnit = need > 0 ? Math.ceil(need * 100) / 100 : 0
-      if (perUnit > (g.subsidies?.[good] ?? 0)) return checked(ctx, q, [{ type: 'setSubsidy', params: { good, perUnit } }]) }
+    for (const good of rows.flatMap(r => r.goods)) { const now = Math.max(g.subsidies?.[good] ?? 0, ...(g.subsidyFor?.[good] ?? []).map(e => e.perUnit)), need = subsidyEffect(F, good, now)?.feeds, perUnit = need > 0 ? Math.ceil(need * 100) / 100 : 0
+      if (perUnit > now) return checked(ctx, q, [{ type: 'setSubsidy', params: { good, perUnit } }]) }
     return [] },
   tariff: (ctx, q) => { const E = ctx.state.economy, rate = good => E.goodTariffs?.[q.country]?.[good] ?? E.tariffs?.[q.country] ?? 0
     const goods = lacks(ctx, q).flatMap(r => r.goods).filter(g => rate(g) > 0).sort((a, b) => rate(b) - rate(a)).slice(0, DEMAND_SIZE.goods)

@@ -5,8 +5,7 @@ import { recipeTables } from '../../client/workshopPlan.js'
 import { renderAll, openDraft } from '../app.js'
 import * as laws from './laws.js'
 import { openWorkshops } from './workshops.js'
-import { render as tradeView } from './trade.js'
-const VIEWS = ['Balance', 'Supply & Demand', 'Trade'], n0 = x => Math.round(x).toLocaleString('en')
+const VIEWS = ['Balance', 'Supply & Demand'], n0 = x => Math.round(x).toLocaleString('en')
 /** A quantity that is small but not zero never reads as 0. */
 export const qty = x => (x > 0 && x < 0.5 ? '<1' : n0(x))
 const TONE = { decent: 'ok', short: 'warn', starvation: 'bad', 'severe shortage': 'bad' }
@@ -22,9 +21,7 @@ const tone = x => (Math.abs(x) < 0.5 ? '' : x > 0 ? 'green' : 'red')
 const colour = x => h('b', { class: tone(x) }, signed(x))
 
 /** Balance and Supply & Demand, whose Regions and minimap sit in the right window. */
-export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices' && !tradeOpen(u)
-/** Whether the subtab picked is Trade. */
-export const tradeOpen = u => u.goods?.view === VIEWS[2]
+export const goodsFiltersShown = u => u.workspace === 'Economy' && u.tab.Economy === 'Goods & Prices'
 const stateOf = u => (u.goods ??= { view: VIEWS[0], good: null, regions: new Set(), by: 'cell' })
 /** The good picked at the top of Goods & Prices and of Trade (they share it), or null for all goods. */
 export const activeGood = app => { const g = stateOf(app.ui).good; return app.rules.goods.includes(g) ? g : null }
@@ -52,12 +49,11 @@ function measures(app, good, regions) {
   const one = regions.length === 1 ? regions[0] : null, made = good && app.rules.made.includes(good)
   const grant = async () => { const scope = one ? { kind: 'region', region: one } : regions.length ? { kind: 'group', cells: (await Promise.all(regions.map(id => app.q('regionCard', { id })))).flatMap(r => r.cells.map(c => c.key)) } : { kind: 'empire' }; return openDraft('governmentGrant', good ? { good } : {}, { scope }) }
   const go = (id, label, fn, why = null) => h('button', { id: `goods-${id}`, disabled: !!why, title: why, onclick: fn }, label)
-  return h('span', { class: 'row', id: 'goods-measures' }, go('requisition', 'Requisition', () => laws.openLaw('duties:Requisition', { good, scope: one ? { region: one } : {} })), go('subsidies', 'Subsidies', () => laws.openLaw('subsidies', { good })), go('grant', 'Grant goods in kind', grant),
+  return h('span', { class: 'row', id: 'goods-measures' }, go('requisition', 'Requisition', () => laws.openLaw('duties:Requisition', { good, scope: one ? { region: one } : {} })), go('subsidies', 'Subsidies', () => laws.openLaw('subsidies', { good, scope: { region: regions } })), go('grant', 'Grant goods in kind', grant),
     go('workshops', 'Build workshops', () => openWorkshops({ good, regions }), !good || made ? null : `${good} is a raw good: no workshop makes it`)) }
 
 export async function render(app) {
   const G = stateOf(app.ui), show = shower(app), head = h('div', { class: 'row toolbar' }, tabs(VIEWS, G.view, view => show({ view })))
-  if (G.view === VIEWS[2]) return h('div', null, head, await tradeView(app))
   const good = activeGood(app), args = { country: app.me(), good, among: amongGoods(app), regions: [...G.regions], by: G.by }, d = await app.q('goodsBreakdown', args)
   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
   const acts = measures(app, good, d.picked.length < d.regions.length ? d.picked : [])
@@ -94,10 +90,10 @@ async function balance(app, good, show) {
 function breakdown(d, good, show) {
   const flow = k => ({ key: k, label: `${k} trade`, num: true, render: r => h('span', { title: `${qty(r[`${k}Moved`])} moved in all` }, colour(r[k])) })
   return card(good ? `${good}, last turn` : 'All goods, last turn',
-    table([{ key: 'id', label: 'good' }, { key: 'stock', label: 'stock', num: true, render: r => qty(r.stock) }, { key: 'total', label: 'total', num: true, render: r => colour(r.total) }, { key: 'produced', label: 'produced', num: true, render: r => qty(r.produced) }, { key: 'spent', label: 'spent', num: true, render: r => qty(r.spent) }, flow('internal'), flow('external'),
+    table([{ key: 'id', label: 'good' }, { key: 'stock', label: 'stock', num: true, render: r => qty(r.stock) }, { key: 'total', label: 'balance', num: true, render: r => colour(r.total) }, { key: 'produced', label: 'produced', num: true, render: r => qty(r.produced) }, { key: 'spent', label: 'spent', num: true, render: r => qty(r.spent) }, flow('internal'), flow('external'),
       { key: 'generated', label: 'wealth generated', num: true, render: r => fmt(r.generated, 1) }, { key: 'taxed', label: 'wealth taxed', num: true, render: r => fmt(r.taxed, 1) }], d.rows,
     { sortKey: 'produced', selected: r => r.id === good, onRow: r => show({ good: r.id === good ? null : r.id }), empty: 'It was not made, spent, traded or stored here last turn.' }),
-    h('p', { class: 'muted' }, 'Stock is what is stored now. Total = produced − spent + trade; + is what came in, − what went out. Trade is recorded for whole trade zones, so ticked Regions show the trade of every zone they sell in; the routes are in the Trade tab. Wealth generated is what the makers sold it for. Wealth taxed is the market tax on those sales plus the tariffs paid on the good; the tax on Wealth itself belongs to no good.', good ? null : ' Click a good to see it alone.')) }
+    h('p', { class: 'muted' }, 'Stock is what is stored now. Balance = produced − spent + trade; + is what came in, − what went out. Trade is recorded for whole trade zones, so ticked Regions show the trade of every zone they sell in; the routes are in the Trade tab. Wealth generated is what the makers sold it for. Wealth taxed is the market tax on those sales plus the tariffs paid on the good; the tax on Wealth itself belongs to no good.', good ? null : ' Click a good to see it alone.')) }
 
 const share = x => `${Math.round(x * 100)}%`
 /** What held the making of a good back, the largest first. */

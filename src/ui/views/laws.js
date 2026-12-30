@@ -62,15 +62,15 @@ export function openLaws() {
   host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id, { opposite: true }) }, lawOf(id).title))))),
     h('div', { class: 'row neg-foot' }, h('button', { class: 'no', onclick: () => host.replaceChildren() }, 'Cancel')))) }
 /** Opens the window of one law. `id` = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' (every kind of Veto) | 'rights:Assembly' (the Council and the Assemblies) | a law of the whole Country ('taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning', 'titular', 'policy', 'autonomy', 'mobility', 'merge').
- *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not. */
+ *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region}, each one or several, ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not. */
 export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false } = {}) {
   const law = lawOf(id), me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, forced = new Set(), relevant = new Set(good ? [good] : [])
-  for (const k of ['nation', 'estate', 'region']) { E.open.add(k); if (scope?.[k]) E.pick[k].add(scope[k]) }
+  for (const k of ['nation', 'estate', 'region']) { E.open.add(k); for (const v of [scope?.[k] ?? []].flat()) E.pick[k].add(v) }
   let V = {}, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
   const who = law.scoped ? await whoCard(d, E, () => { turn(); redraw() }) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
-  const params = () => { const keys = who?.keys() ?? []; return { rules: app.rules, relevant, drafted: {}, refresh: () => redraw(), scope: who?.scope(), keys, realm, goods: [...app.rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
+  const params = () => { const keys = who?.keys() ?? []; return { rules: app.rules, relevant, drafted: {}, refresh: () => redraw(), scope: law.standing ? who?.standing() : who?.scope(), cells: who?.cells, keys, realm, goods: [...app.rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
   let turned = '{}'      // what `opposite` filled in: renewed for other people as long as the player has not changed it
   const turn = () => { if (!opposite || !law.opposite || JSON.stringify(V) !== turned) return; const P = params(); V = {}; if (P.keys.length) law.opposite(P, V); turned = JSON.stringify(V) }
   const redraw = () => { const P = params(); body.replaceChildren(h('p', { class: 'muted' }, law.help), ...[who && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : law.body(P, V)].flat().filter(Boolean)); collect() }

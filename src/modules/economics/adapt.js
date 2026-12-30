@@ -7,7 +7,7 @@
 import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
 import { postureOf, tierPriorities } from './planning.js'
-import { keptSubsidy } from './levers.js'
+import { keptSubsidy, hasSubsidies } from './levers.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 export const ADAPT_DEFAULTS = { 'refocus.rate': 0.5, 'refocus.cap': 0.15, 'refocus.reach': 0.25, 'refocus.efficiency': 0.6, 'adapt.bound': 0.3, 'adapt.selfRetrain': 0.00002 }
 export const adaptKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? ADAPT_DEFAULTS[k]
@@ -18,13 +18,13 @@ const stockAt = (ctx, z, g) => { const S = ctx._stocks; return S ? S.total(S.zi.
 export function poolProfit(ctx, key, live = true) {
   const sc = ctx.scratch; if (!sc?.signal || !sc.zs) return null
   const z = D.cellZone(ctx, key), region = parseCellKey(key).region, cache = ctx._profit
-  if (!cache) return profitOf(ctx, region, z, live)
-  const m = live ? cache.live : cache.base, k = live ? `${region}|${z}` : region; let v = m.get(k); if (v === undefined) m.set(k, v = profitOf(ctx, region, z, live))      // at base prices the zone does not matter
+  if (!cache) return profitOf(ctx, region, z, live, key)
+  const m = live ? cache.live : cache.base, alone = live && Object.keys(ctx.state.admin?.governments?.[ctx.derive.worldmap.regionOwner(region)]?.subsidyFor ?? {}).length > 0, k = alone ? `${key}|${z}` : live ? `${region}|${z}` : region; let v = m.get(k); if (v === undefined) m.set(k, v = profitOf(ctx, region, z, live, key))      // at base prices the zone does not matter
   return v }
-/** Holds pool profits per (Region, zone, live) while `fn` runs: cells of one Region in one zone share them. ONLY for loops that move no stocks, subsidies, owners or land. */
+/** Holds pool profits per (Region, zone, live) while `fn` runs: cells of one Region in one zone share them (unless a subsidy goes to chosen people only). ONLY for loops that move no stocks, subsidies, owners or land. */
 export function withProfitCache(ctx, fn) { ctx._profit = { live: new Map(), base: new Map(), pressure: new Map() }; try { return fn() } finally { ctx._profit = null } }
-function profitOf(ctx, region, z, live) {
-  const sc = ctx.scratch, goods = ctx.ruleset.goods, out = {}, owner = ctx.derive.worldmap.regionOwner(region), subsidised = live && Object.keys(ctx.state.admin?.governments?.[owner]?.subsidies ?? {}).length > 0, sub = g => (subsidised ? keptSubsidy(ctx, owner, g) : 0)      // what the makers keep of their Country's production subsidy counts as profit
+function profitOf(ctx, region, z, live, key) {
+  const sc = ctx.scratch, goods = ctx.ruleset.goods, out = {}, owner = ctx.derive.worldmap.regionOwner(region), subsidised = live && hasSubsidies(ctx.state.admin?.governments?.[owner]), makers = [[key, 1]], sub = g => (subsidised ? keptSubsidy(ctx, owner, g, makers) : 0)      // what the makers keep of their Country's production subsidy counts as profit
   const put = (pool, v) => { out[pool] = Math.max(out[pool] ?? 0, v) }, Y = D.yieldTable(ctx), k = ctx.T('prod.k'), raw = rawOf(Y)
   for (const p of ctx.derive.worldmap.regionProvinces(region)) { const n = Y.at.get(p); if (Y.waste[n]) continue
     for (const { pool, g, base, y } of raw) if (y[n] > 0) put(pool, k * y[n] * (base * (live ? sc.signal(p, g) : 1) + sub(g))) }

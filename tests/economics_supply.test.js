@@ -221,3 +221,33 @@ test('the Balance tab adds up over several Regions, and unknown Regions mean the
   const [a, b] = regions, both = await c.query('balance', { ...q, regions: [a, b] }), A = await c.query('balance', { ...q, regions: [a] }), B = await c.query('balance', { ...q, regions: [b] })
   for (const g of both) assert.ok(Math.abs(g.production - get(A, g.id) - get(B, g.id)) <= 1, g.id)
 })
+
+// ---- subsidies for chosen people (designer 2026-12-29)
+import { subsidyRates, meanSubsidy } from '../src/modules/economics/levers.js'
+import { lawSubject } from '../src/modules/administration/assembly.js'
+import { subsidyEffect } from '../src/client/measureFacts.js'
+const people = () => { const keys = ['A|nobles|r1', 'A|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'], types = {}; registerLeverActions({ register: t => { types[t.id] = t } })
+  const c = leverCtx({ T: () => 0 }); c.state.polity.cells = Object.fromEntries(keys.map(k => [k, { wealth: 0, population: 10 }])); c.scratch.prod = Object.fromEntries(keys.map(k => [k, { Grain: 10 }])); c.derive.worldmap = { regionOwner: () => 'a' }
+  const act = (perUnit, scope) => { const x = { actor: { kind: 'government', country: 'a' }, params: { good: 'Grain', perUnit, ...(scope ? { scope } : {}) } }, v = types.setSubsidy.validate(c, x); if (v.ok) types.setSubsidy.apply(c, x); return v.ok }
+  return { c, act, g: c.state.admin.governments.a, rates: () => keys.map(k => subsidyRates(c, 'a')(k, 'Grain')) } }
+test('a subsidy for chosen people: the last one set counts, 0 exempts, the whole Country replaces them all', () => {
+  const { act, g, rates } = people(), r2 = { kind: 'region', region: 'r2' }, peasants = { kind: 'estate', estate: 'peasants' }
+  act(1); act(3, r2); assert.deepEqual(rates(), [1, 1, 3, 3]); act(2, peasants); assert.deepEqual(rates(), [1, 2, 2, 2]); act(0, r2); assert.deepEqual(rates(), [1, 2, 0, 0])
+  assert.equal(g.subsidyFor.Grain.length, 2, 'the same people have one entry'); act(5); assert.deepEqual(rates(), [5, 5, 5, 5]); assert.deepEqual(g.subsidyFor, {})
+  act(0); act(2, r2); act(0, r2); assert.deepEqual([g.subsidies, g.subsidyFor], [{}, {}]); assert.equal(act(1, { kind: 'region', region: 'far' }), false)
+})
+test('several ticks stay a filter; only the makers they name are paid and raise the profit', () => {
+  const { c, act, rates } = people(), by = { kind: 'group', cells: ['A|peasants|r1'], by: { estate: ['peasants'], nation: ['A'] } }
+  act(2, by); assert.deepEqual(rates(), [0, 2, 2, 0]); paySubsidies(c, { a: 1000 }, () => 'a'); assert.deepEqual(Object.values(c.state.polity.cells).map(x => x.wealth), [0, 20, 20, 0]); assert.deepEqual(c.scratch.subsidised.a.Grain, { paid: 40, made: 20 })
+  assert.equal(meanSubsidy(c, 'a', 'Grain', [['A|nobles|r1', 3], ['A|peasants|r1', 1]]), 0.5)
+  assert.notEqual(lawSubject({ type: 'setSubsidy', params: { good: 'Grain', perUnit: 1 } }), lawSubject({ type: 'setSubsidy', params: { good: 'Grain', perUnit: 1, scope: by } }))
+})
+test('in the engine: a scope over everyone does what the subsidy for the whole Country does', () => {
+  const run = f => { let s = makeState({ labour: 300 }); f(s.admin.governments.A, s); for (let i = 0; i < 3; i++) s = resolveTurn(s, ruleset, [], { modules, registry }).state; const x = structuredClone(s); delete x.admin.governments.A.subsidies; delete x.admin.governments.A.subsidyFor; return x }
+  const whole = run(g => { g.subsidies = { Grain: 2 } }), some = run((g, s) => { g.subsidyFor = { Grain: [{ perUnit: 2, scope: { kind: 'group', cells: Object.keys(s.polity.cells) } }] } })
+  for (const [k, c] of Object.entries(whole.polity.cells)) close(some.polity.cells[k].wealth, c.wealth); close(some.admin.governments.A.ledger, whole.admin.governments.A.ledger)
+})
+test('subsidyEffect with other subsidised makers: the price falls by what all are paid; what it takes counts theirs', () => {
+  const F = { goods: { Bread: { made: 50, need: { gap: 0.25 } } }, makers: { Bread: { price: 1, normal: 1, cut: 0 } }, cover: { Bread: 0.5 }, want: { Bread: 100 }, others: { Bread: { paid: 50, made: 50 } }, pass: 0.5, least: 0.1, cap: 1000 }
+  close(subsidyEffect(F, 'Bread', 0).price, 0.75); const e = subsidyEffect(F, 'Bread', 1); close(e.price, 0.5); assert.equal(e.cost, 50); close(subsidyEffect({ ...F, cap: 50 }, 'Bread', 1).price, 0.75); close(subsidyEffect({ ...F, others: {} }, 'Bread', 1).price, 0.75)
+})

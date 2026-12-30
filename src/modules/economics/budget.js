@@ -7,7 +7,7 @@ import { bookFlow, bookLine } from '../../kernel/books.js'
 import { scopeCtx } from '../administration/module.js'
 import * as D from './derive.js'
 import { buyQuote, purchase, warehouseDues } from './trade.js'
-import { leverKey, subsidyDues } from './levers.js'
+import { leverKey, subsidyDues, hasSubsidies } from './levers.js'
 import { capitalOf, dialPurchases, upkeepInKind } from './treasury.js'
 import { poolUnmetFrom } from './upkeep.js'
 import { openOrders, quote, buyForOrder } from './orders.js'
@@ -28,7 +28,7 @@ const orderOf = (g, id) => (id.startsWith('order:') ? openOrders(g).find(o => o.
 export function duesOf(ctx, country, start) {
   const g = ctx.state.admin.governments[country], e = ctx.state.economy, capital = capitalOf(ctx, country), out = {}
   out.debt = sum((e.obligations ?? []).filter(o => o.debtor === `gov:${country}` && ctx.state.polity.cells[o.creditor]).map(o => o.principal * (e.lastRate?.[D.cellZone(ctx, o.creditor)] ?? ctx.T('credit.r0'))))
-  const subsidised = Object.keys(g.subsidies ?? {}).length ? (ctx.scratch?.prod ? sum(subsidyDues(ctx, country).map(x => x[1])) : ctx.state.admin.books?.by[country]?.lines.subsidies?.due ?? 0) : 0
+  const subsidised = hasSubsidies(g) ? (ctx.scratch?.prod ? sum(subsidyDues(ctx, country).map(x => x[1])) : ctx.state.admin.books?.by[country]?.lines.subsidies?.due ?? 0) : 0
   out.subsidies = Math.min(subsidised, leverKey(ctx, 'subsidy.budgetShare') * start)
   out.priceBands = Object.keys(g.priceBands ?? {}).length ? leverKey(ctx, 'band.budgetShare') * start : 0
   for (const p of openPromises(g)) out[`promise:${p.id}`] = p.unit === 'wealth' ? owedOn(p) : capital ? Math.max(0, owedOn(p) - (g.inventory?.[p.unit] ?? 0)) * buyQuote(ctx, capital, p.unit).price : 0
