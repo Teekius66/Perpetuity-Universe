@@ -6,13 +6,13 @@ import { topicName } from './debateScreen.js'
 /** Domains whose acts are foreign affairs: their messages point at the other Country, all others at the people concerned. */
 const FOREIGN = new Set(['war', 'treaty'])
 /** The tabs of the log. Every message belongs to one of them (`group`). */
-export const MESSAGE_GROUPS = ['Map', 'Internal politics', 'Diplomacy']
-/** Orders about armies, forts, building and land: the Map tab. Acts toward other Countries: Diplomacy. All others: Internal politics. */
-const ON_MAP = new Set(['mobilize', 'demobilize', 'disbandArmy', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic',
-  'buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'reorganizeRegions', 'setRegionCapital', 'settle', 'colonizeProvince'])
-const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'transferProvinces', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
+export const MESSAGE_GROUPS = ['Map', 'Diplomacy', 'Internal politics', 'Military']
+/** Orders about building and land: the Map tab. Armies, levies and forts: Military. Acts toward other Countries: Diplomacy. All others, provinces moved between Regions among them: Internal politics (designer 2026-12-29). */
+const MILITARY = new Set(['mobilize', 'demobilize', 'disbandArmy', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic', 'setStandingShare'])
+const ON_MAP = new Set(['buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'setRegionCapital', 'settle', 'colonizeProvince'])
+const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
   'proposeTradeAgreement', 'proposeTariffExemption', 'vetoJoint', 'proposeTreaty', 'answerProposal', 'imposeSanction', 'denounceTreaty', 'grantFacilitation', 'recognizeBloc', 'ratifyTreaty'])
-export const groupOfOrder = a => (ON_MAP.has(a.type) ? 'Map' : ABROAD.has(a.type) || FOREIGN.has(a.domain) ? 'Diplomacy' : 'Internal politics')
+export const groupOfOrder = a => (ON_MAP.has(a.type) ? 'Map' : MILITARY.has(a.type) ? 'Military' : ABROAD.has(a.type) || FOREIGN.has(a.domain) ? 'Diplomacy' : 'Internal politics')
 const isProvince = x => typeof x === 'string' && x.startsWith('p:')
 export const splitPlace = place => { const s = String(place ?? ''), i = s.indexOf(':'); return i < 0 ? [null, null] : [s.slice(0, i), s.slice(i + 1)] }
 const regionsPlace = list => { const rs = [...new Set(list.filter(Boolean))].sort(); return !rs.length ? null : rs.length === 1 ? `region:${rs[0]}` : `regions:${rs.join(',')}` }
@@ -37,7 +37,7 @@ export function placeOfOrder(state, a, me, { domain = null, holders = [] } = {})
  *  `report` = the turn report, `state` = the state after the turn, `turn` = its number, `actText(order)` = an order in words. Message: {turn, country, kind, group, ws, text, urgent, place, battle?}; `group` = its tab of the log. */
 export function turnMessages(state, report, turn, me, actText) {
   const out = [], N = namer(state), P = state.world.provinces, regionOf = state.world.regionSnapshot?.assignment ?? {}, held = new Set(Object.entries(regionOf).filter(([p]) => P[p]?.owner === me).map(([, r]) => r))
-  const add = (kind, ws, text, place, urgent = false, more) => out.push({ turn, country: me, kind, group: kind === 'battle' ? 'Map' : 'Internal politics', ws, text, urgent, place, ...more }), mine = r => r.actor?.kind === 'government' && r.actor.country === me
+  const add = (kind, ws, text, place, urgent = false, more) => out.push({ turn, country: me, kind, group: kind === 'battle' ? 'Military' : 'Internal politics', ws, text, urgent, place, ...more }), mine = r => r.actor?.kind === 'government' && r.actor.country === me
   const here = p => P[p]?.owner === me || state.war.occupations?.[p]?.occupier === me
   for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }), false, { group: groupOfOrder(r) })
   for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true, { group: groupOfOrder(r) })
@@ -48,7 +48,7 @@ export function turnMessages(state, report, turn, me, actText) {
     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
   for (const [key, d] of Object.entries(state.polity.debate ?? {})) { if (!d.bill || key.split('|')[0] !== me) continue
-    const what = actText(d.bill.law), now = turn - 1, list = [d.assemblies ?? d.assembly].flat().filter(Boolean), kind = list[0]?.startsWith('empire') ? 'Council' : 'Assembly', seats = list.filter(x => x.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me), at = { tab: 'Council', sub: kind }
+    const what = actText(d.bill.law), now = turn - 1, list = [d.assemblies ?? d.assembly].flat().filter(Boolean), kind = list[0]?.startsWith('empire') ? 'Council' : 'Assembly', seats = list.filter(x => x.startsWith('region:')).map(x => x.slice(7)), place = regionsPlace(seats) ?? placeOfOrder(state, d.bill.law, me), at = { tab: 'Council', sub: kind, screen: ['debate', key] }
     if (d.decided?.turn === now && !d.decided.accepted) add(kind, 'Polity', `The ${bodyName(list)} passed your law, it is in force next turn: ${what}. You can still overrule it in Polity, Council`, place, false, at)
     else if (d.ended === now) add(kind, 'Polity', `Your law found no majority in the ${bodyName(list)} and lapsed: ${what}`, place, true, at)
     else if (!d.decided && d.bill.turn === now) add(kind, 'Polity', `The ${bodyName(list)} takes up your law and debates it first: ${what}`, place, true, at) }

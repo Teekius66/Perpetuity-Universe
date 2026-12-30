@@ -52,12 +52,13 @@ const SCREENS = {
   talks: async to => { const S = app.client.state, n = to.id && S.diplomacy.negotiations[to.id], w = to.war ? S.war.wars.find(x => x.id === to.war) : to.with ? warWith(to.with) : null
     if (to.id ? n?.state !== 'open' : w ? w.ended || !w.active : !to.with) return false
     await openTalks(to); return true },
-  debate: async key => { await openDebateScreen(key); return true } }
+  debate: async key => { const d = app.client.state.polity.debate?.[key]; if (!d || d.decided || d.expired) return false
+    await openDebateScreen(key); return true } }
 const openScreen = async ([name, arg]) => { for (const id of ['draft', 'modal']) document.getElementById(id).replaceChildren(); return SCREENS[name](arg) }
 /** The button of a message: its screen over the page as it is, else (it has none, or the talks are over) the tab it belongs to. */
 const openSource = async (app, m) => { m.unread = false; if (!m.screen || !await openScreen(m.screen)) await openTab(app, m) }
 /** "Session" in the top bar: opens the screen of the most urgent problem not looked at yet, and starts over after the last. */
-export const problems = app => (app.me() ? problemsOf(app.client, app.me()) : [])
+export const problems = app => (app.me() ? problemsOf(app.client, app.me(), actText) : [])
 const shown = new Set()
 export async function openNextProblem(app) { const p = nextProblem(problems(app), shown); if (p) await openScreen(p.screen) }
 /** A click on a message shows its place on the map; without one it opens the tab the message belongs to, which also has a button of its own. */

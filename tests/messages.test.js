@@ -67,10 +67,10 @@ test('a table keeps its sorting and page when drawn anew, apart from other table
   } finally { globalThis.document = made }
 })
 
-test('every message belongs to one tab: battles and orders on the land to Map, foreign acts to Diplomacy, the rest to Internal politics', async () => {
+test('every message belongs to one tab: building to Map, foreign acts to Diplomacy, armies and battles to Military, the rest and provinces moved between Regions to Internal politics', async () => {
   const c = await boot(), P = c.state.world.provinces, land = Object.keys(P).find(p => P[p].owner === me), o = (type, params = {}, domain = null) => ({ id: type, type, actor: gov(me), params, domain, holders: [] })
-  const list = read(c, { orders: [o('orderMove', { to: land }), o('sendTerms', { with: them }), o('setTaxLaw', {}, 'taxLaw')], refused: [o('declareWar', { target: them }, 'war')], battles: [{ battle: { province: land, turn: 0, sides: { A: them, B: me } }, winner: 'A', rounds: [] }] })
-  assert.deepEqual(list.map(m => m.group), ['Map', 'Diplomacy', 'Internal politics', 'Diplomacy', 'Map']); assert.ok(list.every(m => MESSAGE_GROUPS.includes(m.group))) })
+  const list = read(c, { orders: [o('buildWarehouse', { province: land }), o('orderMove', { to: land }), o('transferProvinces', {}, 'administration'), o('sendTerms', { with: them }), o('setTaxLaw', {}, 'taxLaw')], refused: [o('declareWar', { target: them }, 'war')], battles: [{ battle: { province: land, turn: 0, sides: { A: them, B: me } }, winner: 'A', rounds: [] }] })
+  assert.deepEqual(list.map(m => m.group), ['Map', 'Military', 'Internal politics', 'Diplomacy', 'Internal politics', 'Diplomacy', 'Military']); assert.deepEqual(MESSAGE_GROUPS, ['Map', 'Diplomacy', 'Internal politics', 'Military']); assert.ok(list.every(m => MESSAGE_GROUPS.includes(m.group))) })
 
 test('news of wars: declared on you, joined by others, an ally drawing you in, an armed rebellion; not your own declaration, nor wars of others or ended ones', async () => {
   const c = await boot(); await c.submit({ actor: gov(them), type: 'declareWar', params: { target: me } }); await c.endTurn()
@@ -92,3 +92,8 @@ test('Next problem: a Question in debate counts until a draft is saved with the 
   assert.ok(list.length, 'a Question comes up in the demo'); const key = list[0].screen[1], all = debateGroups(c, me).find(g => g.issues.some(q => q.key === key)).issues; const put = p => { for (const q of all) c.state.polity.debate[q.key].proposal = p }, there = () => problemsOf(c, me).some(p => p.screen[1] === key), acts = [{ type: 'setTariff', params: { good: 'Bread', rate: 0.01 } }]
   put({ draft: true, acts }); assert.equal(there(), true, 'measures that were not saved do not answer it'); put({ draft: true, acts: [], saved: { acts, vetoes: [[]] } })
   assert.equal(problemsOf(c, me).some(p => p.screen[1] === key), false) })
+
+test('Session: a problem that was only looked at stays, and comes back once the others were shown', async () => {
+  const c = await boot(), n = (id, other) => ({ id, kind: 'treaty', a: other, b: me, state: 'open', terms: { a: [{ id: `t${id}`, by: other, spec: {} }], b: [] }, accepted: { a: false, b: false } })
+  c.state.diplomacy.negotiations = { n1: n('n1', them), n2: n('n2', them) }; const list = () => problemsOf(c, me).filter(p => p.screen[0] === 'talks'), shown = new Set(), first = nextProblem(list(), shown)
+  assert.equal(list().length, 2); assert.notEqual(nextProblem(list(), shown).key, first.key); assert.equal(nextProblem(list(), shown).key, first.key) })

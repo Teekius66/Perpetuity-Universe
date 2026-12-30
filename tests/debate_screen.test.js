@@ -337,3 +337,9 @@ test('one package takes all its debates out of the queue, also one that joins th
   const end = D()[first].since + D()[first].duration; while (w.c.state.meta.turn < end) { press(); await w.c.endTurn() }
   assert.ok(D()[first].decided.accepted); assert.ok(D()[late].decided.accepted)
 })
+
+test('a saved draft that Accept would refuse decides nothing, so its debate stays in the queue', async () => {
+  const w = await debating(), queue = () => problemsOf(w.c, w.me).filter(p => p.screen[0] === 'debate'), n = queue().length; assert.ok(n)
+  await w.c.submit(savedAs(w, [BREAD])); assert.equal(queue().length, 0); await w.c.removeOrder(w.c.orders.at(-1).id)
+  const bad = savedAs(w, [BREAD]); bad.params.saved.vetoes = [['n|e|r1']]; await w.c.submit(bad); assert.equal(queue().length, n)
+})

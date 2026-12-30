@@ -22,10 +22,17 @@ const r2 = x => Math.round(x * 100) / 100, sum = a => a.reduce((s, x) => s + x, 
 export const draftAnswer = (orders, key, me) => orders.filter(o => o.type === 'proposeAnswer' && (o.params?.questionKey === key || o.params?.questionKeys?.includes(key)) && o.actor?.country === me).at(-1) ?? null
 
 const isOpen = (ctx, q) => { const d = ctx.state.polity.debate?.[q.key]; return !!d && !!d.assembly && !d.decided && !d.expired && addressed(ctx, q, ctx.state.admin.governments[q.country]) }
-/** Has the player dealt with this debate: a package accepted or put to the vote, or a draft saved with the button? Changes that were not saved do not count (designer 2026-12-29). */
+/** Has the player dealt with this debate: a package accepted or put to the vote, or a draft saved with the button? Changes that were not saved do not count (designer 2026-12-29), nor does a saved draft that Accept would refuse: it would decide nothing. */
 export function answeredByPlayer(client, key, me) {
   const p = draftAnswer(client.orders, key, me)?.params ?? client.state.polity.debate?.[key]?.proposal
-  return !!p && (p.draft ? !!p.saved?.acts?.length : actsOf(p).length > 0) }
+  return !!p && (p.draft ? !!p.saved?.acts?.length && !savedDraft(client.viewCtx(), me, draftKeys(client, key, me), p.saved, []).why : actsOf(p).length > 0) }
+/** The debates that share the package of the debate `key`. */
+const draftKeys = (client, key, me) => debateGroups(client, me).find(g => g.issues.some(q => q.key === key))?.issues.map(q => q.key) ?? [key]
+/** Would the player's own law in the debate `key` fail if the vote were taken now: no majority, a Veto in the way, or no longer possible? False when it is accepted or withdrawn. The same test as decideDebates. */
+export function lawFails(client, country, key) {
+  const ctx = client.viewCtx(), d = ctx.state.polity.debate[key], order = draftAnswer(client.orders, key, country)?.params, list = actsOf(order ?? d.proposal), acts = list.map(x => debateAct(country, key, x))
+  if (order?.accept || !acts.some(a => !isPersuasion(a))) return false
+  return acts.some((a, i) => ctx.registry.get(a.type).validate?.(ctx, a)?.ok === false || vetoOf(ctx, country, key, list[i]).length > 0) || !voteOn(ctx, d, acts).passes }
 const dueOf = (ctx, d) => d.since + debateLength(ctx, d)
 /** What the vote decided at the end of last turn and takes effect in this one: [{key, need, law, acts, assemblies, bound: people toward whom it is obligatory, order: the queued order that overrules it}]. One entry per package. */
 export function decisionsDue(client, country) {
