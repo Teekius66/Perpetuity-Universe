@@ -4,6 +4,7 @@ import { explore, regionCard } from '../extras.js'
 import { select, openDraft, renderAll } from '../app.js'
 import { breakdown, breakdownTitle } from './breakdown.js'
 import { goodsFilters, goodsFiltersShown, qty } from './goods.js'
+import { councilMap, councilShown } from './council.js'
 import { tradeMapCard, tradeShown } from './trade.js'
 import { talkButton, warWith } from './negotiation.js'
 import { openActs } from './foreignActs.js'
@@ -23,6 +24,9 @@ function tradeSection(t) {
     kind('Your export', t.out, true, '% of your supply', 'You sold them nothing last turn.'), kind('Your import', t.in, false, '% of your demand', 'You bought nothing from them last turn.'),
     h('p', { class: 'muted' }, 'Last turn, in Wealth. Your supply is what you make and buy abroad. Inside a trade zone you share, who bought from whom is worked out, not recorded.')]) }
 export async function dockContent(app, sel) {
+  if (councilShown(app.ui)) return h('div', null, await councilMap(app), sel ? await cardOf(app, sel) : null)
+  return cardOf(app, sel) }
+async function cardOf(app, sel) {
   if (goodsFiltersShown(app.ui)) return goodsFilters(app)
   if (tradeShown(app.ui)) return tradeMapCard(app)
   if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)

@@ -78,7 +78,7 @@ export function realmFacts(client, { country }) {
 export function sayFacts(client, { country }) {
   const ctx = client.viewCtx(), own = ownCells(ctx, country), R = (k, id) => ctx.derive.polity.right(k, id) === true, at = r => own.filter(k => parseCellKey(k).region === r)
   return { empire: hasAssembly(ctx, { kind: 'empire', country }), seats: people(ctx, own.filter(k => R(k, 'CouncilNational'))),
-    regions: [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(id => ({ id, exists: hasAssembly(ctx, { kind: 'region', id }), seats: people(ctx, at(id).filter(k => R(k, 'CouncilRegional'))), claim: at(id).some(k => claimsAssembly(ctx, k)) })) } }
+    regions: [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(id => ({ id, exists: hasAssembly(ctx, { kind: 'region', id }), seats: people(ctx, at(id).filter(k => R(k, 'CouncilRegional'))), council: people(ctx, at(id).filter(k => R(k, 'CouncilNational'))), claim: at(id).some(k => claimsAssembly(ctx, k)) })) } }
 /** What a law is about: two laws with the same subject replace each other. */
 export const subjectOf = lawSubject
 /** The check of every law of the bunch: {ok, why, refusers, foreign, others, overridden, assembly, dial}. `refusers` = whose Veto stops it, `others` = who else holds a Veto and would resent forcing it; a weak Veto does not stop a law that is debated first. `assembly` = the assemblies that take it into consideration first ({assemblies, turns, share, need, weak, passes, against, bound}), null when it is made at once.

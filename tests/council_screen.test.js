@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { EngineClient } from '../src/client/engineClient.js'
 import { readPackage } from '../src/data/loaders/readPackage.js'
-import { councilScreen } from '../src/client/councilScreen.js'
+import { councilScreen, turnedBody } from '../src/client/councilScreen.js'
+import { sayFacts } from '../src/client/lawBook.js'
+import { editOf } from '../src/client/measureEdit.js'
 import { turnMessages } from '../src/client/messages.js'
 import { problemsOf } from '../src/client/problems.js'
 
@@ -37,4 +39,11 @@ test('Session: your law that would fail counts as new every turn, until you acce
   for (const o of [answer([law], { accept: true }), answer([], { vote: true })]) { await c.submit(o); assert.equal(laws().length, 0); await c.removeOrder(c.orders.at(-1).id); assert.equal(laws().length, 1) }
   await c.endTurn(); assert.equal(laws().length, 1); assert.notEqual(laws()[0].key, p.key)
   const d = await boot(); await d.submit(tax(0.01)); await d.endTurn(); assert.equal(problemsOf(d, me).some(x => x.key.startsWith('law:')), false)
+})
+
+test('the map of the Council and the Assemblies: a click chooses the opposite of what is there', async () => {
+  const c = await boot(), F = sayFacts(c, { country: me }), r = F.regions[0].id, act = params => ({ actor: gov, type: 'setAssembly', params }), filled = params => editOf(act(params), { cells: [], raisers: new Set(), forms: {}, goods: [] }).values; assert.equal(F.empire, true); assert.equal(F.regions[0].exists, false); assert.ok(F.regions.some(x => x.council > 0))
+  assert.deepEqual(turnedBody(F, 'Council', r), filled({ level: 'empire', on: false })); const found = { level: 'region', regions: [r], on: true }; assert.deepEqual(turnedBody(F, 'Assembly', r), filled(found))
+  assert.equal((await c.query('preview', { order: act(found) })).valid, true); c.state.polity.law[me].assemblies.regions = { [r]: { since: 0 } }; c.version++; c._view = null
+  assert.deepEqual(turnedBody(sayFacts(c, { country: me }), 'Assembly', r), filled({ ...found, on: false })); assert.deepEqual(turnedBody(F, 'Assembly', 'nowhere'), {})
 })

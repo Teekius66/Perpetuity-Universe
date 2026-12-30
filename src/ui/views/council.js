@@ -1,7 +1,9 @@
 // ui/views/council.js — Polity > Council (ui__kb): the matters before the Council and before the Assemblies, each in a list of its own.
 import { h, card, tabs, table, badge, fmt } from '../dom.js'
 import { renderAll } from '../app.js'
-import { councilScreen } from '../../client/councilScreen.js'
+import { minimap } from '../minimap.js'
+import { sayFacts } from '../../client/lawBook.js'
+import { councilScreen, turnedBody } from '../../client/councilScreen.js'
 import { decisionsDue, topicName } from '../../client/debateScreen.js'
 import { actText, openDebateScreen } from './debate.js'
 import { openLaw } from './laws.js'
@@ -14,6 +16,20 @@ function groupsText(r) {
   const voted = r.share !== null, side = g => (!voted || !(g.yes + g.no) ? '' : g.no <= 0 ? ' (for)' : g.yes <= 0 ? ' (against)' : ' (divided)'), name = g => `${g.nation} ${g.estate}${side(g)}`
   return h('span', { title: r.groups.map(g => `${name(g)}: ${people(g.population)} people in ${listed(g.regions, 5)}`).join('\n') }, listed(r.groups.map(name))) }
 const scopeText = r => (r.scope.kind === 'empire' ? 'Empire' : `Region ${listed(r.scope.regions)}`)
+
+export const councilShown = u => u.workspace === 'Polity' && u.tab.Polity === 'Council'
+const THERE = { Council: '#2f6fb5', Assembly: '#7d4bb0' }, EMPTY = { Council: '#a9c6e4', Assembly: '#cdb5e6' }, NONE = '#c9c4b8'
+/** Details in Polity > Council: where the Council, or an Assembly, sits. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
+export async function councilMap(app) {
+  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', has = r => (council ? F.empire : r.exists), seats = r => (council ? r.council : r.seats)
+  const tint = id => { const r = R[id]; return !r || !has(r) ? NONE : seats(r) > 0 ? THERE[at] : EMPTY[at] }
+  const label = id => { const r = R[id], n = r ? people(seats(r)) : 0; if (!r) return id
+    return council ? (F.empire ? `Region ${id}: ${n} people hold Council seats. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
+      : r.exists ? `Region ${id}: an Assembly, ${n} people hold seats in it. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
+  const chip = (colour, text) => h('span', { class: 'chip', style: { borderColor: colour } }, text)
+  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, tint, label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
+    h('div', { class: 'legend' }, chip(THERE[at], council ? 'Council, with seats held here' : 'Assembly, with seats held'), chip(EMPTY[at], council ? 'Council, no seats held here' : 'Assembly, no seats held'), chip(NONE, council ? 'no Council' : 'no Assembly')),
+    h('p', { class: 'muted' }, council ? 'The Council is one for the whole country. Click the map to found or close it.' : 'Click a region to found or close its Assembly.')) }
 
 /** `dueRow(app, x)` draws a decision that takes effect when the turn ends (views/polity.js). */
 export function councilTab(app, dueRow) {

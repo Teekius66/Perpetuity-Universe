@@ -32,3 +32,8 @@ export function councilScreen(client, country) {
   const own = Object.keys(P.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country), regions = [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).filter(id => hasAssembly(ctx, { kind: 'region', id }))
   const seats = (kind, at) => Math.round(sum(own.filter(k => at(parseCellKey(k).region) && seatDomains(ctx, k, kind)?.length).map(k => P.cells[k].population)))
   return { empire: { exists: hasAssembly(ctx, { kind: 'empire', country }), seats: seats('empire', () => true), rows: sorted(out.empire) }, region: { exists: regions, seats: seats('region', r => regions.includes(r)), rows: sorted(out.region) } } }
+
+/** The choice with which the window "Council and Assemblies" opens from the map: the opposite of what is there now. `facts` = `sayFacts`; the Council is one for the whole Country, whatever Region was clicked. */
+export function turnedBody(facts, body, region) {
+  if (body === 'Council') return { 'asm.empire': facts.empire ? 'off' : 'on' }
+  const r = facts.regions.find(x => x.id === region); return r ? { [`asm.region:${region}`]: r.exists ? 'off' : 'on' } : {} }

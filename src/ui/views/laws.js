@@ -62,11 +62,11 @@ export function openLaws() {
   host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id, { opposite: true }) }, lawOf(id).title))))),
     h('div', { class: 'row neg-foot' }, h('button', { class: 'no', onclick: () => host.replaceChildren() }, 'Cancel')))) }
 /** Opens the window of one law. `id` = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' (every kind of Veto) | 'rights:Assembly' (the Council and the Assemblies) | a law of the whole Country ('taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning', 'titular', 'policy', 'autonomy', 'mobility', 'merge').
- *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region}, each one or several, ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not. */
-export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false } = {}) {
+ *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region}, each one or several, ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not; `values` = choices filled in at the start. */
+export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false, values = {} } = {}) {
   const law = lawOf(id), me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, forced = new Set(), relevant = new Set(good ? [good] : [])
   for (const k of ['nation', 'estate', 'region']) { E.open.add(k); for (const v of [scope?.[k] ?? []].flat()) E.pick[k].add(v) }
-  let V = {}, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
+  let V = { ...values }, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
   const who = law.scoped ? await whoCard(d, E, () => { turn(); redraw() }) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
