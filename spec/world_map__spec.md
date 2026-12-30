@@ -150,7 +150,7 @@ apply: queueMove → state.world.pendingMoves;  step 8: planForcedMove again on 
 Code: `worldmap/regions.js` (`deriveRegions`, `splitShares`, `splitCell`, `mergeCells`, `RECORDS`, `EXTENSIVE`), `worldmap/reorg.js` (`applyReorg`, `retargetLaws`, `regionCapitalOf`), `worldmap/actions.js` (`reorganizeRegions`, `setRegionCapital`), `worldmap/module.js` (`step8`, `rekeyCells`, derive `regionCapital`)
 ```js
 deriveRegions(world:{w,h}, owners: Record<provId, country|null>, prev, {target: 7, minSize: 6, maxSize: 8}) -> {assignment, regions: Record<rid, {owner, provinces}>, next}
-  1 keep previous Regions that are still whole, same-owner and contiguous (snapshot-and-drift: ids stay stable)
+  1 keep previous Regions that are still whole and same-owner, contiguous or not (snapshot-and-drift: ids stay stable)
   2 leftover components smaller than minSize join an adjacent kept Region of the same owner if it stays ≤ maxSize
   3 other components: k = n < 2·minSize ? 1 : min(⌊n/minSize⌋, max(⌈n/maxSize⌉, round(n/target))); farthest-point seeds, round-robin flood fill, then rebalance to 6–8 while keeping parts contiguous
   unowned provinces (all water provinces: `owner` null) get no Region; ids r<n>; deterministic (sorted iteration)
@@ -167,9 +167,9 @@ setRegionCapital {region, province}  (class dial, no gate, public): valid iff th
   Nothing writes capitals for a Region created by the automatic ownership re-derivation (the fallback stands until the player or AI sets one: kb "re-set whenever a split or merge leaves a Region without a valid capital", AI selection rule open).
 - **Reorganization Event (kb, in code 2026-11-17)**: event `reorganizeRegions {ops}` (class event, gate domain `administration` = every Veto holder of the Country, public); `validate` dry-runs `applyReorg` on the state (a bad order is rejected with its reasons, never thrown); `apply` queues `{country, ops}` in `world.pendingReorg`; **step 8 applies each queued event once** (re-validated against the then-current state; one that no longer holds is dropped whole).
 ```js
-ops: [ {kind:'split', region, parts: [{provinces: provId[], capital}, ...≥2]}              // the parts partition the Region exactly, each contiguous, capital ∈ its part; every part gets a new id
+ops: [ {kind:'split', region, parts: [{provinces: provId[], capital}, ...≥2]}              // the parts partition the Region exactly, capital ∈ its part; every part gets a new id
      | {kind:'merge', regions: [a, b], capital}                                           // adjacent (some province of a borders some province of b), same owner; one new id
-     | {kind:'move',  province, to, fromCapital?, toCapital?} ]                            // province leaves its Region for the adjacent Region `to`; the donor stays contiguous or is emptied (then it is deleted); ids unchanged
+     | {kind:'move',  province, to, fromCapital?, toCapital?} ]                            // province leaves its Region for any other Region `to` of the Country; no border or contiguity asked (2026-12-29); an emptied donor is deleted; ids unchanged
 // every Region touched must belong to the actor's Country; ops apply in order on a copy of the snapshot, later ops may use ids created by earlier ones
 // a move of the province that is the donor's STORED capital must name `fromCapital` (∈ the donor's remaining provinces); capitals of split/merge results are required, in the op
 applyReorg(w, country, ops) -> {ok, reasons, assignment, next, owners, capitals, gone, targets}      // pure; targets(oldRegion) = the live Regions that took its place ([self] if it still exists)
@@ -199,7 +199,7 @@ Code: per-rule notes
 3. Rivers, passes and sea lanes live in `state.world.edges` only.
 4. Fortress is an edge flag consumed by War (no value generation in Economics).
 5. `habitability === 'Wasteland'` yields nothing and grows nothing (extraction, `stepPopulation`).
-6. Region membership: contiguous, same owner, derived over owned provinces; stored `regionSnapshot` changed by automatic re-derivation after an ownership change **or by a queued Reorganization Event (`applyReorg`)**, both once per turn at step 8.
+6. Region membership: same owner (contiguous only when derived), derived over owned provinces; stored `regionSnapshot` changed by automatic re-derivation after an ownership change **or by a queued Reorganization Event (`applyReorg`)**, both once per turn at step 8.
 7. Cell stocks split/sum by presence share (`splitCell`/`mergeCells`/`rekeyCells`, tested); a move of people between Regions uses the same pro-rata rule through `transferCohort`.
 8. Megaregion: none.
 9. `infrastructureLevel` and `tradeInfrastructureLevel` are separate fields/stocks (`state.economy.tradeInfra` for the latter).
@@ -216,7 +216,7 @@ Code: per-rule notes
 
 Names (kb Rule 22, post-alpha): not built. Planned shape: an optional `name` on a province and on a Region record; the UI falls back to the id.
 
-- `transferProvinces {provinces, to}`: `reorg.planTransfer` orders `move` ops so each step stays legal (a donor may give away its last province and is deleted). `ActionType.gateFilter(ctx, a, cell)` narrows the gate holders (`engine.gate`).
+- `transferProvinces {provinces, to}`: `reorg.planTransfer` makes one `move` op per province, a donor's capital last, naming `fromCapital` where the capital leaves and land stays (a donor may give away its last province and is deleted). `ActionType.gateFilter(ctx, a, cell)` narrows the gate holders (`engine.gate`) to cells whose Nation has at least `cell.minPeople` in a named province; `gateParts` = the provinces, so a refused one goes to `params.except` and the rest are moved (report `leftOut.regions` then holds province ids). `landOf` (administration/assembly.js) stays the whole Country for a transfer. Tests: `worldmap_reorg.test.js`.
 
 ## Status
 - **Implemented and tested**: odd-r grid and distance, Mountain-edge rule, Region derivation (contiguity, size, determinism, id stability), split/merge by presence share, natural population growth with density ceiling and presence mirroring (test files: `worldmap.test.js`, `population.test.js`; names of the population tests not re-verified).

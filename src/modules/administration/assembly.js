@@ -22,7 +22,7 @@ const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k =
 const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)
 /** The Regions a law is made for; null = the whole Country. */
 function landOf(a) {
-  if (a.within) return new Set([a.within])                    // one Region of an act judged Region by Region (engine, `gateParts`)
+  if (a.within && a.type !== 'transferProvinces') return new Set([a.within])                    // one Region of an act judged Region by Region (engine, `gateParts`)
   const p = a.params ?? {}, scopes = Array.isArray(p.entries) ? p.entries.map(e => e.scope) : a.type === 'setAssembly' ? (p.level === 'region' ? p.regions.map(region => ({ region })) : [null]) : [p.scope]
   const out = new Set(); for (const s of scopes) { if (s?.region) out.add(s.region); else if (s?.kind === 'group') for (const k of s.cells) out.add(parseCellKey(k).region); else return null }
   return out }

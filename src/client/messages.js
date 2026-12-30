@@ -42,7 +42,8 @@ export function turnMessages(state, report, turn, me, actText) {
   for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }), false, { group: groupOfOrder(r) })
   for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true, { group: groupOfOrder(r) })
   for (const r of report.refused) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)}: ${actText(r)}`, placeOfOrder(state, r, me, r), true, { group: groupOfOrder(r) })
-  for (const r of report.leftOut ?? []) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other Regions: ${actText(r)}`, regionsPlace(r.regions), true, { group: groupOfOrder(r) })
+  for (const r of report.leftOut ?? []) if (mine(r)) isProvince(r.regions[0]) ? add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other provinces: ${actText(r)}`, `province:${r.regions[0]}`, true, { group: groupOfOrder(r) })
+    : add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other Regions: ${actText(r)}`, regionsPlace(r.regions), true, { group: groupOfOrder(r) })
   for (const b of report.battles ?? []) { const { province, sides } = b.battle, fights = Object.values(sides).includes(me)
     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)

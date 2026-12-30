@@ -51,7 +51,7 @@ export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(
 /** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
 export function gate(ctx, a) {
   const g = gateWhole(ctx, a); if (!g.blocked || g.foreign?.length) return g
-  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
+  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions (of a transfer: the provinces) of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
   const by = parts.map(region => [region, gateWhole(ctx, {...a, within: region})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
   return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([region]) => region), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
 }

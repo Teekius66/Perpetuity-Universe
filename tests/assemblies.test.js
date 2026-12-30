@@ -250,3 +250,14 @@ test('a tax on peasants alone does not touch nobles, also where peasants owe the
   const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); law(c).duties.Corvee = entry({ kind: 'estate', estate: 'peasants' }, 1); law(c).rights.LocalJurisdiction = entry(NOBLES, true); fresh(c)
   const pv = await c.query('preview', { order: { actor: gov, ...tax(0.95, { kind: 'estate', estate: 'peasants' }) } }); assert.ok(pv.verdicts.length); assert.equal(pv.blocked, false)
 })
+
+test('a transfer of provinces is stopped only by a Veto of the people living in a province, and only for that province', async () => {
+  const c = await noVeto(), w = c.state.world, asg = w.regionSnapshot.assignment, rs = [...new Set(own(c).map(x => x.region))].sort(); delete law(c).assemblies; delete law(c).rights.CouncilNational
+  const lives = p => own(c).filter(x => x.region === asg[p] && (c.state.nations.presence[p]?.[x.nation] ?? 0) >= 1).map(x => x.key), spot = r => Object.keys(asg).filter(p => asg[p] === r).sort().find(p => lives(p).length)
+  const [r1, r2, to] = rs, p1 = spot(r1), p2 = spot(r2), order = provinces => ({ actor: gov, type: 'transferProvinces', params: { provinces, to } }), ask = x => c.query('preview', { order: x }), veto = region => { law(c).rights['Veto.administration'] = entry({ kind: 'region', region }, 'strong'); fresh(c) }
+  assert.ok(p1 && p2 && to, `${rs}`); c.ruleset.tuning['stance.approve'] = { value: 10 }      // every holder refuses
+  veto(to); assert.equal((await ask(order([p1, p2]))).blocked, false, 'the receiving Region has no say')
+  veto(r1); assert.equal((await ask(order([p1]))).blocked, true); const pv = await ask(order([p1, p2])); assert.equal(pv.blocked, false); assert.deepEqual(pv.leftOut, [p1]); assert.ok(pv.holders.length && pv.holders.every(k => lives(p1).includes(k)))
+  await c.submit(order([p1, p2])); const { report } = await c.endTurn(), now = c.state.world.regionSnapshot.assignment
+  assert.equal(now[p2], to); assert.equal(now[p1], r1); assert.deepEqual(report.leftOut.filter(x => x.type === 'transferProvinces').map(x => x.regions), [[p1]])
+})

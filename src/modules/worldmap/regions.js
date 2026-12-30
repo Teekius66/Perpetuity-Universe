@@ -1,4 +1,4 @@
-// worldmap/regions.js — Region = 6-8 contiguous same-owner land provinces; snapshot-and-drift; one end-of-turn pass.
+// worldmap/regions.js — Region = 6-8 same-owner land provinces, contiguous when derived here; snapshot-and-drift; one end-of-turn pass.
 import { parseId, neighbors } from './hex.js'
 
 /** world: {w,h}; owners: Record<provId, countryId|null>  (land provinces only; unowned provinces get no Region)
@@ -59,8 +59,8 @@ export function deriveRegions(world, owners, prev = null, {target = 7, minSize =
   const regionsOld = {}
   for (const [p, r] of Object.entries(prev?.assignment ?? {})) (regionsOld[r] ??= []).push(p)
   const kept = new Set()
-  for (const [rid, ps] of Object.entries(regionsOld).sort()) {           // 1. keep Regions that are still whole, same-owner and contiguous
-    if (ps.every(p => owners[p] && owners[p] === owners[ps[0]]) && connected(ps, adj)) { ps.forEach(p => assignment[p] = rid); kept.add(rid) }
+  for (const [rid, ps] of Object.entries(regionsOld).sort()) {           // 1. keep Regions that are still whole and same-owner; a Government may have made them of scattered provinces
+    if (ps.every(p => owners[p] && owners[p] === owners[ps[0]])) { ps.forEach(p => assignment[p] = rid); kept.add(rid) }
   }
   const free = new Set(provs.filter(p => !(p in assignment)))
   for (const comp of components([...free].sort(), q => adj(q).filter(z => free.has(z)))) {
@@ -81,7 +81,6 @@ export function deriveRegions(world, owners, prev = null, {target = 7, minSize =
   return { assignment, regions, next }
 }
 const sizeOf = (assignment, rid) => Object.values(assignment).filter(r => r === rid).length
-function connected(ps, adj) { const set = new Set(ps); return components(ps, q => adj(q).filter(z => set.has(z))).length === 1 }
 function components(nodes, nbrs) {
   const seen = new Set(), out = []
   for (const n of nodes) { if (seen.has(n)) continue; const comp = [], st = [n]; seen.add(n)

@@ -2,7 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveTurn } from '../src/engine/engine.js'
-import { applyReorg, retargetLaws, regionCapitalOf } from '../src/modules/worldmap/reorg.js'
+import { applyReorg, planTransfer, retargetLaws, regionCapitalOf } from '../src/modules/worldmap/reorg.js'
+import { deriveRegions } from '../src/modules/worldmap/regions.js'
 import { registerWorldmapActions } from '../src/modules/worldmap/actions.js'
 import { tuning, ruleset, modules, registry, makeState } from './fixtures.js'
 registerWorldmapActions(registry)
@@ -27,9 +28,9 @@ test('split: new ids for every part, capitals recorded, the old id replaced, the
   assert.equal(w.regionSnapshot.assignment[A[0]], 'rA'); assert.equal(w.regionSnapshot.next, 10)          // pure
 })
 
-test('split: rejected unless the parts partition the Region, are contiguous, have a capital inside, and the Region is the actor\'s', () => {
+test('split: rejected unless the parts partition the Region, have a capital inside, and the Region is the actor\'s', () => {
   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[1]], capital: A[0] }, { provinces: [A[2]], capital: A[2] }] }], /partition/)
-  bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[3]], capital: A[0] }, { provinces: [A[1], A[2]], capital: A[1] }] }], /not contiguous/)
+  assert.equal(applyReorg(world(), 'A', [{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[3]], capital: A[0] }, { provinces: [A[1], A[2]], capital: A[1] }] }]).ok, true, 'scattered parts are allowed')
   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[1]], capital: A[3] }, { provinces: [A[2], A[3]], capital: A[3] }] }], /capital inside/)
   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: A, capital: A[0] }] }], /at least two/)
   bad([{ kind: 'split', region: 'rX', parts: [{ provinces: [X[0]], capital: X[0] }, { provinces: [X[1]], capital: X[1] }] }], /not yours/)
@@ -48,11 +49,11 @@ test('merge: adjacent Regions of the actor become one new Region with the named 
   bad([{ kind: 'merge', regions: ['rA', 'rA'], capital: A[0] }], /two different/)
 })
 
-test('move: a province changes Region while both stay contiguous; the donor\'s stored capital cannot leave unannounced', () => {
+test('move: a province goes to any Region of the Country, bordering or not, and may cut its old Region in two; the donor\'s stored capital cannot leave unannounced', () => {
   const r = applyReorg(world(), 'A', [{ kind: 'move', province: B[0], to: 'rA' }])
   assert.equal(r.ok, true); assert.equal(r.assignment[B[0]], 'rA'); assert.equal(r.assignment[B[1]], 'rB'); assert.deepEqual(r.gone, {})
-  bad([{ kind: 'move', province: C[0], to: 'rA' }], /does not border/)
-  bad([{ kind: 'move', province: B[1], to: 'rA' }], /contiguous/)                    // B[1] borders rA but removing it cuts rB in two
+  for (const p of [C[0], B[1]]) assert.equal(applyReorg(world(), 'A', [{ kind: 'move', province: p, to: 'rA' }]).assignment[p], 'rA')      // C[0] is far away; without B[1] rB is in two pieces
+  bad([{ kind: 'move', province: X[0], to: 'rA' }], /not yours/)
   bad([{ kind: 'move', province: A[0], to: 'rA' }], /already/)
   const w = world({ rB: { capital: B[0] } })
   bad([{ kind: 'move', province: B[0], to: 'rA' }], /fromCapital/, w)
@@ -132,4 +133,12 @@ test('move: the last province may leave; the donor Region ceases to exist and it
   const r = applyReorg(world({ rB: { capital: B[0] } }), 'A', [...B.slice().reverse().map(province => ({ kind: 'move', province, to: 'rA' }))])
   assert.equal(r.ok, true, r.reasons.join()); assert.ok(B.every(p => r.assignment[p] === 'rA'))
   assert.deepEqual(r.gone.rB, ['rA']); assert.equal(r.owners.rB, undefined); assert.deepEqual(r.targets('rB'), ['rA'])
+})
+
+test('transfer: scattered provinces at once, the capital replaced, a Region given away whole ends; a scattered Region survives a change of owners elsewhere', () => {
+  const w = world({ rB: { capital: B[0] }, rC: { capital: C[0] } }), r = planTransfer(w, 'A', [B[0], ...C], 'rA'); assert.equal(r.ok, true, JSON.stringify(r.reasons))
+  const res = applyReorg(w, 'A', r.ops); assert.equal(res.ok, true); for (const p of [B[0], ...C]) assert.equal(res.assignment[p], 'rA')
+  assert.equal(res.capitals.rB, B.slice(1).sort()[0]); assert.deepEqual(Object.keys(res.gone), ['rC']); assert.equal(planTransfer(w, 'A', [X[0]], 'rA').ok, false)
+  const owners = Object.fromEntries(Object.entries(w.provinces).map(([p, v]) => [p, v.owner])); owners[X[0]] = 'A'
+  const next = deriveRegions({ w: 25, h: 20 }, owners, { assignment: res.assignment, next: 10 }); for (const p of [B[0], ...C, ...A]) assert.equal(next.assignment[p], 'rA')
 })

@@ -3,8 +3,6 @@ import { neighbors, parseId } from './hex.js'
 
 const adjOf = grid => p => { const { x, y } = parseId(p); return neighbors(x, y, grid.w, grid.h).map(n => `p:${n.x},${n.y}`) }
 const groupBy = a => { const o = {}; for (const [p, r] of Object.entries(a)) (o[r] ??= []).push(p); for (const v of Object.values(o)) v.sort(); return o }
-const contiguous = (ps, adj) => { if (!ps.length) return false; const set = new Set(ps), seen = new Set([ps[0]]), st = [ps[0]]
-  while (st.length) { const c = st.pop(); for (const m of adj(c)) if (set.has(m) && !seen.has(m)) { seen.add(m); st.push(m) } } return seen.size === set.size }
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
 
 /** The Region's capital: the stored administrative setting while it is still a province of the Region, else the most populous province (ties by id) — the kb's proposed fallback. */
@@ -14,9 +12,9 @@ export function regionCapitalOf(w, region) {
   return ps.slice().sort((a, b) => (w.provinces[b]?.population ?? 0) - (w.provinces[a]?.population ?? 0) || (a < b ? -1 : 1))[0] ?? null }
 
 /** Dry-run (and the application step) of a Reorganization Event on a copy of `w.regionSnapshot`. ops, in order (later ops may use ids made by earlier ones):
- *  {kind:'split', region, parts:[{provinces, capital}, ...>=2]}   the parts partition the Region exactly, each contiguous, capital inside its part; every part gets a new id
+ *  {kind:'split', region, parts:[{provinces, capital}, ...>=2]}   the parts partition the Region exactly, capital inside its part; every part gets a new id
  *  {kind:'merge', regions:[a, b], capital}                         adjacent, same owner; one new id
- *  {kind:'move', province, to, fromCapital?, toCapital?}           the province leaves its Region for the adjacent Region `to`; the donor stays contiguous, or is emptied and ceases to exist; ids unchanged
+ *  {kind:'move', province, to, fromCapital?, toCapital?}           the province leaves its Region for any other Region `to` of the Country (no border needed, neither has to stay contiguous: designer 2026-12-29); an emptied donor ceases to exist; ids unchanged
  *  Every Region touched must belong to `country`. Returns {ok, reasons} or {ok, assignment, next, owners, capitals, gone, targets}; targets(oldRegion) = the live Regions that took its place (each once). */
 export function applyReorg(w, country, ops) {
   if (!Array.isArray(ops) || !ops.length) return { ok: false, reasons: ['ops required'] }
@@ -31,7 +29,7 @@ export function applyReorg(w, country, ops) {
       const ps = by[op.region], parts = op.parts
       if (!Array.isArray(parts) || parts.length < 2 || parts.some(x => !Array.isArray(x?.provinces))) { no('a split needs at least two parts, each with provinces'); continue }
       if (!same(parts.flatMap(x => x.provinces).sort(), ps)) { no('the parts must partition the Region exactly'); continue }
-      for (const [j, part] of parts.entries()) { if (!contiguous(part.provinces, adj)) no(`part ${j + 1} is not contiguous`); if (!part.provinces.includes(part.capital)) no(`part ${j + 1} needs a capital inside it`) }
+      for (const [j, part] of parts.entries()) { if (!part.provinces.includes(part.capital)) no(`part ${j + 1} needs a capital inside it`) }
       if (reasons.length > n0) continue
       const ids = parts.map(() => `r${next++}`)
       parts.forEach((part, j) => { for (const p of part.provinces) assignment[p] = ids[j]; owners[ids[j]] = country; capitals[ids[j]] = part.capital })
@@ -51,9 +49,7 @@ export function applyReorg(w, country, ops) {
       if (!from) { no(`${p} is in no Region`); continue }
       const okF = mine(from), okT = mine(to); if (!okF || !okT) continue
       if (from === to) { no('the province is already in that Region'); continue }
-      if (!adj(p).some(q => assignment[q] === to)) { no('the province does not border the target Region'); continue }
       const rest = by[from].filter(q => q !== p)
-      if (rest.length && !contiguous(rest, adj)) { no('the donor Region must stay contiguous'); continue }
       if ((capitals[from] ?? w.regions?.[from]?.capital) === p && rest.length && !op.fromCapital) { no('the capital leaves with this province: name fromCapital'); continue }
       if (op.fromCapital && !rest.includes(op.fromCapital)) { no('fromCapital must stay in the donor Region'); continue }
       if (op.toCapital && ![...by[to], p].includes(op.toCapital)) { no('toCapital must be in the target Region'); continue }
@@ -88,18 +84,13 @@ export function retargetPlans(plans, res) {
     if (t?.regions?.length) t.regions = [...new Set(t.regions.flatMap(map))]
     else if ((plan.objective === 'defend' || plan.objective === 'capture_region') && typeof t === 'string' && res.gone[t]) plan.target = { regions: map(t) } } }
 
-/** "Transfer provinces" as `move` ops, taken in any order in which each step keeps the Regions legal. {ok, ops, donors} or {ok:false, reasons}. */
+/** "Transfer provinces" as `move` ops: any provinces of the Country into any of its Regions. A donor that loses its capital gets another. {ok, ops, donors} or {ok:false, reasons}. */
 export function planTransfer(w, country, provinces, to) {
-  const assignment = w.regionSnapshot.assignment, left = new Set(provinces ?? []), ops = []
-  if (!left.size) return { ok: false, reasons: ['name at least one province'] }
-  const donors = [...new Set([...left].map(p => assignment[p]))]
-  while (left.size) { let done = false, why = []
-    for (const p of [...left].sort()) { const from = assignment[p]
-      const moved = new Set(ops.filter(o => assignment[o.province] === from).map(o => o.province)), rest = Object.keys(assignment).filter(q => assignment[q] === from && q !== p && !moved.has(q)).sort()
-      const capital = regionCapitalOf(w, from), prior = ops.findLast(o => o.fromCapital && assignment[o.province] === from)?.fromCapital ?? capital
-      const op = { kind: 'move', province: p, to, ...(prior === p && rest.length ? { fromCapital: rest.find(q => !left.has(q)) ?? rest[0] } : {}) }
-      const r = applyReorg(w, country, [...ops, op])
-      if (r.ok) { ops.push(op); left.delete(p); done = true; break }
-      why = r.reasons }
-    if (!done) return { ok: false, reasons: why } }
-  return { ok: true, ops, donors } }
+  const assignment = w.regionSnapshot.assignment, named = [...new Set(provinces ?? [])].sort(), going = new Set(named), ops = []
+  if (!named.length) return { ok: false, reasons: ['name at least one province'] }
+  const donors = [...new Set(named.map(p => assignment[p]))]
+  for (const from of donors) { const mine = named.filter(p => assignment[p] === from), stay = Object.keys(assignment).filter(q => assignment[q] === from && !going.has(q)).sort(), capital = regionCapitalOf(w, from)
+    for (const province of mine) ops.push({ kind: 'move', province, to, ...(province === capital && stay.length ? { fromCapital: stay[0] } : {}) }) }
+  // the capital of a Region given away whole goes last: until then it is still a province of it
+  const last = o => (o.province === regionCapitalOf(w, assignment[o.province]) ? 1 : 0); ops.sort((a, b) => last(a) - last(b))
+  const r = applyReorg(w, country, ops); return r.ok ? { ok: true, ops, donors } : { ok: false, reasons: r.reasons } }
