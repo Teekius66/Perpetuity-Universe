@@ -30,7 +30,7 @@ export function makeCtx(state, ruleset, {modules, registry, start, viewer}) {
 export class TurnReport { constructor() { this.executed = []; this.orders = []; this.rejected = []; this.refused = []; this.leftOut = []; this.considered = []; this.entitlementLosses = []; this.battles = []; this.disengagements = []; this.ledger = {} }
   reject(a, reasons) { this.rejected.push({id: a.id, type: a.type, actor: a.actor, params: a.params, reasons}) }
   /** An order over several Regions carried out without those where a Veto stopped it. */
-  leaveOut(a, g, domain = null) { this.leftOut.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, regions: g.leftOut, holders: g.leftHolders}) }
+  leaveOut(a, g, domain = null) { this.leftOut.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, parts: g.leftOut, holders: g.leftHolders}) }
   refuse(a, g, domain = null) { this.refused.push({id: a.id, type: a.type, actor: a.actor, params: a.params, domain, holders: g.holders}) } }
 
 // ---- scheduler (deferred effects)
@@ -51,11 +51,12 @@ export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(
 /** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
 export function gate(ctx, a) {
   const g = gateWhole(ctx, a); if (!g.blocked || g.foreign?.length) return g
-  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions (of a transfer: the provinces) of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
-  const by = parts.map(region => [region, gateWhole(ctx, {...a, within: region})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
-  return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([region]) => region), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
+  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (!parts.length) return g      // `gateParts` = the parts (cells of a call to arms, provinces of a transfer) of an act that can be carried out for one and not for another: a Veto stops it only where it is enforced (designer 2026-12-29)
+  const by = parts.map(part => [part, gateWhole(ctx, {...a, within: part})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
+  if (!left.length) return {blocked: false, verdicts: g.verdicts, weak: [], strong: []}
+  return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([part]) => part), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
 }
-/** The act as it is carried out: without the Regions where a Veto stopped it. */
+/** The act as it is carried out: without the parts for which a Veto stopped it. */
 export const spared = (a, g) => (g.leftOut?.length ? {...a, params: {...a.params, except: g.leftOut}} : a)
 function gateWhole(ctx, a) {
   const domains = domainsOfAct(ctx, a)

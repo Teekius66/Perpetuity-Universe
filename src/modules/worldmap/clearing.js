@@ -35,6 +35,7 @@ function readdress(ctx, into) {
   for (const hs of Object.values(E.land ?? {})) for (const x of hs) if (into.has(x.holder)) x.holder = at(x.holder)
   for (const d of Object.values(P.debate ?? {})) if (into.has(d.holder)) d.holder = at(d.holder)
   for (const m of [P.momentum, P.rung, P.petitionClock]) for (const k in m ?? {}) if (into.has(k.slice(0, k.lastIndexOf('|')))) delete m[k]
+  for (const l of Object.values(W.standing ?? {})) for (const e of l) if (e.except?.some(k => into.has(k))) e.except = e.except.filter(k => !into.has(k))
   for (const k in W.standingPetitions ?? {}) if (into.has(k)) delete W.standingPetitions[k]
   if (P.petitions?.some(x => into.has(x.cell))) P.petitions = P.petitions.filter(x => !into.has(x.cell))
   if (st.commitments?.some(c => c.actor?.kind === 'cell' && into.has(c.actor.key))) st.commitments = st.commitments.filter(c => !(c.actor?.kind === 'cell' && into.has(c.actor.key))) }

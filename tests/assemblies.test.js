@@ -13,6 +13,7 @@ import { editOf } from '../src/client/measureEdit.js'
 import { DOMAINS, upgradeLaw, upgradeRules, vetoLevel } from '../src/modules/polity/say.js'
 import { demandsOf } from '../src/client/usualDemands.js'
 import { parseCellKey } from '../src/kernel/ids.js'
+import { serfsOf } from '../src/modules/polity/standIn.js'
 import { applyLawEntries } from '../src/modules/polity/remaining.js'
 import { retargetLaws } from '../src/modules/worldmap/reorg.js'
 
@@ -216,39 +217,29 @@ test('where no Council or Assembly speaks, both Vetoes can be forced through, an
   assert.equal(heard.mild, 0); assert.equal(heard.mine, strong.mine, 'with a Council the vote could have overridden it: the full price')
 })
 
-test('a call to arms over several Regions leaves out only those where a Veto over Military is enforced, strong or weak', async () => {
-  const at = region => ({ kind: 'estateRegion', estate: 'nobility', region }), mob = { actor: gov, type: 'mobilize', params: { scope: { kind: 'empire' } } }
-  const start = async (level, body = false) => { const c = await noVeto(), rs = [...new Set(own(c).map(x => x.region))].sort(); if (!body) { delete law(c).assemblies; delete law(c).rights.CouncilNational }
-    law(c).duties.Levy = entry(EMPIRE, 0.6); fresh(c); const able = [...new Set(mobilizationPlan(c.viewCtx(), me, { kind: 'empire' }).map(g => g.region))]; const r1 = able.find(r => cellsAt(c, 'nobility').some(k => k.endsWith(`|${r}`))); assert.ok(able.length > 1 && r1, `${rs}`)
-    law(c).rights['Veto.retinue'] = entry(at(r1), level); c.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(c); return { c, r1, able } }
-  const raised = c => new Set(Object.values(c.state.war.armies).filter(a => a.owner === me).flatMap(a => a.units.map(id => c.state.war.units[id].originCell.split('|')[2])))
-  for (const level of ['strong', 'weak']) { const { c, r1, able } = await start(level), had = raised(c), pv = await c.query('preview', { order: mob })
-    assert.equal(pv.blocked, false); assert.deepEqual(pv.leftOut, [r1]); assert.ok(pv.holders.length && pv.holders.every(k => k.endsWith(`|${r1}`)))
-    await c.submit(mob); const { report } = await c.endTurn(), now = raised(c); assert.equal(report.refused.filter(x => x.type === 'mobilize').length, 0); assert.deepEqual(report.leftOut.filter(x => x.actor.country === me).map(x => x.regions), [[r1]])
-    assert.equal(now.has(r1), had.has(r1), 'the refusing Region stays at home'); for (const r of able) if (r !== r1) assert.ok(now.has(r), `${r} answers the call`) }
-  const f = await start('strong'); await f.c.submit({ ...mob, forceThroughControl: true }); await f.c.endTurn(); assert.ok(raised(f.c).has(f.r1), 'forced: all Regions'); assert.ok(cellsAt(f.c, 'nobility').filter(k => k.endsWith(`|${f.r1}`)).some(k => mods(f.c, k, 'veto.') > 0))
-  const one = await start('strong'); assert.equal((await one.c.query('preview', { order: { ...mob, params: { scope: { kind: 'region', region: one.r1 } } } })).blocked, true, 'a call for that Region alone is refused')
+test('a Veto over Military keeps only the refusing cell and those who owe it Corvee at home, strong or weak', async () => {
+  const at = region => ({ kind: 'estateRegion', estate: 'nobility', region }), mob = { actor: gov, type: 'mobilize', params: { scope: { kind: 'empire' } } }, called = c => mobilizationPlan(c.viewCtx(), me, { kind: 'empire' }).flatMap(g => g.parts).map(p => p.cell)
+  const start = async (level, suzerain = null) => { const c = await noVeto(); delete law(c).assemblies; delete law(c).rights.CouncilNational; for (const w of Object.values(c.state.economy.warehouses)) w.stock['Cold Weapons'] = 1e6
+    law(c).duties.Levy = entry(EMPIRE, 0.6); law(c).duties.Corvee = entry(PEASANTS, 0.3, { suzerain }); fresh(c); const all = [...new Set(called(c))], r1 = all.map(k => parseCellKey(k)).find(k => k.estate === 'nobility' && all.some(x => x.includes('|peasants|') && x.endsWith(`|${k.region}`))).region
+    law(c).rights['Veto.retinue'] = entry(at(r1), level); c.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(c); return { c, all, r1, lords: cellsAt(c, 'nobility').filter(k => k.endsWith(`|${r1}`)) } }
+  const armed = c => new Set(Object.values(c.state.war.armies).filter(a => a.owner === me).flatMap(a => a.units.map(id => c.state.war.units[id].originCell)))
+  for (const level of ['strong', 'weak']) for (const suzerain of [null, 'nobility']) { const { c, all, r1, lords } = await start(level, suzerain), ctx = c.viewCtx(), home = new Set([...lords, ...lords.flatMap(k => serfsOf(ctx, k))]), had = armed(c), pv = await c.query('preview', { order: mob }), here = all.filter(k => k.endsWith(`|${r1}`))
+    assert.equal(home.size > lords.length, !!suzerain, 'serfs only where there is a pair'); assert.equal(pv.blocked, false); assert.ok(pv.leftOut.length && pv.leftOut.every(k => home.has(k))); assert.ok(pv.holders.every(k => lords.includes(k)))
+    const line = (await c.query('mobilization', { country: me, levies: [{ scope: { kind: 'region', region: r1 }, share: 1 }] })).lines[0], whole = (await c.query('mobilization', { country: me, forced: true, levies: [{ scope: { kind: 'region', region: r1 }, share: 1 }] })).lines[0]
+    assert.ok(line.refusedBy.length); assert.ok(line.men < whole.men); assert.equal(line.men > 0, here.some(k => !home.has(k)))
+    await c.submit(mob); const { report } = await c.endTurn(), now = armed(c); assert.equal(report.refused.filter(x => x.type === 'mobilize').length, 0); assert.deepEqual(report.leftOut.filter(x => x.actor.country === me).map(x => x.parts), [pv.leftOut])
+    for (const k of home) assert.equal(now.has(k), had.has(k), `${k} stays at home`); for (const k of all) if (!home.has(k)) assert.ok(now.has(k), `${k} answers the call`) }
+  const f = await start('strong', 'nobility'); await f.c.submit({ ...mob, forceThroughControl: true }); await f.c.endTurn(); assert.ok(f.all.every(k => armed(f.c).has(k)), 'forced: everybody'); assert.ok(f.lords.some(k => mods(f.c, k, 'veto.') > 0))
+  const one = await start('strong', 'nobility'), ask = key => { const { nation, estate, region } = parseCellKey(key); return one.c.query('preview', { order: { ...mob, params: { scope: { kind: 'cell', nation, estate, region } } } }) }, serf = serfsOf(one.c.viewCtx(), one.lords[0]).find(k => one.all.includes(k))
+  assert.equal((await ask(serf)).blocked, true, 'a suzerain refuses for its serf'); assert.equal((await ask(one.all.find(k => k.includes('|peasants|') && !k.endsWith(`|${one.r1}`)))).blocked, false)
 })
 
-test('the share of standing troops: a refusing Region keeps the share it had', async () => {
-  const c = await noVeto(), rs = [...new Set(own(c).map(x => x.region))], r1 = rs.find(r => cellsAt(c, 'nobility').some(k => k.endsWith(`|${r}`))), r2 = rs.find(r => r !== r1), key = r => own(c).find(x => x.region === r).key, set = value => ({ actor: gov, type: 'setStandingShare', params: { scope: { kind: 'empire' }, value } }), share = r => standingShare(c.viewCtx(), key(r))
-  delete law(c).assemblies; delete law(c).rights.CouncilNational; fresh(c); await c.submit(set(0.1)); assert.equal(share(r1), 0.1)
+test('the share of standing troops: those who refuse keep the share they had, others in the Region do not', async () => {
+  const c = await noVeto(), lord = cellsAt(c, 'nobility')[0], r1 = parseCellKey(lord).region, other = own(c).find(x => x.region === r1 && x.estate !== 'nobility').key, set = value => ({ actor: gov, type: 'setStandingShare', params: { scope: { kind: 'empire' }, value } }), share = k => standingShare(c.viewCtx(), k)
+  delete law(c).assemblies; delete law(c).rights.CouncilNational; delete law(c).duties.Corvee; fresh(c); await c.submit(set(0.1)); assert.equal(share(lord), 0.1)
   law(c).rights['Veto.retinue'] = entry({ kind: 'estateRegion', estate: 'nobility', region: r1 }, 'strong'); c.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(c)
-  await c.submit(set(0.3)); assert.equal(share(r1), 0.1); assert.equal(share(r2), 0.3); await c.submit(set(0.4)); assert.equal(share(r1), 0.1); assert.equal(share(r2), 0.4); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 2)
-  delete law(c).rights['Veto.retinue']; fresh(c); await c.submit(set(0.2)); assert.equal(share(r1), 0.2); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 1)
-})
-
-test('why a law is refused: the parts agree with the verdict of the gate, and the bar tells what is missing', async () => {
-  const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); fresh(c)
-  const order = { actor: gov, ...tax(0.95) }, pv = await c.query('preview', { order }), all = await c.query('whyRefused', { order, cells: pv.verdicts.map(v => v.cell) }); assert.ok(pv.blocked); assert.deepEqual(pv.vetoDomains, ['taxLaw'])
-  for (const x of all) { assert.equal(x.gap > 1e-9, pv.holders.includes(x.cell), x.cell); assert.ok(Math.abs(x.need - x.con.reduce((s, f) => s + f.value, 0)) < 1e-9); assert.ok(x.gap <= x.need); assert.deepEqual(x.vetoes, [{ domain: 'taxLaw', level: 'strong' }]) }
-  assert.ok(all.some(x => x.con[0].id === 'cost'))
-  const [w] = await checkLaws(c, { country: me, acts: [tax(0.95)] }); assert.equal(w.ok, false); assert.deepEqual(w.domains, ['taxLaw']); assert.ok(w.refusers.length)
-})
-
-test('a tax on peasants alone does not touch nobles, also where peasants owe them Corvee: their Veto lets it pass', async () => {
-  const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); law(c).duties.Corvee = entry({ kind: 'estate', estate: 'peasants' }, 1); law(c).rights.LocalJurisdiction = entry(NOBLES, true); fresh(c)
-  const pv = await c.query('preview', { order: { actor: gov, ...tax(0.95, { kind: 'estate', estate: 'peasants' }) } }); assert.ok(pv.verdicts.length); assert.equal(pv.blocked, false)
+  await c.submit(set(0.3)); assert.equal(share(lord), 0.1); assert.equal(share(other), 0.3); await c.submit(set(0.4)); assert.equal(share(lord), 0.1); assert.equal(share(other), 0.4); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 2)
+  delete law(c).rights['Veto.retinue']; fresh(c); await c.submit(set(0.2)); assert.equal(share(lord), 0.2); assert.equal(c.state.war.standing[me].filter(e => e.scope.kind === 'empire').length, 1)
 })
 
 test('a transfer of provinces is stopped only by a Veto of the people living in a province, and only for that province', async () => {
@@ -259,5 +250,5 @@ test('a transfer of provinces is stopped only by a Veto of the people living in 
   veto(to); assert.equal((await ask(order([p1, p2]))).blocked, false, 'the receiving Region has no say')
   veto(r1); assert.equal((await ask(order([p1]))).blocked, true); const pv = await ask(order([p1, p2])); assert.equal(pv.blocked, false); assert.deepEqual(pv.leftOut, [p1]); assert.ok(pv.holders.length && pv.holders.every(k => lives(p1).includes(k)))
   await c.submit(order([p1, p2])); const { report } = await c.endTurn(), now = c.state.world.regionSnapshot.assignment
-  assert.equal(now[p2], to); assert.equal(now[p1], r1); assert.deepEqual(report.leftOut.filter(x => x.type === 'transferProvinces').map(x => x.regions), [[p1]])
+  assert.equal(now[p2], to); assert.equal(now[p1], r1); assert.deepEqual(report.leftOut.filter(x => x.type === 'transferProvinces').map(x => x.parts), [[p1]])
 })

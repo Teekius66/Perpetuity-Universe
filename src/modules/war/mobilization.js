@@ -12,7 +12,7 @@ import { unitKind } from './kinds.js'
 import { armorParamOk } from './armor.js'
 import { getTemplate, autoSort } from './templates.js'
 import { fieldablePools, needsWeapons } from './pools.js'
-import { bonds } from '../polity/standIn.js'
+import { bonds, serfsOf, suzerainsOf } from '../polity/standIn.js'
 import { dutySize } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp01 = x => Math.min(1, Math.max(0, x))
 export const MOBILIZE_DEFAULTS = { 'war.levy.default': 0, 'war.contingent.minShare': 0.1 }
@@ -21,17 +21,22 @@ const cells = ctx => ctx.state.polity.cells
 const armyPools = fieldablePools            // the six Army pools and the Mage pool (Meteomancy/Theurgy labour that fields)
 const SCOPES = ['cell', 'region', 'empire']
 
+/** Is the cell one of those a Veto kept out of this order on standing troops? (Older orders name whole Regions.) */
+const sparedBy = (e, key) => !!e.except?.some(x => x === key || x === key.split('|')[2])
 export function standingShare(ctx, key) {
   const c = cells(ctx)[key]; if (!c) return 0
-  const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState((ctx.state.war?.standing?.[country] ?? []).filter(e => !e.except?.includes(c.region)), key, scopeCtx(ctx, country))
+  const country = ctx.derive.worldmap.regionOwner(c.region), v = resolveState((ctx.state.war?.standing?.[country] ?? []).filter(e => !sparedBy(e, key)), key, scopeCtx(ctx, country))
   return v === undefined ? 0 : clamp01(Number(v) || 0) }
 export const scopeValid = scope => Boolean(scope && SCOPES.includes(scope.kind) && (scope.kind !== 'cell' || (scope.nation && scope.estate && scope.region)) && (scope.kind !== 'region' || scope.region))
-/** Whose Veto over Military counts on a call to arms: only that of cells in a Region where it takes men (designer 2026-12-29). `scope` = whom the call is for. */
-export const vetoInRegions = scopeOf => (ctx, a, key) => { const region = key.split('|')[2]; if (a.within && region !== a.within) return false; const sc = scopeCtx(ctx, a.actor.country), scope = scopeOf(a.params ?? {}); return !scope || sc.cellKeys().some(k => k.split('|')[2] === region && covers(scope, k, sc)) }
-/** The Regions of a call to arms, each judged by its own holders of a Veto over Military: a refusal keeps only that Region out (designer 2026-12-29). */
-export const regionsIn = (ctx, a) => [...new Set(covered(ctx, a.actor.country, a.params.scope).map(k => cells(ctx)[k].region))].sort()
+/** Whose Veto over Military counts on a call to arms: a cell speaks for itself and for the cells that owe it Corvee, for nobody else (designer 2026-12-30). `a.within` = the one cell the act is judged for. */
+export const speaksFor = (ctx, holder, key) => holder === key || suzerainsOf(ctx, key).includes(holder)
+export const vetoOverMen = (ctx, a, holder) => { if (a.within) return speaksFor(ctx, holder, a.within); const scope = a.params?.scope; if (!scope) return true
+  const sc = scopeCtx(ctx, a.actor.country); return covers(scope, holder, sc) || serfsOf(ctx, holder).some(k => covers(scope, k, sc)) }
+/** The cells a call to arms can take men from, those sent in a suzerain's place included: each is judged by itself, and a refusal keeps only the refusing cell and its serfs at home. */
+export const calledMen = (ctx, a) => { const { scope, willing } = a.params, keys = calledOn(ctx, a.actor.country, scope, willing === true), serving = underArms(ctx), subs = standIns(ctx), has = o => Object.values(o.pools).some(n => n > 0)
+  return [...new Set([...keys.filter(key => has({ pools: generation(ctx, key, serving, subs) })), ...levyCall(ctx, keys, serving, subs, willing === true).filter(has).map(o => o.key)])].sort() }
 export const covered = (ctx, country, scope) => cellsCovered(scope, scopeCtx(ctx, country)).sort()
-/** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Veto over Military is the gate's: it speaks for a whole Region.) */
+/** Does the cell answer a call-up? Not while it withholds its Duties or is in revolt. (Refusal by a Veto over Military is the gate's: it speaks for the cell and for those who owe it Corvee.) */
 export const answersCall = (ctx, key) => { const c = cells(ctx)[key]; return !((c.defiance?.duty ?? 0) > 0 || c.flags?.rebel) }
 /** The cells an order calls on: all it covers, or with `willing` only those that answer. */
 export const calledOn = (ctx, country, scope, willing = false) => (willing ? covered(ctx, country, scope).filter(k => answersCall(ctx, k)) : covered(ctx, country, scope))
@@ -66,11 +71,11 @@ function split(n, parts) { const all = sum(parts), out = parts.map(x => (all > 0
   for (const i of parts.map((x, i) => i).filter(i => parts[i] > out[i]).sort((a, b) => (n * parts[b] / all - out[b]) - (n * parts[a] / all - out[a]))) { if (left <= 0) break; out[i]++; left-- } return out }
 /** What the cells `keys` owe, [{key, pools, for?}]: suzerains send men of their serfs in their place (`for` = the lord), as many as those have room for (polity/standIn.js): forced labour x Levy Duty of their
  *  trained men, on top of their own levy. One man for one man, so the Region sends as many as before; the men come from the others' own Army pools, and are asked for even when the order names only the lord. */
-export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx), willing = false) {
+export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx), willing = false, except = []) {
   const out = keys.map(key => ({ key, pools: generation(ctx, key, serving, subs) })), at = new Map(out.map(o => [o.key, o])), menOf = o => sum(Object.values(o?.pools ?? {})), extra = []
   for (const region of new Set(keys.map(k => cells(ctx)[k].region))) { for (const B of bonds(ctx, region)?.pairs ?? []) {
     const lords = B.lords.filter(k => menOf(at.get(k)) > 0), due = sum(lords.map(k => menOf(at.get(k)))); if (!due) continue
-    const serfs = [...B.hands].filter(([k]) => !willing || answersCall(ctx, k)).map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
+    const serfs = [...B.hands].filter(([k]) => !except.includes(k) && (!willing || answersCall(ctx, k))).map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
       const duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0) * ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0)), base = (sum(pools.map(p => Math.max(0, c.labour[p] - (c.labourCommitted?.[p] ?? 0)))) + (serving[key] ?? 0)) * levyPool(ctx, key)
       return { key, pools, free, room: Math.max(0, Math.min(sum(free), Math.floor(base * corvee * duty) - (subs.by[key] ?? 0))) } }).filter(s => s.room > 0), moved = Math.min(due, sum(serfs.map(s => s.room))); if (!(moved > 0)) continue
     const from = split(moved, serfs.map(s => s.room)), given = split(moved, lords.map(k => menOf(at.get(k)))), queue = serfs.flatMap((s, i) => { const men = split(from[i], s.free); return s.pools.map((pool, j) => ({ key: s.key, pool, n: men[j] })) }).filter(x => x.n > 0)
@@ -86,12 +91,12 @@ export function calledUp(owed, share = 1) {
   let left = Math.round(sum(all.map(x => x.exact))) - sum(all.map(x => x.n))
   for (const x of [...all].sort((a, b) => (b.exact - b.n) - (a.exact - a.n))) { if (left <= 0) break; x.n++; left-- }
   return owed.map(o => ({ ...o, pools: Object.fromEntries(all.filter(x => x.of === o && x.n > 0).map(x => [x.pool, x.n])) })) }
-/** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit; `except` = Regions left out, as a Veto stopped the call there. Shared by validate and apply. */
+/** The plan of a Mobilize: per Region the cells' Contingents after the weapons limit; `except` = cells left out, as a Veto stopped the call for them. Shared by validate and apply. */
 export function mobilizationPlan(ctx, country, scope, share = 1, willing = false, except = []) {
-  const byRegion = {}; for (const k of calledOn(ctx, country, scope, willing)) { const r = cells(ctx)[k].region; if (!except.includes(r)) (byRegion[r] ??= []).push(k) }
+  const byRegion = {}; for (const k of calledOn(ctx, country, scope, willing)) { const r = cells(ctx)[k].region; if (!except.includes(k)) (byRegion[r] ??= []).push(k) }
   const gpm = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx), plan = []
   for (const region of Object.keys(byRegion).sort()) {
-    const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs, willing), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
+    const owed = calledUp(levyCall(ctx, byRegion[region], serving, subs, willing, except), share), armed = p => needsWeapons(ctx.ruleset.pools[p])
     const want = sum(owed.map(o => sum(Object.entries(o.pools).filter(([p]) => armed(p)).map(([, n]) => n)))), wantAll = sum(owed.map(o => sum(Object.values(o.pools))))
     if (!(wantAll > 0)) continue
     const f = gpm > 0 && want > 0 ? Math.min(1, regionStock(ctx, region, 'Cold Weapons') / (want * gpm)) : 1              // Cold Weapons limit the weapon-bearing pools only; Mages are not scaled by it
@@ -113,15 +118,15 @@ export function registerMobilizationActions(reg) {
     utility: (ctx, key) => ctx.T('petition.effect') * (ctx.derive.war?.standingBurden?.(key) ?? 0) - 0.01,
     validate: (ctx, a) => (typeof a.params?.value === 'number' && a.params.value >= 0 && a.params.value <= 1 ? { ok: true } : { ok: false, reasons: ['value must be in [0, 1]'] }),
     apply: (ctx, a) => { (ctx.state.war.standingPetitions ??= {})[a.actor.key] = { cell: a.actor.key, value: a.params.value, turn: ctx.state.meta.turn } } })
-  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
+  reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoOverMen, gateParts: (ctx, a) => covered(ctx, a.actor.country, a.params.scope), defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
     validate: (ctx, a) => { const v = a.params?.value, sc = a.params?.scope; if (!(sc?.kind in SPECIFICITY) || (SCOPES.includes(sc.kind) && !scopeValid(sc))) return { ok: false, reasons: ['bad scope'] }
       if (!(typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, reasons: ['value must be in [0, 1]'] }
       return covered(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['the scope covers none of your cells'] } },
-    apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), out = a.params.except ?? []      // Regions where a Veto stopped it keep the share they had
+    apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), out = a.params.except ?? []      // cells kept out by a Veto keep the share they had
       const entry = { scope: a.params.scope, value: a.params.value, declaredTurn: ctx.state.meta.turn, seq: (list.reduce((m, e) => Math.max(m, e.seq ?? 0), 0)) + 1, ...(out.length ? { except: out } : {}) }
-      ctx.state.war.standing[a.actor.country] = [...list.filter(e => JSON.stringify(e.scope) !== same || out.some(r => !e.except?.includes(r))), entry]
-      for (const k of covered(ctx, a.actor.country, a.params.scope)) if (!out.includes(cells(ctx)[k].region)) delete ctx.state.war.standingPetitions?.[k] } })       // the order answers the petitions of the cells it covers
-  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [],
+      ctx.state.war.standing[a.actor.country] = [...list.filter(e => JSON.stringify(e.scope) !== same || out.some(k => !sparedBy(e, k))), entry]
+      for (const k of covered(ctx, a.actor.country, a.params.scope)) if (!out.includes(k)) delete ctx.state.war.standingPetitions?.[k] } })       // the order answers the petitions of the cells it covers
+  reg.register({ id: 'mobilize', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: vetoOverMen, gateParts: calledMen, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
       if (!armorParamOk(a.params.armor)) return { ok: false, reasons: ['armor must be a number in [0, 1]'] }
       if (a.params.share !== undefined && !(typeof a.params.share === 'number' && a.params.share > 0 && a.params.share <= 1)) return { ok: false, reasons: ['share must be above 0 and at most 1'] }
