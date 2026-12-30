@@ -20,10 +20,10 @@ import { termFacts, cedeFacts } from './termFacts.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
 const top = list => list.filter(f => Math.abs(f.value) > 1e-9).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 5).map(f => ({ label: f.label, value: r2(f.value) }))
-export const namer = state => Object.assign(id => state.countries[id]?.name ?? state.world.provinces[id]?.name ?? (String(id).startsWith('p:') ? `province ${String(id).slice(2)}` : state.war.blocs?.[id] ? 'the rebels' : String(id)), { D: state.diplomacy })
+export const namer = state => Object.assign(id => state.countries[id]?.name ?? state.world.provinces[id]?.name ?? (String(id).startsWith('p:') ? `province ${String(id).slice(2)}` : state.war.blocs?.[id] ? 'the rebels' : String(id)), { D: state.diplomacy, wars: state.war?.wars })
 
-/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `acts`: [{actor, target, items}], acts either side promises, by who does it to whom; `remove`: your terms to take off; `optional`: their optional terms you accept (null = as on the table). */
-export const blankTalks = () => ({ items: [], take: [], give: [], support: [], acts: [], klass: 'obligatory', remove: [], optional: [], sign: false })
+/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `acts`: [{actor, target, items}], acts either side promises, by who does it to whom; `remove`: your terms to take off; `unsigned`: talks only, send terms without signing them; `optional`: their optional terms you accept (null = as on the table). */
+export const blankTalks = () => ({ items: [], take: [], give: [], support: [], acts: [], klass: 'obligatory', remove: [], optional: [], sign: false, unsigned: false })
 export const isBlank = d => !d.items.length && !d.take.length && !d.give.length && !d.support.length && !d.acts?.some(g => g.items.length) && !d.remove.length && !d.sign && !d.optional.length
 
 /** The table another Country opened and signed and `me` has not: its session and terms as one key, so that signing can be ticked beforehand, once for each state of the table. null when there is nothing of the kind (talks only, never a Peace Conference). */
@@ -38,10 +38,10 @@ export function bundleOf(draft, list, where, me, them, peace, asks = [], acts = 
   for (const { spec, uids, klass } of acts) add(spec, uids[0], klass)
   if (peace) for (const [k, recipient] of [['take', me], ['give', them]]) for (const province of draft[k]) add({ kind: 'Cede', province, recipient, axes: [] }, k, draft.klass)
   if (peace) for (const { country, demands } of asks) for (const s of demands) if (draft.support.includes(supportKey(s))) add(s, `ally:${country}`, s.class)
-  return { params: { ...where, ...(put.length ? { put } : {}), ...(draft.remove.length ? { remove: draft.remove } : {}), ...(peace && draft.sign ? { sign: true, optional: draft.optional } : !peace && draft.sign ? { sign: true } : {}) }, from } }
+  return { params: { ...where, ...(put.length ? { put } : {}), ...(draft.remove.length ? { remove: draft.remove } : {}), ...(peace && draft.sign ? { sign: true, optional: draft.optional } : !peace && draft.sign ? { sign: true } : !peace && draft.unsigned && (put.length || draft.remove.length) ? { sign: false } : {}) }, from } }
 
 /** The acts one side could do to a Country, as offers in words that fit whoever does them. */
-const actsOf = (ctx, actor, target, me, N) => actOffers(ctx, actor, target, N).filter(o => !o.id.startsWith('joint:')).map(o => plainAct(o, actor, target, me, N))
+const actsOf = (ctx, actor, target, me, N) => actOffers(ctx, actor, target, N).filter(o => !/^(joint|call):/.test(o.id)).map(o => plainAct(o, actor, target, me, N))
 /** The drafted acts as terms: [{spec, uids}]; the parts of a Sanction make one. */
 const actPuts = (ctx, draft, me, N) => (draft.acts ?? []).filter(g => g.items.length).flatMap(g => actOrders(ctx, g.actor, g.target, actOffers(ctx, g.actor, g.target, N), g).map(({ order, uids }) => ({ spec: { kind: 'Act', actor: g.actor, act: { type: order.type, params: JSON.parse(JSON.stringify(order.params)) }, axes: [] }, uids, klass: g.items.find(i => i.uid === uids[0])?.klass })))
 

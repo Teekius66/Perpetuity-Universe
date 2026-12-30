@@ -5,8 +5,9 @@ import { regard } from '../modules/diplomacy/rivalry.js'
 import { leverage, activeCBs, tradeDependency } from '../modules/diplomacy/readouts.js'
 import { recognizersOf } from '../modules/diplomacy/treaties.js'
 import { tariffRate } from '../modules/diplomacy/tradeActs.js'
-import { goodwill, relKey } from '../modules/diplomacy/relations.js'
+import { goodwill, relKey, giftIncome, giftLimit, expectedBalance } from '../modules/diplomacy/relations.js'
 import { embargoAxes, goodsRows, valuesOf, pairTrade } from './termCatalog.js'
+import { joinFault, warTie, callAnswer, conflictOf } from '../modules/diplomacy/warCalls.js'
 import { treatyText, orderText, decisionText, CAUSE } from './termWords.js'
 import { namer } from './negotiationScreen.js'
 
@@ -15,6 +16,15 @@ export const beliefPct = x => Math.round(Math.max(-100, Math.min(100, 100 * x / 
 export const blankActs = () => ({ items: [] })
 /** The Portrait axes, named by the nouns of the kb (internal_politics); +1 is the pole the id names first. */
 export const AXES = [{ id: 'extraction_investment', lo: 'Investment', hi: 'Extraction' }, { id: 'homogenizing_pluralist', lo: 'Pluralism', hi: 'Homogenization' }, { id: 'fervor_secular', lo: 'Secularism', hi: 'Fervor' }, { id: 'ruthlessness_restraint', lo: 'Restraint', hi: 'Ruthlessness' }, { id: 'conservatism_reformism', lo: 'Reformism', hi: 'Conservatism' }]
+/** Why an AI Country would not come (`callAnswer().why`). */
+export const callWhy = why => ({ veto: 'their estates would veto it', tie: 'your bond is too weak for that', caller: 'they think too little of you', enemy: 'they like your enemy too much', odds: 'they think this war is lost', busy: 'they have a war of their own', attacked: 'your bond is too weak for that' })[why] ?? why
+const warName = (w, side, N) => N(w.a === side ? w.b : w.a)
+/** The wars one side of a pair could bring the other into. */
+const warOffers = (ctx, me, target, N, order) => (!warTie(ctx, me, target) ? [] : ctx.state.war.wars.filter(w => !w.ended && !w.internal && !w.chainedFrom && [me, target].some(c => conflictOf(ctx, w, c).foes.length)).flatMap(root => [[target, me, 'call'], [me, target, 'intervene']].flatMap(([joiner, side, how]) => {
+  const w = [root, ...ctx.state.war.wars.filter(x => !x.ended && x.chainedFrom === root.id)].find(x => [x.a, x.b].includes(side)); if (!w || joinFault(ctx, joiner, side, w.id) === 'it is already in this war' || joinFault(ctx, joiner, side, w.id) === 'it fights on the other side') return []
+  const why = joinFault(ctx, joiner, side, w.id), foe = warName(w, side, N), a = how === 'call' && !why ? callAnswer(ctx, me, target, w.id) : null
+  return [how === 'call' ? { id: `call:${w.id}`, group: 'War', name: `Call them to your war with ${foe}`, doc: ctx.state.countries[target].isPlayer ? 'They answer next turn.' : a?.yes ? 'As things stand they would come. If they refuse, you believe them less.' : a ? `As things stand they would refuse: ${callWhy(a.why)}.` : null, missing: why, fields: () => [], orders: () => [order('callToWar', { target, war: w.id })] }
+    : { id: `intervene:${w.id}`, group: 'War', name: `Intervene in their war with ${foe}`, doc: `You fight beside ${N(side)} against every enemy it has in this war, from the next turn on.`, missing: why, fields: () => [], orders: () => [order('interveneInWar', { target, war: w.id })] }] })))
 const provincesOf = (ctx, c) => Object.keys(ctx.state.world.provinces).filter(p => ctx.state.world.provinces[p].owner === c)
 
 /** Everything `me` can do toward `target` alone. An offer builds `orders`; the three parts of a Sanction build `sanction` parts, which are sent as one act. */
@@ -22,7 +32,7 @@ export function actOffers(ctx, me, target, N) {
   const S = ctx.state, goods = Object.keys(ctx.ruleset.goods ?? {}), ledger = Math.max(0, S.admin.governments[me]?.ledger ?? 0), D = ctx.derive.diplomacy, order = (type, params) => ({ actor: { kind: 'government', country: me }, type, params })
   const mine = treatiesOf(ctx).filter(t => partiesOf(t).includes(me) && partiesOf(t).includes(target)), tariff = (S.diplomacy.tariffActs ?? []).find(x => x.imposer === me && x.target === target && (x.until == null || x.until > S.meta.turn))
   const inForce = tariff ? { all: tariff.goods ? 0 : Math.round(tariff.rate * 100), by: Object.fromEntries([...(tariff.goods ?? []).map(g => [g, Math.round(tariff.rate * 100)]), ...Object.entries(tariff.rates ?? {}).map(([g, r]) => [g, Math.round(r * 100)])]) } : null
-  const cap = relKey(ctx, 'relations.cap'), perPoint = relKey(ctx, 'relations.costPerPoint'), useful = Math.max(0, Math.ceil((cap - goodwill(ctx, target, me)) * perPoint)), money = Math.floor(Math.min(ledger, useful))
+  const income = giftIncome(ctx, target), useful = Math.max(0, Math.ceil((relKey(ctx, 'relations.cap') - goodwill(ctx, target, me)) * income / relKey(ctx, 'relations.perIncome'))), money = Math.floor(giftLimit(ctx, me)), balance = Math.round(expectedBalance(ctx, me)), num = x => Math.round(x).toLocaleString('en')
   const blocs = Object.values(S.war.blocs ?? {}).filter(b => b.status === 'active' && b.country === target), regions = [...new Set(provincesOf(ctx, target).map(p => S.world.regionSnapshot.assignment[p]))].filter(Boolean).sort(), free = Math.floor(D.espionageFree?.(me) ?? 0)
   const stock = {}; for (const p of provincesOf(ctx, me)) for (const [g, q] of Object.entries(S.economy.warehouses[p]?.stock ?? {})) if (q >= 1) (stock[g] ??= []).push([p, Math.floor(q)])
   for (const l of Object.values(stock)) l.sort((x, y) => y[1] - x[1])
@@ -38,7 +48,8 @@ export function actOffers(ctx, me, target, N) {
     { id: 'border', group: 'Pressure', name: 'Close the border to workers', doc: 'No people move between your countries.', fields: () => [], sanction: () => ({ axes: [{ axis: 'LaborMigrationBan', terms: {} }] }) },
     { id: 'deny', group: 'Pressure', name: 'Deny their causes for war', doc: 'Other countries no longer accept their reasons for a war, so fewer allies follow them. It goes with an embargo or a closed border.', fields: () => [], sanction: () => ({ stripsCB: true, axes: [] }) },
     ...mine.map(t => ({ id: `end:${t.id}`, group: 'Treaties to end', name: treatyText(t, N), doc: t.kind === 'Sanction' ? (t.imposers.includes(me) ? 'Lifting your own sanction costs nothing.' : 'They imposed it; only they can lift it.') : 'A broken promise: they get a cause for war, and they and their friends trust you less.', missing: t.kind === 'Sanction' && !t.imposers.includes(me) ? 'they imposed it, only they can lift it' : null, fields: () => [], orders: () => [order('denounceTreaty', { id: t.id })] })),
-    { id: 'money', group: 'Goodwill', name: 'Spend money on better relations', doc: 'Goodwill counts when they judge your next offers, and fades a little every turn.', missing: useful < 1 ? 'their goodwill is at its highest' : money < 1 ? 'your treasury is empty' : null, fields: () => [{ name: 'amount', label: 'Spend', type: 'number', min: 1, max: Math.max(1, money), step: 1, def: Math.max(1, Math.round(money / 2)), unit: '', doc: `You hold ${Math.floor(ledger).toLocaleString('en')}. More than ${useful.toLocaleString('en')} has no further effect.` }], orders: v => [order('improveRelations', { target, amount: v.amount })] },
+    { id: 'money', group: 'Goodwill', name: 'Spend money on better relations', doc: 'Goodwill counts when they judge your next offers, and fades a little every turn.', missing: money < 1 ? 'your treasury is empty' : null, fields: () => [{ name: 'amount', label: 'Spend', type: 'number', min: 1, max: Math.max(1, money), step: 1, def: Math.max(1, Math.min(money, Math.round(income / 3))), unit: '', doc: `You hold ${num(ledger)}, and the balance of the next turn is about ${num(balance)}. Their government takes in ${num(income)} a turn: the larger the gift is beside that, the more it counts. More than ${num(useful)} raises their goodwill no further.` }], orders: v => [order('improveRelations', { target, amount: v.amount })] },
+    ...warOffers(ctx, me, target, N, order),
     { id: 'gift', group: 'Goodwill', name: 'Gift of goods', doc: 'Goods leave the store of one of your provinces and arrive in theirs.', many: true, missing: given.length ? null : 'your stores are empty', fields: v => { const g = v.good ?? given[0], where = (stock[g] ?? []).slice(0, 12), p = where.some(x => x[0] === v.from) ? v.from : where[0]?.[0], held = where.find(x => x[0] === p)?.[1] ?? 1
         return [...(blocs.length ? [{ name: 'to', label: 'To', type: 'choice', options: [{ v: target, l: N(target) }, ...blocs.map(b => ({ v: b.id, l: 'the rebels there' }))], def: target }] : []), { name: 'good', label: 'Good', type: 'choice', select: true, options: given.map(x => ({ v: x, l: x })), def: given[0] }, { name: 'from', label: 'From', type: 'choice', select: true, options: where.map(([id, q]) => ({ v: id, l: `${N(id)} (${q.toLocaleString('en')} in store)` })), def: p },
           { name: 'qty', label: 'Amount', type: 'number', min: 1, max: held, step: 1, def: Math.max(1, Math.round(held / 10)), unit: '' }] }, orders: v => [order('grantFacilitation', { to: v.to ?? target, from: v.from, good: v.good, qty: v.qty })] },

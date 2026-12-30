@@ -11,7 +11,7 @@ const button = (text, onclick, props = {}) => h('button', { ...props, onclick },
 /** `take(acts)`: hand the bundle to a debate package instead of queuing it. `tick`: an offer to start with. */
 export async function openActs(target, { take, tick } = {}) {
   Object.assign(ui, { target: target ?? talkPartners(app.client.viewCtx(), app.me()).countries[0]?.id, take: take ?? null, taken: null })
-  const e = entry(); if (tick && !e.draft.items.some(i => i.offer === tick)) { for (const id of e.sent ?? []) await app.client.removeOrder(id); e.sent = null; e.draft.items.push({ uid: ++ui.E.uid, offer: tick, values: {} }); ui.E.open.add(tick.startsWith('joint:') ? 'g:Joint decisions' : 'g:Treaties to end') }
+  const e = entry(); if (tick && !e.draft.items.some(i => i.offer === tick)) { for (const id of e.sent ?? []) await app.client.removeOrder(id); e.sent = null; e.draft.items.push({ uid: ++ui.E.uid, offer: tick, values: {} }); ui.E.open.add(tick.startsWith('joint:') ? 'g:Joint decisions' : /^(call|intervene):/.test(tick) ? 'g:War' : 'g:Treaties to end') }
   return draw() }
 const close = async () => { const el = host(), packed = !!ui.take; ui.target = ui.take = ui.taken = null; el.replaceChildren(); if (!packed) await renderAll() }
 function entry() {

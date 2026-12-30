@@ -3105,12 +3105,12 @@
    "value": 0.5,
    "status": "placeholder"
   },
-  "relations.costPerPoint": {
-   "value": 500,
+  "relations.perIncome": {
+   "value": 0.3,
    "status": "placeholder"
   },
   "relations.cap": {
-   "value": 0.3,
+   "value": 1,
    "status": "placeholder"
   },
   "relations.decay": {
@@ -3223,6 +3223,62 @@
   },
   "war.depth.regroup": {
    "value": 0.2,
+   "status": "placeholder"
+  },
+  "call.yes": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "call.opinion": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "call.odds": {
+   "value": 1,
+   "status": "placeholder"
+  },
+  "call.busy": {
+   "value": 0.5,
+   "status": "placeholder"
+  },
+  "call.attacked": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "call.refused": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "call.kept": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "call.every": {
+   "value": 8,
+   "status": "placeholder"
+  },
+  "call.tie.Coalition": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "call.tie.Guarantee": {
+   "value": 0.2,
+   "status": "placeholder"
+  },
+  "call.tie.Defensive": {
+   "value": 0.3,
+   "status": "placeholder"
+  },
+  "call.tie.StandingOffensive": {
+   "value": 0.6,
+   "status": "placeholder"
+  },
+  "call.tie.Confederation": {
+   "value": 0.5,
+   "status": "placeholder"
+  },
+  "call.tie.Dependency": {
+   "value": 0.4,
    "status": "placeholder"
   },
   "rival.at": {

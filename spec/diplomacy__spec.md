@@ -71,6 +71,16 @@ Code: `diplomacy/rivalry.js`
 - `resolveProposals` sets `ctx._sign`, a cache of what a signature cannot change (power, borders, ideals, CBs), and clears it afterwards.
 - `isCountry` is false for a Country with `landless`.
 
+### Calls to war (2026-12-29)
+Code: `diplomacy/warCalls.js`; tests `tests/war_calls.test.js`.
+- `state.diplomacy.calls = [{id, by, to, war, turn, state: 'open' | 'joined' | 'refused' | 'void', answer?, reason?, closed?}]`; closed ones are kept for `call.every` turns.
+- Orders: `callToWar {target, war}` (no gate), `interveneInWar {target, war}` (gate `war`, impact as `declareWar`; also in `ACT_TYPES`), `answerCall {id, accept}` (gate `war` when accepting).
+- `warTie`, `joinFault(joiner, side, war)`, `enterWar` (chained wars with `chainedFrom` = the root and `joined` = the joiner; hostilities next turn, step 4; `ceaseTalks`), `callWeight` → `{yes, score, parts}`, `callAnswer` → `{yes, why}`.
+- `resolveCalls` runs in step 7 after `resolveProposals`; the player's call lapses after `treaty.proposalTTL`. Reputation reasons `refused-call`, `answered-call`. `aiCallOrders` is part of `aiRelationsOrders`.
+- Tuning `call.*`: `yes`, `opinion`, `odds`, `busy`, `attacked`, `refused`, `kept`, `every`, `tie.<bond>`.
+- Dependency and Confederation: `excludes` (`treaties.js`), used by `supersede` (status `'replaced'`) and `checkTerm`.
+- `sendTerms` with `sign: false` in talks leaves the sender unsigned; without the field new terms are signed as before.
+
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)
 Code: `readouts.js` (`power`, `greatPowerBacked`, `armyMen`)
 ```js
@@ -323,7 +333,7 @@ Code: per-rule notes
 24. Direction rule: not enforced (no catalogue types yet).
 25. Embargo/Tariffs: partial (see Action Catalogue).
 26. Alliance chain cover on the session table: in code since 2026-12-01 (`checkTerm`, `putTerm`; tests written, not run); on the one-shot `proposeTreaty` path it is not enforced; Coalition (with `against`) and Guarantee already independent in `warChain`.
-27. Improve Relations: `improveRelations {target, amount}` (`relations.js`).
+27. Improve Relations: `improveRelations {target, amount}` (`relations.js`). Since 2026-12-29: `giftLimit` = ledger + `expectedBalance` (last whole turn's flows without `ONE_OFF` labels and flows named after an order type); `goodwillOf` = `relations.perIncome` × amount / `giftIncome(target)`; `handOver` moves the money (flows `improveRelations`, `giftsReceived`); the rest waits in `diplomacy.giftsDue` for `payGifts` (step 7). Within a turn both read `ctx.start`, the books of the last whole turn.
 28. Show of Force: War derives it; this module only reads it.
 29. Merger is a treaty kind that executes once (status `'executed'`, never `'active'`); preconditions checked at proposal and at ratification; the Leverage categories are compared one by one, never summed (code 2026-11-29, tests written, not run).
 30. **Alpha negotiation table (2026-12-01, confirmed): the editor signs off and clears the other side's sign-off; both signed → every term ratified as a proposal, failed terms struck, session closed; satisfaction = mean treaty stance; automatic walk-out below `stance.approve − neg.walkoutGap`; (`negotiation.js`; tests written, not run).**

@@ -2,9 +2,10 @@
 import { parseCellKey } from '../../kernel/ids.js'
 import { grantCB, tradeDependency, greatPowerBacked, treatyTier, addReputation } from './readouts.js'
 import { tariffRate } from './tradeActs.js'
+import { bookFlow } from '../../kernel/books.js'
 import { steady } from '../economics/derive.js'
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
-export const RELATIONS_DEFAULTS = { 'relations.costPerPoint': 500, 'relations.cap': 0.3, 'relations.decay': 0.1, 'tariffAsym.margin': 0.05, 'tariffAsym.opinion': 0.01,
+export const RELATIONS_DEFAULTS = { 'relations.perIncome': 0.3, 'relations.cap': 1, 'relations.decay': 0.1, 'tariffAsym.margin': 0.05, 'tariffAsym.opinion': 0.01,
   'kin.grievance': 0.3, 'rep.coalitionReject': 0.1 }
 export const relKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? RELATIONS_DEFAULTS[k]
 const D = ctx => ctx.state.diplomacy, countries = ctx => Object.keys(ctx.state.countries ?? {}).sort()
@@ -12,6 +13,22 @@ const D = ctx => ctx.state.diplomacy, countries = ctx => Object.keys(ctx.state.c
 // ---- Improve Relations: goodwill[`holder>about`] is a decaying term of what `holder` thinks of `about`; it counts in treaty value
 export const goodwill = (ctx, holder, about) => D(ctx).goodwill?.[`${holder}>${about}`] ?? 0
 export function addGoodwill(ctx, holder, about, delta) { const g = (D(ctx).goodwill ??= {}), k = `${holder}>${about}`, cap = relKey(ctx, 'relations.cap'); g[k] = clamp((g[k] ?? 0) + delta, -cap, cap) }
+// ---- money as goodwill (designer 2026-12-29): up to the treasury and the balance expected next turn; it counts by its share of what the receiver's Government takes in a turn
+const ONE_OFF = ['loans', 'merger', 'giftsReceived', 'landClaims']
+const lastFlows = (ctx, c) => (ctx.start ?? ctx.state).admin?.books?.by?.[c]?.flows                    // within a turn: the books of the last whole one
+/** What a Government took in last turn, gifts and loans left out. */
+export function giftIncome(ctx, c) { const f = lastFlows(ctx, c) ?? {}, x = Object.keys(f).filter(k => f[k] > 0 && !ONE_OFF.includes(k)).reduce((s, k) => s + f[k], 0); return Math.max(1, x || (ctx.state.admin?.governments?.[c]?.ledger ?? 0) / 10) }
+/** The balance of the next turn as far as it is known: last turn's income less its spending, without what was ordered for that turn alone. */
+export function expectedBalance(ctx, c) { const f = lastFlows(ctx, c) ?? {}; return Object.keys(f).filter(k => !ONE_OFF.includes(k) && !ctx.registry?.types?.has(k)).reduce((s, k) => s + f[k], 0) }
+/** The most a Government can give now. */
+export const giftLimit = (ctx, c) => Math.max(0, (ctx.state.admin?.governments?.[c]?.ledger ?? 0) + expectedBalance(ctx, c))
+export const goodwillOf = (ctx, target, amount) => relKey(ctx, 'relations.perIncome') * amount / giftIncome(ctx, target)
+function handOver(ctx, from, to, amount) {
+  const g = ctx.state.admin.governments[from], h = ctx.state.admin.governments[to], paid = Math.min(amount, Math.max(0, g?.ledger ?? 0)); if (!(paid > 0)) return 0
+  g.ledger -= paid; bookFlow(ctx, from, 'improveRelations', -paid); if (h) { h.ledger = (h.ledger ?? 0) + paid; bookFlow(ctx, to, 'giftsReceived', paid) }
+  addGoodwill(ctx, to, from, goodwillOf(ctx, to, paid)); return paid }
+/** Step 7: the part of a gift that waited for this turn's income, as far as there is money now. */
+export function payGifts(ctx) { for (const x of D(ctx).giftsDue ?? []) if (ctx.state.countries[x.to]) handOver(ctx, x.from, x.to, x.amount); delete D(ctx).giftsDue }
 export function decayGoodwill(ctx) { const g = D(ctx).goodwill ?? {}; for (const k of Object.keys(g)) { g[k] *= 1 - relKey(ctx, 'relations.decay'); if (Math.abs(g[k]) < 1e-4) delete g[k] } }
 
 // ---- tariff asymmetry: the disadvantaged side holds a Grievance CB while it lasts (state-based: rewritten each turn)
@@ -44,9 +61,9 @@ export function registerRelationActions(reg) {
   reg.register({ id: 'improveRelations', module: 'diplomacy', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const g = a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] : null, { target, amount } = a.params ?? {}
       if (!g) return no('a Government act'); if (!ctx.state.countries[target] || target === a.actor.country) return no('name another Country')
-      if (!(amount > 0)) return no('the amount must be above 0'); return (g.ledger ?? 0) >= amount ? { ok: true } : no('not enough in the Ledger') },
-    apply: (ctx, a) => { const g = ctx.state.admin.governments[a.actor.country], { target, amount } = a.params; if (g.ledger < amount) return
-      g.ledger -= amount; addGoodwill(ctx, target, a.actor.country, amount / relKey(ctx, 'relations.costPerPoint')) } })
+      if (!(amount > 0)) return no('the amount must be above 0'); return giftLimit(ctx, a.actor.country) >= amount ? { ok: true } : no('more than your treasury and the balance of the next turn') },
+    apply: (ctx, a) => { const me = a.actor.country, { target, amount } = a.params, rest = amount - handOver(ctx, me, target, amount)
+      if (rest > 1e-6) (D(ctx).giftsDue ??= []).push({ from: me, to: target, amount: rest }) } })
   reg.register({ id: 'kinStateAppeal', module: 'diplomacy', class: 'event', cellAvailability: 'defiance', minRung: 2, defaultVisibility: 'public', costs: () => [], axisLoads: {},
     propose: (ctx, key) => (kinState(ctx, key) ? {} : null),
     utility: (ctx, key) => { const g = ctx.state.polity.cells[key].grievance ?? {}; return Math.max(g.fairness ?? 0, g.identity ?? 0) - 0.4 },

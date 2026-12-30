@@ -1,5 +1,7 @@
 // client/readoutsWar.js — the wars of a Country for Diplomacy > War (ui__kb, Workspace Specs, World): forces, potential, land taken, and an estimate of who is winning. Derived only.
 import { alliesIn } from '../modules/diplomacy/alliedPeace.js'
+import { joinFault, warTie } from '../modules/diplomacy/warCalls.js'
+import { validate, gate } from '../engine/engine.js'
 import { mobilizationPlan } from '../modules/war/mobilization.js'
 import { namer } from './negotiationScreen.js'
 const sum = a => a.reduce((s, x) => s + x, 0), clamp = x => Math.max(-1, Math.min(1, x)), lead = (x, y) => (x + y > 0 ? (x - y) / (x + y) : 0)
@@ -28,5 +30,10 @@ export const warReadouts = {
       const parts = { forces: lead(a.strength, b.strength), potential: lead(a.potential, b.potential), land: clamp((sides.them[0].lost?.share ?? 0) - (sides.us[0].lost?.share ?? 0)) }
       return { id: w.id, enemy, name: nameOf(enemy), internal: !!w.internal, active: !!w.active, attacker: w.a === me, since: w.startedTurn ?? null, sides, totals: { us: a, them: b }, parts, balance: sum(Object.entries(BALANCE).map(([k, x]) => x * parts[k])),
         conference: talks.some(n => n.kind === 'peace' && n.war === w.id && n.state === 'open') } })
-    return { mine, others: open.filter(w => ![w.a, w.b].includes(me)).map(w => ({ id: w.id, a: nameOf(w.a), b: nameOf(w.b), active: !!w.active })) } },
+    const could = (joiner, side, w) => !w.internal && ctx.state.countries[joiner] && warTie(ctx, joiner, side) && !joinFault(ctx, joiner, side, w.id), all = Object.keys(ctx.state.countries).filter(c => c !== me).sort()
+    const asked = (ctx.state.diplomacy.calls ?? []), answer = { actor: { kind: 'government', country: me }, type: 'answerCall' }
+    for (const m of mine) { const w = open.find(x => x.id === m.id); m.callable = all.filter(c => could(c, me, w)).map(c => ({ id: c, name: N(c) })); m.called = asked.filter(c => c.by === me && c.war === m.id).map(c => ({ name: N(c.to), state: c.state, why: c.reason ?? null })) }
+    const calls = asked.filter(c => c.to === me && c.state === 'open').map(c => { const a = { id: 'answer', ...answer, params: { id: c.id, accept: true } }, v = validate(ctx, a), w = ctx.state.war.wars.find(x => x.id === c.war)
+      return { id: c.id, by: c.by, name: N(c.by), enemy: w ? nameOf(w.a === c.by ? w.b : w.a) : '', left: Math.max(1, ctx.T('treaty.proposalTTL') - (ctx.state.meta.turn - c.turn)), blocked: !v.ok ? v.reasons?.[0] ?? 'not possible' : gate(ctx, a).blocked ? 'your estates veto it' : null } })
+    return { mine, calls, others: open.filter(w => ![w.a, w.b].includes(me)).map(w => ({ id: w.id, a: nameOf(w.a), b: nameOf(w.b), active: !!w.active, help: [w.a, w.b].filter(c => ctx.state.countries[c] && could(me, c, w)).map(c => ({ id: c, name: N(c) })) })) } },
 }

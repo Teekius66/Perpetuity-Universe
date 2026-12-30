@@ -67,7 +67,11 @@ function dismantleForts(ctx, t) {
 /** One ladder alliance and one copy of a Cooperation per pair (kb diplomacy): an identical treaty is returned as it stands (both sides
  *  offering at once signs once); another ladder tier replaces the old one. Guarantees are directed and Coalitions plural, so both are left alone. */
 const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']
+/** A Dependency and a Confederation between the same two Countries exclude each other (designer 2026-12-29): the one signed later replaces the other, without a breach. */
+const BONDS = ['Dependency', 'Confederation']
+export const excludes = (x, y) => BONDS.includes(x.kind) && BONDS.includes(y.kind) && x.kind !== y.kind
 function supersede(ctx, t) {
+  if (BONDS.includes(t.kind)) { const pair = new Set(partiesOf(t)); for (const o of treatiesOf(ctx)) if (excludes(o, t) && partiesOf(o).every(c => pair.has(c))) o.status = 'replaced' }
   const ladder = t.kind === 'Alliance' && LADDER.includes(t.tier); if (!ladder && !['Cooperation', 'Confederation'].includes(t.kind)) return null
   const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? [], ...(x.kind === 'Confederation' ? [x.spheres ?? [], x.duties ?? []] : [])])
   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))

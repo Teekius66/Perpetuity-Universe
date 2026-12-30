@@ -8,7 +8,7 @@ import { openActs } from './foreignActs.js'
 import { termText, treatyText, treatyType, decisionText, CAUSE, TIER } from '../../client/termWords.js'
 import { namer, talkPartners, acceptState } from '../../client/negotiationScreen.js'
 import { answeredThisTurn, offerAnswered } from '../../client/problems.js'
-import { beliefPct, AXES } from '../../client/foreignActs.js'
+import { beliefPct, callWhy, AXES } from '../../client/foreignActs.js'
 const TABS = ['Countries', 'Relations', 'Treaties', 'Negotiations', 'War'], KIND_COLOR = { Alliance: '#2e8b57', Military: '#4fa3a5', Confederation: '#1e6fb5', Dependency: '#b5651e', Sanction: '#c0392b', Cooperation: '#7a7a2e' }
 const share = p => [bar(p / 100), ` ${p}%`]
 /** What one Country believes of another: from -100% to 100%, a bar from the middle (0 = indifferent), left and red for bad, right and green for good. */
@@ -55,12 +55,18 @@ function warCard(w, me, N) {
     h('table', { class: 'grid mini war-sides' }, h('thead', null, h('tr', null, h('th', null, ''), h('th', { class: 'num' }, side(w.sides.us)), h('th', null, ''), h('th', { class: 'num' }, side(w.sides.them)))), h('tbody', null,
       line('Strength of the armies', 'strength', 'men, weighed by their cohesion and supply'), line('Men under arms', 'men', 'standing army and levies in the field'), line('Total potential', 'potential', 'standing army, levies in the field and levies that can still be called up'), line('\u2003standing army', 'standing'), line('\u2003levies in the field', 'levy'), line('\u2003levies still at home', 'home'))),
     h('h4', null, 'Population conquered'), h('table', { class: 'grid mini' }, h('tbody', null, [...w.sides.us, ...w.sides.them].map(lost))),
-    h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)))) }
+    h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)), w.callable.map(c => h('button', { 'data-call': c.id, onclick: () => openActs(c.id, { tick: `call:${w.id}` }) }, `Call ${c.name} to war\u2026`))),
+    w.called.map(c => h('div', { class: 'muted' }, c.state === 'open' ? `${c.name} was called to this war and has not answered yet.` : c.state === 'joined' ? `${c.name} came when you called.` : c.state === 'refused' ? `${c.name} refused your call to war${c.why ? `: ${callWhy(c.why)}` : ''}.` : `The call to ${c.name} came to nothing: ${c.why}.`))) }
+const answerCall = (app, me, id, accept) => async () => { await app.client.submit({ actor: { kind: 'government', country: me }, type: 'answerCall', params: { id, accept } }); await renderAll() }
+function callsCard(app, me, calls) {
+  return card(`Calls to war (${calls.length})`, calls.map(c => { const sent = app.client.orders.find(o => o.type === 'answerCall' && o.params.id === c.id)
+    return h('div', { class: 'neg-term', 'data-call-from': c.by }, h('span', null, `${c.name} calls you to its war with ${c.enemy}. Without an answer within ${c.left} turns it counts as refused, and it will think worse of you.`), sent ? badge(sent.params.accept ? 'you join the war next turn' : 'you refuse', sent.params.accept ? 'ok' : 'warn')
+      : h('div', { class: 'row' }, h('button', { class: 'yes', disabled: !!c.blocked, title: c.blocked, onclick: answerCall(app, me, c.id, true) }, 'Accept'), h('button', { class: 'no', onclick: answerCall(app, me, c.id, false) }, 'Refuse'), c.blocked ? h('span', { class: 'muted' }, c.blocked) : null)) })) }
 export async function warTab(app, me, N) {
-  const { mine, others } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
-  return h('div', null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
+  const { mine, others, calls } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
+  return h('div', null, calls.length ? callsCard(app, me, calls) : null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
     free ? h('div', { class: 'row' }, h('button', { class: 'no', onclick: () => openDraft('declareWar') }, 'Declare war\u2026')) : null,
-    others.length ? card('Wars without you', others.map(w => h('div', null, `${w.a} against ${w.b}${w.active ? '' : ' (declared)'}`))) : null,
+    others.length ? card('Wars without you', others.map(w => h('div', { class: 'row' }, `${w.a} against ${w.b}${w.active ? '' : ' (declared)'}`, w.help.map(c => h('button', { 'data-intervene': c.id, onclick: () => openActs(c.id, { tick: `intervene:${w.id}` }) }, `Intervene in war beside ${c.name}\u2026`))))) : null,
     m.blocs.length ? card('Rebels', table([{ key: 'country', label: 'against', render: b => N(b.country) }, { key: 'status', label: 'status', render: b => badge(b.status) }, { key: 'x', label: '', render: b => (b.status === 'active' && b.country !== me ? h('button', { onclick: () => openActs(b.country) }, 'Act\u2026') : '') }], m.blocs)) : null) }
 
 // A Peace Conference that would conclude with no obligatory and no accepted optional term is a White Peace (ui__kb, Analysis Widgets, Rule 29): it is named and explained, never shown as an empty list.

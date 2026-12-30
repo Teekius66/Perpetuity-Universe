@@ -7,6 +7,7 @@ import { mergerCheck, mergerCellCost } from './merger.js'
 import { registerCovertActions } from './covert.js'
 import { registerNegotiationActions, offerToPlayer } from './negotiation.js'
 import { confederationFault, confKey, registerConfederationActions } from './confederation.js'
+import { registerWarCallActions } from './warCalls.js'
 import { registerTradeActions } from './tradeActs.js'
 const clampN = x => Math.min(1, Math.max(0, x))
 const axisOk = (ctx, axes) => (axes ?? []).every(g => ctx.ruleset.axes?.[g.axis] && !ctx.ruleset.axes[g.axis].postAlpha)
@@ -18,6 +19,7 @@ export function registerDiplomacyActions(reg) {
   registerNegotiationActions(reg)
   registerTradeActions(reg)
   registerConfederationActions(reg)
+  registerWarCallActions(reg)
   reg.register({ id: 'proposeTreaty', module: 'diplomacy', class: 'event', gateDomain: () => 'treaty', defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: -1 },
     validate: (ctx, a) => { const p = a.params ?? {}, from = a.actor.country
       if (!KINDS.includes(p.kind) || p.kind === 'Sanction') return { ok: false, reasons: ['kind must be Dependency, Alliance, Confederation, Cooperation, Merger, MilitaryAccess or Demand (a Sanction is imposed)'] }

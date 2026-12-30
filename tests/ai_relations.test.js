@@ -6,14 +6,14 @@ import { installTreaty } from '../src/modules/diplomacy/treaties.js'
 
 const registry = { get: () => ({ validate: () => ({ ok: true }) }) }
 const mk = () => ({ T: k => (k === 'treaty.pact' ? 0.05 : 0), derive: { diplomacy: { suspicion: () => 0, power: () => 1, landBorders: () => ({}), quarrels: () => [], activeCBs: () => [] } }, ruleset: { aiDiplomacy: { enabled: true }, tuning: { 'price.base': { value: 0 }, 'price.far': { value: 0 }, 'price.load': { value: 0 } } }, registry,
-  state: { meta: { turn: 4 }, countries: { A: {}, B: {}, C: {}, P: { isPlayer: true } }, admin: { governments: { A: { ledger: 1000 } } },
+  state: { meta: { turn: 4 }, countries: { A: {}, B: {}, C: {}, P: { isPlayer: true } }, admin: { governments: { A: { ledger: 1000 } }, books: { by: { P: { flows: { tax: 100, loans: 900 } } } } },
     war: { wars: [{ a: 'A', b: 'B', active: true }] }, commitments: [{ id: 'op', type: 'covert', actor: { country: 'A' }, params: { target: 'C' } }],
     diplomacy: { goodwill: { 'P>A': -0.1 }, leverage: {}, treaties: [{ id: 't1', kind: 'Cooperation', status: 'active', parties: ['A', 'B'] }, { id: 't2', kind: 'Alliance', tier: 'Defensive', status: 'active', parties: ['C', 'A'] }] } } })
 
 test('AI relations: breaks with and embargoes an enemy, spares an ally, courts a reluctant neutral it wants', () => {
   const o = aiRelationsOrders(mk()), by = t => o.filter(x => x.type === t).map(x => x.params)
   assert.deepEqual(by('denounceTreaty'), [{ id: 't1' }]); assert.equal(by('imposeSanction')[0].target, 'B')
-  assert.deepEqual(by('liftCovert'), [{ id: 'op' }]); assert.deepEqual(by('improveRelations'), [{ target: 'P', amount: 50 }])
+  assert.deepEqual(by('liftCovert'), [{ id: 'op' }]); assert.deepEqual(by('improveRelations'), [{ target: 'P', amount: 100 * 0.1 / 0.3 }], 'a step of goodwill: a third of what that Government takes in')
   const off = mk(); off.ruleset.aiDiplomacy = {}; assert.deepEqual(aiRelationsOrders(off), [])
 })
 test('AI welfare: a hungry Region is granted stored food and the store is refilled from its market; an aggrieved minority is accommodated', () => {

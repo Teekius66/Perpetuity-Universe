@@ -65,6 +65,7 @@ function actFacts(ctx, spec, me, N) {
   const rows = [], notes = [], p = spec.act.params ?? {}, A = spec.actor, T = actTarget(ctx, spec), who = c => (c === me ? 'You' : N(c)), { harm } = actWeight(ctx, spec), G = c => ctx.state.admin?.governments?.[c]?.ledger ?? 0
   if (spec.act.type === 'imposeTariff') { const gs = Object.keys(ctx.ruleset.goods ?? {}), now = tariffRate(ctx, A, T); rows.push({ label: `${who(A)}: average tariff on the goods of ${T === me ? 'your country' : N(T)}`, now: pct(now), then: pct(Math.max(0, Math.min(1, now + (gs.length ? harm : 0)))), unit: '%' }) }
   if (spec.act.type === 'improveRelations') rows.push({ label: `${who(A)}: treasury`, now: Math.round(G(A)), then: Math.round(G(A) - p.amount) })
+  if (spec.act.type === 'interveneInWar') notes.push(`${who(A)} ${A === me ? 'fight' : 'fights'} beside ${T === me ? 'you' : N(T)} from the next turn on.`)
   if (spec.act.type === 'imposeSanction') { const t = pairTrade(ctx, A, T); rows.push({ label: `Trade between ${N(A)} and ${N(T)} last turn`, now: Math.round(t.total), then: Math.round(t.total - stopped(ctx, A, T, p.axes ?? []).value) }) }
   if (spec.act.type === 'denounceTreaty') { const t = ctx.state.diplomacy.treaties.find(x => x.id === p.id); if (t && t.kind !== 'Sanction') notes.push(`${T === me ? 'You get' : `${N(T)} gets`} a cause for war against ${A === me ? 'you' : N(A)}.`) }
   if (['recognizeBloc', 'imposeSanction', 'proposeTreaty'].includes(spec.act.type) && T) notes.push(`${T === me ? 'You' : N(T)} will hold it against ${A === me ? 'you' : N(A)}.`)

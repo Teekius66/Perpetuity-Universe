@@ -28,7 +28,7 @@ Alpha. Rules 1–14 are confirmed (2026-12-17), Rules 15–18 (2026-12-19); Rule
 8. **Counter-intelligence**: keeps one standing guard on its most populous Region, with part of its free Espionage labour.
 9. **Enemies**: denounces alliances and cooperation with a Country it is at war with, and embargoes its trade.
 10. **Allies**: withdraws its own covert operations against an ally.
-11. **Courting**: every few turns, spends a small sum on goodwill with the Country that thinks least of it, among those it is neither fighting nor allied with.
+11. **Courting**: every few turns, spends a sum on goodwill, sized by what that Government takes in a turn (2026-12-29), with the Country that thinks least of it, among those it is neither fighting nor allied with.
 12. **Treaty offers**: see `diplomacy__kb.md`, one alliance per pair.
 13. **Hunger**: every hungry Region gets one turn's subsistence goods from the store, which is refilled from the Region's market with part of the spare Ledger; where neither can be done, the Region gets money.
 14. **Identity unrest**: accommodates one aggrieved non-titular Nation.

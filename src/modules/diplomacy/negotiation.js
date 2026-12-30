@@ -12,7 +12,7 @@ import { stance, approves } from '../../kernel/stance.js'
 import { gate } from '../../engine/engine.js'
 import { D, KINDS, ALLIANCE_TIERS, isCountry, treatiesOf } from './common.js'
 import { reputation, addReputation, leverage } from './readouts.js'
-import { treatyValue, ratify, installTreaty } from './treaties.js'
+import { treatyValue, ratify, installTreaty, excludes } from './treaties.js'
 import { priced } from './rivalry.js'
 import { actFault, actTarget, performAct } from './actTerms.js'
 import { confederationFault } from './confederation.js'
@@ -78,6 +78,7 @@ export function checkTerm(ctx, n, by, spec) {
   if (!(s.axes ?? []).every(g => ctx.ruleset.axes?.[g.axis] && !ctx.ruleset.axes[g.axis].postAlpha)) return fail('unknown or post-alpha axis')
   if (s.kind === 'Alliance' && s.tier === 'Guarantee' && ![by, other].includes(s.guarantor)) return fail('the guarantor must be a party')
   if (s.kind === 'Dependency' && ![by, other].includes(s.overlord)) return fail('overlord must be a party')
+  if (tableOf(n).some(t => excludes(t.spec, s))) return fail('a Dependency and a Confederation exclude each other: only one of them can be on the table')
   if (s.kind === 'Merger') {
     if (![by, other].includes(s.senior)) return fail('the senior must be a party')
     if ((s.axes ?? []).length) return fail('a Merger carries no axes')
@@ -330,7 +331,7 @@ export function registerNegotiationActions(reg) {
     impact: (ctx, a, key) => signImpact(ctx, peaceOf(ctx, a), a.actor.country, a.params.terms, key),
     validate: (ctx, a) => { const n = mine(ctx, a); return n ? (canSign(n) ? { ok: true } : fail('the table is empty')) : fail('no such open negotiation of yours') },
     apply: (ctx, a) => sign(ctx, mine(ctx, a), a.actor.country, a.params.terms) })
-  // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; `with` / `war` use the open session or open one.
+  // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; in talks new terms are signed with them unless `sign` is false; `with` / `war` use the open session or open one.
   reg.register({ ...base, id: 'sendTerms',
     gateDomain: (ctx, a) => { const p = a.params ?? {}; const n = p.sign ? bundleSession(ctx, a.actor.country, p).n : null; return n && isPeace(n) && !mustSign(ctx, n, a.actor.country) ? 'war' : null },
     impact: (ctx, a, key) => { const { n } = bundleSession(ctx, a.actor.country, a.params); if (n) layBundle(ctx, n, a.actor.country, a.params); return signImpact(ctx, n, a.actor.country, a.params.optional, key) },
@@ -341,7 +342,7 @@ export function registerNegotiationActions(reg) {
     apply: (ctx, a) => { const p = a.params, me = a.actor.country, view = bundleSession(ctx, me, p).n; if (!view) return
       const n = NEG(ctx)[view.id] ?? (view.kind === 'peace' ? fresh(ctx, a, view.b, { kind: 'peace', war: view.war, optIn: {}, ...(view.internal ? { internal: true } : {}) }) : fresh(ctx, a, view.b, { kind: 'treaty' }))
       NEG(ctx)[n.id] = n
-      if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me) }
+      if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me); if (p.sign === false) n.accepted[sideOf(n, me)] = false }
       if (p.sign && canSign(n)) sign(ctx, n, me, p.optional) } })
   reg.register({ ...base, id: 'withdrawNegotiation',
     validate: (ctx, a) => { const n = mine(ctx, a); return !n ? fail('no such open negotiation of yours') : mustSign(ctx, n, a.actor.country) ? fail(MUST_SIGN) : { ok: true } },

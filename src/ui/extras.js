@@ -37,6 +37,9 @@ export async function diploNews(app, turn) {
   for (const n of ng.filter(x => x.state !== 'open')) { const other = n.a === me ? n.b : n.a
     if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`, other, 'Negotiations'])
     for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`, x.country, 'Negotiations']) }
+  for (const c of D.calls ?? []) { if (c.to === me && c.state === 'open') { const w = app.client.state.war.wars.find(x => x.id === c.war); news.push([`call:${c.id}`, 'Diplomacy', `${N(c.by)} calls you to its war with ${N(w?.a === c.by ? w?.b : w?.a)}`, c.by, 'War', { screen: ['war', c.id] }]) }
+    if (c.by === me && c.state === 'joined') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} answered your call to war`, c.to, 'War'])
+    if (c.by === me && c.state === 'refused') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} refused your call to war`, c.to, 'War']) }
   for (const w of warNews(app.client.state, me)) news.push([w.key, 'Diplomacy', w.text, w.other, 'War', { kind: w.kind, place: w.place }])
   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
@@ -52,6 +55,7 @@ const SCREENS = {
   talks: async to => { const S = app.client.state, n = to.id && S.diplomacy.negotiations[to.id], w = to.war ? S.war.wars.find(x => x.id === to.war) : to.with ? warWith(to.with) : null
     if (to.id ? n?.state !== 'open' : w ? w.ended || !w.active : !to.with) return false
     await openTalks(to); return true },
+  war: async () => { app.ui.workspace = 'Diplomacy'; app.ui.tab.Diplomacy = 'War'; await renderAll(); return true },
   debate: async key => { const d = app.client.state.polity.debate?.[key]; if (!d || d.decided || d.expired) return false
     await openDebateScreen(key); return true } }
 const openScreen = async ([name, arg]) => { for (const id of ['draft', 'modal']) document.getElementById(id).replaceChildren(); return SCREENS[name](arg) }

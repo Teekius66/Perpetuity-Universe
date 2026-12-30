@@ -130,6 +130,17 @@ A strong overlord alone is no reason. Every power the overlord asks for on top m
 
 **Upkeep.** Each turn an Alliance costs each side a share of its Government's income (envoys, garrisons, supplies): Benevolent Neutrality 1%, Coalition 2%, Defensive 3%, Guarantee 3% (guarantor only), Standing Offensive 5%. The money leaves the treasury; the ally does not receive it. A Government that cannot pay is thought worse of by its ally.
 
+### Calls to war (2026-12-29)
+Designer: allies, overlords and their dependencies, and members of a confederation can **call each other to war** and **intervene** in each other's wars. The form and all numbers are **proposed**.
+- **Bond**: an Alliance other than Benevolent Neutrality, a Confederation, or a Dependency in either direction. Not for wars with rebels.
+- **Call to war**: a Country at war asks one it is bound to. An AI Country answers the same turn. The player has as long as for any offer; no answer is a refusal. The same Country is not called to the same war again for 8 turns.
+- **Intervene in war**: a Country enters the war of one it is bound to, unasked. The `war` Veto of its own estates applies, as to a declaration of war. It can also be promised in talks (Act terms).
+- **Whoever joins** fights every enemy of that side in the war, from the next turn on, except those a treaty forbids it to fight. Its own allies are not drawn in with it.
+- **How an AI Country decides**: for it speak the strength of the bond, its opinion of the caller, good odds with it on that side, and that the caller was attacked; against it, its opinion of the enemy, bad odds and another war of its own. Its estates can still veto it.
+- **Afterwards**: a refusal lowers the caller's belief in the one who refused, coming raises it. A refusal breaks no treaty.
+- **AI Countries call** when their side is the weaker one, one Country a turn: one that would come, or the player. They do not intervene unasked yet.
+- Treaties that already bind their parties to fight (Defensive Pact, Standing Offensive, Guarantee) still draw them in by themselves when a war begins.
+
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)
 "Concert" is a metaphor: no body, no vote, no entity. International order is the web of lateral treaties plus the weight of the strongest Countries.
 A Sanction or Coalition is **great-power-backed** when its imposers include a sufficient share of the strongest Countries, ranked by the Military and Economic
@@ -297,6 +308,7 @@ Neutrality) adds a standing Reputational Leverage bonus between parties.
 - **A duty that was not met in full** (empty Ledger or stock) lowers the ally's belief in the debtor, more the larger the missing part. It opens no casus belli by itself **(proposed)**.
 - A side weighs the duties: what it receives against what it gives, measured against its own income of a turn; each joint sphere counts a little against it (sizes placeholders).
 - A new Confederation between the same two Countries replaces the old one. War between members stays ruled out.
+- **Dependency and Confederation exclude each other** between the same two Countries (designer 2026-12-29). They cannot lie on one table, and the one signed later replaces the other, by consent and without a breach. Either Country may have the other kind of treaty with a third one.
 
 **Merger (settled 2026-11-29, designer)** is a **treaty kind**, proposed, answered and ratified like any other (counterpart Government plus the `treaty` Veto holders of each side), with one party named the **senior** and the other the **lesser**. It carries no axes and is **not an enduring treaty**: it executes once on ratification and leaves a record. It requires the senior's **high Leverage over the lesser** (the Leverage Categories readouts, compared category by category, never summed) and the **strategic benefits the lesser provides the senior**; a Dependency that forbids the lesser its sovereignty blocks it. On execution the senior inherits the lesser's open wars and obligations (treaties, claims, CBs); the lesser's Dependency treaties are ignored. The full rule, the effects on the lesser and the open items are owned by `countries__kb.md` (Country Lifecycle).
 
@@ -449,13 +461,14 @@ deniability cost.
 35. **(2026-12-28, designer)** Cooperation has a price and an upkeep, and standing reasons for distrust weigh on every opinion (Suspicion; The price of cooperation).
 36. **(2026-12-29, designer)** Dependency is accepted for shelter or in need, not for nothing (The price of cooperation).
 37. **(2026-12-29, designer)** Either side of the talks can promise a unilateral act, toward the other or a third Country (Act terms).
+38. **(2026-12-29, designer)** Countries bound by a treaty can call each other to war and intervene in each other's wars (Calls to war).
 
 **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
 
 **Military Access (2026-12-13)**: a treaty in which one party (the grantor) lets the other's army supply use its territory. Negotiated by proposal like other treaties; not a peace term.
 
 **Alpha forms (2026-12-14, numbers delegated; placeholders)**
-- **Improve Relations**: a Government spends Ledger to raise the other Government's goodwill (amount / 500, at most 0.3 either way); it fades 10% a turn and counts in that Government's value of a treaty.
+- **Improve Relations**: a Government spends Ledger to raise the other Government's goodwill; it fades 10% a turn and counts in that Government's value of a treaty. **Designer 2026-12-29**: it may spend its whole treasury and the balance expected for the next turn, and the effect depends on the receiver's income: the larger the sum is beside what that Government takes in a turn, the more it counts. **Proposed**: one turn's income of the receiver gives 0.3 goodwill, at most 1 either way; the money arrives in the receiver's treasury; what the treasury does not hold yet is paid at the end of the turn, as far as there is money then. In talks a promised sum is weighed the same way.
 - **Tariff asymmetry**: when B's tariff exceeds A's by more than 0.05 and the two trade, A holds a Grievance CB while it lasts and loses 0.01 goodwill toward B per turn.
 - **Kin-state appeal**: an aggrieved cell (fairness or identity above 0.3) whose Nation is titular in another Country, but not in its own, can give that Country a Sovereignty CB against its own. Facilitation Grants with it are not built.
 - **Coalition demand**: when a Dependency demand backed by the great powers is refused, the demander and its allies (only they) think less of the refuser.

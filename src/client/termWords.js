@@ -20,7 +20,7 @@ export const CAUSE = { 'separate-peace': 'a separate peace', 'unmet-duty': 'unme
 /** What a Country remembers of another's conduct (the reasons of the Reputational Leverage stack). */
 /** Standing reasons for distrust (diplomacy/rivalry.js), as the observer would put them about you. */
 export const SUSPICION = { base: 'No treaty binds you', border: 'You share a border', peer: 'You compete for the first place', claimed: 'You have a standing cause for war against it', covet: 'It has a standing cause for war against you', kin: 'You both speak for the same nation', values: 'Your ideals differ', 'foes-friend': 'You are bound to its enemy', 'common-cause': 'You face the same danger' }
-export const DEED = { 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition', threat: 'Forced a deal with a threat' }
+export const DEED = { 'refused-call': 'Refused a call to war', 'answered-call': 'Came when called to war', 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition', threat: 'Forced a deal with a threat' }
 const lower = list => list.map(x => String(x).toLowerCase()).join(', ')
 const listed = (list, n = 3) => (list.length > n ? `${list.slice(0, n).join(', ')} and ${list.length - n} more` : list.join(', '))
 const perGood = o => listed(Object.entries(o ?? {}).map(([g, v]) => `${g} ${Math.round(v)}%`))
@@ -71,6 +71,8 @@ export function treatyText(t, N) {
   const [a, b] = t.kind === 'Demand' ? [t.from, t.to] : t.tier === 'Guarantee' ? [t.parties[0], t.parties[1]] : t.parties
   return termText({ ...t, ...(t.tier === 'Guarantee' ? { guarantor: a } : {}), duration: undefined }, a, b, N) + (t.expires ? `, until turn ${t.expires}` : '') }
 
+/** The enemy of `side` in the war an order names; `N.wars` = the wars of the game. */
+const foeOf = (p, side, N) => { const w = (N.wars ?? []).find(x => x.id === p.war); return w ? N(w.a === side ? w.b : w.a) : 'their enemy' }
 /** A diplomatic order as a sentence; null for any other order. `D` = the Diplomacy state, to name the talks, treaty or proposal it is about. */
 export function orderText(a, N, D = {}) {
   const p = a.params ?? {}, me = a.actor?.country, n = D.negotiations?.[p.id], treaty = D.treaties?.find(t => t.id === p.id), offer = D.proposals?.find(x => x.id === p.id), them = p.with ?? (n && (n.a === me ? n.b : n.a))
@@ -91,6 +93,9 @@ export function orderText(a, N, D = {}) {
     case 'covertInfluence': return `Covert influence in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
     case 'liftCovert': return 'End a covert operation'
     case 'vetoJoint': { const e = (D.joint ?? []).find(x => x.id === p.id); return `Veto ${e ? `a decision of ${N(e.by)}: ${decisionText(e, N, D)}` : 'a decision of an ally'}` }
+    case 'callToWar': return `Call ${N(p.target)} to your war with ${foeOf(p, me, N)}`
+    case 'interveneInWar': return `Intervene in the war of ${N(p.target)} with ${foeOf(p, p.target, N)}`
+    case 'answerCall': { const c = (D.calls ?? []).find(x => x.id === p.id), by = c ? N(c.by) : 'an ally'; return p.accept ? `Join the war of ${by}` : `Refuse the call to war of ${by}` }
     case 'declareWar': return `Declare war on ${N(p.target)}`
     default: return null } }
 const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
