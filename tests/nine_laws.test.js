@@ -64,9 +64,9 @@ test('requisitioned goods leave the market: nothing is in the stock and in the s
   assert.ok(inv(b.c) > inv(a.c) + 1); assert.ok(onSale(b.c) < onSale(a.c))
 })
 
-test('forced labour under a local court works for the court: nothing is lost, the holders earn it', async () => {
-  const court = ['rights', 'LocalJurisdiction', true, { kind: 'estate', estate: 'nobility' }], work = ['duties', 'Corvee', 1, { kind: 'estate', estate: 'peasants' }], a = await demo(), b = await demo()
-  decree(a.c, a.me, [court]); decree(b.c, b.me, [court, work]); await a.c.endTurn(); await b.c.endTurn()
+test('forced labour owed to a suzerain works for him: nothing is lost, he earns it', async () => {
+  const work = ['duties', 'Corvee', 1, { kind: 'estate', estate: 'peasants' }], a = await demo(), b = await demo()
+  decree(b.c, b.me, [work]); b.c.state.polity.law[b.me].duties.Corvee[0].suzerain = 'nobility'; await a.c.endTurn(); await b.c.endTurn()
   const keys = ownCells(a.c.viewCtx(), a.me), sales = (c, e) => sum(keys.filter(k => estate(k) === e).map(k => c.state.polity.cells[k].salesValueBase ?? 0))
   assert.ok(sales(b.c, 'nobility') > sales(a.c, 'nobility')); assert.ok(sales(b.c, 'peasants') < sales(a.c, 'peasants')); assert.ok(sum(keys.map(k => b.c.state.economy.lastTrade.duty[k]?.court ?? 0)) > 0)
 })

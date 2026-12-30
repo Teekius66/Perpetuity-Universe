@@ -1,10 +1,11 @@
 // client/lawBook.js — what the law window reads (ui__kb, Laws): the numbers beside each Right and Duty, the facts of the laws on borders, estates and nations, the check of a bunch of laws, and their consequences next turn.
 // Derived only: the consequences come from the real turn engine, played once with the laws and once without them.
 import { parseCellKey } from '../kernel/ids.js'
-import { resolveEntry } from '../kernel/scope.js'
+import { estateParts, resolveEntry } from '../kernel/scope.js'
 import { scopeCtx } from '../modules/administration/module.js'
 import { lawSubject } from '../modules/administration/assembly.js'
 import { SEAT, claimsAssembly, hasAssembly, lawSize, seatBinding, seatDomains } from '../modules/polity/say.js'
+import { lordsOf, serfsOf, standingSuzerain, suzerainsOf } from '../modules/polity/standIn.js'
 import { netPosition } from '../modules/polity/demotion.js'
 import { convergenceCandidates } from '../modules/polity/convergence.js'
 import { retinueScalar } from '../modules/war/internal.js'
@@ -37,8 +38,9 @@ function lawFacts(ctx, country, keys, all, scope) {
     takenGoods: ((own, rest) => goods.map(id => ({ id, share: rest.size ? mean(ctx, keys, k => rest.get(k)?.of(id) ?? 0) : 0, other: E.lastTrade ? sum(keys.map(k => (rest.get(k)?.of(id) ?? 0) * (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, made: E.lastTrade ? sum(keys.map(k => (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, left: E.lastTrade ? unused(id) : null, price: ctx.ruleset.goods[id].baseValue ?? 1, held: ctx.state.admin.governments[country]?.inventory?.[id] ?? 0, mine: shareOf(own, id) })))(...requisitionsOf(ctx, country, keys, scope)),
     labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
     lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
-    ...(held => ({ courtHolders: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') === true)), underCourts: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') !== true && held.has(parseCellKey(k).region))) }))(new Set(Object.keys(C).filter(k => C[k].population > 0 && P.right(k, 'LocalJurisdiction') === true).map(k => parseCellKey(k).region))),
-    neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
+    suzerain: standingSuzerain(ctx, country, scope), pairs: Object.fromEntries([...new Set(ownCells(ctx, country).flatMap(k => estateParts(parseCellKey(k).estate)))].sort().map(e => { const lords = keys.map(k => lordsOf(ctx, k, e)); return [e, { lords: people(ctx, [...new Set(lords.flat())]), served: people(ctx, keys.filter((k, i) => lords[i].length)) }] })),
+    suzerains: people(ctx, keys.filter(k => serfsOf(ctx, k).length)), serfs: people(ctx, keys.filter(k => suzerainsOf(ctx, k).length && !serfsOf(ctx, k).length)),
+    neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))),
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
 
 /** The requisitions that stand for exactly `scope`, and what all the others add up to for each of the cells (Map cell -> shares): a new law for `scope` replaces the first and adds to the second. */

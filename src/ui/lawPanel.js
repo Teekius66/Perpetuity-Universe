@@ -4,7 +4,7 @@ import { h } from './dom.js'
 import { app } from './app.js'
 import { slider } from './bundleForm.js'
 import { entryFacts, ownRequisition } from '../client/lawBook.js'
-import { lawWord } from '../client/lawWords.js'
+import { LORD, NOBODY, lawWord } from '../client/lawWords.js'
 import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, VETO_HELP, assemblyEntry, assemblyActs } from './sayPanel.js'
 
 const sum = a => a.reduce((s, x) => s + x, 0), num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
@@ -26,19 +26,21 @@ const MEANS = {
   SkilledLabourPermissions: F => `${num(F.trades.reduce((s, t) => s + t.workers, 0))} of them have a skilled trade.`,
   SkilledLabourDuty: (F, v, has) => `${F.stateGoods.every(g => g.worth === null) ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(sum(F.stateGoods.filter(has).map(g => g.worth)) * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
   Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
-    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
+    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${!F.lord ? 'They have no suzerain, so they work for the country: on roads, depots and ruined fortresses.' : `What they earn goes to the ${F.lord} of their own region, ${num(F.pairs[F.lord]?.lords ?? 0)} people, those of their own nation first.${F.pairs[F.lord]?.served < F.people ? ` ${num(F.people - (F.pairs[F.lord]?.served ?? 0))} of them have no ${F.lord} in their region and work for the country.` : ''}`}` },
   RoadWork: (F, v) => { const men = sum(F.labourPools.map(p => p.workers)), known = F.labourPools.every(p => p.worth !== null), lost = known ? sum(F.labourPools.map(p => p.worth)) * v : null
     return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Corvee comes first: both together never take more than all their work.` },
   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. The oath ${v ? 'adds' : 'would add'} ${pct(F.lawKeys['law.oath.voluntary'])}, and ${v ? 'makes' : 'would make'} each new grievance ${pct(F.lawKeys['law.oath.grievance'])} larger.`,
   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
 }
-/** Duties that holders of a local court pass on to others in their Region (polity/standIn.js), and what that means for the chosen people at forced labour `corvee` and size `v`. */
+/** Duties that suzerains pass on to their serfs (polity/standIn.js), and what that means for the chosen people at forced labour `corvee` and size `v`. */
 const PASSED = { Levy: 'their trained men', SkilledLabourDuty: 'these goods', Requisition: 'what is asked of them', Corvee: 'their work in these pools', RoadWork: 'their work' }
 function passedOn(id, F, v, corvee) {
   if (!PASSED[id] || !(v > 0)) return []
-  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
-    F.courtHolders > 0 ? `Those with a local court pass this on to people of their region ${id === 'Corvee' ? 'who owe it too' : 'who owe both this and Corvee'}. You get as much as before, but from others.` : null] }
+  return [(id === 'Corvee' ? F.lord && F.pairs[F.lord]?.served > 0 : F.serfs > 0) && corvee > 0 ? `Their suzerains who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
+    F.suzerains > 0 ? `Those who are suzerains pass this on to their serfs ${id === 'Corvee' ? 'as far as their Corvee allows' : 'who owe it too'}. You get as much as before, but from others.` : null] }
+/** The suzerain in the window: the one the player chose, else the one in force; null = nobody. */
+const suzerainOf = (V, F) => (V[LORD] === undefined ? F.suzerain : V[LORD] === NOBODY ? null : V[LORD])
 /** What a change of `up` does to their Prestige. */
 const standing = (F, up) => (Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.')
 /** Lines under one entry. `v` = the chosen size, null = no change. */
@@ -117,8 +119,10 @@ export function lawPanel(kind, only) {
       if (picks) picks.replaceChildren(...((sized ? v > 0 : V[key] === 'add') ? [ticks(list, F, V, sized ? tell : undefined)] : []))
       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
       tell() }
-    const tell = () => { told.replaceChildren(...hints(kind, id, F, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
-    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
+    const lord = id === 'Corvee' ? h('div', { class: 'law-ticks' }, h('label', { title: 'The estate these serfs belong to. It gets what they earn, and can make them do its own duties.' }, 'Suzerain ', h('select', { 'data-key': LORD, onchange: ev => { V[LORD] = ev.target.value; if (!given(V, key) || V[key] === 'inherit') set(String(+(e.now * 100).toFixed(1))); else { draw(); row.dispatchEvent(new Event('change', { bubbles: true })) } } },
+      h('option', { value: NOBODY, selected: !suzerainOf(V, F) }, 'Nobody: they work for the country'), ...Object.keys(F.pairs).filter(x => F.pairs[x].served > 0 || x === suzerainOf(V, F)).map(x => h('option', { value: x, selected: x === suzerainOf(V, F) }, x))))) : null
+    const tell = () => { told.replaceChildren(...hints(kind, id, { ...F, lord: suzerainOf(V, F) }, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(lord ? [lord] : []), ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
   if (only === 'Assembly') return { help: 'Only what you change becomes law.', body: (P, V) => assemblyEntry(P, V), acts: (P, V) => assemblyActs(V) }
   const facts = P => entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope })
   if (only === 'Requisition') return { scoped: true, help: 'Only what you change becomes law.', body: (P, V) => requisitionBody(P, V, facts(P)),
@@ -133,4 +137,4 @@ export function lawPanel(kind, only) {
       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
       const duty = kind === 'duties' && v !== 'inherit' && Number(v) > 0 ? LISTS[id] : null, every = duty ? (id === 'Corvee' ? P.rules.labourPools : P.rules.skilledGoods) : [], asked = every.filter(x => V[`${duty.mark}.${x}`] !== false)
       const value = duty && !asked.length ? 0 : v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id), ...(V[`bind.${id}`] ? { binding: true } : {}) } : {}) }] } } }) } }
+      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(id === 'Corvee' && value !== null ? { suzerain: suzerainOf(V, facts(P)) } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id), ...(V[`bind.${id}`] ? { binding: true } : {}) } : {}) }] } } }) } }

@@ -82,7 +82,8 @@ function countryRows(ctx) {
 export const readouts = {
   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
   estates(client, ctx, { country }) {
-    const taxOf = k => { const t = ctx.state.economy.lastIncome?.[k]?.tax, part = x => (t.due > 0 ? t[x] * t.paid / t.due : 0); return t ? { paid: t.paid, market: part('market'), wealth: part('wealth') } : null }      // collected last turn
+    const lost = t => { const weak = t.weak ?? 0, refused = t.refused ?? 0, all = Math.max(0, t.due - t.paid); return { lost: all, weak, refused, cash: Math.max(0, all - weak - refused) } }      // what the law asks and does not reach the Government, and why
+    const taxOf = k => { const t = ctx.state.economy.lastIncome?.[k]?.tax, part = x => (t.due > 0 ? t[x] * t.paid / t.due : 0); return t ? { paid: t.paid, market: part('market'), wealth: part('wealth'), ...lost(t) } : null }      // collected last turn
     return cellsOf(ctx, country).map(c => ({ key: c.key, nation: c.nation, estate: c.estate, region: c.region, population: Math.round(c.population), wealth: Math.round(c.wealth), tax: taxOf(c.key), opinion: r2(ctx.derive.polity.opinionGov(c.key)),
       prestige: r2(ctx.derive.polity.prestige(c.key)), weight: Math.round(ctx.derive.polity.weight(c.key)), awareness: r2(ctx.derive.polity.awareness(c.key)), satisfaction: c.satisfaction ?? {}, grievance: c.grievance ?? {},
       compliance: ctx.derive.polity.compliance(c.key), rung: ctx.derive.polity.cellRung(c.key), pref: Object.fromEntries(PORTRAIT_AXES.map(a => [a, r2(effectivePref(c, a))])), flags: c.flags ?? {} })) },

@@ -53,3 +53,9 @@ test('a law that is there or not opens with the opposite of what the people have
   for (const id of ['rights:Veto', 'duties:Levy']) PANELS[id].opposite({ rules: { ...app.rules, defs: { duties: rules.duties, rights: rules.rights } } }, V)
   assert.deepEqual(V, {}, 'nothing is chosen for a size or for all kinds of Veto at once')
 })
+
+test('Corvee: the package reads the suzerain back, and says to whom the work is owed', () => {
+  const opts = { cells: [], raisers: null, forms: {}, goods, trades: [], labourPools: ['Agriculture'], skilledGoods: goods }, read = more => editOf(law('Corvee', 0.4, more), opts)
+  assert.equal(read({ suzerain: 'nobility' }).values['lord.Corvee'], 'nobility'); assert.equal(read({ suzerain: null }).values['lord.Corvee'], 'none'); assert.equal(read({}).values['lord.Corvee'], undefined)
+  assert.match(actText(law('Corvee', 0.4, { suzerain: 'nobility' })), /owed to the nobility/); assert.doesNotMatch(actText(law('Corvee', 0.4, { suzerain: null })), /owed/)
+})

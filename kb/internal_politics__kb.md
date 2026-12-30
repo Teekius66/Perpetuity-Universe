@@ -375,8 +375,8 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
 | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
 | Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
-| Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
-| Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not somebody holds a local court there. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
+| Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where the law names a suzerain estate, that estate earns the money instead (Corvée pairs) | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
+| Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not they have a suzerain. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
 | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
 | Loyalty oath (on or off; designer, 2026-12-28) | 15 points more voluntary compliance | every new grievance is 5% larger |
 
@@ -384,19 +384,29 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
 - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
 - Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
 
+### Corvée pairs: suzerain and serfs (designer, 2026-12-30)
+A Corvée law names the **suzerain**: the estate these people owe it to (peasants to the nobility, slaves to the overlords). It replaces the older rule by which every holder of a local court in the Region shared the gain.
+- Suzerains of a cell = the cells of that estate in the same Region; if some are of the cell's own Nation, only those. They share by population. No local court is needed, and a court alone brings nothing from Corvée; courts keep their other effects (tolls).
+- Only the suzerains earn from this work and can pass Duties on to these people. A cell of the suzerain's own estate is nobody's serf.
+- No suzerain named, or none of that estate in the Region: they work for the Country (roads, depots, ruined fortresses).
+- A law that does not name a suzerain keeps the one in force (**proposed**).
+- Suzerains resent a law by the worth of the work it takes from them and welcome one that gives them more, on the scale of a tax (**proposed**).
+- Cells of the same Nation and Region that owe Corvée to different suzerains do not converge.
+- Older laws: the estate that held the local courts. A law for the whole Country looks at courts held in all of it first; where several estates hold courts, slaves go to the overlords, others to the nobility, then the clergy (**proposed**). Without courts nobody.
+
 ### Duties passed on (designer, 2026-12-28)
-Holders of Local Jurisdiction ("nobles with Corvée") make others fulfil their own Duties for them.
+Suzerains ("nobles with Corvée") make their serfs fulfil their own Duties for them.
 ```
-who:    a holder, and the cells of the same Region that hold no such court and owe Corvée
+who:    a suzerain, and those of its serfs that have no serfs of their own (Corvée pairs, 2026-12-30)
 which:  Skilled-labour duty, Corvée, Levy, Requisition, Road building; only if the other cells carry the same Duty
 limit:  Corvée × the other cells' size of that Duty, of what they have
         (Corvée 50%, roads 60% for peasants, 100% for nobles: up to 30% of the peasants' labour builds the nobles' roads)
 ```
-- The holder always uses it as far as it goes and does the rest himself. The Government gets the same amount; only who gives it changes. Several holders and several other cells share in proportion.
-- **Work** (Corvée, Road building) comes out of the forced labour these people owe the court anyway: they work no more, and the court earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
+- The suzerain always uses it as far as it goes and does the rest himself. The Government gets the same amount; only who gives it changes. Several suzerains and several serf cells share in proportion.
+- **Work** (Corvée, Road building) comes out of the forced labour these people owe the suzerain anyway: they work no more, and the suzerain earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
 - **Goods** (Skilled-labour duty, by worth; Requisition, the same good) come on top of the others' own share, never above all they have (**proposed**). They feel the requisition of what they really gave.
-- **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the holder's levy while they serve, die as their own people, and go home when either is sent home.
-- Without a court, a Corvée or a common Duty nothing is passed on.
+- **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the suzerain's levy while they serve, die as their own people, and go home when either is sent home.
+- Without a suzerain or a common Duty nothing is passed on.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 ```
@@ -507,7 +517,7 @@ loss_share = principal ÷ (creditor Wealth + principal)           // share of wh
 Actor A holds Local Jurisdiction over B:
 ```
 A provides Control to enforce B's Duty-compliance — free, no Opinion cost
-A receives proportional share of B's Corvée/labour-duty output
+A receives proportional share of B's labour-duty output (Corvée goes to the suzerain the law names: Corvée pairs, 2026-12-30)
 ```
 A also collects estate-tariffs on trade-zone edges transiting its territory.
 

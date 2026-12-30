@@ -73,12 +73,19 @@ export function seatWishes(ctx) {
 const sworn = v => (typeof v === 'number' ? v > 0 : v)
 /** The Right `Council` of older data becomes the national seat, with an imperial assembly to sit in. Changes the law in place. */
 export function upgradeLaw(law, armyGoods = null) {
-  mergeRequisitions(law, armyGoods)
+  mergeRequisitions(law, armyGoods); pairSerfs(law)
   for (const e of law?.duties?.LoyaltyOath ?? []) e.value = sworn(e.value)
   const old = law?.rights?.Council; if (!old) return law
   law.rights[SEAT.empire] ??= old; delete law.rights.Council
   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
   return law }
+/** Corvee pairs (designer 2026-12-30): an older law on forced labour, without the field `suzerain`, gets the estate that earned from it: the holders of local courts. A law for the whole Country looks at the courts held in all of it first; where several estates hold courts, slaves
+ *  belong to the overlords and others to the nobility, then the clergy, then the rest. Without courts nobody: they go on working for the country. */
+function pairSerfs(law) {
+  const courts = (law?.rights?.LocalJurisdiction ?? []).filter(e => e.value === true).flatMap(e => (e.scope?.kind === 'group' ? [...new Set(e.scope.cells.map(k => { const c = parseCellKey(k); return `${c.estate}|${c.region}` }))].map(x => { const [estate, region] = x.split('|'); return { estate, region } }) : e.scope?.estate ? [{ estate: e.scope.estate, region: e.scope.region ?? null }] : []))
+  for (const e of law?.duties?.Corvee ?? []) { if (e.suzerain !== undefined) continue
+    const { estate, region } = e.scope ?? {}, rank = estate === 'slaves' ? ['overlords', 'nobility', 'clergy'] : ['nobility', 'clergy', 'overlords'], place = x => (rank.indexOf(x) + 1 || 9), fit = courts.filter(c => c.estate !== estate && (!c.region || !region || c.region === region)), wide = region ? [] : fit.filter(c => !c.region)
+    e.suzerain = (wide.length ? wide : fit).sort((a, b) => place(a.estate) - place(b.estate))[0]?.estate ?? null } }
 /** One Requisition instead of two (designer 2026-12-28): the old list `requisitions` ({scope, target: {good}, amount}) becomes the Duty: for each scope one entry per share, with the goods it is asked of, so every good keeps its share.
  *  A Duty without goods next to such a list is from a save in which it only fed armies at war: it keeps to the goods armies use (`armyGoods`). */
 function mergeRequisitions(law, armyGoods) {

@@ -9,6 +9,8 @@ import { cellsCovered, covers, resolveState, resolveEntry } from '../../kernel/s
 import { SEATS, SEAT, DOMAINS, lawSize, seatDomains, seatBinding, sayKey } from './say.js'
 import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
 import { rightSize, listFault, requisitionWorth } from './lawEffects.js'
+import { lordsOf, standingSuzerain } from './standIn.js'
+import { regionCells } from '../economics/derive.js'
 const clamp01 = x => Math.min(1, Math.max(0, x)), sum = a => a.reduce((s, x) => s + x, 0)
 
 /** Start of polity step 5, before updateGrievance, so grievance/opinion see the new populations and preferences. */
@@ -44,9 +46,11 @@ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.valu
 /** Set scoped Rights/Duties entries (most specific scope wins at read, but see `capVetoes`); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
 export function applyLawEntries(ctx, country, entries) {
   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
+  const standing = new Map(entries.filter(e => e.id === 'Corvee' && e.suzerain === undefined).map(e => [e, standingSuzerain(ctx, country, e.scope ?? { kind: 'empire' })]))      // read before anything changes
   const set = new Set()                                                         // requisitions of one bundle for one scope stand side by side: one share per list of goods
   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), beside = e.id === 'Requisition' && set.has(k), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => beside || JSON.stringify(x.scope) !== k); if (e.id === 'Requisition') set.add(k)
-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
+    const suzerain = e.id === 'Corvee' ? e.suzerain === undefined ? standing.get(e) : e.suzerain : null
+    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}), ...(e.id === 'Corvee' ? { suzerain } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
 
 /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
 export function lawImpact(ctx, country, entries, key) {
@@ -63,8 +67,16 @@ export function lawImpact(ctx, country, entries, key) {
     if (e.kind === 'rights' && SEATS.includes(e.id)) {          // what a seat may speak on is part of it: all domains together weigh as much as the seat
       const kind = e.id === SEAT.region ? 'region' : 'empire', had = cur === true ? seatDomains(ctx, key, kind) ?? [] : [], bound = cur === true && seatBinding(ctx, key, kind), binds = next === true && e.binding === true, has = next === true ? e.domains ?? DOMAINS : []
       l += (had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length) / DOMAINS.length + (Number(bound) - Number(binds)) * sayKey(ctx, 'assembly.bindingWorth') } }
-  const take = requisitionChange(ctx, country, entries, key), c = cellsOf(ctx)[key], felt = take * (c.salesValue ?? 0) / Math.max(1, (c.salesValue ?? 0) + (c.wealth ?? 0))      // a requisition weighs what it takes, like a tax
+  const take = requisitionChange(ctx, country, entries, key), c = cellsOf(ctx)[key], felt = (take * (c.salesValue ?? 0) - corveeGain(ctx, country, entries, key)) / Math.max(1, (c.salesValue ?? 0) + (c.wealth ?? 0))      // a requisition weighs what it takes, like a tax; serfs weigh what they bring their suzerain
   return { cost: clamp01(Math.max(0, 0.3 * l) + Math.max(0, felt)), relief: clamp01(Math.max(0, -0.3 * l) + Math.max(0, -felt)) } }
+/** What the entries add to (or take from) the worth of the goods the serfs of a cell make for it in a turn. */
+function corveeGain(ctx, country, entries, key) {
+  const mine = entries.filter(e => e.kind === 'duties' && e.id === 'Corvee' && !e.whole); if (!mine.length) return 0
+  const at = e => JSON.stringify(e.scope ?? { kind: 'empire' }), list = ctx.state.polity.law[country]?.duties?.Corvee ?? [], set = new Set(mine.map(at)), sc = scopeCtx(ctx, country), C = cellsOf(ctx)
+  const next = [...list.filter(e => !set.has(at(e))), ...mine.filter(e => e.value !== null).map(e => ({ ...e, scope: e.scope ?? { kind: 'empire' }, suzerain: e.suzerain === undefined ? standingSuzerain(ctx, country, e.scope ?? { kind: 'empire' }) : e.suzerain, declaredTurn: ctx.state.meta.turn, seq: Infinity }))]
+  const worth = laws => sum(regionCells(ctx, parseCellKey(key).region).map(k => { const e = C[k].population > 0 && k !== key ? resolveEntry(laws, k, sc) : null; if (!e?.suzerain || !(e.value > 0)) return 0
+    const lords = lordsOf(ctx, k, e.suzerain); return lords.includes(key) ? e.value * rightSize(ctx.ruleset, 'Corvee', 1, e.pools) * (C[k].salesValue ?? 0) * ctx.derive.polity.compliance(k).involuntary * C[key].population / sum(lords.map(l => C[l].population)) : 0 }))
+  return worth(next) - worth(list) }
 /** By how much the entries change the part of its goods (by worth, 0..1) a cell must hand over under the Requisition Duty. An entry marked `whole` carries the `worth` of all that will hold for the cell. */
 export function requisitionChange(ctx, country, entries, key) {
   const mine = entries.filter(e => e.kind === 'duties' && e.id === 'Requisition'); if (!mine.length) return 0
@@ -77,7 +89,7 @@ export function lawChangeCost(ctx, key, from, to) {
   for (const kind of ['rights', 'duties']) for (const id of new Set([...Object.keys(P[from]?.[kind] ?? {}), ...Object.keys(P[to]?.[kind] ?? {})]))
     { if (id === 'Requisition') { entries.push({ kind, id, whole: true, value: 0, worth: requisitionWorth(ctx, key, P[to]?.[kind]?.[id], sc) }); continue }
       const won = resolveEntry(P[to]?.[kind]?.[id] ?? [], key, sc)
-      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}) }) }
+      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}), ...(id === 'Corvee' ? { whole: true } : {}) }) }
   return lawImpact(ctx, from, entries, key).cost }
 
 export function registerRemainingActions(reg) {

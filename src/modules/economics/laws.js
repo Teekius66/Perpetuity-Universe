@@ -4,7 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
 import * as D from './derive.js'
 import { noteStock } from '../../kernel/books.js'
 import { fortsOf } from '../war/forts.js'
-import { bonds, passAmounts, regionLoads, taken } from '../polity/standIn.js'
+import { bonds, passAmounts, regionLoads, suzerainsOf, taken } from '../polity/standIn.js'
 import { closedPools, dutyDelivered, dutyList, poolOfGood, skilledGoods, workPools, workersOf, lawKey } from '../polity/lawEffects.js'
 const sum = a => a.reduce((s, x) => s + x, 0)
 const cells = ctx => ctx.state.polity.cells, ownerOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
@@ -17,7 +17,7 @@ export function openLaws(ctx) {
   const law = new Map(), P = ctx.derive.polity, loads = new Map(), loadOf = k => { const { region } = parseCellKey(k); let m = loads.get(region); if (!m) loads.set(region, m = regionLoads(ctx, region)); return m.get(k) ?? null }
   for (const k of Object.keys(cells(ctx))) { if (!some.has(ownerOf(ctx, k))) continue
     const x = { barred: P.right(k, 'ForeignTradeAccess') === false, shut: closedPools(ctx, k), load: loadOf(k), lords: [], state: dutyDelivered(ctx, k, 'SkilledLabourDuty') }
-    if (x.load?.corvee > 0) x.lords = D.regionCells(ctx, parseCellKey(k).region).filter(o => o !== k && cells(ctx)[o].population > 0 && P.right(o, 'LocalJurisdiction') === true)
+    if (x.load?.corvee > 0) x.lords = suzerainsOf(ctx, k)
     if (x.barred || x.shut || x.load || x.state) law.set(k, x) }
   if (law.size) ctx.scratch.law = law
   if ([...law.values()].some(x => x.barred)) ctx.scratch.abroad = { out: {}, in: {}, share: {}, home: null } }
@@ -34,13 +34,13 @@ export function stateWork(ctx) {
       made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; noteStock(g, good, got); worth += got * goods[good].baseValue }
     const rec = ctx.scratch.income?.[k]; if (rec) rec.requisition += worth
     note(ctx, k, 'state', worth) } }
-/** The shares after the holders of local courts have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */
+/** The shares after the suzerains have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */
 function passedState(ctx, skilled) {
   const out = new Map(), by = new Map(); for (const [k, x] of ctx.scratch.law ?? []) if (x.state > 0) { const { region } = parseCellKey(k); if (bonds(ctx, region)) by.set(region, [...(by.get(region) ?? []), k]) }
   for (const [region, keys] of by) { const worth = Object.fromEntries(keys.map(k => { const asked = dutyList(ctx, k, 'SkilledLabourDuty'), made = ctx.scratch.prod[k] ?? {}; return [k, sum(skilled.filter(g => !asked || asked.has(g)).map(g => (made[g] ?? 0) * ctx.ruleset.goods[g].baseValue))] }))
     for (const [k, q] of passAmounts(ctx, region, keys, k => worth[k] * ctx.scratch.law.get(k).state, k => worth[k]) ?? []) out.set(k, q / worth[k]) }
   return out }
-/** What forced hands made is sold like the rest, so no good runs short because of them, but its makers earn nothing: it is the court holders' (by population); without a court, and for work done in a lord's place or on the roads, it only pays for the public works. */
+/** What forced hands made is sold like the rest, so no good runs short because of them, but its makers earn nothing: it is their suzerains' (by population); without a suzerain, and for work done in a lord's place or on the roads, it only pays for the public works. */
 export function forcedWork(ctx) {
   for (const [k, x] of ctx.scratch.law ?? []) { const made = ctx.scratch.prod[k]; if (!x.load || !made) continue
     const { lords } = x, people = sum(lords.map(l => cells(ctx)[l].population)); let court = 0, unpaid = 0
@@ -48,7 +48,7 @@ export function forcedWork(ctx) {
       made[good] = Math.max(0, q - own - rest); court += own * ctx.ruleset.goods[good].baseValue; unpaid += rest * ctx.ruleset.goods[good].baseValue
       if (own > 0) for (const l of lords) { const theirs = (ctx.scratch.prod[l] ??= {}); theirs[good] = (theirs[good] ?? 0) + own * cells(ctx)[l].population / people } }
     note(ctx, k, 'court', court); note(ctx, k, 'unpaid', unpaid) } }
-/** End of step 3: forced labour that serves no court restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots; road building builds only roads. */
+/** End of step 3: forced labour that serves no suzerain restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots; road building builds only roads. */
 export function publicWorks(ctx) {
   const by = new Map(), roads = new Map(), W = ctx.derive.worldmap, E = ctx.state.economy, pools = workPools(ctx.ruleset)
   for (const [k, x] of ctx.scratch.law ?? []) { if (!x.load) continue

@@ -1,4 +1,5 @@
 // client/measureEdit.js — from a choice of people to a scope, and from a measure in the debate package back to the panel or form it was made with, so that it can be changed there (ui__kb, Debate Screen). No DOM.
+import { LORD, NOBODY } from './lawWords.js'
 import { estateParts } from '../kernel/scope.js'
 import { DOMAINS } from '../modules/polity/say.js'
 export const DIMS = ['nation', 'estate', 'region']
@@ -62,6 +63,7 @@ const VALUES = {
       if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)
       else if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
       if (e.pools) for (const x of labourPools) values[`pool.${x}`] = e.pools.includes(x)
+      if (e.id === 'Corvee' && e.suzerain !== undefined) values[LORD] = e.suzerain ?? NOBODY
       if (e.binding) values[`bind.${e.id}`] = true
       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
     return { id, values } },

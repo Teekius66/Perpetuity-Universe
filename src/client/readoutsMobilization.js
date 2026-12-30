@@ -8,7 +8,7 @@ import { unitKind } from '../modules/war/kinds.js'
 const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
 
 export const mobilizationReadouts = {
-  /** `levies` = [{scope, share}]. Per line: `owed` men still to come from the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `standIns` of them sent in the place of holders of local courts, `why` when none is; then the total against a treaty limit.
+  /** `levies` = [{scope, share}]. Per line: `owed` men still to come from the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `standIns` of them sent in the place of their suzerains, `why` when none is; then the total against a treaty limit.
    *  `willing` = count only the cells that answer the call; each line then also has `refusedBy` (cells whose Veto over Military stops it) and `deaf` (cells left out). */
   mobilization(client, ctx, { country, levies, willing = false }) {
     const W = ctx.state.war, level = ctx.derive.economics.priceLevel(), price = g => (ctx.ruleset.goods[g]?.baseValue ?? 1) * level, perMan = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx)

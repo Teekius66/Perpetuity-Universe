@@ -176,19 +176,28 @@ stepMobility: total × law.marriage.mobility without MarriageAutonomy
 ```
 - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
 - `LoyaltyOath` is `valueType: 'bool'` (2026-12-28), `dutySize` 1 or 0. `upgradeLaw`, `upgradeAct` and `upgradeRules` (polity/say.js) turn an older number above 0 into true, 0 into false. `checklistDistance` counts absent and false as equal.
-- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`; Requisition, of all goods) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`; Requisition, of all goods) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `entry.suzerain`: Corvée pairs. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
 - Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, RoadWork, Hospitality, LoyaltyOath `administration`.
+
+### Corvée pairs (designer, 2026-12-30)
+Code: `src/modules/polity/standIn.js`, `pairSerfs` in `say.js` (older laws, through `upgradeLaw`), `corveeGain` in `remaining.js`. Tests: `tests/stand_in.test.js`.
+```js
+law.duties.Corvee[i].suzerain: estate id | null      // written by applyLawEntries; an act without it keeps standingSuzerain(ctx, country, scope)
+lordsOf(ctx, key, suzerain): living cells of that estate in key's Region, own Nation only if any; [] for a cell of that estate
+suzerainsOf(ctx, serfKey) / serfsOf(ctx, suzerainKey): [cell key]      // the lookup for other modules
+bonds(region) = {lords: Set, pairs: [{lords: [key], serfs: Map<key, size of Corvee>, hands: serfs without serfs of their own}]} | null
+lawImpact: felt = (requisitionChange × salesValue − corveeGain) / (salesValue + wealth)      // corveeGain = change in the worth of the suzerain's share of the serfs' sales
+```
 
 ### Duties passed on (designer, 2026-12-28)
 Code: `src/modules/polity/standIn.js`; used by `economics/laws.js`, `economics/step.js` (`requisition`), `war/mobilization.js`. Tests: `tests/stand_in.test.js`.
 ```js
-bonds(region) = {lords: holders of LocalJurisdiction, serfs: Map<non-holder, size of Corvee>} | null
 passOn(owed, room): moved = min(Σ owed, Σ room) -> {kept = 1 − moved/Σ owed, used = moved/Σ room, moved}
 passAmounts(region, keys, owes, has): room(serf) = min(Corvee × owes, has − owes) -> Map<cell, new amount> | null      // requisition (goods), skilled work (worth)
 regionLoads(region): Map<cell, {corvee, works, lent, pools, road}>      // works / lent = part of the serf's forced labour used for the lord's Corvee / RoadWork; limit min(Corvee size × delivered Duty, corvee left)
 taken(load, pool) -> {corvee, works, lent, road}      // sum ≤ 1; road takes what forced labour leaves
 ```
-- `once` keeps both per Region within a `still` pass. `workTaken` needs the loads only for a holder.
+- `once` keeps both per Region within a `still` pass. `workTaken` needs the loads only for a suzerain. A suzerain of several pairs passes on pair by pair, what is left goes to the next.
 
 ### Estate Mobility (bottom-up, gradual, individual/family-scale)
 Code: `mobility.js`; Government action `setMobilityGap`

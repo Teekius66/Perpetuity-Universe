@@ -45,6 +45,6 @@ test('Estates list the taxes collected from each cell, sales and wealth together
   const rows = () => c.query('estates', { country: c.state.player })
   assert.ok((await rows()).every(r => r.tax === null), 'nothing is known before the first turn')
   await c.endTurn(); const list = await rows(), book = c.state.economy.lastIncome; let total = 0
-  for (const r of list) { if (!r.tax) continue; assert.equal(r.tax.paid, book[r.key].tax.paid); assert.ok(Math.abs(r.tax.market + r.tax.wealth - r.tax.paid) < 1e-6); total += r.tax.paid }
+  for (const r of list) { if (!r.tax) continue; assert.equal(r.tax.paid, book[r.key].tax.paid); assert.ok(Math.abs(r.tax.market + r.tax.wealth - r.tax.paid) < 1e-6); assert.ok(Math.abs(r.tax.paid + r.tax.lost - book[r.key].tax.due) < 1e-6 && Math.abs(r.tax.weak + r.tax.refused + r.tax.cash - r.tax.lost) < 1e-6); total += r.tax.paid }
   assert.ok(total > 0)
 })
