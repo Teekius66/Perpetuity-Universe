@@ -41,6 +41,10 @@ export function dutyList(ctx, key, id) {
   const field = DUTY_LISTS[id], list = ctx.state.polity.law?.[ctx.derive.worldmap.regionOwner(parseCellKey(key).region)]?.duties?.[id]; if (!list?.some(e => e[field])) return null
   const l = resolveEntry(list, key, scopeCtx(ctx, ctx.derive.worldmap.regionOwner(parseCellKey(key).region)))?.[field]; return l ? new Set(l) : null }
 export const DUTY_LISTS = { SkilledLabourDuty: 'goods', Requisition: 'goods', Corvee: 'pools' }
+/** The tax rates of a cell, {market, wealth}: each rate from the most specific law that names it, as a tax law may set one and leave the other as it is (designer 2026-12-29). undefined when no law covers the cell. */
+export function taxRates(entries, key, sc) {
+  const rate = x => resolveEntry(entries.filter(e => e.value?.[x] !== undefined), key, sc)?.value[x], market = rate('market'), wealth = rate('wealth')
+  return market === undefined && wealth === undefined ? undefined : { market: market ?? 0, wealth: wealth ?? 0 } }
 /** Requisitions add up (designer, 2026-12-28): the shares of every law that covers the cell are summed for each good, up to all of it. Returns null when none covers it, else
  *  {of(good): share taken, base: the share of every good, size: the largest share of any good, goods: the goods taken (null = all)}. */
 export function requisitionShares(entries, key, sc) {

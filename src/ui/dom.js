@@ -62,6 +62,9 @@ const folded = new Map()
 export const card = (title, ...kids) => { if (!title) return h('section', { class: 'card' }, kids)
   const key = String(title).replace(/[\d(·].*$/, '').trim(), el = h('details', { class: 'card', open: folded.get(key) ?? true }, h('summary', null, h('h3', null, title)), kids)
   el.addEventListener('toggle', () => folded.set(key, el.open)); return el }
+/** A card that starts closed, until the player opens it; `n` = a number beside its title that tells how much is inside (null = none). */
+export const closedCard = (title, n, ...kids) => { const key = String(title).replace(/[\d(·].*$/, '').trim(); if (!folded.has(key)) folded.set(key, false)
+  const el = card(title, ...kids); if (n !== null) el.querySelector('summary').append(' ', badge(n)); return el }
 export const kv = obj => h('dl', { class: 'kv' }, Object.entries(obj).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v?.nodeType ? v : fmt(v))]))
 export const rawView = (obj, on) => (on ? h('details', { class: 'raw' }, h('summary', null, 'View raw'), h('pre', null, JSON.stringify(obj, null, 1))) : null)
 /** Radar of Portrait-axis Preference vector (values in [-1, 1]). */

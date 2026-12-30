@@ -201,6 +201,7 @@ stepMobility: for each cell with scalar = clamp(right('EstateMobility'), 0..1) >
 
 ### Duties checklist (universal, per-cell configurable)
 Code: `derive.js` (`duty`), `ruleset.duties[id] = {prestigeWeight}`
+- `setTaxLaw {scope, market?, wealth?}` (2026-12-29): at least one rate. The entry holds only the rates given; an older entry of the same scope keeps the other one as an entry of its own. `derive.polity.duty(key, 'Taxation')` resolves each rate by itself among the entries that name it (`taxRates`, `polity/lawEffects.js`) and always returns both.
 - Consumers verified: `Taxation` `{market, wealth}` (Economics), `Demotion` (scalar), Requisition (scalar + `goods`; Economics `requisition`). Levy (War, mobilization); Corvée, Hospitality, Loyalty oath and Skilled-labour duty: Effects of Rights and Duties.
 
 ### Wealth flow (per Actor, per turn)

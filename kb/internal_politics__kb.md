@@ -410,7 +410,7 @@ Permanence: PERMANENT once executed; revoking the Right blocks further
 ```
 
 ### Duties checklist (universal, per-cell configurable)
-Taxation rate (market + Wealth-stock, independently) · Levy obligation ·
+Taxation rate (market + Wealth-stock, independently: a tax law may set one of the two and leave the other exactly as it is for everyone, also where groups pay different rates, designer 2026-12-29) · Levy obligation ·
 Skilled-labour duty · Requisition (in-kind goods or labour pool; see below) · Corvée (duty) · Road building · Hospitality/billeting · Loyalty oath
 · **Demotion Duty** (scalar, net-position-triggered (Wealth + claims − obligations) downward demotion,
 shares Prestige-gap derivation with Estate Mobility but is an independent

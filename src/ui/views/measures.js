@@ -141,11 +141,9 @@ const runningGrants = P => (P.facts.running.length ? h('div', { class: 'deb-need
 /** The measures with a panel of their own. `body(P, V)` draws it from the facts, `acts(P, V)` builds the measures; `scoped` ones follow the choice of who; a `standing` one keeps several ticks as a filter, so that people who come later are covered. */
 export const PANELS = {
   taxes: { title: 'Taxes', scoped: true, help: 'Rates on what the chosen people sell and on their wealth.',
-    body: (P, V) => ['market', 'wealth'].map(x => { const r = P.facts[x]; return h('label', { class: 'fld' }, h('span', null, x === 'market' ? 'Market sales' : 'Wealth'), slider(V, `tax.${x}`, { now: !r ? 0 : r.min === r.max ? r.min * 100 : null, step: 0.5, note: (v, changed) => taxNote(P.facts.base, x, v, changed) })) }),
-    acts: (P, V) => { if (!given(V, 'tax.market') && !given(V, 'tax.wealth')) return []
-      const rate = x => (given(V, `tax.${x}`) ? Number(V[`tax.${x}`]) / 100 : P.facts[x]?.min === P.facts[x]?.max ? P.facts[x]?.min ?? 0 : null), market = rate('market'), wealth = rate('wealth')
-      if (market === null || wealth === null) throw new Error('The chosen groups pay different rates today: set both rates, or choose groups that pay the same.')
-      return [{ type: 'setTaxLaw', params: { scope: P.scope, market, wealth } }] } },
+    body: (P, V) => [h('p', { class: 'muted' }, 'A rate you do not touch stays exactly as it is for everyone.'), ...['market', 'wealth'].map(x => { const r = P.facts[x]; return h('label', { class: 'fld' }, h('span', null, x === 'market' ? 'Market sales' : 'Wealth'), slider(V, `tax.${x}`, { now: !r ? 0 : r.min === r.max ? r.min * 100 : null, step: 0.5, note: (v, changed) => taxNote(P.facts.base, x, v, changed) })) })],
+    acts: (P, V) => { const set = ['market', 'wealth'].filter(x => given(V, `tax.${x}`))
+      return set.length ? [{ type: 'setTaxLaw', params: { scope: P.scope, ...Object.fromEntries(set.map(x => [x, Number(V[`tax.${x}`]) / 100])) } }] : [] } },
   tariffs: { title: 'Tariffs', help: 'Rates for the whole country. External: on goods crossing the border with another country. Internal: on goods passing from one of your regions to another. High internal tariffs also break your trade zones up along the borders of your regions, so fewer goods reach the regions that lack them.',
     body: (P, V) => grid(['Good', 'External tariff', 'Internal tariff'], P.goods.map(g => goodRow(P, g, slider(V, `tariff:${g}`, { now: P.facts.now[g] * 100, note: v => tariffNote(P.facts, g, v) }), slider(V, `inner:${g}`, { now: P.facts.inner[g] * 100, note: v => innerNote(P.facts, g, v) })))),
     acts: (P, V) => [['tariff', {}], ['inner', { border: 'internal' }]].flatMap(([key, more]) => P.goods.filter(g => given(V, `${key}:${g}`)).map(good => ({ type: 'setTariff', params: { good, rate: Number(V[`${key}:${good}`]) / 100, ...more } }))) },

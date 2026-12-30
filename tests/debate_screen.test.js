@@ -279,6 +279,42 @@ test('the map of the Regions is there without measures, and says nothing about a
   assert.ok(Object.keys(v.regions).length > 1); for (const r of Object.values(v.regions)) { assert.equal(r.score, null); assert.ok(r.population > 0) }
 })
 
+// ---- round 22: a tax law may leave one rate as it is; Accept and speed up
+import { parseCellKey } from '../src/kernel/ids.js'
+const rateOf = (ctx, k) => ctx.derive.polity.duty(k, 'Taxation'), taxLaw = params => ({ actor: gov, type: 'setTaxLaw', params })
+test('a tax law with one rate leaves the other exactly as it is, also where groups pay different rates', async () => {
+  const w = await debating(), ctx = w.c.viewCtx(), P = ctx.state.polity, mine = Object.keys(P.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === w.me), other = mine.find(k => parseCellKey(k).estate === 'peasants'), noble = mine.find(k => parseCellKey(k).estate !== 'peasants'), estate = { kind: 'estate', estate: parseCellKey(noble).estate }, empire = { kind: 'empire' }
+  const law = P.law[w.me], t = w.c.registry.get('setTaxLaw'), say = params => { t.apply(ctx, taxLaw(params)); ctx.bump() }
+  law.duties.Taxation = [{ scope: empire, value: { market: 0.1, wealth: 0.02 }, declaredTurn: 0 }, { scope: estate, value: { market: 0.3, wealth: 0.04 }, declaredTurn: 0 }]; ctx.bump()
+  assert.deepEqual([rateOf(ctx, noble), rateOf(ctx, other)], [{ market: 0.3, wealth: 0.04 }, { market: 0.1, wealth: 0.02 }])
+  const everyone = { kind: 'group', cells: [...mine].sort() }, act = { scope: everyone, market: 0.2 }
+  assert.ok(t.impact(ctx, taxLaw(act), noble).relief > 0 || !(P.cells[noble].salesValue > 0)); say(act)
+  assert.deepEqual([rateOf(ctx, noble), rateOf(ctx, other)], [{ market: 0.2, wealth: 0.04 }, { market: 0.2, wealth: 0.02 }], 'only the market rate moves')
+  say({ scope: everyone, wealth: 0.01 }); assert.deepEqual(rateOf(ctx, noble), { market: 0.2, wealth: 0.01 }, 'the market rate of the same people is kept')
+  say({ scope: everyone, market: 0, wealth: 0 }); assert.deepEqual(rateOf(ctx, noble), { market: 0, wealth: 0 }); assert.equal(law.duties.Taxation.filter(e => e.scope.kind === 'group').length, 1, 'a law on both rates replaces both')
+  const check = p => t.validate(ctx, taxLaw(p)).ok; assert.deepEqual([check({ market: 0.1 }), check({ wealth: 0.1 }), check({}), check({ market: 'x', wealth: 0 })], [true, true, false, false])
+})
+test('the Taxes window sends only the rates that were set, and Edit opens it with the other one untouched', () => {
+  const facts = { market: { min: 0.1, max: 0.3 }, wealth: { min: 0, max: 0.02 } }, scope = { kind: 'empire' }, acts = V => PANELS.taxes.acts({ facts, scope }, V)
+  assert.deepEqual(acts({}), []); assert.deepEqual(acts({ 'tax.wealth': '5' }), [{ type: 'setTaxLaw', params: { scope, wealth: 0.05 } }]); assert.deepEqual(acts({ 'tax.market': '0', 'tax.wealth': '5' })[0].params, { scope, market: 0, wealth: 0.05 })
+  assert.deepEqual(editOf({ type: 'setTaxLaw', params: { scope, wealth: 0.05 } }, { cells: [], raisers: new Set(), forms: {}, goods: [], trades: [], labourPools: [], skilledGoods: [] }).values, { 'tax.wealth': '5' })
+})
+test('Accept and speed up ends the debate and its calm with this turn; demands not met cost the grievance, 10% more per skipped turn', async () => {
+  const play = async (acts, more) => { const w = await debating(), key = w.d.keys[0], d = () => w.c.state.polity.debate[key]; d().duration = 5; const s = debateScreen(w.c, { key, country: w.me }), turns = d().since + 5 - w.c.state.meta.turn - 1, cells = s.issues[0].header.raisers
+    const o = order(w, 'accept', acts); Object.assign(o.params, more); await w.c.submit(o); const seen = debateScreen(w.c, { key, country: w.me }); const { report } = await w.c.endTurn(); assert.deepEqual(report.rejected, [])
+    const q = w.c.viewCtx().derive.polity.topics().find(x => x.key === key), hit = cells.map(k => (w.c.state.polity.cells[k]?.fairnessMods ?? []).find(m => m.id === `debate.${key}`)?.value ?? 0)
+    return { w, key, d, seen, turns, hit, calm: !!q && addressed(w.c.viewCtx(), q, w.c.state.admin.governments[w.me]) } }
+  const far = [{ type: 'setTariff', params: { good: 'Bread', rate: 0.9 } }], T = 0.05
+  const slow = await play(far, {}); assert.equal(slow.calm, true); assert.ok(slow.hit.every(x => x === 0)); assert.equal(slow.seen.speed, false)
+  const fast = await play(far, { speed: true }); assert.equal(fast.seen.speed, true); assert.ok(fast.turns > 1); assert.equal(fast.seen.haste.turns, fast.turns); assert.ok(fast.seen.haste.groups > 0)
+  assert.equal(fast.calm, false); assert.equal(fast.d().decided.speed, true)
+  const { ruleset } = fast.w.c, decay = 1 - ruleset.tuning['opinion.modDecay'].value, base = ruleset.tuning['debate.expiryGrievance'].value, most = Math.max(...fast.hit)
+  assert.ok(fast.hit.every(x => x > 0)); const mults = [1, ruleset.tuning['petition.expiryMult'].value].map(m => base * m * (1 + 0.1 * fast.turns)); assert.ok(mults.some(v => Math.abs(most - v) < 1e-9 || Math.abs(most - v * decay) < 1e-9), `${most} of ${mults}`)
+  await fast.w.c.endTurn(); assert.equal(fast.d()?.expired ?? true, true, 'over at once, and it can be raised again sooner')
+  const good = await play(ACTS, { speed: true }); assert.equal(good.seen.issues[0].addressed, true); assert.equal(good.seen.haste.groups, 0); assert.ok(good.hit.every(x => x === 0), 'demands met: no grievance'); assert.equal(good.calm, false)
+  const last = await debating(), D = last.c.state.polity.debate[last.d.keys[0]]; D.duration = last.c.state.meta.turn + 1 - D.since; last.c.version++; last.c._view = null; assert.equal(debateScreen(last.c, { key: last.d.keys[0], country: last.me }).haste, null, 'nothing to skip in the last turn')
+})
+
 // ---- round 16 (2026-12-29)
 import { widest } from '../src/client/debateScreen.js'
 /** What the screen queues: the working draft `acts`, with the package as it was last saved with the button. */

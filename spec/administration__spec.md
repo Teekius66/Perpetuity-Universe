@@ -196,9 +196,10 @@ setAssembly {level: 'empire' | 'region', regions?: [Region], on}      // event, 
 ```
 voteOn(ctx, d | [d], acts) -> {voters, share, majority, weak, need, passes}     // majority: > decision.majority (0.5); weak = holders of a weak Veto who refuse an act; then passes: >= veto.weakMajority
 votersFor(ctx, act, domain) -> [cell] | null     // the debate the act answers, else the competent body, law or not; null = no body
-proposeAnswer {..., accept, force?, considered?}     // force: through the Vetoes of `vetoes` and an open weak one, at the price of overruleVeto; considered: the forecast's, skips the weak check
+proposeAnswer {..., accept, speed?, force?, considered?}     // force: through the Vetoes of `vetoes` and an open weak one, at the price of overruleVeto; considered: the forecast's, skips the weak check
 overruleDecision {questionKey}     // event, early; valid while an act of debate.decided.ids is in admin.answers; sets ctx.overruled, which the engine skips
 ```
+- **Speed (2026-12-29)**: `accept` with `speed` sets `decided.speed`; `addressed` then holds only for the turn of the decision. For each debate that is no Request and no law and that `addresses` finds unmet, `expiryModifier(ctx, key, cells, d, 1 + debate.speedUp × skipped)`, `skipped` = `since + debateLength − (turn + 1)`, at least 0. `debate.speedUp` 0.1 (default `SPEED_UP`).
   - `vetoOf` returns strong and foreign refusals only. An adopted act carries `voted: true`, so the gate does not count weak Vetoes again.
   - Engine: an act stopped by weak Vetoes alone (`weakOnly`) is offered to `onConsider` before it is refused.
 - `passOver`: nothing when the majority is in favour. Otherwise entitlement loss of the voters against (laws only; cells already charged as Veto holders are skipped) and `breakLaw` for those with a binding seat (every debate), for Accept and for `forceThroughControl`.

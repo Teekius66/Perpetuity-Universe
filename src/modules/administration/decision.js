@@ -97,10 +97,16 @@ export function decideDebates(ctx) {
     adoptPackage(ctx, { country, proposal, debates, byKey }); decided.push(...debates.map(x => x.key)) }
   return decided }
 
+/** What each turn cut off a debate adds to the grievance of those whose demands are not met (`debate.speedUp`). */
+export const SPEED_UP = 0.1
+/** How many turns of a debate are skipped when it ends with this turn, and what that makes of the expiry grievance: {turns, scale}. */
+export const haste = (ctx, d) => { const turns = Math.max(0, d.since + debateLength(ctx, d) - (ctx.state.meta.turn + 1)); return { turns, scale: 1 + (ctx.ruleset.tuning?.['debate.speedUp']?.value ?? SPEED_UP) * turns } }
+
 /** Adopt a package: its acts run at the next step 2, and its debates `[{key, d}]` end resolved. `byKey` = the live Questions by key, needed for a package that was voted on.
  *  `accepted` = the Government pressed Accept (designer 2026-12-27): every debate of the package counts as addressed, and the Vetoes were settled when the measures were drafted, so the acts are not gated again; they run in the same step 2, under the ids `<id of the order>.<index>`.
+ *  `speed` = with `accepted`: the debates and their calm end with this turn; an issue the package does not address leaves its grievance, larger for every turn skipped (designer 2026-12-29).
  *  `force` = it goes through the Vetoes `vetoes` (per measure) and an open weak one, at their price. */
-export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, force = false, vetoes = [], id: order }) {
+export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted = false, speed = false, force = false, vetoes = [], id: order }) {
   if (accepted) { const run = actsOf(proposal).map((a, i) => ({ ...debateAct(country, debates[0].key, a), id: `${order}.${i}` })), polity = ctx.module('polity'), lost = new Set(), others = new Set()
     if (force) { const { weak } = weakVeto(ctx, debates.map(x => x.d), run)                                        // through the Vetoes: a strong one on its own measure, a weak one the vote did not override
       run.forEach((a, i) => { const by = [...new Set([...(vetoes[i] ?? []), ...(gate(ctx, a).weak ?? []).filter(k => weak.includes(k))])].filter(k => k.includes('|')); if (!by.length) return
@@ -110,9 +116,9 @@ export function adoptPackage(ctx, { country, proposal, debates, byKey, accepted 
   const P = ctx.state.polity, acts = actsOf(proposal).map(a => ({ ...debateAct(country, debates[0].key, a), ...(accepted ? { vetoSettled: true } : { voted: true }) }))
   let n = 0; const ids = acts.map(act => { const id = accepted ? `${order}.${n++}` : ctx.nextId('ans'); ;(ctx.state.admin.answers ??= []).push({ ...act, id }); return id })
   for (const { key, d } of debates) {
-    const q = byKey?.[key], missed = !accepted && q.tier !== 'request' && !d.bill && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
-    if (missed) expiryModifier(ctx, key, q.cells, d)
-    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? {} : { ids }), ...(accepted ? { accepted: true } : {}), ...(missed ? { unaddressed: true } : {}) }
+    const q = byKey?.[key], missed = (!accepted || speed) && q.tier !== 'request' && !d.bill && !addresses(ctx, q, country, actsOf(proposal))                                  // closed all the same, but an issue the package ignored leaves its grievance
+    if (missed) expiryModifier(ctx, key, q.cells, d, speed ? haste(ctx, d).scale : 1)
+    d.decided = { turn: ctx.state.meta.turn, type: acts[0].type, id: ids[0], ...(accepted ? {} : { ids }), ...(accepted ? { accepted: true } : {}), ...(speed ? { speed: true } : {}), ...(missed && !accepted ? { unaddressed: true } : {}) }
     ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'extendDebates' && c.params.questionKey === key)) }      // the debate is over: its extension stops costing
   if (P.shelved?.[country]) { const done = new Set(actsOf(proposal).map(a => JSON.stringify(a))); P.shelved[country] = P.shelved[country].filter(x => !done.has(JSON.stringify(x.act))) }
   ctx.bump() }

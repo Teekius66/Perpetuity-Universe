@@ -17,19 +17,20 @@ export function registerPolityActions(reg) {
   // `axisShift(ctx, a)` (optional) = the act's realized direction on the Portrait axes, evaluated by the engine BEFORE apply and snapshotted on the Decision Log entry (`loads`);
   // `axisLoads` stays the static default (gating stance, older log entries). Tax rise / bigger requisition = Extraction (+1); tax cut / smaller or lifted requisition = Investment (-1). Sign everywhere: + = Pole A.
   reg.register({ id: 'setTaxLaw', module: 'polity', class: 'event', gateDomain: () => 'taxLaw', defaultVisibility: 'public',
-    validate: (ctx, a) => (a.params && typeof a.params.market === 'number' && typeof a.params.wealth === 'number' ? { ok: true } : { ok: false, reasons: ['market and wealth rates required'] }),
+    validate: (ctx, a) => { const r = ['market', 'wealth'].map(x => a.params?.[x]).filter(x => x !== undefined); return r.length && r.every(x => typeof x === 'number') ? { ok: true } : { ok: false, reasons: ['a market or wealth rate is required'] } },      // a rate left out stays as it is (designer 2026-12-29)
     costs: () => [], axisLoads: { [EI]: 1 },
     axisShift: (ctx, a) => { const country = a.actor.country, scope = a.params.scope ?? { kind: 'empire' }, sc = scopeCtx(ctx, country); let d = 0, r = 0      // d = value-weighted change of the take, r = plain sum of rate changes (fallback)
       for (const [key, c] of Object.entries(cellsMap(ctx))) { if (ctx.derive.worldmap.regionOwner(parseCellKey(key).region) !== country || !covers(scope, key, sc)) continue
-        const cur = tax(ctx, key), dm = a.params.market - cur.market, dw = a.params.wealth - cur.wealth
+        const cur = tax(ctx, key), { market = cur.market, wealth = cur.wealth } = a.params, dm = market - cur.market, dw = wealth - cur.wealth
         d += dm * (c.salesValue ?? 0) + dw * c.wealth; r += dm + dw }
       const s = d !== 0 ? d : r; return s > 0 ? { [EI]: 1 } : s < 0 ? { [EI]: -1 } : {} },
     impact: (ctx, a, key) => { const scope = a.params.scope ?? { kind: 'empire' }; if (!covers(scope, key, scopeCtx(ctx, a.actor.country))) return { cost: 0, relief: 0 }
-      const cur = tax(ctx, key), c = cellsMap(ctx)[key], delta = (a.params.market - cur.market) * (c.salesValue ?? 0) + (a.params.wealth - cur.wealth) * c.wealth
+      const cur = tax(ctx, key), { market = cur.market, wealth = cur.wealth } = a.params, c = cellsMap(ctx)[key], delta = (market - cur.market) * (c.salesValue ?? 0) + (wealth - cur.wealth) * c.wealth
       return { cost: clamp01(Math.max(0, delta) / scale(ctx, c)), relief: clamp01(Math.max(0, -delta) / scale(ctx, c)) } },
     apply: (ctx, a) => { const country = a.actor.country, law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
-      const scope = a.params.scope ?? { kind: 'empire' }, list = (law.duties.Taxation ??= []).filter(e => entryKey(e) !== JSON.stringify(scope))
-      list.push({ scope, value: { market: a.params.market, wealth: a.params.wealth }, declaredTurn: ctx.state.meta.turn }); law.duties.Taxation = list } })
+      const scope = a.params.scope ?? { kind: 'empire' }, { market, wealth } = a.params, value = { ...(market === undefined ? {} : { market }), ...(wealth === undefined ? {} : { wealth }) }
+      const list = (law.duties.Taxation ??= []).flatMap(e => { if (entryKey(e) !== JSON.stringify(scope)) return [e]; const kept = Object.entries(e.value).filter(([x]) => !(x in value)); return kept.length ? [{ ...e, value: Object.fromEntries(kept) }] : [] })      // the rate that is not named keeps its older law
+      list.push({ scope, value, declaredTurn: ctx.state.meta.turn }); law.duties.Taxation = list } })
   reg.register({ id: 'setControlAllocation', module: 'administration', class: 'dial', gateDomain: () => 'administration', defaultVisibility: 'public',
     validate: (ctx, a) => (Array.isArray(a.params?.entries) ? { ok: true } : { ok: false, reasons: ['entries required'] }), costs: () => [], impact: () => ({ cost: 0, relief: 0 }),
     apply: (ctx, a) => { ctx.state.admin.governments[a.actor.country].controlDial = { entries: a.params.entries } } })

@@ -74,13 +74,13 @@ export function sideOf(base, end) {
 /** job = {state, ruleset, orders, turns, forecast: {country, keys, acts}}. The coming turn is resolved with the other queued orders and the package accepted, so its measures run in it; with no measures
  *  nothing is decided and the debate runs out. Later turns have no orders of the player. Yields `{turn, ...unrest, people, mood, dropped, cells}` once per turn; `people` = `peopleOf`, `mood` = the change since today, `cells` = the `snapshot` of the last turn (null before), `dropped` = measures the engine refuses, with the reason. */
 export function* forecastTurns(job, deps) {
-  const { country, keys, acts } = job.forecast, ruleset = job.ruleset, start = cloneState(job.state), D = start.polity.debate ?? {}
+  const { country, keys, acts, speed } = job.forecast, ruleset = job.ruleset, start = cloneState(job.state), D = start.polity.debate ?? {}
   const make = state => makeCtx(state, ruleset, { ...deps, start: state }), before = make(start), mine = o => o.type === 'proposeAnswer' && o.actor?.country === country && [o.params.questionKey, ...(o.params.questionKeys ?? [])].some(k => keys.includes(k))
   for (const k of keys) if (D[k]) delete D[k].proposal                       // the draft stands in for whatever was proposed before
   const dropped = [], sent = []
   acts.forEach((x, act) => { const v = deps.registry.get(x.type).validate?.(before, debateAct(country, keys[0], x)); if (v?.ok === false) dropped.push({ act, reason: (v.reasons ?? ['invalid']).join('; ') }); else sent.push(act) })
   let state = start, orders = job.orders.filter(o => !mine(o))
-  if (sent.length) orders.push({ id: 'forecast', actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts: sent.map(i => acts[i]), accept: true, considered: true, vetoes: sent.map(() => []) } })
+  if (sent.length) orders.push({ id: 'forecast', actor: { kind: 'government', country }, type: 'proposeAnswer', params: { questionKey: keys[0], questionKeys: keys, acts: sent.map(i => acts[i]), accept: true, ...(speed ? { speed: true } : {}), considered: true, vetoes: sent.map(() => []) } })
   for (let i = 0; i < job.turns; i++) {
     const r = runTurn({ state, ruleset, orders }, deps); state = r.state; orders = []
     for (const x of r.report.rejected) if (x.id.startsWith('forecast.')) dropped.push({ act: sent[Number(x.id.slice(9))], reason: x.reasons.join('; ') })
@@ -94,14 +94,14 @@ export function handleForecast({ id, job }, post, deps) {
 export class PackageForecast {
   constructor(client) { Object.assign(this, { client, seen: new Map(), version: null, running: {} }) }
   /** The forecast of a package as {rows, done, error}, filled in turn by turn; `onChange(result)` after each. Asking for another package stops the running one; the forecast without a decision runs beside it. */
-  get({ country, keys, acts, turns }, onChange) {
+  get({ country, keys, acts, turns, speed = false }, onChange) {
     const c = this.client, orders = c.orders.filter(o => o.type !== 'proposeAnswer'), lane = acts.length ? 'package' : 'nothing'
     if (this.version !== c.version) { this.stop(); this.seen.clear(); this.version = c.version }
-    const id = JSON.stringify([country, keys, acts, turns, orders.map(({ id, ...o }) => o)]), hit = this.seen.get(id)
+    const id = JSON.stringify([country, keys, acts, turns, speed, orders.map(({ id, ...o }) => o)]), hit = this.seen.get(id)
     if (hit && (hit.done || this.running[lane] === hit)) { hit.onChange = onChange; return hit }
     this.stop(lane)
     const out = { rows: [], done: false, error: null, onChange, closed: false }; this.seen.set(id, out); this.running[lane] = out
-    this.play(out, lane, { state: c.state, ruleset: c.ruleset, orders: c.orders, turns, forecast: { country, keys, acts } })
+    this.play(out, lane, { state: c.state, ruleset: c.ruleset, orders: c.orders, turns, forecast: { country, keys, acts, speed } })
     return out }
   async play(out, lane, job) {
     await new Promise(resolve => setTimeout(resolve, 250)); if (out.closed) return      // several quick changes start one run

@@ -16,7 +16,7 @@ export function persuasionCost(ctx, q, amount) {
 const answerKeys = p => [...new Set([p?.questionKey, ...(p?.questionKeys ?? [])].filter(Boolean))]
 /** The Veto verdict of each measure: the one the order carries (settled when the measure was drafted), else as the state stands. */
 const verdicts = (ctx, a, acts) => acts.map((x, i) => a.params.vetoes?.[i] ?? vetoOf(ctx, a.actor.country, answerKeys(a.params)[0], x))
-// proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, force?, vetoes?, considered?}: `considered` = the forecast asks what a package does once in force, so an open weak Veto does not stop it; with `accept` and `force` it goes through a Veto of its own estates, never through a foreign one; with `accept` the Government decides the debates itself, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
+// proposeAnswer {questionKey | questionKeys, act | acts, draft?, accept?, speed?, force?, vetoes?, considered?}: `considered` = the forecast asks what a package does once in force, so an open weak Veto does not stop it; with `accept` and `force` it goes through a Veto of its own estates, never through a foreign one; with `accept` the Government decides the debates itself, with `speed` too they end with this turn, with `draft` the package is only kept, with neither it is put to the vote (decision.js)
 export function registerAdministrationActions(reg) {
   registerObservationActions(reg)
   registerAssemblyActions(reg)
@@ -81,7 +81,7 @@ export function registerAdministrationActions(reg) {
         const w = a.params.force ? null : weakVeto(ctx, keys.map(k => ctx.state.polity.debate[k]), acts.map(x => debateAct(a.actor.country, keys[0], x))); if (w?.weak.length) return no(`weak veto by ${w.weak.join(', ')}: two thirds of the vote are needed`) }
       return { ok: true } },
     apply: (ctx, a) => { let acts = actsOf(a.params).map(x => ({ type: x.type, params: structuredClone(x.params ?? {}) }))
-      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, force: !!a.params.force, vetoes: verdicts(ctx, a, acts), debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
+      if (a.params.accept) return adoptPackage(ctx, { country: a.actor.country, proposal: { acts }, accepted: true, id: a.id, ...(a.params.speed ? { speed: true, byKey: Object.fromEntries(answerKeys(a.params).map(k => [k, liveQuestion(ctx, k)])) } : {}), force: !!a.params.force, vetoes: verdicts(ctx, a, acts), debates: answerKeys(a.params).map(key => ({ key, d: ctx.state.polity.debate[key] })) })
       if (!a.params.draft && acts.some(isPersuasion)) {      // put to the vote: the persuasion is spent now, before the vote, and once
         acts.filter(isPersuasion).forEach((x, i) => (ctx.state.admin.answers ??= []).push({ ...debateAct(a.actor.country, x.params.questionKey, x), vetoSettled: true, id: `${a.id}.p${i}` }))
         acts = acts.filter(x => !isPersuasion(x)); if (!acts.length) return }

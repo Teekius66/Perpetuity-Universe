@@ -5,7 +5,7 @@ import { addressed, debateLength } from '../modules/administration/step.js'
 import { LAW_TIER, bindsFor, voteOn } from '../modules/administration/assembly.js'
 import { CLAIM, SEAT_WISH, sits, vetoLevel } from '../modules/polity/say.js'
 import { parseAssembly } from '../modules/administration/queue.js'
-import { votersOf, entitlementSize, actsOf, addresses, debateAct, isPersuasion, vetoOf } from '../modules/administration/decision.js'
+import { votersOf, entitlementSize, actsOf, addresses, debateAct, haste, isPersuasion, vetoOf } from '../modules/administration/decision.js'
 import { liveQuestion, persuasionCost } from '../modules/administration/actions.js'
 import { USUAL, demandsOf } from './usualDemands.js'
 import { targetCells } from '../modules/polity/reforms.js'
@@ -83,8 +83,14 @@ export function debateScreen(client, { key, country }) {
   return { header: mine.header, open, status: !d ? 'not debated' : d.decided ? 'decided' : d.expired ? 'ended' : open ? 'open' : 'not debated', why: mine.why, overall: mine.overall,
     saved: open && last?.saved?.acts?.length ? savedDraft(ctx, country, group.map(o => o.key), last.saved, acts) : null,
     due: open ? dueOf(ctx, d) : null, turnsLeft: open ? Math.max(0, dueOf(ctx, d) - S.meta.turn) : null, proposed: group.some(o => S.polity.debate?.[o.key]?.proposal), ...context(ctx, group), keys: group.map(o => o.key), issues, carried, law: q.law ?? null, suggested: !open ? [] : q.law ? demands(ctx, d, country, acts) : suggestions(client, ctx, group, country),
-    order: order?.id ?? null, accepted: !!order?.params.accept, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote, regions: vote?.regions ?? quiet(ctx, country), voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
+    order: order?.id ?? null, accepted: !!order?.params.accept, speed: !!order?.params.accept && !!order.params.speed, haste: open && !d.bill ? hasteOf(ctx, d, issues) : null, forced: !!order?.params.force, act: acts[0] ?? null, acts, vetoes, owed: owedBy(ctx, country, acts), persuasion: acts.map(x => (isPersuasion(x) && liveQuestion(ctx, x.params.questionKey) ? persuasionCost(ctx, liveQuestion(ctx, x.params.questionKey), x.params.amount) : null)), vote, regions: vote?.regions ?? quiet(ctx, country), voters: voters.map(k => ({ cell: k, weight: r2(weight(k)) })) }
 }
+
+/** What Accept and speed up means today: {turns: how many it skips, value, groups, people: the unfairness for those whose demands the package does not meet}, or null in the last turn. */
+function hasteOf(ctx, d, issues) {
+  const { turns, scale } = haste(ctx, d); if (!turns) return null
+  const unmet = issues.filter(i => !i.addressed && i.header.inaction), cells = [...new Set(unmet.flatMap(i => i.header.raisers))]
+  return { turns, value: r2(Math.max(0, ...unmet.map(i => i.header.inaction)) * scale), groups: cells.length, people: Math.round(sum(cells.map(k => ctx.state.polity.cells[k].population))) } }
 
 /** The draft as it was last saved with the button: {acts, vetoes, same: nothing was changed since, why: what would keep it from being accepted today, or null}. */
 function savedDraft(ctx, country, keys, { acts, vetoes }, now) {

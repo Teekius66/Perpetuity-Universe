@@ -56,13 +56,13 @@ export const rungOf = (ctx, m, prev) => { const en = ctx.T('rung.enter'), ex = c
 /** An expired debate (kb 2026-11-20/22): the Government's debate on a Question ended and the Question is still live, i.e. it was not solved in a way the involved actors accept. The estates that asked and were not
  *  satisfied — the cells of the faction that raised it (administration/step.js `factionOf`) — take a minor, decaying Fairness-type grievance modifier; a cell that holds the Petition Right takes it multiplied
  *  (`petition.expiryMult`: moderate instead of minor, Question handling). A debate that reached a comparable concession (Persuasion or a Right granted, `petition.comparable`) leaves no modifier;
- *  neither does a debate that was DECIDED by an adopted answer (kb 2026-11-24, administration/decision.js). */
-export function expiryModifier(ctx, key, cells, d) {
+ *  neither does a debate that was DECIDED by an adopted answer (kb 2026-11-24, administration/decision.js). `scale` = larger for a debate the Government cut short. */
+export function expiryModifier(ctx, key, cells, d, scale = 1) {
   if ((d.conceded ?? 0) >= ctx.T('petition.comparable')) return
   const P = ctx.state.polity, turn = ctx.state.meta.turn
   for (const k of cells) { const c = P.cells[k]; if (!c) continue
     const mult = ctx.derive.polity.right(k, 'Petition') ? ctx.T('petition.expiryMult') : 1
-    ;(c.fairnessMods ??= []).push({ id: `debate.${key}`, value: ctx.T('debate.expiryGrievance') * mult, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'debate' }) } }
+    ;(c.fairnessMods ??= []).push({ id: `debate.${key}`, value: ctx.T('debate.expiryGrievance') * mult * scale, decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn, source: 'debate' }) } }
 /** A petitioning cell asked to be heard and nobody listens (kb 2026-11-22, confirmed 2026-11-24): after `petition.grace` turns without being discussed its Question takes a LARGE, slowly decaying Fairness modifier on that cell, once. */
 function petitionRefusal(ctx, q) {
   const P = ctx.state.polity, turn = ctx.state.meta.turn, e = ((P.petitionClock ??= {})[q.key] ??= { since: turn }), c = P.cells[q.cell]

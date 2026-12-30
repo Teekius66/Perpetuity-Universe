@@ -45,7 +45,7 @@ export function targetLabel(target, cells) {
 const pc = x => String(+(x * 100).toFixed(6)), text = x => (x === null || x === undefined ? '' : String(x))
 /** The panel values of each measure that has a panel: {id, values}; null when the panel can not show it. */
 const VALUES = {
-  setTaxLaw: p => ({ id: 'taxes', values: { 'tax.market': pc(p.market ?? 0), 'tax.wealth': pc(p.wealth ?? 0) } }),
+  setTaxLaw: p => ({ id: 'taxes', values: Object.fromEntries(['market', 'wealth'].filter(x => p[x] !== undefined).map(x => [`tax.${x}`, pc(p[x])])) }),
   setTariff: p => (p.good ? { id: 'tariffs', values: { [`${p.border === 'internal' ? 'inner' : 'tariff'}:${p.good}`]: pc(p.rate) } } : null),
   setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
   setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
