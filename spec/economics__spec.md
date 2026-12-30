@@ -461,4 +461,4 @@ Supply response: the live parts are `extract` (derive.js), the processing planne
   - Data Structures > Estate-Tariffs = 4 / 4
   - Data Structures > Warehousing (per province) = 3 / 3
   - Data Structures > Workshops (designer 2026-12-28; how they work and all numbers are proposed) = 1 / 1
-  - Rules = 9 / 9
+  - Rules = 10 / 10

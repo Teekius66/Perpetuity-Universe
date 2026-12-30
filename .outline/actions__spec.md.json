@@ -1,6 +1,6 @@
 {"file":"spec/actions__spec.md","headings":[
-  {"l":1,"t":"Actions — Specification","s":1,"e":394},
-  {"l":2,"t":"Data Structures","s":5,"e":332},
+  {"l":1,"t":"Actions — Specification","s":1,"e":397},
+  {"l":2,"t":"Data Structures","s":5,"e":335},
   {"l":3,"t":"Action envelope","s":7,"e":44},
   {"l":3,"t":"Lifecycle classes","s":45,"e":56},
   {"l":3,"t":"Allocation Dial (dial subclass — settled 2026-11-03)","s":57,"e":76},
@@ -12,7 +12,7 @@
   {"l":3,"t":"Decision Log write path","s":220,"e":234},
   {"l":3,"t":"Government spending: spending dial, Borrow, Default (settled 2026-11-02; dial revised 2026-11-03)","s":235,"e":242},
   {"l":3,"t":"Determinism and preview","s":243,"e":263},
-  {"l":3,"t":"Existing actions by module (class shown)","s":264,"e":332},
-  {"l":2,"t":"Rules","s":333,"e":354},
-  {"l":2,"t":"Status","s":355,"e":394}
+  {"l":3,"t":"Existing actions by module (class shown)","s":264,"e":335},
+  {"l":2,"t":"Rules","s":336,"e":357},
+  {"l":2,"t":"Status","s":358,"e":397}
 ]}

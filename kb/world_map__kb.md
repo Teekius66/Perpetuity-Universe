@@ -235,7 +235,7 @@ Water provinces (sea and lake) carry population, owner and warehouse fields like
   - Data Structures > Resource Extraction = 2
   - Data Structures > Edges (not hex attributes) = 2
   - Data Structures > Population dynamics (settled shape 2026-11-02) = 7
-  - Data Structures > Region (administrative region, 2026-11-09) = 2
+  - Data Structures > Region (administrative region, 2026-11-09) = 3
   - Data Structures > Megaregion (derived, scale-conditional) = 1
   - Data Structures > Water provinces and water source (substrate summary) = 1
-  - Rules = 8
+  - Rules = 9

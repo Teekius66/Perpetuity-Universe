@@ -83,4 +83,4 @@ demands(me, enemy, table) = greedy over occupied(me, enemy) not already ceded on
   - Data Structures > Inputs (read-only) = 1
   - Data Structures > Reserved interface (post-alpha) = 1
   - Data Structures > Peace Conference (confirmed 2026-12-13) = 4
-  - Rules = 9
+  - Rules = 10

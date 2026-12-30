@@ -1,11 +1,11 @@
 {"file":"kb/ai_war__kb.md","headings":[
-  {"l":1,"t":"AI — War — Knowledge Base","s":1,"e":86},
+  {"l":1,"t":"AI — War — Knowledge Base","s":1,"e":87},
   {"l":2,"t":"Data Structures","s":9,"e":47},
   {"l":3,"t":"Principles","s":11,"e":15},
   {"l":3,"t":"Inputs (read-only)","s":16,"e":22},
   {"l":3,"t":"Reserved interface (post-alpha)","s":23,"e":27},
   {"l":3,"t":"Peace Conference (confirmed 2026-12-13)","s":28,"e":47},
-  {"l":2,"t":"Rules","s":48,"e":66},
-  {"l":2,"t":"Cross-references","s":67,"e":72},
-  {"l":2,"t":"Status","s":73,"e":86}
+  {"l":2,"t":"Rules","s":48,"e":67},
+  {"l":2,"t":"Cross-references","s":68,"e":73},
+  {"l":2,"t":"Status","s":74,"e":87}
 ]}

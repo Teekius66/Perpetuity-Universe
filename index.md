@@ -86,7 +86,7 @@ The changelog is split in next partition whenever its size exceeds 32 kb so that
 - **2026-12-22**: `changelog/2026-12-19.md` (about 30 KB) is **closed**; new entries go to `changelog/2026-12-22.md`.
 - **2026-12-27**: `changelog/2026-12-22.md` (about 30 KB) is **closed**; new entries go to `changelog/2026-12-27.md`.
 - **2026-12-29**: `changelog/2026-12-27.md` (about 29 KB) is **closed**; new entries go to `changelog/2026-12-29.md`.
-- **2026-12-30**: `changelog/2026-12-29.md` (about 32 KB) is **closed**; new entries go to `changelog/2026-12-30.md`, empty so far.
+- **2026-12-30**: `changelog/2026-12-29.md` (about 32 KB) is **closed**; new entries go to `changelog/2026-12-30.md`.
 - **Which partition a session writes to**: the one containing the day the session **started**. If its size will exceed 32 kb, the last message is written into the current partition and the next one is started.
 - **Inside a partition**: newest entry first, one section per change with `## <title> — <date>`; the file opens with one line naming the partition and the rule.
 - **Reading**: task intake reads only the top entry of the latest partition; older partitions only when a question points at them.

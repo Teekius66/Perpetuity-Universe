@@ -78,4 +78,4 @@ Rule 17: `src/modules/ai/aiForts.js` (`fortsHeld`, `fortPlan` -> null | `{siege,
   - Data Structures > Inputs (read-only) = 1 / -
   - Data Structures > Reserved interface (post-alpha) = 1 / -
   - Data Structures > Peace Conference (confirmed 2026-12-13) = 4 / -
-  - Rules = 9 / 9
+  - Rules = 10 / 10

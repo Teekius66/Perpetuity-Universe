@@ -495,12 +495,12 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Army Position & Maneuver = 3 / 3
   - Data Structures > Evasion / Compel = 2 / 2
   - Data Structures > Supply = 4 / 4
-  - Data Structures > Fortress / Blockade Typing (derived) = 6 / 6
+  - Data Structures > Fortress / Blockade Typing (derived) = 7 / 7
   - Data Structures > Settlements = 1 / -
   - Data Structures > Siege State = 2 / 2
   - Data Structures > Battle Resolution (sequential, state carries forward) = 1 / 1
-  - Data Structures > Battle Report (resolution trace — 2026-11-10) = 2 / -
-  - Data Structures > Army Tactics = 3 / 3
+  - Data Structures > Battle Report (resolution trace — 2026-11-10) = 3 / -
+  - Data Structures > Army Tactics = 4 / 4
   - Data Structures > Battle Plans (2026-12-24) = 5 / 5
   - Data Structures > Internal Armed Conflict (handed off from Internal Politics — settled 2026-11-01) = 1 / 1
   - Data Structures > Show of Force (formerly Troop Training — 2026-11-10) = 1 / 1
@@ -513,4 +513,4 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > War Score (computed ledger, not spendable — revised 2026-11-01) = 1 / 1
   - Data Structures > War Exhaustion (derived, per-cell — revised 2026-11-01) = 1 / 1
   - Data Structures > Peace Conference (capability assessment, not War Score arithmetic) = 9 / 9
-  - Rules = 14 / -
+  - Rules = 15 / -

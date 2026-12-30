@@ -250,7 +250,7 @@ Names (kb Rule 22, post-alpha): not built. Planned shape: an optional `name` on 
   - Data Structures > Resource Extraction = 2 / 2
   - Data Structures > Edges (not hex attributes) = 2 / 1
   - Data Structures > Population dynamics (settled shape 2026-11-02) = 7 / 7
-  - Data Structures > Region (administrative region, 2026-11-09) = 2 / 2
+  - Data Structures > Region (administrative region, 2026-11-09) = 3 / 3
   - Data Structures > Megaregion (derived, scale-conditional) = 1 / -
   - Data Structures > Water provinces and water source (substrate summary) = 1 / 1
-  - Rules = 8 / -
+  - Rules = 9 / -

@@ -907,7 +907,7 @@ foreign-policy and Fervor↔Secular overlaps the open Faith/Cosmology bucket).
   - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 7
   - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 5
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1
-  - Data Structures > Duties checklist (universal, per-cell configurable) = 1
+  - Data Structures > Duties checklist (universal, per-cell configurable) = 2
   - Data Structures > Wealth flow (per Actor, per turn) = 1
   - Data Structures > Prestige (derived, recomputed/turn) = 2
   - Data Structures > Duty compliance = 1
