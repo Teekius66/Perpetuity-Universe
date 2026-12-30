@@ -228,6 +228,7 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
 - `widest(ctx, country, list)` (2026-12-29) folds `suggested`: same `subjectOf` and reached cells a subset of the wider one's; keeps the best rank, all needs, the union of a seat's `domains`. `setTaxLaw` and acts without a scope are never folded.
 - Folding (2026-12-29): `closedCard(title, n, …)` (`ui/dom.js`) is a card that starts closed, with the number `n` beside its title; issues inside are folded with `fold('issue:<key>')`.
 - Speed (2026-12-29): `debateScreen` returns `speed` (the queued order carries it) and `haste` = `{turns, value, groups, people}` or null: the turns that Accept and speed up would skip and the unfairness of those the package leaves unmet. The forecast takes `forecast.speed`.
+- Warning of ignoring an issue (2026-12-30): drawn only with `acts` empty, not accepted, and no `saved` that Accept would take. With measures in the package only `saved.why` is told.
 - Non-compliance in the warning panel: `defiance(end, base)` of `views/debate.js`, filled when the forecast is ready.
 - `persuasion` = per act of the draft the cost of a `persuade`, else null; `vote.entries` stays parallel to `acts`. `issueStates(client, country)` = `{key: {addressed, why}}` for the state column.
 - Requests (shown as Petitions): topics of tier `request` on the same screen; `inaction` 0. The `questions` query returns `requests: [{key, name, need, cells, grievance, population}]`.
