@@ -482,7 +482,7 @@ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks
   - Data Structures > Technology Tier = 2 / 2
   - Data Structures > Army Roster = 2 / 2
   - Data Structures > Fielded Unit (Standing Commitment) = 1 / -
-  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 6 / 6
+  - Data Structures > Levy, Standing Army and Mobilization (2026-11-10) = 7 / 7
   - Data Structures > Retinue Right and military contribution (2026-11-10) = 1 / 1
   - Data Structures > Contingents and Army Composition (2026-11-10) = 1 / 1
   - Data Structures > Reinforcement (proposed — 2026-11-11) = 1 / 1

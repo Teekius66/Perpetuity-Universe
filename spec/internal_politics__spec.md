@@ -459,8 +459,8 @@ Code: per-rule notes
   - Data Structures > Awareness and attributed discontent (settled shape 2026-11-01) = 2 / 2
   - Data Structures > Decision Log (alpha causal-provenance mechanism — settled shape 2026-11-01) = 1 / 1
   - Data Structures > Rights checklist (universal, per-cell configurable) = 4 / 4
-  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 7 / 7
-  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 5 / 5
+  - Data Structures > Council seats, Vetoes and assemblies (designer, 2026-12-28) = 8 / 8
+  - Data Structures > Effects of Rights and Duties (designer, 2026-12-28) = 6 / 6
   - Data Structures > Estate Mobility (bottom-up, gradual, individual/family-scale) = 1 / 1
   - Data Structures > Duties checklist (universal, per-cell configurable) = 2 / 2
   - Data Structures > Wealth flow (per Actor, per turn) = 1 / 1
@@ -469,8 +469,8 @@ Code: per-rule notes
   - Data Structures > Skilled-labour Duty — make vs. buy = 2 / 2
   - Data Structures > Requisition Duty (settled 2026-11-01) = 7 / 7
   - Data Structures > Credit default consequences (settled 2026-11-15) = 1 / 1
-  - Data Structures > Duties passed on (designer, 2026-12-28) = 4 / 4
-  - Data Structures > Subinfeudation = 1 / -
+  - Data Structures > Duties passed on (designer, 2026-12-28) = 5 / 5
+  - Data Structures > Subinfeudation = 2 / -
   - Data Structures > Grouping / Faction computation (Question-time only, never persisted) = 3 / 3
   - Data Structures > Faction escalation state (settled 2026-11-02) = 2 / 2
   - Data Structures > Compliance (per Actor cell, per need) = 3 / 3
@@ -478,4 +478,5 @@ Code: per-rule notes
   - Data Structures > Question handling — consultation and petition (2026-11-09, proposed: modifiers land on the Fairness bucket) = 4 / 2
   - Data Structures > Government Portrait (Country-level root trait bundle) = 4 / 4
   - Data Structures > Cell Preferences & Propaganda (settled shape 2026-11-01; mechanics partly proposed) = 4 / 4
+  - Data Structures > Corvée pairs: suzerain and serfs (designer, 2026-12-30) = 1 / 1
   - Rules = 7 / -

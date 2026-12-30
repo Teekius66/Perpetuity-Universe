@@ -374,7 +374,7 @@ Code: per-rule notes
   - Data Structures > Leverage Categories (readouts settled 2026-11-02; weights by AI-Diplomacy from the Portrait, settled 2026-11-03) = 3 / 3
   - Data Structures > Negotiation Session (2026-11-10) = 15 / 15
   - Data Structures > Axis Bundle (shared substrate — Sanctions/Dependency/Alliance) = 3 / 3
-  - Data Structures > Sanction / Dependency / Alliance = 6 / 6
+  - Data Structures > Sanction / Dependency / Alliance = 7 / 7
   - Data Structures > Cooperation / Facilitation Grant = 1 / 1
   - Data Structures > Diplomacy/Espionage Action Threshold (settled 2026-11-02) = 1 / 1
   - Data Structures > Action Catalogue (2026-11-10) = 5 / -

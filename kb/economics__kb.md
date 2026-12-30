@@ -445,7 +445,7 @@ place:   ordered by Region; each stands in the province of the Region where most
   - Data Structures > Trade-Zone Network = 6
   - Data Structures > Trade-Zone Edges = 6
   - Data Structures > Shortages at the border (designer 2026-12-29; details proposed) = 1
-  - Data Structures > Laws in the market (designer, 2026-12-28) = 4
+  - Data Structures > Laws in the market (designer, 2026-12-28) = 5
   - Data Structures > Estate-Tariffs = 4
   - Data Structures > Warehousing (per province) = 3
   - Data Structures > Workshops (designer 2026-12-28; how they work and all numbers are proposed) = 1

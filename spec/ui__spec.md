@@ -421,7 +421,7 @@ Code: per-rule notes
   - Data Structures > Army Orders (click-to-move — 2026-11-10) = 3 / -
   - Data Structures > Occupation and Siege Display (2026-11-10, confirmed) = 3 / -
   - Data Structures > Battle Report message (2026-11-10) = 3 / -
-  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 5 / -
+  - Data Structures > Mobilization and Standing Army controls (2026-11-10) = 6 / -
   - Data Structures > Veto Factors Panel (2026-11-10) = 3 / -
   - Data Structures > Grid (rendering) = 2 / 2
   - Data Structures > Edge Rendering (structural, identical across lenses) = 1 / -
@@ -434,8 +434,8 @@ Code: per-rule notes
   - Data Structures > Scope Breakdown (2026-12-27) = 3 / 3
   - Data Structures > Negotiation Screen (2026-12-25) = 8 / 8
   - Data Structures > Foreign Action Screen (2026-12-27) = 3 / 3
-  - Data Structures > Debate Screen (2026-12-26) = 15 / 15
-  - Data Structures > Workspace Specs = 24 / -
+  - Data Structures > Debate Screen (2026-12-26) = 16 / 16
+  - Data Structures > Workspace Specs = 25 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Localization (2026-12-29) = 3 / 3
