@@ -435,7 +435,7 @@ Code: per-rule notes
   - Data Structures > Negotiation Screen (2026-12-25) = 8 / 8
   - Data Structures > Foreign Action Screen (2026-12-27) = 3 / 3
   - Data Structures > Debate Screen (2026-12-26) = 16 / 16
-  - Data Structures > Workspace Specs = 25 / -
+  - Data Structures > Workspace Specs = 26 / -
   - Data Structures > Docked Detail Panel (live from owning module) = 2 / -
   - Data Structures > Debug Mode = 1 / -
   - Data Structures > Localization (2026-12-29) = 3 / 3
