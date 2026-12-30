@@ -5,7 +5,7 @@ import { estateParts, resolveEntry } from '../kernel/scope.js'
 import { scopeCtx } from '../modules/administration/module.js'
 import { lawSubject } from '../modules/administration/assembly.js'
 import { SEAT, claimsAssembly, hasAssembly, lawSize, seatBinding, seatDomains } from '../modules/polity/say.js'
-import { lordsOf, serfsOf, standingSuzerain, suzerainsOf } from '../modules/polity/standIn.js'
+import { STATE, lordShares, lordsOf, serfsOf, standingSuzerain, suzerainsOf } from '../modules/polity/standIn.js'
 import { netPosition } from '../modules/polity/demotion.js'
 import { convergenceCandidates } from '../modules/polity/convergence.js'
 import { retinueScalar } from '../modules/war/internal.js'
@@ -39,6 +39,8 @@ function lawFacts(ctx, country, keys, all, scope) {
     labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
     lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
     suzerain: standingSuzerain(ctx, country, scope), pairs: Object.fromEntries([...new Set(ownCells(ctx, country).flatMap(k => estateParts(parseCellKey(k).estate)))].sort().map(e => { const lords = keys.map(k => lordsOf(ctx, k, e)); return [e, { lords: people(ctx, [...new Set(lords.flat())]), served: people(ctx, keys.filter((k, i) => lords[i].length)) }] })),
+    /** Who gets which part of what these people do under Corvee when the law names `named`: {estate | 'state': 0..1}, by the political Weight in each Region, averaged over the people. */
+    split: named => { const all = people(ctx, keys) || 1, out = {}, add = (id, x, k) => { if (x > 0) out[id] = (out[id] ?? 0) + x * C[k].population / all }; for (const k of keys) { const s = lordShares(ctx, k, named); for (const p of s.parts) add(p.estate, p.share, k); add(STATE, s.state, k) } return out },
     suzerains: people(ctx, keys.filter(k => serfsOf(ctx, k).length)), serfs: people(ctx, keys.filter(k => suzerainsOf(ctx, k).length && !serfsOf(ctx, k).length)),
     neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))),
     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }

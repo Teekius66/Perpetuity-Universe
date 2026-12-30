@@ -1,6 +1,6 @@
 // Council seats, assemblies, laws under consideration and the strength of a Veto (kb administration: Assemblies and laws under consideration; internal politics: Council seats, Vetoes and assemblies; designer 2026-12-28). On the demo package.
 import test from 'node:test'
-import { mobilizationPlan, standingShare } from '../src/modules/war/mobilization.js'
+import { generation, mobilizationPlan, standingShare } from '../src/modules/war/mobilization.js'
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import { EngineClient } from '../src/client/engineClient.js'
@@ -13,7 +13,7 @@ import { editOf } from '../src/client/measureEdit.js'
 import { DOMAINS, upgradeLaw, upgradeRules, vetoLevel } from '../src/modules/polity/say.js'
 import { demandsOf } from '../src/client/usualDemands.js'
 import { parseCellKey } from '../src/kernel/ids.js'
-import { serfsOf } from '../src/modules/polity/standIn.js'
+import { serfShare, serfsOf } from '../src/modules/polity/standIn.js'
 import { applyLawEntries } from '../src/modules/polity/remaining.js'
 import { retargetLaws } from '../src/modules/worldmap/reorg.js'
 
@@ -232,6 +232,19 @@ test('a Veto over Military keeps only the refusing cell and those who owe it Cor
   const f = await start('strong', 'nobility'); await f.c.submit({ ...mob, forceThroughControl: true }); await f.c.endTurn(); assert.ok(f.all.every(k => armed(f.c).has(k)), 'forced: everybody'); assert.ok(f.lords.some(k => mods(f.c, k, 'veto.') > 0))
   const one = await start('strong', 'nobility'), ask = key => { const { nation, estate, region } = parseCellKey(key); return one.c.query('preview', { order: { ...mob, params: { scope: { kind: 'cell', nation, estate, region } } } }) }, serf = serfsOf(one.c.viewCtx(), one.lords[0]).find(k => one.all.includes(k))
   assert.equal((await ask(serf)).blocked, true, 'a suzerain refuses for its serf'); assert.equal((await ask(one.all.find(k => k.includes('|peasants|') && !k.endsWith(`|${one.r1}`)))).blocked, false)
+})
+
+test('a Veto over Military of one of several suzerains keeps only its share of the serfs at home; repeated orders do not wear it down', async () => {
+  const c = await noVeto(), mob = { actor: gov, type: 'mobilize', params: { scope: { kind: 'empire' } } }; delete law(c).assemblies; delete law(c).rights.CouncilNational; for (const w of Object.values(c.state.economy.warehouses)) w.stock['Cold Weapons'] = 1e6
+  law(c).duties.Levy = entry(EMPIRE, 0.6); law(c).duties.Corvee = entry(PEASANTS, 0.3, { suzerain: ['nobility', 'state'] }); law(c).rights['Veto.retinue'] = entry({ kind: 'estate', estate: 'nobility' }, 'strong'); c.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(c)
+  const pv = await c.query('preview', { order: mob }), part = Object.entries(pv.leftShare), ctx = c.viewCtx(); assert.equal(pv.blocked, false); assert.ok(part.length)
+  for (const [k, x] of part) { assert.ok(k.includes('|peasants|') && x > 0 && x < 1); assert.ok(Math.abs(x - pv.holders.reduce((s, h) => s + serfShare(ctx, h, k), 0)) < 1e-9) }
+  const [big, held] = part.sort((a, b) => c.state.polity.cells[b[0]].population - c.state.polity.cells[a[0]].population)[0], men = o => Object.values(o).reduce((s, n) => s + n, 0), whole = men(generation(ctx, big)), left = men(generation(ctx, big, undefined, undefined, held)); assert.ok(left > 0 && left < whole)
+  const x = await noVeto(); delete law(x).assemblies; delete law(x).rights.CouncilNational; for (const w of Object.values(x.state.economy.warehouses)) w.stock['Cold Weapons'] = 1e6
+  law(x).duties.Corvee = entry(PEASANTS, 0.3, { suzerain: ['nobility', 'state'] }); law(x).rights['Veto.retinue'] = entry({ kind: 'estate', estate: 'nobility' }, 'strong'); x.ruleset.tuning['stance.approve'] = { value: 10 }; fresh(x)
+  const cell = x.state.polity.cells[big], pool = Object.keys(generation(ctx, big))[0], was = cell.labourCommitted[pool] ?? 0, all = Math.floor(cell.labour[pool] - was); await x.submit({ actor: gov, type: 'fieldUnits', params: { originCell: big, composition: { [pool]: all } } }); await x.endTurn()
+  const got = (x.state.polity.cells[big].labourCommitted[pool] ?? 0) - was; assert.ok(got > 0 && got < all, `${got} of ${all}`)
+  const sent = () => Object.values(c.state.war.units).filter(u => u.originCell === big).reduce((s, u) => s + u.n, 0), had = sent(); await c.submit(mob); await c.endTurn(); const first = sent() - had; assert.ok(first > 0 && first < whole); await c.submit(mob); await c.endTurn(); assert.ok(sent() - had < first + 0.2 * (whole - first) + 3)
 })
 
 test('the share of standing troops: those who refuse keep the share they had, others in the Region do not', async () => {

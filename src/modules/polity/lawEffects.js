@@ -86,7 +86,7 @@ export function listFault(ruleset, e) {
   const names = (l, all) => Array.isArray(l) && l.length > 0 && l.every(x => all.includes(x))
   if (e.goods !== undefined && !(((e.kind === 'rights' && e.id === 'TariffExemption') || (e.kind === 'duties' && e.id === 'Requisition')) && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs, to requisition or to skilled work for the state, and must be known goods, at least one'
   if (e.pools !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && names(e.pools, workPools(ruleset)))) return 'pools belong to forced labour and must be known pools of work, at least one'
-  if (e.suzerain !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && (e.suzerain === null || typeof e.suzerain === 'string'))) return 'a suzerain belongs to forced labour and is an estate or nobody'
+  if (e.suzerain !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && (e.suzerain === null || typeof e.suzerain === 'string' || (Array.isArray(e.suzerain) && e.suzerain.length > 0 && e.suzerain.every(x => typeof x === 'string'))))) return 'suzerains belong to forced labour and are estates, the state or nobody'
   if (e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && !e.value.every(p => skilledPools(ruleset).includes(p))) return 'unknown skilled trade'
   return null }
 

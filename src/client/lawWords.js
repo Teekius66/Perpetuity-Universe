@@ -34,7 +34,7 @@ export const DUTY = {
   Requisition: { name: 'Requisition', doc: 'The Government takes this share of the goods you choose by force, in war and in peace. They go into your stock, and you use them as you like: for your armies, for grants or for sale. Requisitions of several laws add up.' },
   Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
   SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of the goods you choose goes from their workshops into your stock, unpaid, before anything is sold.' },
-  Corvee: { name: 'Corvee', doc: 'This share of the labour pools you choose works unpaid: for the suzerain you name, or for the country, on roads, depots and ruined fortresses.' },
+  Corvee: { name: 'Corvee', doc: "This share of the labour pools you choose works unpaid: for the suzerains you name. The state's part goes into roads, depots and ruined fortresses." },
   RoadWork: { name: 'Road building', doc: 'This share of all their work, except soldiers, builds roads in their region, unpaid. A suzerain does not change that.' },
   Hospitality: { name: 'Housing officials and troops', doc: 'They feed your troops who stand in their region: up to 30% of what an army needs, at their own cost.' },
   LoyaltyOath: { name: 'Oath of loyalty', doc: 'They obey more of their own will, but every disappointment grows larger.' },
@@ -54,5 +54,5 @@ export const POLICY = [
   { v: 'language_policy', l: 'One official language', doc: 'They become like you faster, and their identity suffers a little.' },
   { v: 'suppress', l: 'Suppress', doc: 'They become like you fastest, and their identity suffers much.' },
 ]
-/** The value of the law window that holds the suzerain of a Corvee, and its choice for none. */
-export const LORD = 'lord.Corvee', NOBODY = 'none'
+/** The value of the law window that holds the suzerains of a Corvee, joined by commas; `CROWN` = the state (as `STATE` in polity/standIn.js). */
+export const LORD = 'lord.Corvee', CROWN = 'state'

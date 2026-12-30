@@ -52,12 +52,13 @@ export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(
 export function gate(ctx, a) {
   const g = gateWhole(ctx, a); if (!g.blocked || g.foreign?.length) return g
   const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (!parts.length) return g      // `gateParts` = the parts (cells of a call to arms, provinces of a transfer) of an act that can be carried out for one and not for another: a Veto stops it only where it is enforced (designer 2026-12-29)
-  const by = parts.map(part => [part, gateWhole(ctx, {...a, within: part})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
+  const by = parts.map(part => [part, gateWhole(ctx, {...a, within: part})]), left = by.filter(([, p]) => p.blocked), held = ctx.registry.get(a.type).gateShare      // `gateShare(ctx, a, part, holders)` = how much of a part (0..1) those who refuse can keep back
+  const share = held ? Object.fromEntries(left.map(([part, p]) => [part, p.foreign?.length ? 1 : held(ctx, a, part, p.holders)]).filter(([, x]) => x < 1 - 1e-9)) : {}, some = Object.keys(share).length > 0; if (left.length === parts.length && !some) return g
   if (!left.length) return {blocked: false, verdicts: g.verdicts, weak: [], strong: []}
-  return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([part]) => part), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
+  return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([part]) => part), ...(some ? {leftShare: share} : {}), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
 }
-/** The act as it is carried out: without the parts for which a Veto stopped it. */
-export const spared = (a, g) => (g.leftOut?.length ? {...a, params: {...a.params, except: g.leftOut}} : a)
+/** The act as it is carried out: without the parts for which a Veto stopped it (`except`); `exceptPart` = {part: share kept back} where that is only a share. */
+export const spared = (a, g) => (g.leftOut?.length ? {...a, params: {...a.params, except: g.leftOut.filter(k => !(k in (g.leftShare ?? {}))), ...(g.leftShare ? {exceptPart: g.leftShare} : {})}} : a)
 function gateWhole(ctx, a) {
   const domains = domainsOfAct(ctx, a)
   if (domains.length <= 1) return gateOn(ctx, a, domains[0] ?? null)

@@ -9,7 +9,7 @@ import { upgradeLaw } from '../src/modules/polity/say.js'
 import { lawImpact } from '../src/modules/polity/remaining.js'
 import { parseCellKey } from '../src/kernel/ids.js'
 import { dutyDelivered, workPools, workersOf } from '../src/modules/polity/lawEffects.js'
-import { bonds, lordsOf, passAmounts, passOn, regionLoads, serfsOf, standingSuzerain, suzerainsOf, taken, workTaken } from '../src/modules/polity/standIn.js'
+import { bonds, lordShares, lordsNamed, lordsOf, owesState, passAmounts, passOn, regionLoads, serfShare, serfsOf, standingSuzerain, suzerainsOf, taken, workTaken } from '../src/modules/polity/standIn.js'
 import { demobilizable, mobilizationPlan, standIns, underArms } from '../src/modules/war/mobilization.js'
 
 const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), rules = await readJson('data/ruleset.json')
@@ -106,4 +106,35 @@ test('pairs: the law keeps its suzerain when an act names none, and older laws g
   assert.deepEqual(law.duties.Corvee.map(e => e.suzerain), ['overlords', 'nobility', 'nobility']); assert.equal(upgradeLaw({ duties: { Corvee: [on(SERFS, 0.2)] } }).duties.Corvee[0].suzerain, null)
   assert.deepEqual(upgradeLaw({ rights: { LocalJurisdiction: [on(at('overlords')), on(at('clergy', 'r2'))] }, duties: { Corvee: [on(at('peasants', 'r1'), 0.2), on(at('peasants', 'r2'), 0.5)] } }).duties.Corvee.map(e => e.suzerain), ['overlords', 'clergy'])
   law.rights.LocalJurisdiction = []; assert.equal(upgradeLaw(law).duties.Corvee[0].suzerain, 'overlords')      // a law that has its suzerain keeps it
+})
+
+// ---- Several suzerains (designer, 2026-12-30)
+const ALL = ['burghers', 'nobility', 'state'], many = list => [corvee(0.5, list)]
+test('several suzerains: the shares follow the political Weight in the Region and make one whole; the state counts by its Control', async () => {
+  const { c, keys } = await game(many(ALL)), ctx = c.viewCtx(), w = ks => sum(ks.map(k => ctx.derive.polity.weight(k))); let both = 0
+  for (const k of keys.filter(k => estate(k) === 'peasants')) { const S = lordShares(ctx, k, ALL), at = keys.filter(x => parseCellKey(x).region === parseCellKey(k).region); near(sum(S.parts.map(p => p.share)) + S.state, 1)
+    if (S.parts.length) near(S.state, sum(at.map(x => ctx.derive.polity.weight(x) * ctx.derive.polity.compliance(x).involuntary)) / (w(S.parts.flatMap(p => p.lords)) + sum(at.map(x => ctx.derive.polity.weight(x) * ctx.derive.polity.compliance(x).involuntary))))
+    if (S.parts.length === 2) { both++; near(S.parts[0].share / S.parts[1].share, w(S.parts[0].lords) / w(S.parts[1].lords)) } }
+  assert.ok(both > 0 || keys.every(k => estate(k) !== 'burghers')); assert.deepEqual(lordShares(ctx, keys.find(k => estate(k) === 'nobility'), ['nobility']).parts, [], 'nobody is the serf of his own estate')
+})
+test('several suzerains: the lookup shares a serf out, each cell its part, and the state keeps the rest', async () => {
+  const { c, keys } = await game(many(['nobility', 'state'])), ctx = c.viewCtx(), serfs = keys.filter(k => suzerainsOf(ctx, k).length); assert.ok(serfs.length)
+  for (const k of serfs) { const S = lordShares(ctx, k, ['nobility', 'state']); assert.ok(owesState(ctx, k)); near(sum(suzerainsOf(ctx, k).map(l => serfShare(ctx, l, k))) + S.state, 1); for (const l of suzerainsOf(ctx, k)) assert.ok(serfsOf(ctx, l).includes(k)) }
+})
+test('several suzerains: nothing is lost, the suzerains earn their share and the state builds with its own', async () => {
+  const run = async s => { const g = await game([corvee(0.5, s)], 1), T = g.c.state.economy.lastTrade.duty; return x => sum(g.keys.map(k => T[k]?.[x] ?? 0)) }, one = await run('nobility'), two = await run(['nobility', 'state']), none = await run(null)
+  assert.ok(two('court') > 0 && two('court') < one('court')); assert.ok(two('works') > one('works') && two('works') < none('works')); near(two('court') + two('unpaid'), one('court') + one('unpaid'), 0.02)
+})
+test('several suzerains: each passes on only up to its share, and nobody gives more than he has', async () => {
+  const { c, keys } = await game([corvee(0.5, ['burghers', 'nobility']), ['duties', 'RoadWork', [LORDS, 1], [{ kind: 'estate', estate: 'burghers' }, 1], [SERFS, 0.6]]]), ctx = c.viewCtx()
+  for (const r of new Set(keys.map(k => parseCellKey(k).region))) { const L = regionLoads(ctx, r); for (const [k, l] of L) { assert.ok(l.corvee >= -1e-9 && l.owed.every(o => o.part >= -1e-9)); assert.ok(sum(l.owed.map(o => o.part)) <= l.corvee + 1e-9)
+      if (estate(k) === 'peasants') { assert.ok(l.lent <= 0.5 * dutyDelivered(ctx, k, 'RoadWork') + 1e-9); near(l.corvee + l.lent + l.works, dutyDelivered(ctx, k, 'Corvee')) } }
+    const at = keys.filter(k => parseCellKey(k).region === r), owes = k => (estate(k) === 'peasants' ? 6 : 10), out = passAmounts(ctx, r, at, owes, () => 10); if (!out) continue
+    near(sum(at.map(k => out.get(k) ?? owes(k))), sum(at.map(owes))); for (const k of at) assert.ok((out.get(k) ?? owes(k)) <= 10 + 1e-9) }
+})
+test('several suzerains: one spelling for one choice; the law stores it and refuses nonsense', async () => {
+  assert.equal(lordsNamed(['state']), null); assert.equal(lordsNamed([]), null); assert.equal(lordsNamed(['nobility']), 'nobility'); assert.deepEqual(lordsNamed(['state', 'nobility', 'state']), ['nobility', 'state'])
+  const { c, me } = await game([]), t = c.registry.get('reformRightsDuties'), order = suzerain => ({ actor: { kind: 'government', country: me }, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Corvee', scope: SERFS, value: 0.3, suzerain }] } }), ctx = c.viewCtx()
+  assert.equal(t.validate(ctx, order(['nobility', 'state'])).ok, true); assert.equal(t.validate(ctx, order([])).ok, false); assert.equal(t.validate(ctx, order([1])).ok, false)
+  t.apply(ctx, order(['state', 'nobility'])); assert.deepEqual(ctx.state.polity.law[me].duties.Corvee[0].suzerain, ['nobility', 'state']); assert.deepEqual(standingSuzerain(ctx, me, SERFS), ['nobility', 'state'])
 })

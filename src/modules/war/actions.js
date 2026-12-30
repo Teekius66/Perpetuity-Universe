@@ -5,7 +5,7 @@ import { atWar, armyStrength, logScore } from './step.js'
 import { regionStock, takeRegionStock } from './stock.js'
 import { isFieldable, needsWeapons } from './pools.js'
 import { registerInternalActions } from './internal.js'
-import { registerMobilizationActions, speaksFor } from './mobilization.js'
+import { heldBack, registerMobilizationActions, speaksFor } from './mobilization.js'
 import { armorParamOk, registerArmorActions } from './armor.js'
 import { registerTemplateActions, getTemplate, autoSort } from './templates.js'
 import { registerFormationActions } from './formation.js'
@@ -29,7 +29,7 @@ export function registerWarActions(reg) {
     validate: (ctx, a) => (!ctx.state.countries[a.actor.country]?.isPlayer && ctx.state.war.armies[a.params?.armyId]?.owner === a.actor.country && STANCES[a.params.stance] && DETACHMENTS.includes(a.params.detachment) ? { ok: true } : { ok: false, reasons: ['bad stance order'] }),
     apply: (ctx, a) => { const ar = ctx.state.war.armies[a.params.armyId]; if (!ar) return
       for (const id of ar.units) { const u = ctx.state.war.units[id]; if ((u.detachment ?? 'center') === a.params.detachment) u.stance = a.params.stance } } })
-  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: (ctx, a, key) => speaksFor(ctx, key, String(a.params?.originCell)), defaultVisibility: 'public', costs: () => [],
+  reg.register({ id: 'fieldUnits', module: 'war', class: 'commitment', gateDomain: () => 'retinue', gateFilter: (ctx, a, key) => speaksFor(ctx, key, String(a.params?.originCell)), gateParts: (ctx, a) => [String(a.params?.originCell)], gateShare: heldBack, defaultVisibility: 'public', costs: () => [],
     validate: (ctx, a) => { const c = cell(ctx, a.params.originCell), comp = a.params.composition ?? {}; if (!c || ownerOfCell(ctx, c.key) !== a.actor.country) return { ok: false, reasons: ['origin cell must belong to the Country'] }
       for (const [pool, n] of Object.entries(comp)) { if (!isFieldable(ctx.ruleset.pools[pool])) return { ok: false, reasons: [`${pool} is not an army pool`] }
         if ((c.labour[pool] ?? 0) - (c.labourCommitted[pool] ?? 0) < n) return { ok: false, reasons: [`not enough ${pool} labour`] } }
@@ -42,9 +42,11 @@ export function registerWarActions(reg) {
       if (regionStock(ctx, c.region, 'Cold Weapons') < sum(Object.entries(comp).filter(([p]) => needsWeapons(ctx.ruleset.pools[p])).map(([, n]) => n)) * ctx.T('war.field.goodsPerMan')) return { ok: false, reasons: ['not enough Cold Weapons in the recruiting Region'] }
       return { ok: true } },
     impact: () => ({ cost: 0.05, relief: 0 }),
-    apply: (ctx, a) => { const c = cell(ctx, a.params.originCell), men = sum(Object.values(a.params.composition)); takeRegionStock(ctx, c.region, 'Cold Weapons', sum(Object.entries(a.params.composition).filter(([p]) => needsWeapons(ctx.ruleset.pools[p])).map(([, n]) => n)) * ctx.T('war.field.goodsPerMan'))
+    apply: (ctx, a) => { const c = cell(ctx, a.params.originCell), held = a.params.exceptPart?.[c.key] ?? 0      // the share of a serf whose suzerain refuses: so much of each pool stays at home
+      const comp = Object.fromEntries(Object.entries(a.params.composition).map(([pool, n]) => [pool, held ? Math.min(n, Math.max(0, Math.floor((c.labour[pool] ?? 0) * (1 - held)) - (c.labourCommitted[pool] ?? 0))) : n]).filter(([, n]) => n > 0)), men = sum(Object.values(comp)); if (!(men > 0)) return
+      takeRegionStock(ctx, c.region, 'Cold Weapons', sum(Object.entries(comp).filter(([p]) => needsWeapons(ctx.ruleset.pools[p])).map(([, n]) => n)) * ctx.T('war.field.goodsPerMan'))
       const start = a.params.at ?? ctx.derive.worldmap.regionProvinces(c.region).sort((x, y) => ctx.derive.worldmap.presence(y, c.nation) - ctx.derive.worldmap.presence(x, c.nation))[0], id = ctx.nextId('a'), units = []
-      for (const [pool, n] of Object.entries(a.params.composition)) { const uid = ctx.nextId('u'); c.labourCommitted[pool] = (c.labourCommitted[pool] ?? 0) + n
+      for (const [pool, n] of Object.entries(comp)) { const uid = ctx.nextId('u'); c.labourCommitted[pool] = (c.labourCommitted[pool] ?? 0) + n
         ctx.state.war.units[uid] = { id: uid, army: id, originCell: c.key, pool, n, mustered: n, armorInvested: a.params.armor ?? 0, cohesion: 0.7, supply: 1, wounded: [] }; units.push(uid) }
       ctx.state.war.armies[id] = { id, owner: a.actor.country, units, position: start, prev: start, destination: null, path: [], tactic: 'balanced', stance: 'hold', traits: [] }
       if (a.params.templateId !== undefined) autoSort(ctx, ctx.state.war.armies[id], getTemplate(ctx, a.actor.country, a.params.templateId)) } })
