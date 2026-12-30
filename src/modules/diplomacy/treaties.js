@@ -9,6 +9,7 @@ import { reputation, addReputation, grantCB, grantsOver, axisGrants, applyOverre
 import { ceilingCut, hasCeiling } from './tradeActs.js'
 import { jointVetoes, confederationValue, dutiesTo } from './confederation.js'
 import { actConsent, actWorth, threatWorth } from './actTerms.js'
+import { consentTo, askConsent } from './consent.js'
 import { mergerTreatyValue, mergerCheck, executeMerger, lesserOf } from './merger.js'
 const W = ctx => ctx.state.war
 
@@ -54,10 +55,11 @@ export function ratify(ctx, p) {
   if (!isCountry(ctx, p.to)) return { ok: true }                                                                       // a rebel bloc accepts a Guarantee / grant: no Veto holders, no government to consult
   if (!p.accepted && !ctx.state.countries[p.to].isPlayer) {                                                             // AI Government decides at once; a player's recipient answers with answerProposal
     if (!approves(stance(p.to, p, ctx, treatyStanceFns(ctx, p)), ctx)) return { ok: false, reason: 'government declined' } }
+  const consent = consentTo(ctx, p); if (!consent.ok) return { ok: false, reason: consent.reason }                              // its overlord and confederates have a say in a new Dependency or Confederation
   const holders = ctx.module('polity').gateHolders(ctx, { kind: 'government', country: p.to }, 'treaty'), a = { id: p.id, type: 'ratifyTreaty', actor: { kind: 'government', country: p.to }, params: p }
   const polity = ctx.module('polity'), yes = c => approves(stance(c, a, ctx, polity.stanceFns(ctx, 'ratifyTreaty')), ctx), verdicts = holders.map(cell => ({ cell, yes: yes(cell) }))
   const refusers = polity.blockers ? polity.blockers(ctx, 'treaty', verdicts, yes, ctx.module('administration')?.votersFor?.(ctx, a, 'treaty') ?? null) : verdicts.filter(v => !v.yes).map(v => v.cell); if (refusers.length) return { ok: false, reason: 'treaty Veto holders refused', holders: refusers }
-  return { ok: true } }
+  return { ok: true, waits: consent.waits } }
 
 /** A Fortification Demand in `dismantle` mode takes down the target's fortresses in the named Regions (or everywhere). Ban-new-construction is read by war `buildFortress` through `fortificationBanned`. */
 function dismantleForts(ctx, t) {
@@ -72,6 +74,7 @@ const BONDS = ['Dependency', 'Confederation']
 export const excludes = (x, y) => BONDS.includes(x.kind) && BONDS.includes(y.kind) && x.kind !== y.kind
 function supersede(ctx, t) {
   if (BONDS.includes(t.kind)) { const pair = new Set(partiesOf(t)); for (const o of treatiesOf(ctx)) if (excludes(o, t) && partiesOf(o).every(c => pair.has(c))) o.status = 'replaced' }
+  if (t.kind === 'Dependency') for (const o of treatiesOf(ctx)) if (o.kind === 'Dependency' && o.subject === t.subject && o.overlord !== t.overlord) o.status = 'replaced'      // one overlord at a time: the former one agreed, or the Country was beaten
   const ladder = t.kind === 'Alliance' && LADDER.includes(t.tier); if (!ladder && !['Cooperation', 'Confederation'].includes(t.kind)) return null
   const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? [], ...(x.kind === 'Confederation' ? [x.spheres ?? [], x.duties ?? []] : [])])
   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))
@@ -100,6 +103,7 @@ function signProposals(ctx) {
     if (p.status !== 'pending') continue
     if (isCountry(ctx, p.to) && ctx.state.countries[p.to].isPlayer && !p.accepted) { if (ctx.state.meta.turn - p.turn < ctx.T('treaty.proposalTTL')) keep.push(p); continue }   // waits for the player's answer
     const r = ratify(ctx, p)
+    if (r.waits?.length) { askConsent(ctx, p, r.waits); keep.push(p); continue }
     if (r.ok) { const spec = { kind: p.kind, tier: p.tier, axes: p.axes, cooperation: p.cooperation, stripsCB: p.stripsCB, from: p.from, to: p.to, guarantor: p.guarantor, overlord: p.overlord, grantor: p.grantor, subject: p.subject, against: p.against, duration: p.duration, ...(p.kind === 'Confederation' ? { spheres: p.spheres, duties: p.duties } : {}) }
       if (p.kind === 'Merger') { executeMerger(ctx, { senior: p.senior, lesser: lesserOf(p) }); ctx._sign = new Map() }                           // not an enduring treaty: executes once and leaves a record (merger.js)
       else { if (p.kind === 'Alliance' && p.tier === 'Guarantee') spec.parties = [p.guarantor, p.guarantor === p.from ? p.to : p.from]

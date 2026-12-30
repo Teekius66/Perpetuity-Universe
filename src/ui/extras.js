@@ -40,6 +40,7 @@ export async function diploNews(app, turn) {
   for (const c of D.calls ?? []) { if (c.to === me && c.state === 'open') { const w = app.client.state.war.wars.find(x => x.id === c.war); news.push([`call:${c.id}`, 'Diplomacy', `${N(c.by)} calls you to its war with ${N(w?.a === c.by ? w?.b : w?.a)}`, c.by, 'War', { screen: ['war', c.id] }]) }
     if (c.by === me && c.state === 'joined') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} answered your call to war`, c.to, 'War'])
     if (c.by === me && c.state === 'refused') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} refused your call to war`, c.to, 'War']) }
+  for (const c of D.consents ?? []) if (c.to === me && c.answer === undefined) news.push([`consent:${c.id}`, 'Diplomacy', `${N(c.of)} asks for your consent to a treaty with ${N(c.with)}`, c.of, 'Negotiations', { screen: ['consents', c.id] }])
   for (const w of warNews(app.client.state, me)) news.push([w.key, 'Diplomacy', w.text, w.other, 'War', { kind: w.kind, place: w.place }])
   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
@@ -56,6 +57,7 @@ const SCREENS = {
     if (to.id ? n?.state !== 'open' : w ? w.ended || !w.active : !to.with) return false
     await openTalks(to); return true },
   war: async () => { app.ui.workspace = 'Diplomacy'; app.ui.tab.Diplomacy = 'War'; await renderAll(); return true },
+  consents: async () => { app.ui.workspace = 'Diplomacy'; app.ui.tab.Diplomacy = 'Negotiations'; await renderAll(); return true },
   debate: async key => { const d = app.client.state.polity.debate?.[key]; if (!d || d.decided || d.expired) return false
     await openDebateScreen(key); return true } }
 const openScreen = async ([name, arg]) => { for (const id of ['draft', 'modal']) document.getElementById(id).replaceChildren(); return SCREENS[name](arg) }

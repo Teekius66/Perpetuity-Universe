@@ -7,6 +7,7 @@ import { mergerCheck, mergerCellCost } from './merger.js'
 import { registerCovertActions } from './covert.js'
 import { registerNegotiationActions, offerToPlayer } from './negotiation.js'
 import { confederationFault, confKey, registerConfederationActions } from './confederation.js'
+import { consentTo, registerConsentActions } from './consent.js'
 import { registerWarCallActions } from './warCalls.js'
 import { registerTradeActions } from './tradeActs.js'
 const clampN = x => Math.min(1, Math.max(0, x))
@@ -20,6 +21,7 @@ export function registerDiplomacyActions(reg) {
   registerTradeActions(reg)
   registerConfederationActions(reg)
   registerWarCallActions(reg)
+  registerConsentActions(reg)
   reg.register({ id: 'proposeTreaty', module: 'diplomacy', class: 'event', gateDomain: () => 'treaty', defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: -1 },
     validate: (ctx, a) => { const p = a.params ?? {}, from = a.actor.country
       if (!KINDS.includes(p.kind) || p.kind === 'Sanction') return { ok: false, reasons: ['kind must be Dependency, Alliance, Confederation, Cooperation, Merger, MilitaryAccess or Demand (a Sanction is imposed)'] }
@@ -30,6 +32,7 @@ export function registerDiplomacyActions(reg) {
       if (p.kind === 'Alliance' && p.tier === 'Coalition' && !(isCountry(ctx, p.against) && ![from, p.to].includes(p.against))) return { ok: false, reasons: ['a Coalition needs a goal: a third Country it is against'] }
       if (p.kind === 'Dependency' && ![from, p.to].includes(p.overlord)) return { ok: false, reasons: ['overlord must be a party'] }
       const fault = p.kind === 'Confederation' && confederationFault(ctx, [from, p.to], p); if (fault) return { ok: false, reasons: [fault] }
+      const consent = consentTo(ctx, { ...p, from }); if (!consent.ok) return { ok: false, reasons: [consent.reason] }
       if (p.kind !== 'Demand' && ctx.state.war.wars.some(w => !w.ended && [w.a, w.b].includes(from) && [w.a, w.b].includes(p.to))) return { ok: false, reasons: ['you are at war: only a Peace Conference is possible'] }
       if (p.kind === 'MilitaryAccess' && ![from, p.to].includes(p.grantor)) return { ok: false, reasons: ['grantor must be a party'] }
       if (p.kind === 'Merger') { if (![from, p.to].includes(p.senior)) return { ok: false, reasons: ['the senior must be a party'] }

@@ -79,6 +79,7 @@ Code: `diplomacy/warCalls.js`; tests `tests/war_calls.test.js`.
 - `resolveCalls` runs in step 7 after `resolveProposals`; the player's call lapses after `treaty.proposalTTL`. Reputation reasons `refused-call`, `answered-call`. `aiCallOrders` is part of `aiRelationsOrders`.
 - Tuning `call.*`: `yes`, `opinion`, `odds`, `busy`, `attacked`, `refused`, `kept`, `every`, `tie.<bond>`.
 - Dependency and Confederation: `excludes` (`treaties.js`), used by `supersede` (status `'replaced'`) and `checkTerm`.
+- **Consent (2026-12-30)**, `diplomacy/consent.js`, tests `tests/treaty_consent.test.js`: `guardians(ctx, p)` → `[{to, of, with, bond}]`; `consentTo(ctx, p, forced)` → `{ok, reason?, waits}`, read by `checkTerm`, `proposeTreaty`, `ratify` (returns `waits`) and `concludePeace`; `forced` = `forcedBond` (a beaten side in a Peace Conference). A signed session or proposal with `waits` stays open; `askConsent` writes `diplomacy.consents = [{id, to, of, with, spec, turn, answer?}]`, order `answerConsent {id, accept}`, `expireConsents` in step 7. Tuning `consent.join`, `consent.release`, `consent.kept`. `supersede`: a Dependency replaces another one of the same subject.
 - `sendTerms` with `sign: false` in talks leaves the sender unsigned; without the field new terms are signed as before.
 
 ### Great-power backing (derived — replaces "Concert", 2026-11-03)

@@ -3225,6 +3225,18 @@
    "value": 0.2,
    "status": "placeholder"
   },
+  "consent.join": {
+   "value": -0.3,
+   "status": "placeholder"
+  },
+  "consent.release": {
+   "value": 1,
+   "status": "placeholder"
+  },
+  "consent.kept": {
+   "value": 5,
+   "status": "placeholder"
+  },
   "call.yes": {
    "value": 0.3,
    "status": "placeholder"

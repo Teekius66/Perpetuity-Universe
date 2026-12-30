@@ -17,6 +17,7 @@ import { priced } from './rivalry.js'
 import { actFault, actTarget, performAct } from './actTerms.js'
 import { confederationFault } from './confederation.js'
 import { alliesIn, obligatoryAsks, settleAllies, notePeaceFailed, clearPeaceFailed } from './alliedPeace.js'
+import { consentTo, askConsent } from './consent.js'
 import { mergerCheck, executeMerger, lesserOf } from './merger.js'
 
 export const NEG_DEFAULTS = { 'neg.walkoutGap': 2, 'neg.withdrawMark': 1, 'neg.threatMark': 0.5, 'neg.peace.relief': 0.2, 'neg.peace.cede': 0.3, 'neg.cedeDependent': 0.5 }
@@ -54,6 +55,14 @@ export const landOf = (ctx, party, other) => [party, ...treatiesOf(ctx).filter(t
 const giverOf = (n, s, by) => (s.onBehalf ? otherOf(n, by) : otherOf(n, s.recipient))
 const cedable = (ctx, n, s, by) => { return landOf(ctx, giverOf(n, s, by), s.recipient).includes(ctx.state.world.provinces[s.province]?.owner) }
 
+/** A beaten Country is made a dependency without anybody else being asked. */
+const forcedBond = (ctx, n, s) => isPeace(n) && [n.a, n.b].some(c => mustSign(ctx, n, c) && (s.kind !== 'Dependency' || s.overlord !== c))
+/** What the session still waits for before it can be concluded: the word of the player as overlord or confederate of a side. The question is put to it. */
+function awaitsConsent(ctx, n) {
+  let waits = false
+  if (!isInternal(n)) for (const t of tableOf(n)) { const p = asProposal(n, t), c = ['Dependency', 'Confederation'].includes(p.kind) ? consentTo(ctx, p, forcedBond(ctx, n, t.spec)) : null; if (c?.waits.length) { askConsent(ctx, p, c.waits); waits = true } }
+  return waits }
+
 /** Is this term acceptable on the table of `n` when put by `by`? (the proposeTreaty checks, plus the alliance chain and the duplicate rule; for a peace session Cede terms and the class) */
 export function checkTerm(ctx, n, by, spec) {
   const other = otherOf(n, by), s = spec, peace = isPeace(n)
@@ -79,6 +88,7 @@ export function checkTerm(ctx, n, by, spec) {
   if (s.kind === 'Alliance' && s.tier === 'Guarantee' && ![by, other].includes(s.guarantor)) return fail('the guarantor must be a party')
   if (s.kind === 'Dependency' && ![by, other].includes(s.overlord)) return fail('overlord must be a party')
   if (tableOf(n).some(t => excludes(t.spec, s))) return fail('a Dependency and a Confederation exclude each other: only one of them can be on the table')
+  if (['Dependency', 'Confederation'].includes(s.kind) && !isInternal(n)) { const c = consentTo(ctx, { ...s, from: by, to: other }, forcedBond(ctx, n, s)); if (!c.ok) return fail(c.reason) }
   if (s.kind === 'Merger') {
     if (![by, other].includes(s.senior)) return fail('the senior must be a party')
     if ((s.axes ?? []).length) return fail('a Merger carries no axes')
@@ -160,8 +170,8 @@ export const STALE_CEDE = 'the province no longer belongs to the ceding side'
  *  Cession re-check (2026-12-03): a Cede whose province no longer belongs to the ceding side is struck with its reason, the rest is installed. */
 function concludePeace(ctx, n) {
   const w = warOf(ctx, n), chosen = tableOf(n).filter(t => classOf(t) === 'obligatory' || n.optIn?.[t.id])
-  const stale = t => t.spec.kind === 'Cede' && !cedable(ctx, n, t.spec, t.by), taken = chosen.filter(t => !stale(t))
-  const result = tableOf(n).map(t => (taken.includes(t) ? { term: t.id, installed: true } : { term: t.id, installed: false, reason: chosen.includes(t) ? STALE_CEDE : 'optional term not accepted' }))
+  const stale = t => t.spec.kind === 'Cede' && !cedable(ctx, n, t.spec, t.by), refused = new Map(chosen.filter(t => ['Dependency', 'Confederation'].includes(t.spec.kind)).map(t => [t, consentTo(ctx, asProposal(n, t), forcedBond(ctx, n, t.spec)).reason]).filter(x => x[1])), taken = chosen.filter(t => !stale(t) && !refused.has(t))
+  const result = tableOf(n).map(t => (taken.includes(t) ? { term: t.id, installed: true } : { term: t.id, installed: false, reason: refused.get(t) ?? (chosen.includes(t) ? STALE_CEDE : 'optional term not accepted') }))
   for (const t of taken) if (!['Cede', 'Act'].includes(t.spec.kind)) enact(ctx, asProposal(n, t))
   const cede = peaceTerms(n, taken, ctx).cede, given = new Map(chosen.filter(t => t.spec.kind === 'Cede').map(t => [t.spec.province, t.spec.recipient])), asks = n.asks ?? {}
   ctx.services.war.enactPeace(w, { cede, treaties: [] })
@@ -219,7 +229,7 @@ export function resolveNegotiations(ctx) {
       if (ctx.state.countries[c]?.isPlayer || !canSign(n) || sat[s] < ctx.T('stance.approve')) continue
       if (isPeace(n) && ctx.state.countries[c] && hooks.vetoed(ctx, n, c, tableOf(n).filter(t => t.by !== c && classOf(t) === 'optional' && n.optIn?.[t.id]).map(t => t.id))) { theirs = 'their-veto'; continue }          // the war Veto holders refuse: no sign-off this turn
       if (isPeace(n) && !isInternal(n)) sign(ctx, n, c, Object.keys(n.optIn).filter(id => n.optIn[id])); else n.accepted[s] = true }
-    if (n.accepted.a && n.accepted.b && canSign(n)) (isInternal(n) ? concludeInternal : isPeace(n) ? concludePeace : conclude)(ctx, n)
+    if (n.accepted.a && n.accepted.b && canSign(n)) { if (awaitsConsent(ctx, n)) continue; (isInternal(n) ? concludeInternal : isPeace(n) ? concludePeace : conclude)(ctx, n) }
     else if (isPeace(n)) for (const s of ['a', 'b']) if (n.signedTurn?.[s] === turn && ctx.state.countries[n[s]]?.isPlayer && !mustSign(ctx, n, n[s])) notePeaceFailed(ctx, n.war, { side: n[s], why: theirs ?? 'unsigned' }) }          // signed this turn, and nothing came of it
   const closed = Object.values(all).filter(x => x.state !== 'open')
   for (const n of closed.slice(0, Math.max(0, closed.length - KEEP_CLOSED))) delete all[n.id] }                                  // insertion order = id order: the oldest go first

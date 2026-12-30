@@ -1,7 +1,7 @@
 // client/negotiationScreen.js — the read side of the Negotiation screen (ui__kb, Negotiation Screen): the talks with one Country, or the Peace Conference of one war, with the player's draft laid on the table and checked.
 // The draft is screen state; `bundleOf` turns it into the one order that is sent (`sendTerms`). Derived only; nothing here changes the game state.
 import { makeCtx, gate } from '../engine/engine.js'
-import { satisfaction, blocOf, enact, asProposal, peaceTerms, enactInternal, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
+import { satisfaction, blocOf, enact, asProposal, peaceTerms, enactInternal, isPeace, isInternal, tableOf, otherOf, sideOf, classOf, bundleSession, layBundle, wouldRatify, checkTerm, landOf, mustSign, MUST_SIGN, strongerParty, negKey } from '../modules/diplomacy/negotiation.js'
 import { alliedDemands, unmetAllies } from '../modules/diplomacy/alliedPeace.js'
 import { leverage, allianceBonus, reputation } from '../modules/diplomacy/readouts.js'
 import { onMap } from '../modules/countries/lifecycle.js'
@@ -144,10 +144,15 @@ export function talksDesk(client, { country: me, where, draft = blankTalks() }) 
 export function acceptState(client, { country: me, id }) {
   const ctx = client.viewCtx(), n = bundleSession(ctx, me, { id }).n, no = reason => ({ ok: false, reason, separate: [] }); if (!n) return no('These talks are over')
   if (n.accepted[sideOf(n, me)]) return no('You have signed already')
-  if (!isPeace(n)) { if (!tableOf(n).length) return no('there is nothing on the table to sign'); return tableOf(n).every(t => wouldRatify(ctx, n, me, t).ok) ? { ok: true, reason: null, separate: [] } : no('your estates veto it') }
+  if (!isPeace(n)) { if (!tableOf(n).length) return no('there is nothing on the table to sign'); const bad = tableOf(n).map(t => wouldRatify(ctx, n, me, t)).find(r => !r.ok); return !bad ? { ok: true, reason: null, separate: [] } : no(bad.reason === 'treaty Veto holders refused' ? 'your estates veto it' : bad.reason) }
   if (gate(ctx, { id: 'draft', actor: { kind: 'government', country: me }, type: 'sendTerms', params: { id, sign: true } }).blocked) return no('your estates veto signing')
   const given = new Map(tableOf(n).filter(t => t.spec.kind === 'Cede').map(t => [t.spec.province, t.spec.recipient]))
   return { ok: true, reason: null, separate: unmetAllies(ctx, Object.fromEntries(asksOf(ctx, n, me).map(x => [x.country, x.demands.filter(s => s.class === 'obligatory').map(s => s.province)])), given) } }
+
+/** Can `me` leave the session `id` from its row? {ok, reason, mark}: `mark` = the other side will think worse of `me`, the stronger one. */
+export function leaveState(client, { country: me, id }) {
+  const ctx = client.viewCtx(), n = bundleSession(ctx, me, { id }).n; if (!n) return { ok: false, reason: 'These talks are over', mark: false }
+  return mustSign(ctx, n, me) ? { ok: false, reason: MUST_SIGN, mark: false } : { ok: true, reason: null, mark: !isInternal(n) && strongerParty(ctx, me, otherOf(n, me)) === me } }
 
 /** One simulated turn with and without the drafted table (both with no orders of the player): figures of both sides, and what they trade with each other (`between`: worth of the goods, tariffs paid to either Government). Slow: a whole turn twice. */
 export function negotiationOutlook(client, { country: me, where, draft }) {

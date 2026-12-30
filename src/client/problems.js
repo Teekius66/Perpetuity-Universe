@@ -1,6 +1,7 @@
 // client/problems.js — what waits for a decision of the player's Country, for the button "Session" in the top bar (ui__kb, Shell: NextProblem). Derived only.
 import { isPeace, otherOf, sideOf } from '../modules/diplomacy/negotiation.js'
 import { answeredByPlayer, debateGroups, lawFails, topicName } from './debateScreen.js'
+import { openConsents } from '../modules/diplomacy/consent.js'
 import { bodyName } from './lawWords.js'
 import { namer } from './negotiationScreen.js'
 
@@ -10,7 +11,10 @@ export const answeredThisTurn = (client, me, n) => sentBy(client, me).some(o => 
 /** Is an answer to the offer `id` among them? */
 export const offerAnswered = (client, me, id) => sentBy(client, me).some(o => o.type === 'answerProposal' && o.params.id === id)
 
-/** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key] | ['war', call id].
+/** The answer among them to the question of consent `id`, or undefined. */
+export const consentAnswered = (client, me, id) => sentBy(client, me).find(o => o.type === 'answerConsent' && o.params.id === id)
+
+/** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key] | ['war', call id] | ['consents', question id].
  *  Peace Conferences and talks where the other side has put something and you have neither signed nor sent an answer this turn (an empty table is left out), offers made outside the talks, and debates on a Question that has no draft saved with the button and no accepted package yet. One package answers every debate with its deadline, also one that joined it later (designer 2026-12-29). Last come your own laws in debate that would fail if the vote were taken now; they are new every turn (designer 2026-12-29).
  *  A problem stays until it is decided: looking at it changes nothing here. `words(act)` = a law in words. */
 export function problemsOf(client, me, words = a => a.type) {
@@ -21,6 +25,7 @@ export function problemsOf(client, me, words = a => a.type) {
   for (const n of open.filter(n => !isPeace(n))) out.push({ key: key(n), text: `Negotiation with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
   for (const p of D.proposals ?? []) if (p.status === 'pending' && p.to === me && !offerAnswered(client, me, p.id)) out.push({ key: `offer:${p.id}`, text: `Offer from ${N(p.from)}`, screen: ['talks', { with: p.from }] })
   for (const c of D.calls ?? []) if (c.state === 'open' && c.to === me && c.answer === undefined && !sentBy(client, me).some(o => o.type === 'answerCall' && o.params.id === c.id)) out.push({ key: `call:${c.id}`, text: `Call to war from ${N(c.by)}`, screen: ['war', c.id] })
+  for (const c of openConsents(client.viewCtx(), me)) if (!consentAnswered(client, me, c.id)) out.push({ key: `consent:${c.id}`, text: `Your consent is asked by ${N(c.of)}`, screen: ['consents', c.id] })
   for (const g of debateGroups(client, me)) { const fresh = g.issues.filter(q => !q.law); if (!fresh.length || fresh.some(q => answeredByPlayer(client, q.key, me))) continue
     out.push({ key: `debate:${fresh[0].key}`, text: `Question: ${[...new Set(fresh.map(q => topicName(q.need)))].join(', ')}`, screen: ['debate', fresh[0].key] }) }
   for (const q of debateGroups(client, me).flatMap(g => g.issues)) if (q.law && lawFails(client, me, q.key)) { const d = S.polity.debate[q.key]

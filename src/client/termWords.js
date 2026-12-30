@@ -96,6 +96,7 @@ export function orderText(a, N, D = {}) {
     case 'callToWar': return `Call ${N(p.target)} to your war with ${foeOf(p, me, N)}`
     case 'interveneInWar': return `Intervene in the war of ${N(p.target)} with ${foeOf(p, p.target, N)}`
     case 'answerCall': { const c = (D.calls ?? []).find(x => x.id === p.id), by = c ? N(c.by) : 'an ally'; return p.accept ? `Join the war of ${by}` : `Refuse the call to war of ${by}` }
+    case 'answerConsent': { const c = (D.consents ?? []).find(x => x.id === p.id); return !c ? 'Answer a question of consent' : p.accept ? `Agree to the treaty of ${N(c.of)} with ${N(c.with)}` : `Refuse the treaty of ${N(c.of)} with ${N(c.with)}` }
     case 'declareWar': return `Declare war on ${N(p.target)}`
     default: return null } }
 const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
