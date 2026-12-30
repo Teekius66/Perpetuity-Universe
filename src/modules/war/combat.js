@@ -70,6 +70,7 @@ export function fight(ctx, A, D, province) {
   return { winner, score, log, missed, rout: agg < ctx.T('war.rout.threshold'), rounds: [skirmish, melee, rout], field: film.done() } }
 /** What each detachment did, phase by phase, for the battle report screen (kb Battle Report: Timeline). Reads the units, changes nothing.
  *  `done()` -> {A, D: [{d, tactic, stance, depth, missed, pools}], phases: [{step, A, D: [{d, men, strength, cohesion, lost, dealt, foe, charge}]}]}: the deployment, then the state after every phase.
+ *  Every entry of a phase has `parts` = the same figures for each troop type inside the detachment: [{pool, stance, men, strength, cohesion, lost, dealt, foe: {d, pool}, charge}].
  *  strength = men x cohesion x what supply leaves of them in battle (half at no supply at all); `foe` = the enemy detachment it hit hardest; men caught in the pursuit are shared among the winners by their numbers. */
 function record(ctx, armies, missed) {
   const U = ctx.state.war.units, side = {}, start = {}, hits = [], charging = new Set()
@@ -84,10 +85,11 @@ function record(ctx, armies, missed) {
           return { d, tactic: tacticOf(armies[s], d), stance: Object.keys(stances).sort((a, b) => stances[b] - stances[a])[0], depth: depth[d], missed: us.every(i => missed[s].includes(i)), pools } }) }
       const now = Object.fromEntries(ids.map(i => [i, start[i].n]))
       for (const step of ['deployment', 'skirmish', 'melee', 'rout']) { const here = hits.filter(h => h.step === step); for (const h of here) now[h.to] -= h.n
-        const of = (s, d) => { const us = ids.filter(i => side[i] === s && start[i].d === d).map(i => ({ i, n: Math.max(0, now[i]), cohesion: step === 'rout' ? U[i]?.cohesion ?? start[i].cohesion : start[i].cohesion, supply: start[i].supply })), mine = new Set(us.map(u => u.i)), at = {}
-          for (const h of here) if (mine.has(h.by)) at[start[h.to].d] = (at[start[h.to].d] ?? 0) + h.n
-          return { d, men: sum(us.map(u => u.n)), strength: sum(us.map(u => u.n * u.cohesion * supplyMod(u))), cohesion: mean(us, u => u.cohesion), lost: sum(here.filter(h => mine.has(h.to)).map(h => h.n)), dealt: sum(Object.values(at)), foe: Object.keys(at).sort((a, b) => at[b] - at[a])[0] ?? null, charge: step === 'melee' && us.some(u => charging.has(u.i)) } }
-        out.phases.push({ step, A: out.A.map(x => of('A', x.d)), D: out.D.map(x => of('D', x.d)) }) }
+        const of = (s, d, pool = null) => { const us = ids.filter(i => side[i] === s && start[i].d === d && (!pool || start[i].pool === pool)).map(i => ({ i, n: Math.max(0, now[i]), cohesion: step === 'rout' ? U[i]?.cohesion ?? start[i].cohesion : start[i].cohesion, supply: start[i].supply })), mine = new Set(us.map(u => u.i)), at = {}
+          for (const h of here) if (mine.has(h.by)) { const key = pool ? `${start[h.to].d}|${start[h.to].pool}` : start[h.to].d; at[key] = (at[key] ?? 0) + h.n }
+          const foe = Object.keys(at).sort((a, b) => at[b] - at[a])[0] ?? null, stances = {}; if (pool) for (const u of us) stances[start[u.i].stance] = (stances[start[u.i].stance] ?? 0) + start[u.i].n
+          return { ...(pool ? { pool, stance: Object.keys(stances).sort((a, b) => stances[b] - stances[a])[0] } : { d }), men: sum(us.map(u => u.n)), strength: sum(us.map(u => u.n * u.cohesion * supplyMod(u))), cohesion: mean(us, u => u.cohesion), lost: sum(here.filter(h => mine.has(h.to)).map(h => h.n)), dealt: sum(Object.values(at)), foe: pool && foe ? { d: foe.split('|')[0], pool: foe.split('|')[1] } : foe, charge: step === 'melee' && us.some(u => charging.has(u.i)) } }
+        out.phases.push({ step, ...Object.fromEntries(['A', 'D'].map(s => [s, out[s].map(x => ({ ...of(s, x.d), parts: Object.keys(x.pools).map(p => of(s, x.d, p)) }))])) }) }
       return out } } }
 /** Troop-weighted interaction edge of a side over its pairs -> the report's matchup word. */
 const matchup = edge => (edge > 1e-9 ? 'good_counter' : edge < -1e-9 ? 'bad_counter' : 'neutral')

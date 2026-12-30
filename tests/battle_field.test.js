@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fight, battleReport } from '../src/modules/war/combat.js'
-import { battlePositions } from '../src/client/battleField.js'
+import { battlePositions, troopSpots } from '../src/client/battleField.js'
 import { hitAt, battleSpot } from '../src/ui/mapview.js'
 import { geometry } from '../src/ui/hexmap.js'
 import { readPackage } from '../src/data/loaders/readPackage.js'
@@ -27,6 +27,13 @@ test('on the field: attacker left, defender right, closer in the melee, the beat
   for (const p of at) { for (const q of Object.values(p.A)) assert.ok(q.x < 0.5 && q.x > 0); for (const q of Object.values(p.B)) assert.ok(q.x > 0.5 && q.x < 1) }
   assert.equal(r.winner, 'A'); assert.ok(at[1].B.center.x < at[0].B.center.x); assert.ok(at[2].B.center.x < at[1].B.center.x); assert.ok(at[3].B.center.x > at[2].B.center.x)
 })
+
+test('each type of troops inside a detachment has its own figures and place', () => {
+  const c = fake(); c.state.war.units.a3 = unit('a3', 'Bow', 40, 'vanguard'); const A = { id: 'A', owner: 'x', units: ['a1', 'a2', 'a3'] }, D = { id: 'D', owner: 'y', units: ['d1', 'd2'] }, F = battleReport(fight(c, A, D, 'p'), A, D, 'p', 4).field
+  assert.deepEqual(F.phases[0].A[0].parts.map(x => [x.pool, x.men]), [['Pike', 100], ['Bow', 40]])
+  for (const p of F.phases) for (const x of [...p.A, ...p.B]) for (const k of ['men', 'lost', 'dealt', 'strength']) assert.ok(Math.abs(sum(x.parts.map(y => y[k])) - x[k]) < 1e-6, k)
+  const field = { w: 860, h: 480, top: 24, foot: 34 }, pools = ['a', 'b', 'c', 'd', 'e', 'f', 'g'], far = troopSpots({ x: 0.04, y: 0.5 }, pools, 'A', field)
+  assert.equal(new Set(Object.values(far.at).map(String)).size, 7); assert.ok(far.frame[0] >= 0 && Object.values(far.at).every(([x]) => x > 0 && x < 430)); assert.ok(troopSpots({ x: 0.55, y: 0.5 }, ['a', 'b'], 'B', field).at.a[0] > 430) })
 
 test('the mark of a battle is hit before the army beside it', () => {
   const g = geometry({ w: 5, h: 5 }), [x, y] = battleSpot(g, 'p:2,2'), [cx, cy] = g.ctr(2, 2), armies = [{ position: 'p:2,2' }]

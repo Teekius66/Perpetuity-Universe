@@ -83,13 +83,14 @@ Code: `ui/views/map.js` (`cv.onclick`), `ui/forms.js` (`orderMove`), `ui/views/d
 
 ### Occupation and Siege Display (2026-11-10, confirmed)
 Code: `client/readouts.js` (`provinceCard.controller`, `military.occupations`), `ui/views/world.js` (Occupations chips)
-- (2026-12-29) `military` gives each army `siege` = `siegeForecast(ctx, army)` or null; `siegeLines` (`ui/maptip.js`) words it for the army card and the tooltip.
+- (2026-12-29) `military` gives each army `siege` = `siegeForecast(ctx, army)` or null; `siegeLines` (`ui/maptip.js`) words it for the army card and the tooltip. `ui/siegeBar.js`: `siegeBar`, `drawSiegeBar` (canvas), `siegeSpan`; query `sieges` = `siegesNow(ctx)`; `military` armies carry `forts` = `fortForecast`; fortress rows carry `progress`.
 - Shown: the province card lists Owner and Controller (the occupier from `state.war.occupations`); the Military tab lists occupations as chips; the Claims lens counts an occupation as 1. **Not in code**: hatch, siege ring, siege/garrison figures, martial-law and occupied-cell readouts, two-ways-to-hold line (War's `siege_readout`/`occupation_readout` do not exist: `war__spec.md`).
 
 ### Battle Report message (2026-11-10)
 Code: `ui/app.js` (`battleCard`, the fold-out in the message), `ui/battleReport.js` (`openBattleReport`, `latestBattles`), `client/battleField.js` (`battlePositions`, pure)
 - `openBattleReport(app, battles, at?)`: `battles` = one BattleReport or a list; draws into `#modal` (`#battleReport`), SVG squares moved by CSS transforms, slider `#battle-slider`.
 - `battlePositions(report)` -> per phase `{A: {detachment: {x, y}}, B}` in 0..1: depths give the gaps, `foe` the melee pairs, the loser falls back.
+- (2026-12-29) `troopSpots(spot, pools, side, field)` -> `{at: {pool: [x, y]}, frame}` places the squares of one detachment; the figures are the `parts` of the report.
 - `latestBattles(app)` = `app.ui.report.battles` of the turn just passed; `views/map.js` marks them (`drawSwords` in `hexmap.js`, `battleSpot` and `battleSize` in `mapview.js`).
 
 ### Mobilization and Standing Army controls (2026-11-10)

@@ -8,8 +8,8 @@ import { needOf } from '../modules/war/logistics.js'
 import { mobilizationPlan } from '../modules/war/mobilization.js'
 import { findPath } from '../modules/war/graph.js'
 import { enemiesOf } from '../modules/war/plans.js'
-import { siegeForecast } from '../modules/war/readouts.js'
-import { fortsOf, fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
+import { siegeForecast, siegesNow, fortForecast } from '../modules/war/readouts.js'
+import { fortsOf, fortController, garrisonStrength, garrisonCapacity } from '../modules/war/forts.js'
 import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
 import { covers } from '../kernel/scope.js'
 import { onMap } from '../modules/countries/lifecycle.js'
@@ -66,7 +66,7 @@ function fortRows(ctx, of = () => true) {
   return [...groups].filter(([, g]) => g.some(of)).map(([id, g]) => {
     const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
     return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
-      type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
+      progress: Math.min(1, Math.max(0, ...g.filter(x => !x.e.reduced).map(x => x.e.progress ?? 0)) / ctx.T('war.siege.capture')), state: down ? `${down} of ${g.length} reduced` : 'standing',
       men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
 /** The rows of `countries`. Every pair of Countries reads the trade network, so it is worked out once (`steady`), and the rows are kept as long as the read-only ctx they came from:
  *  the Details panel asks for them on every redraw while a Country is selected, on every screen. */
@@ -153,7 +153,7 @@ export const readouts = {
     const W = ctx.state.war, armies = Object.values(W.armies).map(a => ({ id: a.id, owner: a.owner, position: a.position, destination: a.destination, prev: a.prev, tactic: a.tactic, ...(a.tactics ? { tactics: { ...a.tactics } } : {}), stance: a.stance,
       men: Math.round(sum(a.units.map(u => W.units[u].n))), cohesion: r2(sum(a.units.map(u => W.units[u].cohesion)) / (a.units.length || 1)), supply: r2(sum(a.units.map(u => W.units[u].supply)) / (a.units.length || 1)),
       units: a.units.map(u => ({ id: u, pool: W.units[u].pool, n: Math.round(W.units[u].n) })),
-      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])), siege: siegeForecast(ctx, a) }))
+      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])), siege: siegeForecast(ctx, a), forts: fortForecast(ctx, a) }))
     return { armies, mine: armies.filter(a => a.owner === country), wars: W.wars.filter(w => [w.a, w.b].includes(country) || w.chained).map(w => ({ ...structuredClone(w) })), blocs: Object.values(W.blocs ?? {}).map(b => ({ ...structuredClone(b), recognisers: ctx.state.diplomacy.recognition[b.id]?.recognizers ?? [] })),
       occupations: Object.entries(W.occupations).map(([p, o]) => ({ province: p, ...o })), exhaustion: r2(ctx.derive.war.countryExhaustion(country) ?? 0), score: W.score.slice(-12) } },
   commitments(client, ctx, { country }) {
@@ -161,10 +161,12 @@ export const readouts = {
     for (const a of Object.values(W.armies).filter(x => x.owner === country)) out.push({ kind: 'army', id: a.id, text: `army ${a.id} @ ${a.position}`, men: Math.round(sum(a.units.map(u => W.units[u].n))) })
     for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: c.type === 'colonizeProvince' ? `Colonize ${c.params.province}: ${c.params.incentive} coin per settler` : `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
     return out },
+  /** Every siege under way, by province (`siegesNow`). */
+  sieges(client, ctx) { return siegesNow(ctx) },
   provinceCard(client, ctx, { id }) {
     const p = ctx.state.world.provinces[id], reg = ctx.state.world.regionSnapshot.assignment[id], wh = ctx.state.economy.warehouses[id], W = ctx.state.war
     const forts = Object.values(ctx.state.world.edges).flatMap(fortsOf).filter(e => e.a === id || e.b === id).map(e => ({ toward: e.a === id ? e.b : e.a, owner: e.owner ?? null, reduced: !!e.reduced }))
-    return { forts, siege: W.sieges?.[id] ? structuredClone(W.sieges[id]) : null, id, region: reg, terrain: p.terrain, forestation: p.forestation, habitability: p.habitability, waterSource: p.waterSource, population: Math.round(p.population), owner: p.owner, controller: W.occupations[id]?.occupier ?? p.owner,
+    return { forts, siege: siegesNow(ctx)[id] ?? null, id, region: reg, terrain: p.terrain, forestation: p.forestation, habitability: p.habitability, waterSource: p.waterSource, population: Math.round(p.population), owner: p.owner, controller: W.occupations[id]?.occupier ?? p.owner,
       infrastructure: r2(p.infrastructureLevel ?? 0), tradeInfrastructure: r2(ctx.state.economy.tradeInfra[id] ?? p.tradeInfrastructureLevel ?? 0), stock: Object.fromEntries(Object.entries(wh?.stock ?? {}).filter(([, v]) => v > 1).map(([g, v]) => [g, Math.round(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8)),
       presence: Object.fromEntries(Object.entries(ctx.state.nations.presence[id] ?? {}).map(([n, v]) => [n, Math.round(v)])), cells: cellsOf(ctx).filter(c => c.region === reg).map(c => c.key), armies: Object.values(W.armies).filter(a => a.position === id).map(a => a.id) } },
   /** Actor-cell card: bullet-bar inputs, compliance breakdown, the Control allocation affecting the cell with each contributing filter, effective Rights/Duties. */

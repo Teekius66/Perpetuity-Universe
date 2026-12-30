@@ -272,7 +272,7 @@ function resolveBattle(ctx, clash) {                        // phases sequential
   // cohesion persists per unit (win +Δ, loss -Δ, bounded, never reset); casualties: Killed deducted from origin cell pool; Wounded return after delay
   logWarScore(ctx, clash)                                   // per-cell harm in existing stocks; never a currency
 }
-const blockadeType = (ctx, fortress) => hardCapable(fortress.edge.type, forestation) ? 'hard' : 'soft'   // derived at read time
+fortAgainst(ctx, country, a, b)   // the standing fortress that closes the edge a-b to a country, or null; derived at read time
 const exhaustion = (ctx, cell) => warAttributableGrievance(ctx, cell)                                   // read-only readout; never an input
 function peaceEvaluation(ctx, side, terms) { return stance(side, terms, ctx, peaceFns) }                // capability assessment; WarScore is context only; same machinery for rebel conferences
 // Occupation: on capture each occupied cell gets {occupation modifier -> Grievance:Occupation or liberator sympathy bonus, martial law (Control cost, uprising threshold),

@@ -162,7 +162,7 @@ Code: `combat.js` (`terrainMod = ruleset.terrain[terrain].combat[pool] ?? 1`)
 Code: `graph.js` (`stepAllowed`, `findPath`, `pathLengths` (one search for many destinations, 2026-12-26), `bfsDistance`), `step.js` (`moveArmies`, calls `enterProvince`), `actions.js` (`orderMove`), `positions.js` (2026-12-12: `entrySide`, `routeSide`, `depths`, `positionOf`, `armySpeed`, `depthTolerance`; see Contingents and Army Composition for the alpha decisions)
 ```js
 // today: army.position = provId; path/destination; reroute = new orderMove
-stepAllowed(ctx, a, b, army) -> false | {cost}      // Mountain↔Mountain blocked unless pass; forest hard-block at forestation ≥ war.forest.block unless forest_movement; river crossing costs war.river.cost; hard fortress blocks until reduced
+stepAllowed(ctx, a, b, army) -> false | {cost}      // Mountain↔Mountain blocked unless pass; forest hard-block at forestation ≥ war.forest.block unless forest_movement; river crossing costs war.river.cost; a standing fortress against the army blocks until reduced
 moveArmies: steps = max(1, floor(speed × (0.5 + infra/100)))          // (code-led) speed = slowest unit of the army; edge quality gates progress
             stop when entering a province with an enemy army or an enemy-controlled province
 armySpeed(target) = min(speed(Center), speed(Rearguard))              // Vanguard exempt (code: `positions.js` `armySpeed`)
@@ -204,16 +204,15 @@ army.src = nearest source province       // read back by Economics next turn as 
 - Target: `army.pathSevered` set here (feeds Reinforcement); `standing` units' upkeep payer (Mobilization).
 
 ### Fortress / Blockade Typing (derived)
-Code: `graph.js` (hard fortress in `stepAllowed`); no typing function
-```js
-blockadeType(f) = (['mountain_pass','river'].includes(f.edge.type) || forestation(f.hex) ≥ T('war.forest.block')) ? 'hard-capable' : 'soft-only'   // derived on read
-// hard: blocks movement/depth-advance until reduced by siege; soft: movement free, interdicts Supply unless blockaded at strength ≥ garrison × T('war.blockade.mult')
-```
-- River hard-block applies only to that crossing edge; province Fortress sits at `depth = 0.5` regardless of entry side.
+Code: `graph.js` (`stepAllowed`, `breachRoute`), `step.js` (`fortSieges`, `reduceForts`), `forts.js` (`fortAgainst`, `supplyInterdicted`), `plans.js` (`breach`); tests `tests/war_forts_route.test.js`
+- 2026-12-29: `blockadeType` is gone. `fortAgainst(ctx, country, a, b)` closes the edge to movement and, unless blockaded, to supply. `findPath` goes round.
+- `breachRoute(ctx, army, targets, {cost, foe})` -> `{to, dist, front}`: the cheapest way when fortresses of `foe` may be broken at `cost` steps each; `front` = the province before the first one.
+- `fortSieges(ctx, army)` -> `[{fort, toward, gain}]`: with a detachment on `siege`, or with `army.breach` (set by `runBattlePlans` when `march` finds no way, dropped each turn).
+- Province Fortress sits at `depth = 0.5` regardless of entry side.
 
 - **`buildFortress` (kb rev 3, proposed 2026-12-19; code `war/forts.js` `registerSiegeActions`, tests `tests/war_build_fortress.test.js`, written, not run)**: `{ edge: [p, q] }`, a Government act, class `event`, ungated. validate: the edge exists, has no standing fortress, touches a province of the Country; no `diplomacy.fortificationBanned(country, region)` in the Region of an own province on it; free Builders (labour minus committed, cells of that Region) ≥ `T('war.fort.builders')`; Ledger ≥ `T('war.fort.cost')`. apply: Ledger −= cost; `edge.fortress = true`, `edge.owner = country`, `reduced` deleted, `builtTurn = turn`. Tuning `war.fort.cost` 3000, `war.fort.builders` 150 (placeholders).
 
-**2026-12-21 (kb review, proposed).** `buildFortress` (`war/forts.js`) accepts any adjacent pair, not only edges already in `world.edges`; `apply` creates the record (`{ fortress, owner, builtTurn }`, no `type`, so it is soft unless forest). `tests/war_build_fortress.test.js` runs on the demo scenario for the ban case.
+**2026-12-21 (kb review, proposed).** `buildFortress` (`war/forts.js`) accepts any adjacent pair, not only edges already in `world.edges`; `apply` creates the record (`{ fortress, owner, builtTurn }`, no `type`, it closes its edge like any other). `tests/war_build_fortress.test.js` runs on the demo scenario for the ban case.
 
 ### Settlements
 Code: none
@@ -249,7 +248,7 @@ BattleReport = { battle: {province, turn, sides}, rounds: [{step, actions, stanc
 matchup(x, y) = inter(x,y) ≥ 1+ε ? 'good_counter' : inter(x,y) ≤ 1−ε ? 'bad_counter' : 'neutral'       // derived at resolution from stances + sparse interactions; never stored on a unit
 ```
 - `fight()` returns `rounds` (one per skirmish exchange, melee round and rout step); `step4` appends the report to `ctx.report.battles` (TurnReport) once per battle; the UI shows one card per battle of the player in the turn report (the Message Feed is not built). Side A = attacker, B = defender; `winner: 'A'|'B'`. Stance is 'balanced'; matchup comes from the troop-weighted interaction multipliers of the melee pairs, other rounds are neutral **(spec decision) confirmed 2026-12-13**. Writes nothing to War Score. Visibility: own side exact; enemy side follows the stamp (exact in alpha, `estimated` with fog-of-war).
-- **Timeline (2026-12-29)**: `field = {A: [{d, tactic, stance, depth, missed, pools}], B, phases: [{step, A: [{d, men, strength, cohesion, lost, dealt, foe, charge}], B}]}`, `step` = deployment | skirmish | melee | rout. `record` in `combat.js` only watches: it notes what each hit cost and changes no number. Lives in the turn report, not in the state. Test: `tests/battle_field.test.js`.
+- **Timeline (2026-12-29)**: `field = {A: [{d, tactic, stance, depth, missed, pools}], B, phases: [{step, A: [{d, men, strength, cohesion, lost, dealt, foe, charge, parts}], B}]}`, `parts` = the same per troop type (`{pool, stance, …, foe: {d, pool}}`), `step` = deployment | skirmish | melee | rout. `record` in `combat.js` only watches: it notes what each hit cost and changes no number. Lives in the turn report, not in the state. Test: `tests/battle_field.test.js`.
 
 ### Army Tactics
 Code: `actions.js` (`setTactic`), `combat.js` (`tacticMod`), `positions.js` (`tacticOf`), `tests/war_tactics.test.js`
@@ -410,7 +409,7 @@ Code: per-rule notes
 6. Attacker gated by `edgeQuality` on its route; defender uses the full network (not distinguished in `moveArmies`).
 7. Spread gate checked at battle trigger (code: `positions.js` `engagedDetachments`).
 8. Supply upkeep: real draw via `ctx.services.economics.draw`; competes with civilians.
-9. `blockadeType` derived on read (code: `forts.js`).
+9. A standing fortress closes its edge (code: `stepAllowed`, `supplyInterdicted`).
 10. Fortress depth 0.5; settlements carry no stocks (target).
 11. Battle: skirmish → melee → rout in `fight()`, pairwise, state carried; cohesion persists.
 12. Cohesion bounded [0,1], never reset.
@@ -457,7 +456,7 @@ Rule 47 (Battle Plans): see Data Structures > Battle Plans.
 Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks in `war/modifiers.js` (`GAP_DEFAULTS`). Tests: `tests/war_gaps.test.js`.
 - `war/tactics.js` `TACTICS` (`aggressive`/`defensive` = seek_battle/hold); read by `combat.js`, `positions.js` (`unitSpeed`), `step.js` (supply factor, cohesion, siege strength).
 - `war/screening.js`: `screeningStrength`, `chargePlan` (reorders pairs in `fight`), `compel` → `battle|disengage|deflect` (`ctx.report.disengagements`). `combat.js`: rearguard pursuit and encirclement, `casualties` export.
-- `war/forts.js`: `blockadeType`, `supplyInterdicted`, `war.garrisons[province]` (absent = full), `war.garrisonPriority[region]`, orders `setGarrisonPriority {region, value}`, `sally {province}`, `assault {armyId}`. Edge fields `reduced`, `progress`, `owner`.
+- `war/forts.js`: `supplyInterdicted`, `war.garrisons[province]` (absent = full), `war.garrisonPriority[region]`, orders `setGarrisonPriority {region, value}`, `sally {province}`, `assault {armyId}`. Edge fields `reduced`, `progress`, `owner`.
 - `war/logistics.js` `acquireUpkeep`: foraging, the Government's stock, market draw, `u.ammo`. `step.js`: `raids`, `sallies`, `reduceForts`, `refillGarrisons`.
 - `war/modifiers.js`: `estateMod`, `nationMaterial` (`state.nations.material`), `tierOf` (`countries.<id>.technologyTier`), `ammoMult`.
 - Diplomacy: treaty kind `MilitaryAccess {grantor}`; AI value for the grantor is shared enemies − `treaty.access.burden`, so it rarely grants in peace.

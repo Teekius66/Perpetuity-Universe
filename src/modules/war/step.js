@@ -3,7 +3,7 @@ import { runMerges } from './plans.js'
 import { stepAllowed, findPath, bfsDistance } from './graph.js'
 import { pushStanding } from '../nations/standing.js'
 import { liberates } from './module.js'
-import { fortsOf, blockadeType, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
+import { fortsOf, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
 import { acquireUpkeep, needOf, stocked, regionOf } from './logistics.js'
 import { compel, detachmentScreen } from './screening.js'
 import { tacticStats } from './tactics.js'
@@ -47,7 +47,7 @@ function supply(ctx) {
     const { friendly, source } = supplyNetwork(ctx, army), terrain = p => P(ctx)[p].terrain
     const sail = canSail(ctx, army), over = p => (sail ? [...ctx.derive.worldmap.neighbors(p), ...lanesFrom(ctx, p, lanes)] : ctx.derive.worldmap.neighbors(p))      // supply crosses a sea lane in the same Ships
     const canEnter = (p, from) => (friendly(p) || p === army.position) && (isLane(ctx, from, p, lanes) || edgePassable(from, p, ctx.state.world.edges, terrain))     // Rule 28: supply obeys the Mountain edge rule
-      && !supplyInterdicted(ctx, army, from, p, friendly)                                              // and a soft Fortress interdicts it unless blockaded
+      && !supplyInterdicted(ctx, army, from, p, friendly)                                              // and a Fortress interdicts it unless blockaded
     const units = army.units.map(id => W(ctx).units[id]), need = needOf(ctx, units)
     const src = bfsDistance(ctx, army.position, p => source(p) && stocked(ctx, p, need), canEnter, over) ?? bfsDistance(ctx, army.position, source, canEnter, over)     // a sufficient warehouse first
     const d = src?.distance ?? 99
@@ -114,14 +114,17 @@ export function siegePace(ctx, army, p) {
   const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
   const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
   return { garrison, cutOff, def, ratio, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio } }      // ~`turns` turns when the besieger clearly dominates
-/** A hard Fortress edge is reduced from the province in front of it by an army with a detachment on the `siege` tactic. */
-function reduceForts(ctx, army) {
-  if (!['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return
+/** The fortresses an army is reducing: those that close an edge of its province to it, held by an enemy, while a detachment is on the `siege` tactic or its Battle Plan finds no way round (`army.breach`).
+ *  -> [{fort, toward, gain}], `gain` = the progress of this turn out of `war.siege.capture`. */
+export function fortSieges(ctx, army) {
+  const out = []; if (!(army.plan && army.breach && !army.path?.length) && !['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return out
   for (const n of ctx.derive.worldmap.neighbors(army.position)) { const ctl = P(ctx)[n] && controller(ctx, n)
-    const e = fortsOf(ctx.state.world.edges[edgeKey(army.position, n)]).find(f => !f.reduced && !passesFort(ctx, army.owner, f) && atWar(ctx, army.owner, fortController(f, P(ctx), W(ctx).occupations) ?? ctl)); if (!e || blockadeType(ctx, army.position, n) !== 'hard') continue
+    const e = fortsOf(ctx.state.world.edges[edgeKey(army.position, n)]).find(f => !f.reduced && !passesFort(ctx, army.owner, f) && atWar(ctx, army.owner, fortController(f, P(ctx), W(ctx).occupations) ?? ctl)); if (!e) continue
     const str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), def = defenceOf(ctx, n, garrisonStrength(ctx, n))
-    e.progress = (e.progress ?? 0) + ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * (str / (str + def + 1e-9))
-    if (e.progress >= ctx.T('war.siege.capture')) e.reduced = true } }
+    out.push({ fort: e, toward: n, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * (str / (str + def + 1e-9)) }) }
+  return out }
+function reduceForts(ctx, army) {
+  for (const { fort, gain } of fortSieges(ctx, army)) { fort.progress = (fort.progress ?? 0) + gain; if (fort.progress >= ctx.T('war.siege.capture')) fort.reduced = true } }
 /** Sally: the Garrison fights the besieger as a full unit. */
 function sallies(ctx) {
   for (const [p, s] of Object.entries(W(ctx).sieges)) { if (!s.sally) continue; delete s.sally

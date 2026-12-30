@@ -41,12 +41,13 @@ export function sortDrift(ctx, army, templateId = 'Default') {
   const want = autoSort({ state: { war: { units: copy } } }, { ...army, units: Object.keys(copy) }, tpl)
   return sum(Object.keys(copy).filter(id => want[id] !== detachmentOf(ctx.state.war.units[id])).map(id => copy[id].n)) / total }
 
-export function formationOrders(ctx, cid, mine, enemies, plan, merge) {
+/** `held(id)`: the army is busy with a fortress (aiForts.js) and gets no objective. */
+export function formationOrders(ctx, cid, mine, enemies, plan, merge, held = () => false) {
   const out = [], W = ctx.state.war, turn = ctx.state.meta.turn, foes = Object.values(W.armies).filter(a => enemies.includes(a.owner))
-  const idle = mine.filter(a => !(a.path?.length) && a.id !== merge?.params.from && a.id !== merge?.params.into)
+  const idle = mine.filter(a => !(a.path?.length) && !held(a.id) && a.id !== merge?.params.from && a.id !== merge?.params.into)
 
   // 14 objectives: with two or more armies, each idle one marches on its own objective (this order resolves after `simpleWar`'s, which sends them all to the same place)
-  if (mine.length >= 2) for (const a of mine.filter(a => !(a.path?.length))) { const to = plan.target[a.id]
+  if (mine.length >= 2) for (const a of mine.filter(a => !(a.path?.length) && !held(a.id))) { const to = plan.target[a.id]
     if (to && to !== a.position) { const o = { id: `ai.${cid}.objective.${a.id}.${turn}`, actor: me(cid), type: 'orderMove', params: { armyId: a.id, to } }; if (valid(ctx, o)) out.push(o) } }
 
   // 15 splitting: an idle army that dwarfs the strongest enemy army (or meets none) while an objective nobody has is left detaches its smallest Contingents, at most `ai.split.share` of its men and never all

@@ -1,6 +1,6 @@
 // war/plans.js — Battle Plans (kb war__kb.md: Battle Plans; spec war__spec.md). The player assigns armies to a plan and the plan moves them; a manual move order comes first.
 // `war.plans[id] = {id, owner, objective, target, setting, name?}`; membership is `army.plan`. All numbers are placeholders.
-import { findPath, bfsDistance } from './graph.js'
+import { findPath, bfsDistance, breachRoute } from './graph.js'
 import { atWar, armyStrength } from './step.js'
 import { mergeInto, canJoin } from './formation.js'
 export const OBJECTIVES = ['defend', 'defend_country', 'screen_plan', 'capture_province', 'capture_region', 'capture_country', 'eliminate']
@@ -76,13 +76,18 @@ export function registerPlanActions(reg) {
 const setStance = (ctx, army, stance) => { for (const u of army.units) if (W(ctx).units[u]) W(ctx).units[u].stance = stance }
 /** An army leaving a plan stops where it is (unless it is on a manual order) and returns to Balanced. */
 function release(ctx, ar) { setStance(ctx, ar, 'balanced'); if (!ar.manual) march(ctx, ar, null) }
-/** Same effect as `orderMove`: a changed next step costs this turn's movement. `to` null or the current province = halt. */
+/** Same effect as `orderMove`: a changed next step costs this turn's movement. `to` null or the current province = halt. Returns false when there is no way there. */
 function march(ctx, ar, to) {
   if (!to || to === ar.position) { ar.path = []; ar.destination = null; delete ar.rerouteFrom; return }
   if (ar.destination === to && ar.path?.length) return
-  const path = findPath(ctx, ar.position, to, ar); if (!path) return
+  const path = findPath(ctx, ar.position, to, ar); if (!path) return false
   const heading = ar.rerouteFrom ?? ar.path?.[0]; ar.destination = to; ar.path = path
   if (heading !== undefined && path[0] !== heading) ar.rerouteFrom = heading; else delete ar.rerouteFrom }
+
+/** Fortresses close every way to `to`: the army goes before the nearest one and reduces it (step.js, `fortSieges`). */
+function breach(ctx, ar, to) {
+  const front = breachRoute(ctx, ar, [to], { cost: ctx.T('war.siege.turns'), foe: c => atWar(ctx, ar.owner, c) })?.front; if (!front) return
+  march(ctx, ar, front); if (ar.position === front) ar.breach = true }
 
 const distance = (ctx, from, to) => bfsDistance(ctx, from, p => p === to)?.distance ?? Infinity
 /** Nearest of `list` by one breadth-first search; an unreachable list falls back to its first id. */
@@ -167,7 +172,7 @@ export function runBattlePlans(ctx) {
     const goal = new Set(plan.objective.startsWith('capture') ? area(ctx, plan) : [])
     for (const ar of all) setStance(ctx, ar, SETTINGS[plan.setting].stance)
     const free = consolidate(ctx, plan, all.filter(a => !a.manual && !a.merge && !(W(ctx).sieges[a.position]?.besieger === a.owner && goal.has(a.position))))
-    for (const [ar, to] of destinations(ctx, plan, free, all.filter(a => W(ctx).armies[a.id]), plans)) march(ctx, ar, to) } }
+    for (const [ar, to] of destinations(ctx, plan, free, all.filter(a => W(ctx).armies[a.id]), plans)) { delete ar.breach; if (march(ctx, ar, to) === false) breach(ctx, ar, to) } } }
 
 /** Merge orders: any two armies of one order that share a province join (the weaker into the stronger); the rest keep marching to the meeting point. */
 export function runMerges(ctx) {

@@ -5,7 +5,7 @@ import { TACTIC_IDS, tacticStats } from '../src/modules/war/tactics.js'
 import { ammoMult, estateMod } from '../src/modules/war/modifiers.js'
 import { compel, chargePlan } from '../src/modules/war/screening.js'
 import { armySpeed } from '../src/modules/war/positions.js'
-import { blockadeType, garrisonUnit, garrisonStrength, maintainGarrisons } from '../src/modules/war/forts.js'
+import { garrisonUnit, garrisonStrength, maintainGarrisons } from '../src/modules/war/forts.js'
 import { stepAllowed } from '../src/modules/war/graph.js'
 import { acquireUpkeep } from '../src/modules/war/logistics.js'
 const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m ?? ''} ${a} vs ${b}`)
@@ -13,7 +13,7 @@ const pool = (tags, speed = 1) => ({ combat: { tags, speed, upkeep: { Bread: 0.1
 const POOLS = { 'Shock Infantry': pool(['melee']), 'Pike Infantry': pool(['reach']), Cavalry: pool(['mounted'], 3), Skirmishers: pool(['ranged']) }
 const T = { 'war.forest.block': 80, 'war.garrison.perPop': 0.001, 'war.river.cost': 1.5, 'req.opinionHit': 0.2 }
 const unit = (id, p, n, o = {}) => ({ id, pool: p, n, cohesion: 1, originCell: 'none', detachment: 'vanguard', ...o })
-const fake = (units = {}) => ({ ruleset: { pools: POOLS, tuning: {}, war: {} }, T: k => T[k] ?? 0,
+const fake = (units = {}) => ({ ruleset: { pools: POOLS, tuning: {}, war: {} }, T: k => T[k] ?? 0, derive: {},
   state: { meta: { turn: 1 }, countries: {}, polity: { cells: {} }, war: { units, armies: {}, sieges: {}, occupations: {} },
     world: { regionSnapshot: { assignment: { a: 'r', b: 'r' } }, provinces: { a: { population: 2000, terrain: 'Grassland' }, b: { population: 2000, terrain: 'Grassland' } }, edges: {} } } })
 
@@ -35,11 +35,12 @@ test('charge: cavalry that beats the screen reaches the ranged unit; otherwise i
   const lost = [unit('sk', 'Skirmishers', 100), unit('pike', 'Pike Infantry', 200)]; assert.equal(chargePlan(c, {}, own, {}, lost).size, 0); assert.equal(lost[0].id, 'pike')
 })
 
-test('fortress: river and forest forts block, open ones do not; a fort passes its owner', () => {
-  const c = fake(); c.state.world.edges['a~b'] = { fortress: true, type: 'river' }
-  assert.equal(blockadeType(c, 'a', 'b'), 'hard'); assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false)
+test('fortress: a standing fort closes its border on any land, a reduced one does not; it passes its owner', () => {
+  const c = fake(); c.state.world.edges['a~b'] = { fortress: true, type: 'river', owner: 'y' }
+  assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false)
   c.state.world.edges['a~b'].owner = 'x'; assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
-  c.state.world.edges['a~b'] = { fortress: true }; assert.equal(blockadeType(c, 'a', 'b'), 'soft'); assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
+  c.state.world.edges['a~b'] = { fortress: true, owner: 'y' }; assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false, 'open land')
+  c.state.world.edges['a~b'].reduced = true; assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
 })
 
 test('garrison: fights as a unit, keeps its losses, refills from the Region labour by priority', () => {

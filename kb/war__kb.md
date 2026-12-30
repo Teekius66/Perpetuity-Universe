@@ -371,13 +371,12 @@ source cuts it entirely. An unbroken path also gates Reinforcement (proposed, ab
 
 ### Fortress / Blockade Typing (derived)
 ```
-blockade_type(fortress) = hard-capable if edge ∈ {mountain_pass, river_crossing}
-                           or hex.forestation ≥ threshold; soft-only otherwise
-hard → blocks movement/depth-advance until reduced by siege
-soft → movement unimpeded; interdicts Supply unless blockaded at strength
-       ≥ garrison_strength × 3 (coefficient open)
+a standing fortress on an edge, against everyone it does not let pass:
+  movement → no army crosses that edge until the fortress is reduced by siege
+  supply   → none crosses it either, unless blockaded at strength
+             ≥ garrison_strength × 3 (coefficient open)
 ```
-River hard-block applies only to the specific crossing edge. Province
+**Every fortress closes its edge (designer 2026-12-29; replaces the split into hard and soft ones)**, on any land. It closes **only that edge**: an army goes round it through the other edges of the same hex, and a march, a Battle Plan and an AI Country find that way by themselves. An army already on the march when a fortress rises before it looks for another way, and halts where there is none. An army of a Battle Plan with no way round marches before the nearest enemy fortress and reduces it, whatever its tactic (our reading). Province
 Fortress fixed at `depth = 0.5` regardless of entry side.
 
 **Holder, passage and length (designer 2026-12-24, rev 5)**:
@@ -389,7 +388,7 @@ Fortress fixed at `depth = 0.5` regardless of entry side.
 **Building a fortress (2026-12-19, proposed — awaiting OK; numbers placeholders)**: a Government may raise a fortress on a border edge that touches one of its provinces and has none yet on that side (`buildFortress`). It costs `war.fort.cost` (3000) from the Government's Ledger and needs `war.fort.builders` (150) free Builders in the Region of its province; it is finished at once, the edge becomes the Country's fortress (it passes that Country) and any earlier reduction is cleared. It is refused while a **Fortification ban** (Diplomacy Axis Bundle, `ban` mode, over the Country's Regions or all of them) binds the Country in that Region. A forced dismantling (`dismantle` mode) takes the fortresses down as before.
 
 **Alpha form (2026-12-13, numbers and effects delegated to Claude by the designer; all placeholders)**:
-River, mountain-pass and forest (≥ `war.forest.block`) fortresses are hard: they block until an army in front of them on the Siege tactic reduces them. A fortress edge with an `owner` passes that Country. Others are soft: movement passes, supply does not unless a Blockade force of ≥ 3 × the far garrison stands on either side.
+A fortress blocks until an army in front of it on the Siege tactic reduces it. A fortress edge with an `owner` passes that Country. Supply does not pass unless a Blockade force of ≥ 3 × the far garrison stands on either side.
 
 Building needs no earlier record of the edge: any border between two adjacent provinces, one of them the Country's, qualifies; the edge record is created when the fortress is raised (an ordinary border carries none until then).
 
@@ -442,7 +441,7 @@ BattleReport = { battle: (province, turn, sides),
 - A **round** is one step of Battle Resolution (a Skirmish exchange, each Melee round, the Rout step), so the report reads as the battle actually went.
 - `matchup` is **derived at resolution** from the tactic stances and the sparse trait interaction multipliers (a stance that countered the enemy's choice = `good_counter`; one the enemy's choice punished = `bad_counter`) — never stored on the unit.
 - The report is the **resolution trace itself**, emitted once per battle into the turn result and rendered as a single Message Feed message (`ui__kb.md`); it is not persisted engine state and writes nothing to War Score (the harm entries are written as before).
-- **Timeline (2026-12-29, designer)**: the report also follows every detachment of both sides through the battle: deployment, skirmish, melee, rout. Per phase: men, cohesion, strength (men × cohesion × what their supply leaves of them), damage delivered (men it put out of action), men lost, the enemy detachment it hit hardest, whether it charged; for the whole battle its tactic, stance, troops and depth, and whether it missed the battle by being too far behind. Men lost in a pursuit are credited to the winners by their numbers. The rules of battle know no places on the field; a picture of the field is drawn from the depths and from who fought whom.
+- **Timeline (2026-12-29, designer)**: the report also follows every detachment of both sides through the battle: deployment, skirmish, melee, rout. Per phase: men, cohesion, strength (men × cohesion × what their supply leaves of them), damage delivered (men it put out of action), men lost, the enemy detachment it hit hardest, whether it charged; for the whole battle its tactic, stance, troops and depth, and whether it missed the battle by being too far behind. Men lost in a pursuit are credited to the winners by their numbers. The same figures are kept for each type of troops inside a detachment (designer 2026-12-29). The rules of battle know no places on the field; a picture of the field is drawn from the depths and from who fought whom.
 - **Visibility**: the player's own side is always exact. The enemy side's casualties (total and per round) follow the visibility stamp: exact in alpha (fog-of-war is post-alpha), `estimated` once fog-of-war exists.
 
 ### Army Tactics
@@ -460,10 +459,10 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
 | Seek Battle | 1.15 | 0.9 | |
 | Raid | 1 | 0.9 | in enemy land destroys up to 10% of the province warehouse stock per turn (full at 500 men); a raiding Vanguard next to an enemy army cuts its supply 30% if it beats that army's Rearguard screen |
 | Forced March | 0.9 | 0.9 | speed ×1.5, supply ×0.85, cohesion −0.02 per marching turn, screen ×0.8 |
-| Siege | 0.9 | 0.9 | siege strength ×1.5; reduces hard Fortress edges in front of the army |
+| Siege | 0.9 | 0.9 | siege strength ×1.5; reduces the Fortress edges in front of the army |
 | Garrison/Hold | 0.9 | 1.15 | screen ×1.1 |
 | Shadow/Screen | 0.7 | 0.9 | screen ×1.4; the only tactic on which a Vanguard tries to evade |
-| Blockade | 0.9 | 1 | lets supply pass a soft Fortress at ×3 its garrison |
+| Blockade | 0.9 | 1 | lets supply pass a Fortress at ×3 its garrison |
 `balanced` is the default (no modifier).
 
 ### Battle Plans (2026-12-24)
@@ -675,7 +674,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
 6. Attacker movement gated by its single route's `edge_quality`; defenders use the full network — structural, not a stat difference.
 7. Formation cohesion gate checked fresh whenever battle triggers.
 8. Supply upkeep is a real zero-sum draw against warehouse stock, competing directly with civilian consumption.
-9. Fortress `blockade_type` always derived at read-time, never stored.
+9. A standing Fortress closes its own edge to armies and supply, on any land; the other edges of the hex stay open (2026-12-29; there is no blockade type any more).
 10. Province-center Fortress sits at `depth = 0.5` unconditionally; multiple settlements carry no independent stocks.
 11. Battle phases resolve sequentially, state carrying forward; sub-units resolve pairwise, never pooled.
 12. Cohesion persists across battles per unit, never reset to baseline.

@@ -1,17 +1,14 @@
-// war/forts.js — Fortress/Blockade typing, the recurring-claim Garrison, and the siege actions Sally and Assault (kb war__kb.md; spec war__spec.md).
+// war/forts.js — Fortresses, the recurring-claim Garrison, and the siege actions Sally and Assault (kb war__kb.md; spec war__spec.md).
 import { edgeKey } from '../worldmap/hex.js'
 import { detachmentOf, tacticOf } from './positions.js'
 import { tk } from './modifiers.js'
 const BUILDERS = 'Builders'      // the economics Builders pool (economics/trade.js)
 const W = ctx => ctx.state.war, P = ctx => ctx.state.world.provinces
-const HARD_EDGES = ['mountain_pass', 'river', 'river_crossing']
 /** The fortresses on a border record, ruins included: at most one per side, each the property of its own home province. The second stands in `e.twin`, a record of the same shape. */
 export const fortsOf = e => (e?.twin?.fortress ? (e.fortress ? [e, e.twin] : [e.twin]) : e?.fortress ? [e] : [])
 /** The standing fortress on the border that stops `country` (null = anybody), or null. */
 export function fortAgainst(ctx, country, a, b) { const e = ctx.state.world.edges[edgeKey(a, b)]; if (!e || !(e.fortress || e.twin)) return null
   return fortsOf(e).find(f => !f.reduced && !(country && passesFort(ctx, country, f))) ?? null }
-/** 'hard' blocks movement until reduced; 'soft' only interdicts Supply. */
-export const blockadeType = (ctx, a, b) => (HARD_EDGES.includes(ctx.state.world.edges[edgeKey(a, b)]?.type) || [a, b].some(p => P(ctx)[p].forestation >= ctx.T('war.forest.block')) ? 'hard' : 'soft')
 
 /** Who holds a fortress: the controller of its home province (`e.home`, else the adjacent province its builder owns, else its first end), which is the occupier
  *  while that province is occupied. The holder decides passage and colour (war__kb Fortress rev 5). */
@@ -79,9 +76,9 @@ export function garrisonUnit(ctx, p, armyId) {
   W(ctx).units[id] = { id, army: armyId, pool: 'Shock Infantry', n, cohesion: 1, supply: 1, originCell: 'garrison', detachment: 'center' }
   return { id, n, done: () => { setGarrison(ctx, p, W(ctx).units[id].n / scale); delete W(ctx).units[id] } } }
 
-/** Soft fortress against `army`'s supply: passes its holder, or when an army of the owner blockades it with mult x the far garrison. */
+/** A standing fortress cuts `army`'s supply over its border too: it passes its holder's, or when an army of the owner blockades it with mult x the far garrison. */
 export function supplyInterdicted(ctx, army, a, b, friendly) {
-  if (!fortAgainst(ctx, army.owner, a, b) || blockadeType(ctx, a, b) === 'hard') return false
+  if (!fortAgainst(ctx, army.owner, a, b)) return false
   const far = [a, b].filter(p => !friendly(p)); if (!far.length) return false
   const men = Object.values(W(ctx).armies).filter(o => o.owner === army.owner && (o.position === a || o.position === b))
     .reduce((s, o) => s + o.units.map(id => W(ctx).units[id]).filter(u => u && tacticOf(o, detachmentOf(u)) === 'blockade').reduce((t, u) => t + u.n, 0), 0)

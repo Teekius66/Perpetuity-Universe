@@ -115,11 +115,12 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
 .law-name{cursor:pointer}.law-name:hover{text-decoration:underline}.law-group h4{margin:8px 0 2px}.law-share{white-space:nowrap}.law-share .bf-slide input[type=range]{width:110px}.law-share .bf-num{width:62px}.law-all{margin:6px 0}
 .deb-persuasion{border-top:4px solid var(--accent);border-bottom:4px solid var(--accent);margin-top:12px;padding:4px 0 6px}.deb-persuasion h4{margin:4px 0}.deb-persuasion .deb-measure{border-width:3px;border-left-width:8px}
 #goods-measures button:disabled{opacity:.45;cursor:not-allowed}
+.siege-bar{width:110px;height:10px} .siege-bar .fill{border-radius:0} .siege-bar .next{opacity:.4} .siege-bar .lost{background:repeating-linear-gradient(135deg,#fff9 0 3px,transparent 3px 6px)}
 /* Build workshops */
 #draft .sheet#workshops{width:min(1240px,96vw)}#workshops .neg-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}#workshops th,#workshops td{white-space:normal;vertical-align:top}#workshops .neg-body>div:first-child td:nth-child(3){min-width:120px}
 .badge.council{background:color-mix(in srgb,#2f6fd0 35%,transparent)} .badge.assembly{background:color-mix(in srgb,#8a4fc4 35%,transparent)} a.link.council{color:color-mix(in srgb,#2f6fd0 75%,var(--fg))} a.link.assembly{color:color-mix(in srgb,#8a4fc4 75%,var(--fg))}
 #modal .sheet.battle-sheet{width:min(1000px,96vw)}#battle-field{width:100%;height:auto;display:block;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid var(--line);border-radius:6px}#battle-field .bt-mid{stroke:var(--line);stroke-dasharray:6 6}
-#battle-field .bt-unit{transition:transform .35s}#battle-field .bt-men{fill:#fff;font-weight:700;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:2.5px}#battle-field .bt-name,#battle-field .bt-side{fill:var(--fg);font-size:12px}#battle-field .bt-side{font-weight:600}#battle-field .bt-back{fill:var(--line)}#battle-field .bt-fill{fill:var(--ok)}
+#battle-field .bt-unit,#battle-field .bt-group{transition:transform .35s}#battle-field .bt-frame{fill:none;stroke:var(--fg);stroke-opacity:.35;stroke-dasharray:5 4}#battle-field .bt-men{fill:#fff;font-weight:700;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:2.5px}#battle-field .bt-name,#battle-field .bt-side{fill:var(--fg);font-size:12px}#battle-field .bt-side{font-weight:600}#battle-field .bt-back{fill:var(--line)}#battle-field .bt-fill{fill:var(--ok)}
 .battle-time input{width:100%}.battle-time .tabs{justify-content:space-between}#battle-rows{overflow-x:auto}
 /* Open negotiations: countries in columns by tie */
 .tie-columns { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; overflow: auto }

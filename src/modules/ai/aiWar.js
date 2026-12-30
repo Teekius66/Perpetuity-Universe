@@ -4,6 +4,7 @@ import { provincesOfCountry } from '../worldmap/regions.js'
 import { controller } from '../war/internal.js'
 import { mergeProblems } from '../war/formation.js'
 import { DETACHMENTS, tacticOf } from '../war/positions.js'
+import { foesOf, fortsHeld, fortPlan } from './aiForts.js'
 import { planFront, formationOrders } from './aiFormation.js'
 const HOSTILE = ['Provoke', 'Strike', 'Squeeze'], me = cid => ({ kind: 'government', country: cid })
 const valid = (ctx, order) => { try { return ctx.registry.get(order.type).validate(ctx, order).ok !== false } catch { return false } }
@@ -69,9 +70,10 @@ export function aiWarOrders(ctx) {
     const home = mine.length && demobilizeOrder(ctx, cid, mineCamps); if (home) { out.push(home); continue }    // armies may vanish: no other order this turn
     const mob = enemies.length && mobilizeOrder(ctx, cid, mine, enemies); if (mob) out.push(mob)          // 2. reinforce the field
     const plan = enemies.length && mine.length ? planFront(ctx, cid, mine, enemies) : null
+    const foes = mine.length ? foesOf(ctx, cid) : [], past = new Map(foes.length && fortsHeld(ctx, foes) ? mine.filter(a => !a.path?.length).map(a => [a.id, fortPlan(ctx, a, foes)]) : [])      // Rule 17: fortresses in the way
     const merge = mergeOrder(ctx, cid, mine, plan); if (merge) out.push(merge)                            // 3. concentrate
-    if (plan) out.push(...formationOrders(ctx, cid, mine, enemies, plan, merge))                            // 3b. objectives, splitting, re-sorting (ai/aiFormation.js)
+    if (plan) out.push(...formationOrders(ctx, cid, mine, enemies, plan, merge, id => Boolean(past.get(id)?.breach)))                            // 3b. objectives, splitting, re-sorting (ai/aiFormation.js)
     const tactic = mineCamps.some(k => k.type === 'Strike' && enemies.includes(k.target)) ? 'aggressive' : 'balanced'   // 4. tactic: the Rearguard holds while at war
     const want = { vanguard: tactic, center: tactic, rearguard: enemies.length ? 'defensive' : tactic }
-    for (const ar of mine) if (ar.id !== merge?.params.from) out.push(...tacticOrders(ctx, cid, ar, want), ...stanceOrders(ctx, cid, ar, want)) }
+    for (const ar of mine) if (ar.id !== merge?.params.from) out.push(...tacticOrders(ctx, cid, ar, past.get(ar.id)?.siege ? { ...want, center: 'siege' } : want), ...stanceOrders(ctx, cid, ar, want)) }
   return out }

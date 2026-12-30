@@ -8,6 +8,7 @@ import { tradeMapCard, tradeShown } from './trade.js'
 import { talkButton, warWith } from './negotiation.js'
 import { openActs } from './foreignActs.js'
 import { siegeLines } from '../maptip.js'
+import { siegeBar, siegeColor } from '../siegeBar.js'
 import { belief } from './world.js'
 import { treatyText, CAUSE } from '../../client/termWords.js'
 import { namer } from '../../client/negotiationScreen.js'
@@ -30,7 +31,7 @@ export async function dockContent(app, sel) {
   const dbg = app.ui.debug
   if (sel.kind === 'region') return regionCard(app, sel.id)
   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
-    return card(`Province ${c.id}`, kv({ ...(c.siege ? { Siege: Object.entries(c.siege).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(2) : v}`).join(' · ') } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', 'data-place': c.region ? `region:${c.region}` : null, onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner && h('span', { 'data-place': `country:${c.owner}` }, c.owner), Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
+    return card(`Province ${c.id}`, kv({ ...(c.siege ? { 'Under siege': h('span', { 'data-place': `country:${c.siege.besieger}` }, namer(app.client.state)(c.siege.besieger)), 'Siege progress': siegeBar(c.siege, siegeColor(app.client.state.countries, c.siege.besieger)) } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', 'data-place': c.region ? `region:${c.region}` : null, onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner && h('span', { 'data-place': `country:${c.owner}` }, c.owner), Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
       h('h4', null, 'Stock'), h('div', { class: 'chips' }, Object.entries(c.stock).map(([g, v]) => h('span', { class: 'chip', 'data-place': `good:${g}` }, `${g} ${v}`))), h('h4', null, 'Nation presence'), h('div', { class: 'chips' }, Object.entries(c.presence).map(([n, v]) => h('span', { class: 'chip', 'data-place': `nation:${n}` }, `${n} ${v}`))),
       h('h4', null, 'Cells in this Region'), h('div', { class: 'col' }, c.cells.map(k => h('a', { class: 'link', onclick: () => select('cell', k) }, k))),
       c.armies.length ? [h('h4', null, 'Armies here'), c.armies.map(id => h('a', { class: 'link', 'data-place': `army:${id}`, onclick: () => select('army', id) }, id))] : null,
@@ -58,6 +59,6 @@ export async function dockContent(app, sel) {
       trade ? tradeSection(trade) : null,
       h('div', { class: 'row' }, talkButton(sel.id), h('button', { onclick: () => openActs(sel.id) }, 'Unilateral act\u2026'), warWith(sel.id) ? null : h('button', { class: 'no', onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
-    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege)) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
+    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege, a.forts, siegeColor(app.client.state.countries, a.owner))) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic'), h('button', { id: 'army-disband', title: 'Send the whole army home, levies and standing troops', onclick: () => openDraft('disbandArmy', { armyId: a.id }) }, 'Disband')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }
   return card('Details', h('p', { class: 'muted' }, 'nothing selected')) }

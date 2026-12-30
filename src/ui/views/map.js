@@ -8,6 +8,7 @@ import { latestBattles, openBattleReport } from '../battleReport.js'
 import { splitPlace, provincesOfPlace } from '../../client/messages.js'
 import { select, renderAll, openDraft } from '../app.js'
 import { openContextMenu } from '../contextmenu.js'
+import { drawSiegeBar, siegeColor } from '../siegeBar.js'
 import { fortController, fortsOf } from '../../modules/war/forts.js'
 const DOUBLE_CLICK_MS = 400
 export const LENSES = { Terrain: 'terrain', Owner: 'owner', Population: 'population', Subsistence: 'subsistence', Unrest: 'unrest', Grievance: 'grievance', Goods: 'goods', Roads: 'roads', Commerce: 'commerce', Claims: 'claims', Military: 'military', Cultural: 'cultural', Diplomacy: 'diplomacy' }
@@ -25,7 +26,7 @@ export async function focusPlace(app, place) {
   await renderAll(); return true }
 export async function render(app) {
   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
-  const rules = app.rules, mil = await app.q('military', { country: app.me() })
+  const rules = app.rules, mil = await app.q('military', { country: app.me() }), sieges = await app.q('sieges')
   const lensSel = h('select', { id: 'lens', onchange: async e => { u.lens = e.target.value; u.lensParam = u.lens === 'goods' ? 'Grain' : u.lens === 'grievance' ? 'subsistence' : null; await renderAll() } }, Object.entries(LENSES).map(([l, k]) => h('option', { value: k, selected: k === lensKey }, l)))
   const paramSel = lensKey === 'goods' || lensKey === 'grievance' ? h('select', { id: 'lensparam', onchange: async e => { u.lensParam = e.target.value; await renderAll() } }, (lensKey === 'goods' ? rules.goods : rules.needs).map(g => h('option', { value: g, selected: g === u.lensParam }, g))) : null
   const battles = latestBattles(app), fought = [...new Set(battles.map(b => b.battle.province))]; let shownScale = 1
@@ -65,6 +66,7 @@ export async function render(app) {
     drawBorders(ctx, k, shown)
     drawEdges(ctx, g, Object.values(map.edges), k, e => map.countries[fortController(e, map.provinces, map.occupations)]?.color)
     for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) }
+    for (const [p, s] of Object.entries(sieges)) { const [x, y] = at(p); if (shown(x, y)) drawSiegeBar(ctx, x, y + g.s * .62, g.s * 1.2, s, siegeColor(map.countries, s.besieger)) }
     for (const p of fought) drawSwords(ctx, ...battleSpot(g, p), battleSize(g, scale))
     if (hovered ?? focused) drawOutline(ctx, hovered ?? focused, k) }
   const forts = Object.values(map.edges).filter(e => fortsOf(e).length && e.a && e.b).map(e => [e.a, e.b])
@@ -113,7 +115,7 @@ export async function render(app) {
   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))
   const body = u.mapMode === 'Table' ? card('Provinces', table([{ key: 'id', label: 'province' }, { key: 'owner', label: 'owner' }, { key: 'terrain', label: 'terrain' }, { key: 'region', label: 'region' }, { key: 'population', label: 'pop', num: true }, ...(lens ? [{ key: 'value', label: lensKey, num: true, render: r => fmt(r.value, 1) }] : [])], provRows, { sortKey: 'population', onRow: async r => { await select('province', r.id); await renderAll() }, selected: r => u.selected?.id === r.id }))
-    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens, battles), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my, fought); return x?.province && !map.provinces[x.province] ? null : x } })
+    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens, battles, sieges), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my, fought); return x?.province && !map.provinces[x.province] ? null : x } })
   return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, goodsRow, body)
 }
 /** The map in its own viewport: wheel zooms toward the cursor, drag pans, two fingers pinch; the view survives re-renders (app.ui.mapView). */
