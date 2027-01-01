@@ -1,0 +1,527 @@
+﻿@startuml
+skinparam classAttributeIconSize 0
+
+class client_actWords
+class client_battleField
+class client_councilScreen
+class client_debateScreen
+class client_debugGrievance
+class client_debugWar
+class client_engineClient
+class client_foreignActs
+class client_formHints
+class client_lawBook
+class client_lawWords
+class client_localization
+class client_measureEdit
+class client_measureFacts
+class client_messages
+class client_negotiationScreen
+class client_packageForecast
+class client_precompute
+class client_problems
+class client_readouts
+class client_readoutsAdmin
+class client_readoutsBreakdown
+class client_readoutsDiplomacy
+class client_readoutsGoods
+class client_readoutsLedger
+class client_readoutsMobilization
+class client_readoutsWar
+class client_saveGames
+class client_settings
+class client_startCountry
+class client_termCatalog
+class client_termFacts
+class client_termWords
+class client_ties
+class client_turnJob
+class client_turnStream
+class client_turnWorker
+class client_uiTexts
+class client_usualDemands
+class client_workshopPlan
+class data_loaders
+class data_schemas
+class data_terrainRules
+class data_validators
+class editor_bundle
+class editor_commands
+class editor_generators
+class editor_patch
+class editor_store
+class editor_templates
+class editor_ui
+class engine_engine
+class engine_preview
+class kernel_allocation
+class kernel_books
+class kernel_claims
+class kernel_clone
+class kernel_derive
+class kernel_ids
+class kernel_modifiers
+class kernel_rng
+class kernel_schema
+class kernel_scope
+class kernel_stance
+class kernel_still
+class kernel_threshold
+class modules_administration
+class modules_ai
+class modules_countries
+class modules_diplomacy
+class modules_economics
+class modules_index
+class modules_nations
+class modules_polity
+class modules_war
+class modules_worldmap
+class ui_app
+class ui_battleReport
+class ui_bundleForm
+class ui_contextmenu
+class ui_debugShell
+class ui_dom
+class ui_extras
+class ui_forms
+class ui_fortMap
+class ui_hexmap
+class ui_language
+class ui_lawPanel
+class ui_maptip
+class ui_mapview
+class ui_minimap
+class ui_pickers
+class ui_sayPanel
+class ui_scope
+class ui_siegeBar
+class ui_split
+class ui_trademap
+class ui_vetoBars
+class ui_views
+class worldgen_assemble
+class worldgen_elental
+class worldgen_imagemap
+class worldgen_plan
+class worldgen_terrain
+class worldgen_world
+
+client_councilScreen --> client_debateScreen
+client_councilScreen --> client_lawBook
+client_councilScreen --> kernel_ids
+client_councilScreen --> modules_administration
+client_councilScreen --> modules_polity
+client_debateScreen --> client_usualDemands
+client_debateScreen --> kernel_ids
+client_debateScreen --> kernel_scope
+client_debateScreen --> kernel_stance
+client_debateScreen --> modules_administration
+client_debateScreen --> modules_polity
+client_debateScreen --> modules_war
+client_debugGrievance --> client_readoutsLedger
+client_debugWar --> modules_countries
+client_debugWar --> modules_diplomacy
+client_engineClient --> client_debugGrievance
+client_engineClient --> client_debugWar
+client_engineClient --> client_precompute
+client_engineClient --> client_readouts
+client_engineClient --> client_readoutsAdmin
+client_engineClient --> client_readoutsBreakdown
+client_engineClient --> client_readoutsDiplomacy
+client_engineClient --> client_readoutsLedger
+client_engineClient --> client_readoutsMobilization
+client_engineClient --> client_readoutsWar
+client_engineClient --> client_saveGames
+client_engineClient --> client_turnJob
+client_engineClient --> client_turnStream
+client_engineClient --> data_loaders
+client_engineClient --> engine_engine
+client_engineClient --> engine_preview
+client_engineClient --> kernel_clone
+client_engineClient --> modules_administration
+client_engineClient --> modules_countries
+client_engineClient --> modules_economics
+client_engineClient --> modules_index
+client_engineClient --> modules_polity
+client_foreignActs --> client_negotiationScreen
+client_foreignActs --> client_termCatalog
+client_foreignActs --> client_termWords
+client_foreignActs --> engine_engine
+client_foreignActs --> modules_diplomacy
+client_formHints --> client_measureFacts
+client_formHints --> kernel_ids
+client_formHints --> modules_administration
+client_formHints --> modules_economics
+client_formHints --> modules_nations
+client_formHints --> modules_polity
+client_formHints --> modules_worldmap
+client_lawBook --> client_measureFacts
+client_lawBook --> client_packageForecast
+client_lawBook --> kernel_ids
+client_lawBook --> kernel_scope
+client_lawBook --> modules_administration
+client_lawBook --> modules_economics
+client_lawBook --> modules_nations
+client_lawBook --> modules_polity
+client_lawBook --> modules_war
+client_measureEdit --> client_lawWords
+client_measureEdit --> kernel_scope
+client_measureEdit --> modules_polity
+client_measureFacts --> client_readoutsGoods
+client_measureFacts --> kernel_books
+client_measureFacts --> kernel_ids
+client_measureFacts --> modules_economics
+client_measureFacts --> modules_war
+client_messages --> client_debateScreen
+client_messages --> client_lawWords
+client_messages --> client_negotiationScreen
+client_negotiationScreen --> client_actWords
+client_negotiationScreen --> client_foreignActs
+client_negotiationScreen --> client_readouts
+client_negotiationScreen --> client_readoutsDiplomacy
+client_negotiationScreen --> client_termCatalog
+client_negotiationScreen --> client_termFacts
+client_negotiationScreen --> client_termWords
+client_negotiationScreen --> client_turnJob
+client_negotiationScreen --> engine_engine
+client_negotiationScreen --> modules_countries
+client_negotiationScreen --> modules_diplomacy
+client_negotiationScreen --> modules_economics
+client_negotiationScreen --> modules_polity
+client_packageForecast --> client_turnJob
+client_packageForecast --> client_turnStream
+client_packageForecast --> engine_engine
+client_packageForecast --> kernel_clone
+client_packageForecast --> kernel_ids
+client_packageForecast --> modules_administration
+client_packageForecast --> modules_polity
+client_problems --> client_debateScreen
+client_problems --> client_lawWords
+client_problems --> client_negotiationScreen
+client_problems --> modules_diplomacy
+client_readouts --> client_readoutsGoods
+client_readouts --> client_workshopPlan
+client_readouts --> engine_engine
+client_readouts --> engine_preview
+client_readouts --> kernel_ids
+client_readouts --> kernel_scope
+client_readouts --> modules_administration
+client_readouts --> modules_countries
+client_readouts --> modules_diplomacy
+client_readouts --> modules_economics
+client_readouts --> modules_polity
+client_readouts --> modules_war
+client_readoutsAdmin --> client_readouts
+client_readoutsAdmin --> modules_administration
+client_readoutsBreakdown --> modules_economics
+client_readoutsBreakdown --> modules_polity
+client_readoutsDiplomacy --> client_foreignActs
+client_readoutsDiplomacy --> client_readoutsGoods
+client_readoutsDiplomacy --> client_termWords
+client_readoutsDiplomacy --> kernel_ids
+client_readoutsDiplomacy --> kernel_still
+client_readoutsDiplomacy --> modules_countries
+client_readoutsDiplomacy --> modules_diplomacy
+client_readoutsDiplomacy --> modules_economics
+client_readoutsGoods --> kernel_ids
+client_readoutsGoods --> modules_economics
+client_readoutsLedger --> modules_economics
+client_readoutsMobilization --> engine_engine
+client_readoutsMobilization --> modules_war
+client_readoutsWar --> client_negotiationScreen
+client_readoutsWar --> engine_engine
+client_readoutsWar --> modules_diplomacy
+client_readoutsWar --> modules_war
+client_saveGames --> modules_polity
+client_termCatalog --> client_termWords
+client_termCatalog --> modules_diplomacy
+client_termFacts --> client_termCatalog
+client_termFacts --> client_termWords
+client_termFacts --> modules_ai
+client_termFacts --> modules_countries
+client_termFacts --> modules_diplomacy
+client_termFacts --> modules_war
+client_turnJob --> engine_engine
+client_turnJob --> engine_preview
+client_turnJob --> kernel_clone
+client_turnJob --> modules_ai
+client_turnJob --> modules_economics
+client_turnJob --> modules_index
+client_turnWorker --> client_packageForecast
+client_turnWorker --> client_turnJob
+client_usualDemands --> client_measureFacts
+client_usualDemands --> kernel_ids
+client_usualDemands --> kernel_scope
+client_usualDemands --> modules_administration
+client_usualDemands --> modules_economics
+client_usualDemands --> modules_polity
+client_workshopPlan --> client_readoutsGoods
+client_workshopPlan --> kernel_ids
+client_workshopPlan --> modules_economics
+data_loaders --> kernel_ids
+data_loaders --> kernel_rng
+data_loaders --> modules_diplomacy
+data_loaders --> modules_nations
+data_loaders --> modules_polity
+data_loaders --> modules_worldmap
+data_validators --> data_schemas
+data_validators --> kernel_schema
+data_validators --> modules_worldmap
+editor_commands --> editor_patch
+editor_commands --> modules_worldmap
+editor_generators --> data_validators
+editor_generators --> editor_patch
+editor_generators --> modules_worldmap
+editor_store --> data_validators
+editor_store --> editor_patch
+editor_ui --> client_engineClient
+editor_ui --> data_loaders
+editor_ui --> data_schemas
+editor_ui --> data_validators
+editor_ui --> editor_bundle
+editor_ui --> editor_commands
+editor_ui --> editor_generators
+editor_ui --> editor_patch
+editor_ui --> editor_store
+editor_ui --> editor_templates
+editor_ui --> ui_hexmap
+engine_engine --> kernel_books
+engine_engine --> kernel_claims
+engine_engine --> kernel_clone
+engine_engine --> kernel_derive
+engine_engine --> kernel_rng
+engine_engine --> kernel_stance
+engine_preview --> engine_engine
+kernel_allocation --> kernel_scope
+kernel_scope --> kernel_ids
+modules_administration --> engine_engine
+modules_administration --> kernel_allocation
+modules_administration --> kernel_ids
+modules_administration --> kernel_scope
+modules_administration --> kernel_stance
+modules_administration --> modules_polity
+modules_administration --> modules_worldmap
+modules_ai --> kernel_ids
+modules_ai --> kernel_scope
+modules_ai --> kernel_stance
+modules_ai --> modules_administration
+modules_ai --> modules_diplomacy
+modules_ai --> modules_economics
+modules_ai --> modules_war
+modules_ai --> modules_worldmap
+modules_countries --> kernel_ids
+modules_countries --> kernel_modifiers
+modules_countries --> kernel_still
+modules_countries --> modules_polity
+modules_countries --> modules_worldmap
+modules_diplomacy --> engine_engine
+modules_diplomacy --> kernel_allocation
+modules_diplomacy --> kernel_books
+modules_diplomacy --> kernel_ids
+modules_diplomacy --> kernel_modifiers
+modules_diplomacy --> kernel_stance
+modules_diplomacy --> kernel_threshold
+modules_diplomacy --> modules_administration
+modules_diplomacy --> modules_economics
+modules_diplomacy --> modules_polity
+modules_diplomacy --> modules_war
+modules_diplomacy --> modules_worldmap
+modules_economics --> kernel_allocation
+modules_economics --> kernel_books
+modules_economics --> kernel_ids
+modules_economics --> kernel_scope
+modules_economics --> kernel_still
+modules_economics --> modules_administration
+modules_economics --> modules_polity
+modules_economics --> modules_war
+modules_economics --> modules_worldmap
+modules_index --> engine_engine
+modules_index --> modules_administration
+modules_index --> modules_ai
+modules_index --> modules_countries
+modules_index --> modules_diplomacy
+modules_index --> modules_economics
+modules_index --> modules_nations
+modules_index --> modules_polity
+modules_index --> modules_war
+modules_index --> modules_worldmap
+modules_nations --> kernel_ids
+modules_nations --> kernel_modifiers
+modules_nations --> kernel_still
+modules_nations --> modules_polity
+modules_nations --> modules_worldmap
+modules_polity --> engine_engine
+modules_polity --> kernel_books
+modules_polity --> kernel_ids
+modules_polity --> kernel_modifiers
+modules_polity --> kernel_scope
+modules_polity --> kernel_stance
+modules_polity --> kernel_still
+modules_polity --> modules_administration
+modules_polity --> modules_economics
+modules_polity --> modules_war
+modules_polity --> modules_worldmap
+modules_war --> kernel_books
+modules_war --> kernel_modifiers
+modules_war --> kernel_scope
+modules_war --> kernel_stance
+modules_war --> kernel_still
+modules_war --> modules_administration
+modules_war --> modules_diplomacy
+modules_war --> modules_nations
+modules_war --> modules_polity
+modules_war --> modules_worldmap
+modules_worldmap --> kernel_books
+modules_worldmap --> kernel_ids
+modules_worldmap --> kernel_scope
+modules_worldmap --> kernel_still
+modules_worldmap --> modules_polity
+ui_app --> client_engineClient
+ui_app --> client_formHints
+ui_app --> client_measureEdit
+ui_app --> client_messages
+ui_app --> client_negotiationScreen
+ui_app --> client_startCountry
+ui_app --> client_termWords
+ui_app --> data_loaders
+ui_app --> editor_bundle
+ui_app --> kernel_ids
+ui_app --> ui_battleReport
+ui_app --> ui_bundleForm
+ui_app --> ui_contextmenu
+ui_app --> ui_dom
+ui_app --> ui_extras
+ui_app --> ui_forms
+ui_app --> ui_fortMap
+ui_app --> ui_language
+ui_app --> ui_pickers
+ui_app --> ui_sayPanel
+ui_app --> ui_scope
+ui_app --> ui_vetoBars
+ui_app --> ui_views
+ui_battleReport --> client_battleField
+ui_battleReport --> client_negotiationScreen
+ui_battleReport --> ui_dom
+ui_bundleForm --> client_termCatalog
+ui_bundleForm --> ui_dom
+ui_bundleForm --> ui_minimap
+ui_contextmenu --> modules_war
+ui_contextmenu --> ui_app
+ui_contextmenu --> ui_dom
+ui_contextmenu --> ui_forms
+ui_contextmenu --> ui_pickers
+ui_contextmenu --> ui_views
+ui_debugShell --> client_engineClient
+ui_debugShell --> data_loaders
+ui_debugShell --> editor_bundle
+ui_debugShell --> ui_hexmap
+ui_dom --> client_settings
+ui_dom --> ui_pickers
+ui_extras --> client_measureEdit
+ui_extras --> client_messages
+ui_extras --> client_negotiationScreen
+ui_extras --> client_problems
+ui_extras --> client_termWords
+ui_extras --> kernel_scope
+ui_extras --> modules_diplomacy
+ui_extras --> ui_app
+ui_extras --> ui_dom
+ui_extras --> ui_views
+ui_forms --> modules_polity
+ui_fortMap --> modules_war
+ui_fortMap --> modules_worldmap
+ui_fortMap --> ui_dom
+ui_fortMap --> ui_hexmap
+ui_language --> client_localization
+ui_language --> client_readouts
+ui_language --> client_uiTexts
+ui_language --> modules_economics
+ui_language --> ui_dom
+ui_lawPanel --> client_lawBook
+ui_lawPanel --> client_lawWords
+ui_lawPanel --> modules_polity
+ui_lawPanel --> ui_app
+ui_lawPanel --> ui_bundleForm
+ui_lawPanel --> ui_dom
+ui_lawPanel --> ui_sayPanel
+ui_maptip --> client_foreignActs
+ui_maptip --> client_negotiationScreen
+ui_maptip --> ui_dom
+ui_maptip --> ui_siegeBar
+ui_maptip --> ui_views
+ui_minimap --> ui_dom
+ui_minimap --> ui_hexmap
+ui_sayPanel --> client_lawBook
+ui_sayPanel --> client_lawWords
+ui_sayPanel --> ui_app
+ui_sayPanel --> ui_dom
+ui_siegeBar --> ui_dom
+ui_trademap --> ui_dom
+ui_trademap --> ui_hexmap
+ui_trademap --> ui_mapview
+ui_trademap --> ui_minimap
+ui_vetoBars --> client_lawWords
+ui_vetoBars --> ui_app
+ui_vetoBars --> ui_dom
+ui_views --> client_councilScreen
+ui_views --> client_debateScreen
+ui_views --> client_foreignActs
+ui_views --> client_lawBook
+ui_views --> client_lawWords
+ui_views --> client_measureEdit
+ui_views --> client_measureFacts
+ui_views --> client_messages
+ui_views --> client_negotiationScreen
+ui_views --> client_packageForecast
+ui_views --> client_problems
+ui_views --> client_settings
+ui_views --> client_termWords
+ui_views --> client_ties
+ui_views --> client_workshopPlan
+ui_views --> kernel_ids
+ui_views --> kernel_scope
+ui_views --> modules_administration
+ui_views --> modules_countries
+ui_views --> modules_diplomacy
+ui_views --> modules_economics
+ui_views --> modules_polity
+ui_views --> modules_war
+ui_views --> ui_app
+ui_views --> ui_battleReport
+ui_views --> ui_bundleForm
+ui_views --> ui_contextmenu
+ui_views --> ui_dom
+ui_views --> ui_extras
+ui_views --> ui_forms
+ui_views --> ui_hexmap
+ui_views --> ui_lawPanel
+ui_views --> ui_maptip
+ui_views --> ui_mapview
+ui_views --> ui_minimap
+ui_views --> ui_sayPanel
+ui_views --> ui_scope
+ui_views --> ui_siegeBar
+ui_views --> ui_split
+ui_views --> ui_trademap
+ui_views --> ui_vetoBars
+worldgen_assemble --> data_terrainRules
+worldgen_assemble --> data_validators
+worldgen_assemble --> editor_generators
+worldgen_assemble --> modules_worldmap
+worldgen_assemble --> worldgen_terrain
+worldgen_assemble --> worldgen_world
+worldgen_elental --> worldgen_assemble
+worldgen_elental --> worldgen_imagemap
+worldgen_imagemap --> modules_worldmap
+worldgen_imagemap --> worldgen_terrain
+worldgen_plan --> data_validators
+worldgen_plan --> modules_nations
+worldgen_plan --> modules_worldmap
+worldgen_plan --> worldgen_terrain
+worldgen_terrain --> data_terrainRules
+worldgen_terrain --> modules_worldmap
+worldgen_world --> data_terrainRules
+worldgen_world --> modules_worldmap
+
+@enduml

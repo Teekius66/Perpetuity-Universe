@@ -9,5 +9,27 @@
     "build:data": "node tools/buildRuleset.mjs && node tools/makeDemo.mjs && node tools/makeAlpha.mjs && node tools/makeElental.mjs",
     "build:balance": "node tools/makeElentalBalance.mjs",
     "ui:smoke": "python3 tools/ui_smoke.py"
+  },
+  "version": "1.0.0",
+  "description": "Plain JS + ES modules, no bundler. `npm test` runs 103 tests with Node's built-in runner (Node >= 20).",
+  "main": "index.js",
+  "directories": {
+    "doc": "doc",
+    "test": "tests"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Teekius66/Perpetuity-Universe.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Teekius66/Perpetuity-Universe/issues"
+  },
+  "homepage": "https://github.com/Teekius66/Perpetuity-Universe#readme",
+  "devDependencies": {
+    "dependency-cruiser": "^18.9.1",
+    "tplant": "^3.1.3"
   }
 }

@@ -1,0 +1,1491 @@
+﻿@startuml
+skinparam classAttributeIconSize 0
+
+class client_actWords
+class client_battleField
+class client_councilScreen
+client_councilScreen --> kernel_ids
+client_councilScreen --> modules_administration_assembly
+client_councilScreen --> modules_administration_decision
+client_councilScreen --> modules_administration_step
+client_councilScreen --> modules_polity_say
+client_councilScreen --> client_debateScreen
+client_councilScreen --> client_lawBook
+class kernel_ids
+class modules_administration_assembly
+modules_administration_assembly --> engine_engine
+modules_administration_assembly --> kernel_ids
+modules_administration_assembly --> kernel_stance
+modules_administration_assembly --> modules_polity_say
+modules_administration_assembly --> modules_administration_decision
+modules_administration_assembly --> modules_administration_queue
+modules_administration_assembly --> modules_administration_step
+class engine_engine
+engine_engine --> kernel_books
+engine_engine --> kernel_claims
+engine_engine --> kernel_clone
+engine_engine --> kernel_derive
+engine_engine --> kernel_rng
+engine_engine --> kernel_stance
+class kernel_books
+class kernel_claims
+class kernel_clone
+class kernel_derive
+class kernel_rng
+class kernel_stance
+class modules_polity_say
+modules_polity_say --> kernel_ids
+modules_polity_say --> kernel_scope
+modules_polity_say --> modules_administration_module
+class kernel_scope
+kernel_scope --> kernel_ids
+class modules_administration_module
+modules_administration_module --> kernel_allocation
+modules_administration_module --> kernel_ids
+modules_administration_module --> kernel_scope
+modules_administration_module --> modules_polity_say
+modules_administration_module --> modules_worldmap_regions
+modules_administration_module --> modules_administration_assembly
+modules_administration_module --> modules_administration_decision
+modules_administration_module --> modules_administration_emergency
+modules_administration_module --> modules_administration_observation
+modules_administration_module --> modules_administration_queue
+modules_administration_module --> modules_administration_step
+class kernel_allocation
+kernel_allocation --> kernel_scope
+class modules_worldmap_regions
+modules_worldmap_regions --> modules_worldmap_hex
+class modules_worldmap_hex
+class modules_administration_decision
+modules_administration_decision --> engine_engine
+modules_administration_decision --> kernel_ids
+modules_administration_decision --> kernel_scope
+modules_administration_decision --> kernel_stance
+modules_administration_decision --> modules_polity_say
+modules_administration_decision --> modules_polity_step
+modules_administration_decision --> modules_administration_assembly
+modules_administration_decision --> modules_administration_module
+modules_administration_decision --> modules_administration_queue
+modules_administration_decision --> modules_administration_step
+class modules_polity_step
+modules_polity_step --> kernel_ids
+modules_polity_step --> kernel_modifiers
+modules_polity_step --> kernel_still
+modules_polity_step --> modules_administration_assembly
+modules_polity_step --> modules_administration_step
+modules_polity_step --> modules_polity_cellstate
+modules_polity_step --> modules_polity_derive
+modules_polity_step --> modules_polity_lawEffects
+modules_polity_step --> modules_polity_portrait
+modules_polity_step --> modules_polity_reforms
+modules_polity_step --> modules_polity_remaining
+class kernel_modifiers
+class kernel_still
+class modules_administration_step
+modules_administration_step --> kernel_ids
+class modules_polity_cellstate
+modules_polity_cellstate --> kernel_ids
+modules_polity_cellstate --> modules_worldmap_regions
+class modules_polity_derive
+modules_polity_derive --> kernel_ids
+modules_polity_derive --> kernel_modifiers
+modules_polity_derive --> kernel_scope
+modules_polity_derive --> modules_administration_module
+modules_polity_derive --> modules_worldmap_regions
+modules_polity_derive --> modules_polity_demobilize
+modules_polity_derive --> modules_polity_lawEffects
+modules_polity_derive --> modules_polity_portrait
+modules_polity_derive --> modules_polity_say
+class modules_polity_demobilize
+modules_polity_demobilize --> modules_war_kinds
+class modules_war_kinds
+class modules_polity_lawEffects
+modules_polity_lawEffects --> kernel_ids
+modules_polity_lawEffects --> kernel_scope
+modules_polity_lawEffects --> kernel_still
+modules_polity_lawEffects --> modules_administration_module
+modules_polity_lawEffects --> modules_polity_standIn
+class modules_polity_standIn
+modules_polity_standIn --> kernel_ids
+modules_polity_standIn --> kernel_scope
+modules_polity_standIn --> kernel_still
+modules_polity_standIn --> modules_administration_module
+modules_polity_standIn --> modules_economics_derive
+modules_polity_standIn --> modules_polity_lawEffects
+class modules_economics_derive
+modules_economics_derive --> kernel_ids
+modules_economics_derive --> modules_worldmap_regions
+class modules_polity_portrait
+modules_polity_portrait --> kernel_ids
+modules_polity_portrait --> kernel_modifiers
+modules_polity_portrait --> modules_worldmap_regions
+modules_polity_portrait --> modules_polity_propaganda
+class modules_polity_propaganda
+modules_polity_propaganda --> kernel_scope
+modules_polity_propaganda --> modules_administration_module
+modules_polity_propaganda --> modules_worldmap_regions
+modules_polity_propaganda --> modules_polity_cellstate
+modules_polity_propaganda --> modules_polity_lawEffects
+class modules_polity_reforms
+modules_polity_reforms --> kernel_books
+modules_polity_reforms --> kernel_ids
+modules_polity_reforms --> kernel_scope
+modules_polity_reforms --> modules_economics_budget
+modules_polity_reforms --> modules_economics_promises
+modules_polity_reforms --> modules_worldmap_regions
+modules_polity_reforms --> modules_polity_cellstate
+class modules_economics_budget
+modules_economics_budget --> kernel_allocation
+modules_economics_budget --> kernel_books
+modules_economics_budget --> modules_administration_module
+modules_economics_budget --> modules_economics_derive
+modules_economics_budget --> modules_economics_levers
+modules_economics_budget --> modules_economics_orders
+modules_economics_budget --> modules_economics_promises
+modules_economics_budget --> modules_economics_trade
+modules_economics_budget --> modules_economics_treasury
+modules_economics_budget --> modules_economics_upkeep
+class modules_economics_levers
+modules_economics_levers --> kernel_ids
+modules_economics_levers --> kernel_scope
+modules_economics_levers --> modules_administration_module
+modules_economics_levers --> modules_economics_budget
+modules_economics_levers --> modules_economics_derive
+modules_economics_levers --> modules_economics_trade
+class modules_economics_trade
+modules_economics_trade --> kernel_books
+modules_economics_trade --> kernel_ids
+modules_economics_trade --> modules_polity_lawEffects
+modules_economics_trade --> modules_economics_budget
+modules_economics_trade --> modules_economics_derive
+modules_economics_trade --> modules_economics_stocks
+class modules_economics_stocks
+modules_economics_stocks --> modules_economics_trade
+class modules_economics_orders
+modules_economics_orders --> kernel_books
+modules_economics_orders --> kernel_ids
+modules_economics_orders --> modules_economics_derive
+modules_economics_orders --> modules_economics_promises
+modules_economics_orders --> modules_economics_stocks
+class modules_economics_promises
+class modules_economics_treasury
+modules_economics_treasury --> kernel_books
+modules_economics_treasury --> kernel_ids
+modules_economics_treasury --> modules_economics_trade
+class modules_economics_upkeep
+class modules_polity_remaining
+modules_polity_remaining --> kernel_ids
+modules_polity_remaining --> kernel_scope
+modules_polity_remaining --> modules_administration_module
+modules_polity_remaining --> modules_economics_derive
+modules_polity_remaining --> modules_polity_cellstate
+modules_polity_remaining --> modules_polity_convergence
+modules_polity_remaining --> modules_polity_demotion
+modules_polity_remaining --> modules_polity_lawEffects
+modules_polity_remaining --> modules_polity_mobility
+modules_polity_remaining --> modules_polity_propaganda
+modules_polity_remaining --> modules_polity_say
+modules_polity_remaining --> modules_polity_standIn
+class modules_polity_convergence
+modules_polity_convergence --> kernel_ids
+modules_polity_convergence --> kernel_scope
+modules_polity_convergence --> kernel_still
+modules_polity_convergence --> modules_worldmap_regions
+modules_polity_convergence --> modules_polity_cellstate
+modules_polity_convergence --> modules_polity_lawEffects
+modules_polity_convergence --> modules_polity_standIn
+class modules_polity_demotion
+modules_polity_demotion --> modules_polity_cellstate
+modules_polity_demotion --> modules_polity_transfer
+class modules_polity_transfer
+modules_polity_transfer --> modules_polity_cellstate
+class modules_polity_mobility
+modules_polity_mobility --> modules_polity_cellstate
+modules_polity_mobility --> modules_polity_lawEffects
+modules_polity_mobility --> modules_polity_transfer
+class modules_administration_queue
+modules_administration_queue --> kernel_ids
+modules_administration_queue --> modules_polity_say
+modules_administration_queue --> modules_administration_step
+class modules_administration_emergency
+modules_administration_emergency --> kernel_ids
+class modules_administration_observation
+modules_administration_observation --> modules_administration_step
+class client_debateScreen
+client_debateScreen --> kernel_ids
+client_debateScreen --> kernel_scope
+client_debateScreen --> kernel_stance
+client_debateScreen --> modules_administration_actions
+client_debateScreen --> modules_administration_assembly
+client_debateScreen --> modules_administration_decision
+client_debateScreen --> modules_administration_module
+client_debateScreen --> modules_administration_queue
+client_debateScreen --> modules_administration_step
+client_debateScreen --> modules_polity_behaviour
+client_debateScreen --> modules_polity_demobilize
+client_debateScreen --> modules_polity_reforms
+client_debateScreen --> modules_polity_say
+client_debateScreen --> modules_war_logistics
+client_debateScreen --> modules_war_mobilization
+client_debateScreen --> client_usualDemands
+class modules_administration_actions
+modules_administration_actions --> kernel_ids
+modules_administration_actions --> modules_polity_cellstate
+modules_administration_actions --> modules_polity_transfer
+modules_administration_actions --> modules_administration_assembly
+modules_administration_actions --> modules_administration_decision
+modules_administration_actions --> modules_administration_emergency
+modules_administration_actions --> modules_administration_observation
+modules_administration_actions --> modules_administration_step
+class modules_polity_behaviour
+modules_polity_behaviour --> engine_engine
+modules_polity_behaviour --> kernel_ids
+modules_polity_behaviour --> kernel_scope
+modules_polity_behaviour --> kernel_stance
+modules_polity_behaviour --> kernel_still
+modules_polity_behaviour --> modules_administration_module
+modules_polity_behaviour --> modules_worldmap_regions
+modules_polity_behaviour --> modules_polity_cellstate
+modules_polity_behaviour --> modules_polity_say
+class modules_war_logistics
+modules_war_logistics --> kernel_books
+modules_war_logistics --> modules_polity_cellstate
+modules_war_logistics --> modules_polity_lawEffects
+modules_war_logistics --> modules_war_kinds
+modules_war_logistics --> modules_war_modifiers
+modules_war_logistics --> modules_war_positions
+modules_war_logistics --> modules_war_stock
+class modules_war_modifiers
+modules_war_modifiers --> modules_diplomacy_confederation
+class modules_diplomacy_confederation
+modules_diplomacy_confederation --> kernel_books
+modules_diplomacy_confederation --> modules_diplomacy_common
+modules_diplomacy_confederation --> modules_diplomacy_readouts
+class modules_diplomacy_common
+class modules_diplomacy_readouts
+modules_diplomacy_readouts --> kernel_ids
+modules_diplomacy_readouts --> kernel_modifiers
+modules_diplomacy_readouts --> modules_economics_derive
+modules_diplomacy_readouts --> modules_polity_cellstate
+modules_diplomacy_readouts --> modules_worldmap_regions
+modules_diplomacy_readouts --> modules_diplomacy_common
+modules_diplomacy_readouts --> modules_diplomacy_confederation
+class modules_war_positions
+modules_war_positions --> modules_worldmap_hex
+modules_war_positions --> modules_war_armor
+modules_war_positions --> modules_war_modifiers
+modules_war_positions --> modules_war_tactics
+class modules_war_armor
+modules_war_armor --> modules_war_modifiers
+class modules_war_tactics
+class modules_war_stock
+class modules_war_mobilization
+modules_war_mobilization --> kernel_scope
+modules_war_mobilization --> modules_administration_module
+modules_war_mobilization --> modules_polity_lawEffects
+modules_war_mobilization --> modules_polity_standIn
+modules_war_mobilization --> modules_war_armor
+modules_war_mobilization --> modules_war_kinds
+modules_war_mobilization --> modules_war_pools
+modules_war_mobilization --> modules_war_stock
+modules_war_mobilization --> modules_war_templates
+class modules_war_pools
+class modules_war_templates
+class client_usualDemands
+client_usualDemands --> kernel_ids
+client_usualDemands --> kernel_scope
+client_usualDemands --> modules_administration_decision
+client_usualDemands --> modules_administration_module
+client_usualDemands --> modules_economics_levers
+client_usualDemands --> modules_polity_demobilize
+client_usualDemands --> modules_polity_derive
+client_usualDemands --> modules_polity_lawEffects
+client_usualDemands --> modules_polity_say
+client_usualDemands --> client_measureFacts
+class client_measureFacts
+client_measureFacts --> kernel_books
+client_measureFacts --> kernel_ids
+client_measureFacts --> modules_economics_derive
+client_measureFacts --> modules_economics_grants
+client_measureFacts --> modules_economics_levers
+client_measureFacts --> modules_economics_orders
+client_measureFacts --> modules_war_pools
+client_measureFacts --> client_readoutsGoods
+class modules_economics_grants
+modules_economics_grants --> modules_economics_orders
+modules_economics_grants --> modules_economics_promises
+class client_readoutsGoods
+client_readoutsGoods --> kernel_ids
+client_readoutsGoods --> modules_economics_derive
+client_readoutsGoods --> modules_economics_trade
+class client_lawBook
+client_lawBook --> kernel_ids
+client_lawBook --> kernel_scope
+client_lawBook --> modules_administration_assembly
+client_lawBook --> modules_administration_module
+client_lawBook --> modules_economics_planning
+client_lawBook --> modules_nations_core
+client_lawBook --> modules_nations_policy
+client_lawBook --> modules_polity_convergence
+client_lawBook --> modules_polity_demotion
+client_lawBook --> modules_polity_lawEffects
+client_lawBook --> modules_polity_say
+client_lawBook --> modules_polity_standIn
+client_lawBook --> modules_war_internal
+client_lawBook --> modules_war_pools
+client_lawBook --> client_measureFacts
+client_lawBook --> client_packageForecast
+class modules_economics_planning
+modules_economics_planning --> modules_economics_derive
+class modules_nations_core
+modules_nations_core --> kernel_still
+modules_nations_core --> modules_worldmap_hex
+class modules_nations_policy
+modules_nations_policy --> modules_nations_core
+modules_nations_policy --> modules_nations_standing
+class modules_nations_standing
+modules_nations_standing --> kernel_modifiers
+class modules_war_internal
+modules_war_internal --> kernel_stance
+modules_war_internal --> kernel_still
+modules_war_internal --> modules_polity_remaining
+modules_war_internal --> modules_worldmap_regions
+modules_war_internal --> modules_war_stock
+class client_packageForecast
+client_packageForecast --> engine_engine
+client_packageForecast --> kernel_clone
+client_packageForecast --> kernel_ids
+client_packageForecast --> modules_administration_decision
+client_packageForecast --> modules_polity_derive
+client_packageForecast --> client_turnJob
+client_packageForecast --> client_turnStream
+class client_turnJob
+client_turnJob --> engine_engine
+client_turnJob --> engine_preview
+client_turnJob --> kernel_clone
+client_turnJob --> modules_ai_index
+client_turnJob --> modules_economics_derive
+client_turnJob --> modules_index
+class engine_preview
+engine_preview --> engine_engine
+class modules_ai_index
+modules_ai_index --> modules_diplomacy_confederation
+modules_ai_index --> modules_ai_aiAnswer
+modules_ai_index --> modules_ai_aiEconomy
+modules_ai_index --> modules_ai_aiGovern
+modules_ai_index --> modules_ai_aiPeace
+modules_ai_index --> modules_ai_aiPolicy
+modules_ai_index --> modules_ai_aiPosture
+modules_ai_index --> modules_ai_aiRelations
+modules_ai_index --> modules_ai_aiSecurity
+modules_ai_index --> modules_ai_aiTalks
+modules_ai_index --> modules_ai_aiTreasury
+modules_ai_index --> modules_ai_aiWar
+modules_ai_index --> modules_ai_aiWelfare
+modules_ai_index --> modules_ai_diplomacyAgent
+modules_ai_index --> modules_ai_simpleDiplomacy
+modules_ai_index --> modules_ai_simpleWar
+class modules_ai_aiAnswer
+modules_ai_aiAnswer --> kernel_ids
+modules_ai_aiAnswer --> kernel_scope
+modules_ai_aiAnswer --> modules_administration_step
+class modules_ai_aiEconomy
+modules_ai_aiEconomy --> modules_worldmap_regions
+class modules_ai_aiGovern
+modules_ai_aiGovern --> modules_administration_emergency
+modules_ai_aiGovern --> modules_administration_step
+class modules_ai_aiPeace
+modules_ai_aiPeace --> kernel_stance
+modules_ai_aiPeace --> modules_diplomacy_negotiation
+class modules_diplomacy_negotiation
+modules_diplomacy_negotiation --> engine_engine
+modules_diplomacy_negotiation --> kernel_stance
+modules_diplomacy_negotiation --> modules_diplomacy_actTerms
+modules_diplomacy_negotiation --> modules_diplomacy_alliedPeace
+modules_diplomacy_negotiation --> modules_diplomacy_common
+modules_diplomacy_negotiation --> modules_diplomacy_confederation
+modules_diplomacy_negotiation --> modules_diplomacy_consent
+modules_diplomacy_negotiation --> modules_diplomacy_merger
+modules_diplomacy_negotiation --> modules_diplomacy_readouts
+modules_diplomacy_negotiation --> modules_diplomacy_rivalry
+modules_diplomacy_negotiation --> modules_diplomacy_treaties
+class modules_diplomacy_actTerms
+modules_diplomacy_actTerms --> engine_engine
+modules_diplomacy_actTerms --> modules_diplomacy_common
+modules_diplomacy_actTerms --> modules_diplomacy_confederation
+modules_diplomacy_actTerms --> modules_diplomacy_relations
+modules_diplomacy_actTerms --> modules_diplomacy_rivalry
+modules_diplomacy_actTerms --> modules_diplomacy_tradeActs
+class modules_diplomacy_relations
+modules_diplomacy_relations --> kernel_books
+modules_diplomacy_relations --> kernel_ids
+modules_diplomacy_relations --> modules_economics_derive
+modules_diplomacy_relations --> modules_diplomacy_readouts
+modules_diplomacy_relations --> modules_diplomacy_tradeActs
+class modules_diplomacy_tradeActs
+modules_diplomacy_tradeActs --> modules_diplomacy_border
+modules_diplomacy_tradeActs --> modules_diplomacy_common
+class modules_diplomacy_border
+modules_diplomacy_border --> modules_diplomacy_readouts
+modules_diplomacy_border --> modules_diplomacy_tradeActs
+class modules_diplomacy_rivalry
+modules_diplomacy_rivalry --> kernel_books
+modules_diplomacy_rivalry --> modules_diplomacy_common
+modules_diplomacy_rivalry --> modules_diplomacy_confederation
+modules_diplomacy_rivalry --> modules_diplomacy_readouts
+modules_diplomacy_rivalry --> modules_diplomacy_relations
+class modules_diplomacy_alliedPeace
+modules_diplomacy_alliedPeace --> modules_diplomacy_common
+modules_diplomacy_alliedPeace --> modules_diplomacy_readouts
+class modules_diplomacy_consent
+modules_diplomacy_consent --> modules_diplomacy_common
+modules_diplomacy_consent --> modules_diplomacy_confederation
+modules_diplomacy_consent --> modules_diplomacy_readouts
+modules_diplomacy_consent --> modules_diplomacy_rivalry
+class modules_diplomacy_merger
+modules_diplomacy_merger --> kernel_books
+modules_diplomacy_merger --> modules_polity_behaviour
+modules_diplomacy_merger --> modules_polity_remaining
+modules_diplomacy_merger --> modules_diplomacy_common
+modules_diplomacy_merger --> modules_diplomacy_readouts
+class modules_diplomacy_treaties
+modules_diplomacy_treaties --> kernel_stance
+modules_diplomacy_treaties --> modules_war_forts
+modules_diplomacy_treaties --> modules_diplomacy_actTerms
+modules_diplomacy_treaties --> modules_diplomacy_border
+modules_diplomacy_treaties --> modules_diplomacy_common
+modules_diplomacy_treaties --> modules_diplomacy_confederation
+modules_diplomacy_treaties --> modules_diplomacy_consent
+modules_diplomacy_treaties --> modules_diplomacy_merger
+modules_diplomacy_treaties --> modules_diplomacy_readouts
+modules_diplomacy_treaties --> modules_diplomacy_relations
+modules_diplomacy_treaties --> modules_diplomacy_rivalry
+modules_diplomacy_treaties --> modules_diplomacy_tradeActs
+class modules_war_forts
+modules_war_forts --> modules_worldmap_hex
+modules_war_forts --> modules_war_modifiers
+modules_war_forts --> modules_war_positions
+class modules_ai_aiPolicy
+modules_ai_aiPolicy --> kernel_ids
+modules_ai_aiPolicy --> modules_worldmap_regions
+class modules_ai_aiPosture
+modules_ai_aiPosture --> modules_war_step
+class modules_war_step
+modules_war_step --> modules_nations_standing
+modules_war_step --> modules_worldmap_hex
+modules_war_step --> modules_war_combat
+modules_war_step --> modules_war_forts
+modules_war_step --> modules_war_graph
+modules_war_step --> modules_war_internal
+modules_war_step --> modules_war_logistics
+modules_war_step --> modules_war_modifiers
+modules_war_step --> modules_war_module
+modules_war_step --> modules_war_naval
+modules_war_step --> modules_war_plans
+modules_war_step --> modules_war_positions
+modules_war_step --> modules_war_reinforce
+modules_war_step --> modules_war_screening
+modules_war_step --> modules_war_tactics
+class modules_war_combat
+modules_war_combat --> modules_war_armor
+modules_war_combat --> modules_war_modifiers
+modules_war_combat --> modules_war_positions
+modules_war_combat --> modules_war_screening
+modules_war_combat --> modules_war_tactics
+class modules_war_screening
+modules_war_screening --> modules_war_modifiers
+modules_war_screening --> modules_war_positions
+modules_war_screening --> modules_war_tactics
+class modules_war_graph
+modules_war_graph --> modules_worldmap_hex
+modules_war_graph --> modules_war_forts
+modules_war_graph --> modules_war_naval
+class modules_war_naval
+class modules_war_module
+modules_war_module --> kernel_stance
+modules_war_module --> modules_diplomacy_alliedPeace
+modules_war_module --> modules_worldmap_regions
+modules_war_module --> modules_war_internal
+modules_war_module --> modules_war_kinds
+modules_war_module --> modules_war_mobilization
+modules_war_module --> modules_war_plans
+modules_war_module --> modules_war_positions
+modules_war_module --> modules_war_readouts
+modules_war_module --> modules_war_rebelPeace
+modules_war_module --> modules_war_retinue
+modules_war_module --> modules_war_showOfForce
+modules_war_module --> modules_war_standing
+modules_war_module --> modules_war_step
+class modules_war_plans
+modules_war_plans --> modules_war_formation
+modules_war_plans --> modules_war_graph
+modules_war_plans --> modules_war_step
+class modules_war_formation
+modules_war_formation --> modules_war_positions
+class modules_war_readouts
+modules_war_readouts --> modules_war_forts
+modules_war_readouts --> modules_war_internal
+modules_war_readouts --> modules_war_step
+class modules_war_rebelPeace
+modules_war_rebelPeace --> kernel_scope
+modules_war_rebelPeace --> modules_administration_module
+modules_war_rebelPeace --> modules_worldmap_regions
+modules_war_rebelPeace --> modules_war_internal
+class modules_war_retinue
+modules_war_retinue --> modules_war_internal
+class modules_war_showOfForce
+modules_war_showOfForce --> kernel_modifiers
+class modules_war_standing
+modules_war_standing --> modules_war_kinds
+class modules_war_reinforce
+modules_war_reinforce --> modules_war_stock
+class modules_ai_aiRelations
+modules_ai_aiRelations --> modules_diplomacy_common
+modules_ai_aiRelations --> modules_diplomacy_relations
+modules_ai_aiRelations --> modules_diplomacy_rivalry
+modules_ai_aiRelations --> modules_diplomacy_warCalls
+modules_ai_aiRelations --> modules_ai_aiRivalry
+class modules_diplomacy_warCalls
+modules_diplomacy_warCalls --> engine_engine
+modules_diplomacy_warCalls --> modules_diplomacy_common
+modules_diplomacy_warCalls --> modules_diplomacy_readouts
+modules_diplomacy_warCalls --> modules_diplomacy_rivalry
+modules_diplomacy_warCalls --> modules_diplomacy_treaties
+class modules_ai_aiRivalry
+modules_ai_aiRivalry --> modules_diplomacy_common
+modules_ai_aiRivalry --> modules_diplomacy_rivalry
+modules_ai_aiRivalry --> modules_diplomacy_treaties
+modules_ai_aiRivalry --> modules_war_step
+class modules_ai_aiSecurity
+modules_ai_aiSecurity --> modules_war_forts
+modules_ai_aiSecurity --> modules_war_modifiers
+modules_ai_aiSecurity --> modules_worldmap_hex
+class modules_ai_aiTalks
+modules_ai_aiTalks --> kernel_stance
+modules_ai_aiTalks --> modules_diplomacy_actTerms
+modules_ai_aiTalks --> modules_diplomacy_common
+modules_ai_aiTalks --> modules_diplomacy_confederation
+modules_ai_aiTalks --> modules_diplomacy_negotiation
+modules_ai_aiTalks --> modules_diplomacy_rivalry
+modules_ai_aiTalks --> modules_diplomacy_tradeActs
+modules_ai_aiTalks --> modules_economics_agreement
+modules_ai_aiTalks --> modules_economics_derive
+class modules_economics_agreement
+modules_economics_agreement --> kernel_still
+modules_economics_agreement --> modules_economics_derive
+modules_economics_agreement --> modules_economics_trade
+class modules_ai_aiTreasury
+modules_ai_aiTreasury --> modules_economics_trade
+modules_ai_aiTreasury --> modules_economics_treasury
+modules_ai_aiTreasury --> modules_war_step
+modules_ai_aiTreasury --> modules_worldmap_regions
+class modules_ai_aiWar
+modules_ai_aiWar --> modules_war_formation
+modules_ai_aiWar --> modules_war_internal
+modules_ai_aiWar --> modules_war_positions
+modules_ai_aiWar --> modules_war_step
+modules_ai_aiWar --> modules_worldmap_regions
+modules_ai_aiWar --> modules_ai_aiFormation
+modules_ai_aiWar --> modules_ai_aiForts
+class modules_ai_aiFormation
+modules_ai_aiFormation --> modules_war_graph
+modules_ai_aiFormation --> modules_war_internal
+modules_ai_aiFormation --> modules_war_positions
+modules_ai_aiFormation --> modules_war_templates
+modules_ai_aiFormation --> modules_worldmap_regions
+class modules_ai_aiForts
+modules_ai_aiForts --> modules_war_forts
+modules_ai_aiForts --> modules_war_graph
+modules_ai_aiForts --> modules_war_step
+modules_ai_aiForts --> modules_ai_aiFormation
+class modules_ai_aiWelfare
+modules_ai_aiWelfare --> modules_worldmap_regions
+class modules_ai_diplomacyAgent
+modules_ai_diplomacyAgent --> modules_economics_derive
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_campaign
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_candidates
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_config
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_negotiate
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_posture
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_reads
+modules_ai_diplomacyAgent --> modules_ai_diplomacy_score
+class modules_ai_diplomacy_campaign
+modules_ai_diplomacy_campaign --> modules_ai_diplomacy_config
+modules_ai_diplomacy_campaign --> modules_ai_diplomacy_posture
+modules_ai_diplomacy_campaign --> modules_ai_diplomacy_reads
+modules_ai_diplomacy_campaign --> modules_ai_diplomacy_tuning
+class modules_ai_diplomacy_config
+class modules_ai_diplomacy_posture
+modules_ai_diplomacy_posture --> modules_ai_diplomacy_reads
+modules_ai_diplomacy_posture --> modules_ai_diplomacy_tuning
+class modules_ai_diplomacy_reads
+modules_ai_diplomacy_reads --> modules_diplomacy_rivalry
+modules_ai_diplomacy_reads --> modules_diplomacy_treaties
+modules_ai_diplomacy_reads --> modules_war_step
+modules_ai_diplomacy_reads --> modules_worldmap_regions
+modules_ai_diplomacy_reads --> modules_ai_aiTalks
+class modules_ai_diplomacy_tuning
+class modules_ai_diplomacy_candidates
+modules_ai_diplomacy_candidates --> modules_ai_diplomacy_config
+modules_ai_diplomacy_candidates --> modules_ai_diplomacy_posture
+modules_ai_diplomacy_candidates --> modules_ai_diplomacy_reads
+modules_ai_diplomacy_candidates --> modules_ai_diplomacy_tuning
+class modules_ai_diplomacy_negotiate
+modules_ai_diplomacy_negotiate --> modules_ai_diplomacy_config
+modules_ai_diplomacy_negotiate --> modules_ai_diplomacy_posture
+modules_ai_diplomacy_negotiate --> modules_ai_diplomacy_reads
+modules_ai_diplomacy_negotiate --> modules_ai_diplomacy_tuning
+class modules_ai_diplomacy_score
+modules_ai_diplomacy_score --> modules_ai_diplomacy_posture
+modules_ai_diplomacy_score --> modules_ai_diplomacy_reads
+modules_ai_diplomacy_score --> modules_ai_diplomacy_tuning
+class modules_ai_simpleDiplomacy
+modules_ai_simpleDiplomacy --> modules_diplomacy_common
+modules_ai_simpleDiplomacy --> modules_ai_diplomacy_reads
+class modules_ai_simpleWar
+modules_ai_simpleWar --> modules_war_internal
+modules_ai_simpleWar --> modules_war_positions
+modules_ai_simpleWar --> modules_ai_aiForts
+class modules_index
+modules_index --> engine_engine
+modules_index --> modules_administration_actions
+modules_index --> modules_administration_module
+modules_index --> modules_ai_actions
+modules_index --> modules_countries_module
+modules_index --> modules_diplomacy_actions
+modules_index --> modules_diplomacy_module
+modules_index --> modules_economics_actions
+modules_index --> modules_economics_module
+modules_index --> modules_nations_actions
+modules_index --> modules_nations_autonomy
+modules_index --> modules_nations_module
+modules_index --> modules_nations_policy
+modules_index --> modules_polity_actions
+modules_index --> modules_polity_module
+modules_index --> modules_polity_remaining
+modules_index --> modules_war_actions
+modules_index --> modules_war_module
+modules_index --> modules_worldmap_actions
+modules_index --> modules_worldmap_module
+class modules_ai_actions
+class modules_countries_module
+modules_countries_module --> modules_polity_say
+modules_countries_module --> modules_worldmap_regions
+modules_countries_module --> modules_countries_lifecycle
+modules_countries_module --> modules_countries_standing
+class modules_countries_lifecycle
+class modules_countries_standing
+modules_countries_standing --> kernel_ids
+modules_countries_standing --> kernel_modifiers
+modules_countries_standing --> kernel_still
+modules_countries_standing --> modules_polity_propaganda
+modules_countries_standing --> modules_worldmap_regions
+class modules_diplomacy_actions
+modules_diplomacy_actions --> modules_diplomacy_common
+modules_diplomacy_actions --> modules_diplomacy_confederation
+modules_diplomacy_actions --> modules_diplomacy_consent
+modules_diplomacy_actions --> modules_diplomacy_covert
+modules_diplomacy_actions --> modules_diplomacy_merger
+modules_diplomacy_actions --> modules_diplomacy_negotiation
+modules_diplomacy_actions --> modules_diplomacy_readouts
+modules_diplomacy_actions --> modules_diplomacy_relations
+modules_diplomacy_actions --> modules_diplomacy_tradeActs
+modules_diplomacy_actions --> modules_diplomacy_treaties
+modules_diplomacy_actions --> modules_diplomacy_warCalls
+class modules_diplomacy_covert
+modules_diplomacy_covert --> kernel_allocation
+modules_diplomacy_covert --> kernel_threshold
+modules_diplomacy_covert --> modules_administration_module
+modules_diplomacy_covert --> modules_polity_propaganda
+modules_diplomacy_covert --> modules_worldmap_regions
+modules_diplomacy_covert --> modules_diplomacy_common
+modules_diplomacy_covert --> modules_diplomacy_confederation
+modules_diplomacy_covert --> modules_diplomacy_readouts
+class kernel_threshold
+class modules_diplomacy_module
+modules_diplomacy_module --> modules_diplomacy_actTerms
+modules_diplomacy_module --> modules_diplomacy_alliedPeace
+modules_diplomacy_module --> modules_diplomacy_border
+modules_diplomacy_module --> modules_diplomacy_common
+modules_diplomacy_module --> modules_diplomacy_confederation
+modules_diplomacy_module --> modules_diplomacy_consent
+modules_diplomacy_module --> modules_diplomacy_covert
+modules_diplomacy_module --> modules_diplomacy_merger
+modules_diplomacy_module --> modules_diplomacy_negotiation
+modules_diplomacy_module --> modules_diplomacy_readouts
+modules_diplomacy_module --> modules_diplomacy_relations
+modules_diplomacy_module --> modules_diplomacy_rivalry
+modules_diplomacy_module --> modules_diplomacy_tradeActs
+modules_diplomacy_module --> modules_diplomacy_treaties
+modules_diplomacy_module --> modules_diplomacy_warCalls
+class modules_economics_actions
+modules_economics_actions --> kernel_scope
+modules_economics_actions --> modules_administration_module
+modules_economics_actions --> modules_polity_cellstate
+modules_economics_actions --> modules_polity_transfer
+modules_economics_actions --> modules_economics_cellActs
+modules_economics_actions --> modules_economics_grants
+modules_economics_actions --> modules_economics_levers
+modules_economics_actions --> modules_economics_orders
+modules_economics_actions --> modules_economics_planning
+modules_economics_actions --> modules_economics_promises
+modules_economics_actions --> modules_economics_ritual
+modules_economics_actions --> modules_economics_trade
+modules_economics_actions --> modules_economics_treasury
+modules_economics_actions --> modules_economics_workshops
+class modules_economics_cellActs
+modules_economics_cellActs --> kernel_ids
+modules_economics_cellActs --> modules_economics_derive
+modules_economics_cellActs --> modules_economics_ritual
+modules_economics_cellActs --> modules_economics_trade
+class modules_economics_ritual
+modules_economics_ritual --> kernel_ids
+modules_economics_ritual --> kernel_still
+modules_economics_ritual --> modules_economics_derive
+modules_economics_ritual --> modules_economics_trade
+class modules_economics_workshops
+modules_economics_workshops --> kernel_ids
+modules_economics_workshops --> modules_economics_derive
+class modules_economics_module
+modules_economics_module --> modules_economics_derive
+modules_economics_module --> modules_economics_shortages
+modules_economics_module --> modules_economics_step
+class modules_economics_shortages
+modules_economics_shortages --> kernel_ids
+modules_economics_shortages --> kernel_still
+modules_economics_shortages --> modules_economics_derive
+modules_economics_shortages --> modules_economics_trade
+class modules_economics_step
+modules_economics_step --> kernel_books
+modules_economics_step --> kernel_ids
+modules_economics_step --> kernel_scope
+modules_economics_step --> modules_administration_module
+modules_economics_step --> modules_polity_lawEffects
+modules_economics_step --> modules_polity_standIn
+modules_economics_step --> modules_polity_transfer
+modules_economics_step --> modules_economics_actions
+modules_economics_step --> modules_economics_adapt
+modules_economics_step --> modules_economics_budget
+modules_economics_step --> modules_economics_defection
+modules_economics_step --> modules_economics_derive
+modules_economics_step --> modules_economics_exportWork
+modules_economics_step --> modules_economics_grants
+modules_economics_step --> modules_economics_income
+modules_economics_step --> modules_economics_laws
+modules_economics_step --> modules_economics_levers
+modules_economics_step --> modules_economics_nonmaterial
+modules_economics_step --> modules_economics_orders
+modules_economics_step --> modules_economics_planning
+modules_economics_step --> modules_economics_promises
+modules_economics_step --> modules_economics_ritual
+modules_economics_step --> modules_economics_stocks
+modules_economics_step --> modules_economics_teaching
+modules_economics_step --> modules_economics_trade
+modules_economics_step --> modules_economics_treasury
+modules_economics_step --> modules_economics_workshops
+class modules_economics_adapt
+modules_economics_adapt --> kernel_ids
+modules_economics_adapt --> modules_economics_derive
+modules_economics_adapt --> modules_economics_levers
+modules_economics_adapt --> modules_economics_planning
+class modules_economics_defection
+class modules_economics_exportWork
+modules_economics_exportWork --> modules_economics_derive
+modules_economics_exportWork --> modules_economics_trade
+class modules_economics_income
+modules_economics_income --> modules_economics_derive
+modules_economics_income --> modules_economics_laws
+class modules_economics_laws
+modules_economics_laws --> kernel_books
+modules_economics_laws --> kernel_ids
+modules_economics_laws --> modules_polity_lawEffects
+modules_economics_laws --> modules_polity_standIn
+modules_economics_laws --> modules_war_forts
+modules_economics_laws --> modules_economics_derive
+class modules_economics_nonmaterial
+modules_economics_nonmaterial --> modules_polity_propaganda
+class modules_economics_teaching
+modules_economics_teaching --> modules_polity_cellstate
+modules_economics_teaching --> modules_polity_lawEffects
+modules_economics_teaching --> modules_worldmap_regions
+modules_economics_teaching --> modules_economics_adapt
+class modules_nations_actions
+modules_nations_actions --> modules_nations_core
+modules_nations_actions --> modules_nations_standing
+class modules_nations_autonomy
+modules_nations_autonomy --> kernel_still
+modules_nations_autonomy --> modules_polity_remaining
+modules_nations_autonomy --> modules_worldmap_regions
+modules_nations_autonomy --> modules_nations_core
+modules_nations_autonomy --> modules_nations_standing
+modules_nations_autonomy --> modules_nations_statehood
+class modules_nations_statehood
+modules_nations_statehood --> modules_nations_core
+class modules_nations_module
+modules_nations_module --> modules_nations_assimilation
+modules_nations_module --> modules_nations_autonomy
+modules_nations_module --> modules_nations_core
+modules_nations_module --> modules_nations_needs
+modules_nations_module --> modules_nations_policy
+modules_nations_module --> modules_nations_standing
+modules_nations_module --> modules_nations_statehood
+class modules_nations_assimilation
+modules_nations_assimilation --> kernel_ids
+modules_nations_assimilation --> modules_polity_cellstate
+modules_nations_assimilation --> modules_polity_transfer
+modules_nations_assimilation --> modules_worldmap_hex
+modules_nations_assimilation --> modules_nations_core
+modules_nations_assimilation --> modules_nations_policy
+class modules_nations_needs
+modules_nations_needs --> modules_worldmap_regions
+modules_nations_needs --> modules_nations_core
+class modules_polity_actions
+modules_polity_actions --> kernel_ids
+modules_polity_actions --> kernel_scope
+modules_polity_actions --> modules_administration_module
+modules_polity_actions --> modules_polity_reforms
+class modules_polity_module
+modules_polity_module --> modules_polity_behaviour
+modules_polity_module --> modules_polity_derive
+modules_polity_module --> modules_polity_portrait
+modules_polity_module --> modules_polity_remaining
+modules_polity_module --> modules_polity_say
+modules_polity_module --> modules_polity_step
+class modules_war_actions
+modules_war_actions --> modules_diplomacy_readouts
+modules_war_actions --> modules_war_armor
+modules_war_actions --> modules_war_formation
+modules_war_actions --> modules_war_forts
+modules_war_actions --> modules_war_graph
+modules_war_actions --> modules_war_internal
+modules_war_actions --> modules_war_mobilization
+modules_war_actions --> modules_war_plans
+modules_war_actions --> modules_war_pools
+modules_war_actions --> modules_war_positions
+modules_war_actions --> modules_war_step
+modules_war_actions --> modules_war_stock
+modules_war_actions --> modules_war_tactics
+modules_war_actions --> modules_war_templates
+class modules_worldmap_actions
+modules_worldmap_actions --> kernel_scope
+modules_worldmap_actions --> modules_worldmap_claim
+modules_worldmap_actions --> modules_worldmap_clearing
+modules_worldmap_actions --> modules_worldmap_migration
+modules_worldmap_actions --> modules_worldmap_reorg
+class modules_worldmap_claim
+modules_worldmap_claim --> kernel_books
+modules_worldmap_claim --> kernel_ids
+modules_worldmap_claim --> kernel_still
+modules_worldmap_claim --> modules_worldmap_hex
+modules_worldmap_claim --> modules_worldmap_migration
+modules_worldmap_claim --> modules_worldmap_regions
+class modules_worldmap_migration
+modules_worldmap_migration --> kernel_books
+modules_worldmap_migration --> kernel_ids
+modules_worldmap_migration --> kernel_scope
+modules_worldmap_migration --> modules_polity_cellstate
+modules_worldmap_migration --> modules_polity_transfer
+modules_worldmap_migration --> modules_worldmap_claim
+modules_worldmap_migration --> modules_worldmap_clearing
+modules_worldmap_migration --> modules_worldmap_hex
+modules_worldmap_migration --> modules_worldmap_population
+modules_worldmap_migration --> modules_worldmap_regions
+class modules_worldmap_clearing
+modules_worldmap_clearing --> kernel_ids
+modules_worldmap_clearing --> modules_polity_transfer
+modules_worldmap_clearing --> modules_worldmap_regions
+class modules_worldmap_population
+modules_worldmap_population --> modules_worldmap_epidemic
+class modules_worldmap_epidemic
+class modules_worldmap_reorg
+modules_worldmap_reorg --> modules_worldmap_hex
+class modules_worldmap_module
+modules_worldmap_module --> kernel_ids
+modules_worldmap_module --> modules_worldmap_clearing
+modules_worldmap_module --> modules_worldmap_epidemic
+modules_worldmap_module --> modules_worldmap_hex
+modules_worldmap_module --> modules_worldmap_migration
+modules_worldmap_module --> modules_worldmap_population
+modules_worldmap_module --> modules_worldmap_regions
+modules_worldmap_module --> modules_worldmap_reorg
+class client_turnStream
+class client_debugGrievance
+client_debugGrievance --> client_readoutsLedger
+class client_readoutsLedger
+client_readoutsLedger --> modules_economics_budget
+client_readoutsLedger --> modules_economics_orders
+client_readoutsLedger --> modules_economics_promises
+class client_debugWar
+client_debugWar --> modules_countries_lifecycle
+client_debugWar --> modules_diplomacy_common
+class client_engineClient
+client_engineClient --> data_loaders_buildState
+client_engineClient --> data_loaders_readPackage
+client_engineClient --> engine_engine
+client_engineClient --> engine_preview
+client_engineClient --> kernel_clone
+client_engineClient --> modules_administration_assembly
+client_engineClient --> modules_countries_lifecycle
+client_engineClient --> modules_economics_derive
+client_engineClient --> modules_index
+client_engineClient --> modules_polity_say
+client_engineClient --> client_debugGrievance
+client_engineClient --> client_debugWar
+client_engineClient --> client_precompute
+client_engineClient --> client_readouts
+client_engineClient --> client_readoutsAdmin
+client_engineClient --> client_readoutsBreakdown
+client_engineClient --> client_readoutsDiplomacy
+client_engineClient --> client_readoutsLedger
+client_engineClient --> client_readoutsMobilization
+client_engineClient --> client_readoutsWar
+client_engineClient --> client_saveGames
+client_engineClient --> client_turnJob
+client_engineClient --> client_turnStream
+class data_loaders_buildState
+data_loaders_buildState --> kernel_ids
+data_loaders_buildState --> kernel_rng
+data_loaders_buildState --> modules_diplomacy_common
+data_loaders_buildState --> modules_nations_profile
+data_loaders_buildState --> modules_polity_say
+data_loaders_buildState --> modules_worldmap_hex
+data_loaders_buildState --> modules_worldmap_regions
+class modules_nations_profile
+class data_loaders_readPackage
+class client_precompute
+class client_readouts
+client_readouts --> engine_engine
+client_readouts --> engine_preview
+client_readouts --> kernel_ids
+client_readouts --> kernel_scope
+client_readouts --> modules_administration_module
+client_readouts --> modules_countries_lifecycle
+client_readouts --> modules_countries_standing
+client_readouts --> modules_diplomacy_covert
+client_readouts --> modules_diplomacy_readouts
+client_readouts --> modules_diplomacy_rivalry
+client_readouts --> modules_economics_derive
+client_readouts --> modules_polity_behaviour
+client_readouts --> modules_polity_cellstate
+client_readouts --> modules_polity_convergence
+client_readouts --> modules_polity_lawEffects
+client_readouts --> modules_polity_propaganda
+client_readouts --> modules_polity_say
+client_readouts --> modules_war_forts
+client_readouts --> modules_war_graph
+client_readouts --> modules_war_logistics
+client_readouts --> modules_war_mobilization
+client_readouts --> modules_war_plans
+client_readouts --> modules_war_readouts
+client_readouts --> client_readoutsGoods
+client_readouts --> client_workshopPlan
+class client_workshopPlan
+client_workshopPlan --> kernel_ids
+client_workshopPlan --> modules_economics_derive
+client_workshopPlan --> modules_economics_levers
+client_workshopPlan --> modules_economics_planning
+client_workshopPlan --> modules_economics_workshops
+client_workshopPlan --> client_readoutsGoods
+class client_readoutsAdmin
+client_readoutsAdmin --> modules_administration_step
+client_readoutsAdmin --> client_readouts
+class client_readoutsBreakdown
+client_readoutsBreakdown --> modules_economics_income
+client_readoutsBreakdown --> modules_polity_derive
+class client_readoutsDiplomacy
+client_readoutsDiplomacy --> kernel_ids
+client_readoutsDiplomacy --> kernel_still
+client_readoutsDiplomacy --> modules_countries_standing
+client_readoutsDiplomacy --> modules_diplomacy_common
+client_readoutsDiplomacy --> modules_diplomacy_negotiation
+client_readoutsDiplomacy --> modules_diplomacy_readouts
+client_readoutsDiplomacy --> modules_diplomacy_rivalry
+client_readoutsDiplomacy --> modules_economics_agreement
+client_readoutsDiplomacy --> modules_economics_derive
+client_readoutsDiplomacy --> client_foreignActs
+client_readoutsDiplomacy --> client_readoutsGoods
+client_readoutsDiplomacy --> client_termWords
+class client_foreignActs
+client_foreignActs --> engine_engine
+client_foreignActs --> modules_diplomacy_common
+client_foreignActs --> modules_diplomacy_readouts
+client_foreignActs --> modules_diplomacy_relations
+client_foreignActs --> modules_diplomacy_rivalry
+client_foreignActs --> modules_diplomacy_tradeActs
+client_foreignActs --> modules_diplomacy_treaties
+client_foreignActs --> modules_diplomacy_warCalls
+client_foreignActs --> client_negotiationScreen
+client_foreignActs --> client_termCatalog
+client_foreignActs --> client_termWords
+class client_negotiationScreen
+client_negotiationScreen --> engine_engine
+client_negotiationScreen --> modules_countries_lifecycle
+client_negotiationScreen --> modules_diplomacy_actTerms
+client_negotiationScreen --> modules_diplomacy_alliedPeace
+client_negotiationScreen --> modules_diplomacy_common
+client_negotiationScreen --> modules_diplomacy_negotiation
+client_negotiationScreen --> modules_diplomacy_readouts
+client_negotiationScreen --> modules_economics_derive
+client_negotiationScreen --> modules_polity_cellstate
+client_negotiationScreen --> client_actWords
+client_negotiationScreen --> client_foreignActs
+client_negotiationScreen --> client_readouts
+client_negotiationScreen --> client_readoutsDiplomacy
+client_negotiationScreen --> client_termCatalog
+client_negotiationScreen --> client_termFacts
+client_negotiationScreen --> client_termWords
+client_negotiationScreen --> client_turnJob
+class client_termCatalog
+client_termCatalog --> modules_diplomacy_common
+client_termCatalog --> modules_diplomacy_confederation
+client_termCatalog --> modules_diplomacy_negotiation
+client_termCatalog --> modules_diplomacy_readouts
+client_termCatalog --> modules_diplomacy_tradeActs
+client_termCatalog --> client_termWords
+class client_termWords
+class client_termFacts
+client_termFacts --> modules_ai_aiTalks
+client_termFacts --> modules_countries_lifecycle
+client_termFacts --> modules_diplomacy_actTerms
+client_termFacts --> modules_diplomacy_border
+client_termFacts --> modules_diplomacy_confederation
+client_termFacts --> modules_diplomacy_negotiation
+client_termFacts --> modules_diplomacy_readouts
+client_termFacts --> modules_diplomacy_rivalry
+client_termFacts --> modules_diplomacy_tradeActs
+client_termFacts --> modules_war_forts
+client_termFacts --> modules_war_internal
+client_termFacts --> client_termCatalog
+client_termFacts --> client_termWords
+class client_readoutsMobilization
+client_readoutsMobilization --> engine_engine
+client_readoutsMobilization --> modules_war_kinds
+client_readoutsMobilization --> modules_war_logistics
+client_readoutsMobilization --> modules_war_mobilization
+client_readoutsMobilization --> modules_war_pools
+client_readoutsMobilization --> modules_war_stock
+class client_readoutsWar
+client_readoutsWar --> engine_engine
+client_readoutsWar --> modules_diplomacy_alliedPeace
+client_readoutsWar --> modules_diplomacy_warCalls
+client_readoutsWar --> modules_war_mobilization
+client_readoutsWar --> client_negotiationScreen
+class client_saveGames
+client_saveGames --> modules_polity_say
+class client_formHints
+client_formHints --> kernel_ids
+client_formHints --> modules_administration_actions
+client_formHints --> modules_economics_actions
+client_formHints --> modules_economics_trade
+client_formHints --> modules_economics_treasury
+client_formHints --> modules_nations_policy
+client_formHints --> modules_polity_reforms
+client_formHints --> modules_worldmap_migration
+client_formHints --> client_measureFacts
+class client_lawWords
+class client_localization
+class client_measureEdit
+client_measureEdit --> kernel_scope
+client_measureEdit --> modules_polity_say
+client_measureEdit --> modules_polity_standIn
+client_measureEdit --> client_lawWords
+class client_messages
+client_messages --> client_debateScreen
+client_messages --> client_lawWords
+client_messages --> client_negotiationScreen
+class client_problems
+client_problems --> modules_diplomacy_consent
+client_problems --> modules_diplomacy_negotiation
+client_problems --> client_debateScreen
+client_problems --> client_lawWords
+client_problems --> client_negotiationScreen
+class client_settings
+class client_startCountry
+class client_ties
+class client_turnWorker
+client_turnWorker --> client_packageForecast
+client_turnWorker --> client_turnJob
+class client_uiTexts
+class data_schemas_index
+class data_terrainRules
+class data_validators_index
+data_validators_index --> kernel_schema
+data_validators_index --> modules_worldmap_hex
+data_validators_index --> modules_worldmap_regions
+data_validators_index --> data_schemas_index
+class kernel_schema
+class editor_bundle
+class editor_commands
+editor_commands --> modules_worldmap_hex
+editor_commands --> editor_patch
+class editor_patch
+class editor_generators
+editor_generators --> data_validators_index
+editor_generators --> modules_worldmap_hex
+editor_generators --> editor_patch
+class editor_store
+editor_store --> data_validators_index
+editor_store --> editor_patch
+class editor_templates
+class editor_ui_editorShell
+editor_ui_editorShell --> client_engineClient
+editor_ui_editorShell --> data_loaders_readPackage
+editor_ui_editorShell --> data_schemas_index
+editor_ui_editorShell --> data_validators_index
+editor_ui_editorShell --> ui_hexmap
+editor_ui_editorShell --> editor_bundle
+editor_ui_editorShell --> editor_commands
+editor_ui_editorShell --> editor_generators
+editor_ui_editorShell --> editor_patch
+editor_ui_editorShell --> editor_store
+editor_ui_editorShell --> editor_templates
+class ui_hexmap
+class ui_app
+ui_app --> client_engineClient
+ui_app --> client_formHints
+ui_app --> client_measureEdit
+ui_app --> client_messages
+ui_app --> client_negotiationScreen
+ui_app --> client_startCountry
+ui_app --> client_termWords
+ui_app --> data_loaders_readPackage
+ui_app --> editor_bundle
+ui_app --> kernel_ids
+ui_app --> ui_battleReport
+ui_app --> ui_bundleForm
+ui_app --> ui_contextmenu
+ui_app --> ui_dom
+ui_app --> ui_extras
+ui_app --> ui_forms
+ui_app --> ui_fortMap
+ui_app --> ui_language
+ui_app --> ui_pickers
+ui_app --> ui_sayPanel
+ui_app --> ui_scope
+ui_app --> ui_vetoBars
+ui_app --> ui_views_debate
+ui_app --> ui_views_dock
+ui_app --> ui_views_economy
+ui_app --> ui_views_laws
+ui_app --> ui_views_map
+ui_app --> ui_views_measures
+ui_app --> ui_views_military
+ui_app --> ui_views_mobilize
+ui_app --> ui_views_polity
+ui_app --> ui_views_world
+class ui_battleReport
+ui_battleReport --> client_battleField
+ui_battleReport --> client_negotiationScreen
+ui_battleReport --> ui_dom
+class ui_dom
+ui_dom --> client_settings
+ui_dom --> ui_pickers
+class ui_pickers
+class ui_bundleForm
+ui_bundleForm --> client_termCatalog
+ui_bundleForm --> ui_dom
+ui_bundleForm --> ui_minimap
+class ui_minimap
+ui_minimap --> ui_dom
+ui_minimap --> ui_hexmap
+class ui_contextmenu
+ui_contextmenu --> modules_war_plans
+ui_contextmenu --> ui_app
+ui_contextmenu --> ui_dom
+ui_contextmenu --> ui_forms
+ui_contextmenu --> ui_pickers
+ui_contextmenu --> ui_views_foreignActs
+ui_contextmenu --> ui_views_laws
+ui_contextmenu --> ui_views_negotiation
+ui_contextmenu --> ui_views_workshops
+class ui_forms
+ui_forms --> modules_polity_say
+class ui_views_foreignActs
+ui_views_foreignActs --> client_foreignActs
+ui_views_foreignActs --> client_negotiationScreen
+ui_views_foreignActs --> ui_app
+ui_views_foreignActs --> ui_bundleForm
+ui_views_foreignActs --> ui_dom
+ui_views_foreignActs --> ui_views_negotiation
+class ui_views_negotiation
+ui_views_negotiation --> client_negotiationScreen
+ui_views_negotiation --> client_termWords
+ui_views_negotiation --> ui_app
+ui_views_negotiation --> ui_bundleForm
+ui_views_negotiation --> ui_dom
+ui_views_negotiation --> ui_hexmap
+ui_views_negotiation --> ui_views_foreignActs
+class ui_views_laws
+ui_views_laws --> client_lawBook
+ui_views_laws --> client_lawWords
+ui_views_laws --> client_measureFacts
+ui_views_laws --> ui_app
+ui_views_laws --> ui_bundleForm
+ui_views_laws --> ui_dom
+ui_views_laws --> ui_sayPanel
+ui_views_laws --> ui_vetoBars
+ui_views_laws --> ui_views_debate
+ui_views_laws --> ui_views_measures
+class ui_sayPanel
+ui_sayPanel --> client_lawBook
+ui_sayPanel --> client_lawWords
+ui_sayPanel --> ui_app
+ui_sayPanel --> ui_dom
+class ui_vetoBars
+ui_vetoBars --> client_lawWords
+ui_vetoBars --> ui_app
+ui_vetoBars --> ui_dom
+class ui_views_debate
+ui_views_debate --> client_debateScreen
+ui_views_debate --> client_lawWords
+ui_views_debate --> client_measureEdit
+ui_views_debate --> client_measureFacts
+ui_views_debate --> client_negotiationScreen
+ui_views_debate --> client_packageForecast
+ui_views_debate --> client_termWords
+ui_views_debate --> kernel_ids
+ui_views_debate --> modules_administration_assembly
+ui_views_debate --> modules_administration_decision
+ui_views_debate --> modules_polity_demobilize
+ui_views_debate --> modules_polity_say
+ui_views_debate --> ui_app
+ui_views_debate --> ui_dom
+ui_views_debate --> ui_forms
+ui_views_debate --> ui_minimap
+ui_views_debate --> ui_vetoBars
+ui_views_debate --> ui_views_foreignActs
+ui_views_debate --> ui_views_measures
+ui_views_debate --> ui_views_negotiation
+class ui_views_measures
+ui_views_measures --> client_lawWords
+ui_views_measures --> client_measureEdit
+ui_views_measures --> client_measureFacts
+ui_views_measures --> kernel_ids
+ui_views_measures --> kernel_scope
+ui_views_measures --> ui_app
+ui_views_measures --> ui_dom
+ui_views_measures --> ui_hexmap
+ui_views_measures --> ui_lawPanel
+class ui_lawPanel
+ui_lawPanel --> client_lawBook
+ui_lawPanel --> client_lawWords
+ui_lawPanel --> modules_polity_standIn
+ui_lawPanel --> ui_app
+ui_lawPanel --> ui_bundleForm
+ui_lawPanel --> ui_dom
+ui_lawPanel --> ui_sayPanel
+class ui_views_workshops
+ui_views_workshops --> ui_app
+ui_views_workshops --> ui_bundleForm
+ui_views_workshops --> ui_dom
+ui_views_workshops --> ui_minimap
+ui_views_workshops --> ui_views_goods
+class ui_views_goods
+ui_views_goods --> client_workshopPlan
+ui_views_goods --> ui_app
+ui_views_goods --> ui_dom
+ui_views_goods --> ui_minimap
+ui_views_goods --> ui_views_laws
+ui_views_goods --> ui_views_workshops
+class ui_extras
+ui_extras --> client_measureEdit
+ui_extras --> client_messages
+ui_extras --> client_negotiationScreen
+ui_extras --> client_problems
+ui_extras --> client_termWords
+ui_extras --> kernel_scope
+ui_extras --> modules_diplomacy_treaties
+ui_extras --> ui_app
+ui_extras --> ui_dom
+ui_extras --> ui_views_breakdown
+ui_extras --> ui_views_debate
+ui_extras --> ui_views_map
+ui_extras --> ui_views_mobilize
+ui_extras --> ui_views_negotiation
+class ui_views_breakdown
+ui_views_breakdown --> ui_app
+ui_views_breakdown --> ui_dom
+class ui_views_map
+ui_views_map --> client_messages
+ui_views_map --> modules_war_forts
+ui_views_map --> ui_app
+ui_views_map --> ui_battleReport
+ui_views_map --> ui_contextmenu
+ui_views_map --> ui_dom
+ui_views_map --> ui_hexmap
+ui_views_map --> ui_maptip
+ui_views_map --> ui_mapview
+ui_views_map --> ui_minimap
+ui_views_map --> ui_siegeBar
+class ui_maptip
+ui_maptip --> client_foreignActs
+ui_maptip --> client_negotiationScreen
+ui_maptip --> ui_dom
+ui_maptip --> ui_siegeBar
+ui_maptip --> ui_views_world
+class ui_siegeBar
+ui_siegeBar --> ui_dom
+class ui_views_world
+ui_views_world --> client_foreignActs
+ui_views_world --> client_negotiationScreen
+ui_views_world --> client_problems
+ui_views_world --> client_settings
+ui_views_world --> client_termWords
+ui_views_world --> modules_countries_lifecycle
+ui_views_world --> modules_diplomacy_common
+ui_views_world --> modules_diplomacy_consent
+ui_views_world --> ui_app
+ui_views_world --> ui_dom
+ui_views_world --> ui_views_foreignActs
+ui_views_world --> ui_views_negotiation
+ui_views_world --> ui_views_talksPicker
+class ui_views_talksPicker
+ui_views_talksPicker --> client_negotiationScreen
+ui_views_talksPicker --> client_ties
+ui_views_talksPicker --> ui_app
+ui_views_talksPicker --> ui_bundleForm
+ui_views_talksPicker --> ui_dom
+ui_views_talksPicker --> ui_views_negotiation
+class ui_mapview
+class ui_views_mobilize
+ui_views_mobilize --> ui_app
+ui_views_mobilize --> ui_bundleForm
+ui_views_mobilize --> ui_dom
+ui_views_mobilize --> ui_minimap
+ui_views_mobilize --> ui_sayPanel
+ui_views_mobilize --> ui_scope
+class ui_scope
+class ui_fortMap
+ui_fortMap --> modules_war_forts
+ui_fortMap --> modules_worldmap_hex
+ui_fortMap --> ui_dom
+ui_fortMap --> ui_hexmap
+class ui_language
+ui_language --> client_localization
+ui_language --> client_readouts
+ui_language --> client_uiTexts
+ui_language --> modules_economics_ritual
+ui_language --> ui_dom
+class ui_views_dock
+ui_views_dock --> client_negotiationScreen
+ui_views_dock --> client_termWords
+ui_views_dock --> ui_app
+ui_views_dock --> ui_dom
+ui_views_dock --> ui_extras
+ui_views_dock --> ui_maptip
+ui_views_dock --> ui_siegeBar
+ui_views_dock --> ui_views_breakdown
+ui_views_dock --> ui_views_council
+ui_views_dock --> ui_views_foreignActs
+ui_views_dock --> ui_views_goods
+ui_views_dock --> ui_views_negotiation
+ui_views_dock --> ui_views_trade
+ui_views_dock --> ui_views_world
+class ui_views_council
+ui_views_council --> client_councilScreen
+ui_views_council --> client_debateScreen
+ui_views_council --> client_lawBook
+ui_views_council --> ui_app
+ui_views_council --> ui_dom
+ui_views_council --> ui_minimap
+ui_views_council --> ui_views_debate
+ui_views_council --> ui_views_laws
+class ui_views_trade
+ui_views_trade --> ui_dom
+ui_views_trade --> ui_trademap
+ui_views_trade --> ui_views_goods
+class ui_trademap
+ui_trademap --> ui_dom
+ui_trademap --> ui_hexmap
+ui_trademap --> ui_mapview
+ui_trademap --> ui_minimap
+class ui_views_economy
+ui_views_economy --> ui_app
+ui_views_economy --> ui_dom
+ui_views_economy --> ui_views_goods
+ui_views_economy --> ui_views_trade
+class ui_views_military
+ui_views_military --> client_negotiationScreen
+ui_views_military --> ui_app
+ui_views_military --> ui_dom
+ui_views_military --> ui_minimap
+ui_views_military --> ui_views_mobilize
+ui_views_military --> ui_views_plans
+ui_views_military --> ui_views_world
+class ui_views_plans
+ui_views_plans --> modules_war_plans
+ui_views_plans --> ui_app
+ui_views_plans --> ui_dom
+ui_views_plans --> ui_split
+class ui_split
+class ui_views_polity
+ui_views_polity --> client_debateScreen
+ui_views_polity --> client_lawWords
+ui_views_polity --> ui_app
+ui_views_polity --> ui_dom
+ui_views_polity --> ui_extras
+ui_views_polity --> ui_scope
+ui_views_polity --> ui_views_apparatus
+ui_views_polity --> ui_views_council
+ui_views_polity --> ui_views_debate
+ui_views_polity --> ui_views_debugGrievance
+ui_views_polity --> ui_views_grants
+ui_views_polity --> ui_views_laws
+ui_views_polity --> ui_views_ledger
+ui_views_polity --> ui_views_orders
+class ui_views_apparatus
+ui_views_apparatus --> client_lawWords
+ui_views_apparatus --> client_measureEdit
+ui_views_apparatus --> ui_app
+ui_views_apparatus --> ui_dom
+ui_views_apparatus --> ui_extras
+ui_views_apparatus --> ui_views_debate
+class ui_views_debugGrievance
+ui_views_debugGrievance --> ui_app
+ui_views_debugGrievance --> ui_dom
+ui_views_debugGrievance --> ui_views_breakdown
+class ui_views_grants
+ui_views_grants --> modules_economics_grants
+ui_views_grants --> ui_app
+ui_views_grants --> ui_dom
+ui_views_grants --> ui_scope
+class ui_views_ledger
+ui_views_ledger --> ui_app
+ui_views_ledger --> ui_dom
+ui_views_ledger --> ui_scope
+class ui_views_orders
+ui_views_orders --> ui_app
+ui_views_orders --> ui_bundleForm
+ui_views_orders --> ui_dom
+ui_views_orders --> ui_minimap
+class ui_debugShell
+ui_debugShell --> client_engineClient
+ui_debugShell --> data_loaders_readPackage
+ui_debugShell --> editor_bundle
+ui_debugShell --> ui_hexmap
+class worldgen_assemble
+worldgen_assemble --> data_terrainRules
+worldgen_assemble --> data_validators_index
+worldgen_assemble --> editor_generators
+worldgen_assemble --> modules_worldmap_hex
+worldgen_assemble --> worldgen_terrain
+worldgen_assemble --> worldgen_world
+class worldgen_terrain
+worldgen_terrain --> data_terrainRules
+worldgen_terrain --> modules_worldmap_hex
+class worldgen_world
+worldgen_world --> data_terrainRules
+worldgen_world --> modules_worldmap_hex
+class worldgen_elental
+worldgen_elental --> worldgen_assemble
+worldgen_elental --> worldgen_imagemap
+class worldgen_imagemap
+worldgen_imagemap --> modules_worldmap_hex
+worldgen_imagemap --> worldgen_terrain
+class worldgen_plan
+worldgen_plan --> data_validators_index
+worldgen_plan --> modules_nations_profile
+worldgen_plan --> modules_worldmap_hex
+worldgen_plan --> worldgen_terrain
+
+@enduml

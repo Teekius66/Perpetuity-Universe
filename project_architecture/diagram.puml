@@ -1,0 +1,106 @@
+@startuml
+interface Tsconfig {
+    +extends?: string | string[]
+    +compilerOptions?: { baseUrl?: string; paths?: { [key: string]: string[]; }; strict?: boolean; }
+}
+interface TsConfigLoaderResult {
+    +tsConfigPath: string
+    +baseUrl: string
+    +paths: { [key: string]: string[]; }
+}
+interface TsConfigLoaderParams {
+    +getEnv: (key: string) => string | undefined
+    +cwd: string
+    +loadSync(cwd: string, filename?: string, baseUrl?: string): TsConfigLoaderResult
+}
++tsConfigLoader(__0: TsConfigLoaderParams): TsConfigLoaderResult
++loadSyncDefault(cwd: string, filename?: string, baseUrl?: string): TsConfigLoaderResult
++resolveConfigPath(cwd: string, filename?: string): string
++walkForTsConfig(directory: string, readdirSync?: (path: string) => string[]): string
++loadTsconfig(configFilePath: string, existsSync?: (path: string) => boolean, readFileSync?: (filename: string) => string): Tsconfig
++loadTsconfigFromExtends(configFilePath: string, extendedConfigValue: string, existsSync: (path: string) => boolean, readFileSync: (filename: string) => string): Tsconfig
++mergeTsconfigs(base: Tsconfig, config: Tsconfig): Tsconfig
+interface ExplicitParams {
+    +baseUrl: string
+    +paths: { [key: string]: string[]; }
+    +mainFields?: (string | string[])[]
+    +addMatchAll?: boolean
+}
+interface ConfigLoaderParams {
+    +cwd: string
+    +explicitParams?: ExplicitParams
+    +tsConfigLoader?: TsConfigLoader
+}
+interface ConfigLoaderSuccessResult {
+    +resultType: "success"
+    +configFileAbsolutePath: string
+    +baseUrl?: string
+    +absoluteBaseUrl: string
+    +paths: { [key: string]: string[]; }
+    +mainFields?: (string | string[])[]
+    +addMatchAll?: boolean
+}
+interface ConfigLoaderFailResult {
+    +resultType: "failed"
+    +message: string
+}
++loadConfig(cwd?: string): ConfigLoaderResult
++configLoader(__0: ConfigLoaderParams): ConfigLoaderResult
+interface PackageJson
+interface ReadJsonSync
+interface FileExistsSync
+interface FileExistsAsync
+interface ReadJsonAsyncCallback
+interface ReadJsonAsync
++fileExistsSync(path: string): boolean
++readJsonFromDiskSync(packageJsonPath: string): any
++readJsonFromDiskAsync(path: string, callback: (err?: Error, content?: any) => void): void
++fileExistsAsync(path2: string, callback2: (err?: Error, exists?: boolean) => void): void
++removeExtension(path: string): string
+interface OneTest {
+    +name: string
+    +only?: boolean
+    +skip?: boolean
+    +absoluteBaseUrl: string
+    +paths: { [key: string]: string[]; }
+    +mainFields?: (string | string[])[]
+    +addMatchAll?: boolean
+    +existingFiles: readonly string[]
+    +requestedModule: string
+    +extensions: readonly string[]
+    +packageJson?: {}
+    +expectedPath: string
+}
+interface MappingEntry {
+    +pattern: string
+    +paths: readonly string[]
+}
+interface Paths
++getAbsoluteMappingEntries(absoluteBaseUrl: string, paths: Paths, addMatchAll: boolean): readonly MappingEntry[]
++sortByLongestPrefix(arr: string[]): string[]
++getPrefixLength(pattern: string): number
+interface TryPath {
+    +type: "file" | "extension" | "index" | "package"
+    +path: string
+}
++getPathsToTry(extensions: readonly string[], absolutePathMappings: readonly MappingEntry[], requestedModule: string): readonly TryPath[]
++getStrippedPath(tryPath: TryPath): string
++exhaustiveTypeException(check: never): never
++matchStar(pattern: string, search: string): string
+interface MatchPathAsync
+interface MatchPathAsyncCallback
++createMatchPathAsync(absoluteBaseUrl: string, paths: { [key: string]: string[]; }, mainFields?: (string | string[])[], addMatchAll?: boolean): MatchPathAsync
++matchFromAbsolutePathsAsync(absolutePathMappings: readonly MappingEntry.MappingEntry[], requestedModule: string, readJson?: Filesystem.ReadJsonAsync, fileExists?: Filesystem.FileExistsAsync, extensions?: readonly string[], callback: MatchPathAsyncCallback, mainFields?: (string | string[])[]): void
++findFirstExistingMainFieldMappedFile(packageJson: Filesystem.PackageJson, mainFields: (string | string[])[], packageJsonPath: string, fileExistsAsync: Filesystem.FileExistsAsync, doneCallback: (err?: Error, filepath?: string) => void, index?: number): void
++findFirstExistingPath(tryPaths: readonly TryPath.TryPath[], readJson: Filesystem.ReadJsonAsync, fileExists: Filesystem.FileExistsAsync, doneCallback: MatchPathAsyncCallback, index?: number, mainFields?: (string | string[])[]): void
+interface MatchPath
++createMatchPath(absoluteBaseUrl: string, paths: { [key: string]: string[]; }, mainFields?: (string | string[])[], addMatchAll?: boolean): MatchPath
++matchFromAbsolutePaths(absolutePathMappings: readonly MappingEntry.MappingEntry[], requestedModule: string, readJson?: Filesystem.ReadJsonSync, fileExists?: Filesystem.FileExistsSync, extensions?: string[], mainFields?: (string | string[])[]): string
++findFirstExistingMainFieldMappedFile(packageJson: Filesystem.PackageJson, mainFields: (string | string[])[], packageJsonPath: string, fileExists: Filesystem.FileExistsSync): string
++findFirstExistingPath(tryPaths: readonly TryPath.TryPath[], readJson?: Filesystem.ReadJsonSync, fileExists: Filesystem.FileExistsSync, mainFields?: (string | string[])[]): string
++getCoreModules(builtinModules: string[]): { [key: string]: boolean; }
+interface RegisterParams extends ExplicitParams {
+    +cwd?: string
+}
++register(params?: RegisterParams): () => void
+@enduml
