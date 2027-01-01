@@ -1,0 +1,105 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 7a27b6b..39974f4 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -42,6 +42,7 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ // ∞ is the position after 100: turns run until Stop. Only this endless run stops on an urgent message, diplomacy news and a war declared on the player included (2026-12-29).
+ // Exception (2026-12-27, designer): the ∞ run of a player whose Country is NAMED "observer" (any capitals; never looked up by id) is ended by no message or news. Stop still works.
+ // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
++// The link can name the Country to start with (designer, 2026-12-29), in every scenario: `index.html?scenario=elental_balance&country=Alatyr`. Its name or its id, capitals do not matter; "observer" works too. Without it, or when the scenario has no such Country (a line in the top bar says so), the scenario's own choice stands.
+ ```
+ - **ScopePicker** is global: every workspace reads the current Scope.
+ - **OrdersTray** collects this turn's queued dial changes, commitments and
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 24a71fa..e587227 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -342,6 +342,8 @@ Code: `ui/app.js` and the views above
+ ## Rules
+ 2026-12-25 (kb rules 56-59): `ui/app.js` slider position 101 = `Infinity`; `ui/extras.js` `diploNews` (seen keys per player Country; urgent, so it stops an endless run); `client/readouts.js` `strengthOf`. Rule 56: the Negotiation Screen. Rule 53: `ACTION_MENU.Foreign` = the two screens (2026-12-27). Diplomacy lens: `client/readouts.js` `diplomacyLens`, `ui/views/map.js` (fill, stripes, legend).
+ 2026-12-27, round 6: `ui/app.js` `isObserver(name)` (trimmed, case-insensitive) on the name of the played Country in the package; with n = Infinity `runMany` then ignores urgent messages and `diploNews`. `svg()` in `ui/dom.js` takes functions as listeners (`onclick`), which the Ties graph needs. `#country` calls `client.switchPlayer(id)`, or `client.observe()` for `isObserver` (2026-12-28). `#land-whole` on the Peace Conference takes every free province of the side itself (not of its dependencies).
++
++2026-12-29, round 21: `&country=` in the link: `countryAsked(countries, text)` (`client/startCountry.js`: id first, then name; trimmed, case-insensitive; null = none), read once in `boot` after `client.init`; `govern(country)` in `ui/app.js` is shared with the `#country` selector (`observe` for "observer", else `switchPlayer`). Test `tests/start_country.test.js`.
+ Code: per-rule notes
+ 1. Scope is global: the filter is read by Polity tables, Laws, Estates, drafts and `scopeTree`; the Map lens ignores it (no highlight).
+ 2. Slice order is reorderable (six permutations); aggregation: extensive sums, intensive by max grievance for heat (not Weight-weighted); hottest child marked.
+diff --git a/src/client/startCountry.js b/src/client/startCountry.js
+new file mode 100644
+index 0000000..280953c
+--- /dev/null
++++ b/src/client/startCountry.js
+@@ -0,0 +1,6 @@
++// client/startCountry.js — the Country named in the link (`&country=`), for every scenario (ui__kb, TopBar).
++const plain = s => String(s ?? '').normalize('NFC').trim().toLowerCase()
++/** The id of the Country that `asked` means: its id or its name, capitals and outer spaces aside; the id counts first. Null when there is none. `countries` = {id: {name}}. */
++export function countryAsked(countries, asked) {
++  const want = plain(asked), ids = Object.keys(countries ?? {}); if (!want) return null
++  return ids.find(id => plain(id) === want) ?? ids.find(id => plain(countries[id].name) === want) ?? null }
+diff --git a/src/ui/app.js b/src/ui/app.js
+index a35849d..3de4914 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -31,6 +31,7 @@ import { orderText } from '../client/termWords.js'
+ import { namer } from '../client/negotiationScreen.js'
+ import { newsEndRun } from '../client/messages.js'
+ import { startLanguage } from './language.js'
++import { countryAsked } from '../client/startCountry.js'
+ 
+ const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+@@ -48,17 +49,24 @@ export async function boot(root = document) {
+   if (scn.startsWith('idb:')) { const docs = await loadPackage(scn.slice(4)); if (!docs) throw new Error(`no saved package ${scn}`); ({ ruleset, ...pkg } = docs) }
+   else { pkg = await readPackage(readJson, `scenarios/${scn}`); ruleset = await readJson('data/ruleset.json') }
+   await app.client.init(pkg, ruleset); app.ui.country = pkg.scenario.playerCountry; app.pkg = pkg; app.rules = await app.q('rules')
++  const asked = params.get('country'), first = countryAsked(pkg.countries.countries, asked)      // &country= in the link: an id or a name
++  if (first && first !== app.ui.country) await govern(first)
+   if (typeof Worker === 'function') app.client.enablePrecompute(() => new Worker(new URL('../client/turnWorker.js', import.meta.url), { type: 'module' }))
+   runAhead()
+   await X.diploNews(app, 0)
+   window.elental = app                                  // handle for tests and the console (read-only use)
+-  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll(); return app }
++  $('scn').textContent = pkg.manifest.name; buildTop(); drawLanguage = await startLanguage(app); await renderAll()
++  if (asked && !first) $('status').textContent = 'The Country in the link is not in this scenario.'
++  return app }
++
++/** The player governs `country` from now on; whoever chooses "observer" governs none. */
++async function govern(country) { app.ui.country = country; await (isObserver(app.pkg.countries.countries[country]?.name) ? app.client.observe() : app.client.switchPlayer(country)) }
+ 
+ function buildTop() {
+   const cs = Object.entries(app.pkg.countries.countries)
+   $('country').replaceChildren(...cs.map(([id, c]) => h('option', { value: id, selected: id === app.ui.country }, c.name)))
+   // the chosen Country is the one the player governs: the AI takes back the former one, and all of them while the player only watches
+-  $('country').onchange = async () => { app.ui.country = $('country').value; await (isObserver(app.pkg.countries.countries[app.me()]?.name) ? app.client.observe() : app.client.switchPlayer(app.me())); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
++  $('country').onchange = async () => { await govern($('country').value); app.ui.filter = {}; app.ui.selected = null; await X.diploNews(app, 0); await renderAll() }
+   $('next-problem').onclick = () => X.openNextProblem(app)
+   $('end').onclick = () => X.preflightSheet(app, () => run(1))
+   const label = () => `Run ${app.ui.runN === Infinity ? '∞' : app.ui.runN}`, r5 = $('run5'); r5.textContent = label(); r5.onclick = () => run(app.ui.runN)
+diff --git a/tests/start_country.test.js b/tests/start_country.test.js
+new file mode 100644
+index 0000000..c6cc8e0
+--- /dev/null
++++ b/tests/start_country.test.js
+@@ -0,0 +1,23 @@
++// The Country named in the link (ui__kb, TopBar): client/startCountry.js.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import fs from 'node:fs/promises'
++import { countryAsked } from '../src/client/startCountry.js'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8'))
++
++test('a Country is found by id or name, whatever the capitals; anything else is none', () => {
++  const C = { venz: { name: 'Venz' }, k2: { name: 'Kerinian Khanate' }, observer: { name: 'observer' } }
++  assert.equal(countryAsked(C, 'Venz'), 'venz'); assert.equal(countryAsked(C, ' kerinian KHANATE '), 'k2'); assert.equal(countryAsked(C, 'K2'), 'k2'); assert.equal(countryAsked(C, 'Observer'), 'observer')
++  for (const none of [null, undefined, '', 'Atlantis', 'toString']) assert.equal(countryAsked(C, none), null)
++})
++test('in every scenario each Country can be started with', async () => {
++  for (const s of ['demo', 'alpha', 'elental', 'elental_balance']) { const { countries } = await readJson(`scenarios/${s}/countries.json`)
++    for (const [id, c] of Object.entries(countries)) { assert.equal(countryAsked(countries, id), id); assert.equal(countryAsked(countries, c.name), id) } }
++})
++test('the Country of the link is the player\'s from the first turn, the scenario\'s own goes to the AI', async () => {
++  const pkg = await readPackage(readJson, 'scenarios/elental_balance'), c = new EngineClient(); await c.init(pkg, await readJson('data/ruleset.json'))
++  const id = countryAsked(pkg.countries.countries, 'Alatyr'); assert.equal((await c.switchPlayer(id)).ok, true); await c.endTurn()
++  assert.equal(c.state.player, 'alatyr'); assert.equal(c.state.countries.alatyr.isPlayer, true); assert.equal(c.state.countries.venz.isPlayer, false)
++})

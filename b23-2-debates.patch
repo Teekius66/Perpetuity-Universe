@@ -1,0 +1,38 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 7c822e4..dc73f6a 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -418,7 +418,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+ - **Collapsed at first** (designer 2026-12-29): the package, the wanted measures, Persuasion, Measures, the prognosis, the issues and the gains and burdens are all closed until the player opens them; a number beside the title tells how much is inside. What the player opened stays open. "What the estates think of it" is not closed, because its map is always visible.
+ - **Decide** (designer 2026-12-27): **Discard draft**, **Save draft**, **Accept** and, while turns are left, **Accept and speed up** at the foot (`administration__kb.md`, Package). Before speeding up the foot tells how many turns are skipped and who takes which grievance for it. Changing an accepted package makes it a draft again. The foot says when the saved draft will be accepted by itself, and whether there are changes that are not saved (designer 2026-12-29). **Close** leaves the window without saving; the measures are still there when it is opened again.
+ - **Veto**: a measure that will be vetoed is red, with "veto by" and the cells. Accept is off while one is in the package, or while a weak Veto stands that the vote does not override; **Force through veto** (designer, 2026-12-28) stands beside it, except against another Country. The screen says when the majority is against the package and its decision is obligatory.
+-- **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time (not while a saved draft can be accepted, designer 2026-12-29), and which issues the measures do not reach. It also tells how many people are expected not to comply, by form (take up arms, refuse taxes and duties, petition and hoard), with the measures and without them (designer 2026-12-29); the numbers are those of the prognosis.
++- **Warning**: a panel fixed above the scrolling body tells who gains grievance if nothing is decided in time (only while the package is empty and no saved draft can be accepted, designer 2026-12-30), why a saved draft could not be accepted, and which issues the measures do not reach. It also tells how many people are expected not to comply, by form (take up arms, refuse taxes and duties, petition and hoard), with the measures and without them (designer 2026-12-29); the numbers are those of the prognosis.
+ - **Prognosis** (designer 2026-12-27: short, no tables, one turn only: **the first turn after the debate ends**, whether that is the next one or some turns away): what to expect with the measures in the draft, or with nothing decided when it is empty. Vetoed measures are left out.
+   - **Numbers of people only** (designer 2026-12-27), each beside today's and, for a package, beside the number without it: **satisfied** (no grievance as large as a Request), **not satisfied, but they comply**, **not complying**. Everyone is counted once.
+   - **What those who do not comply will do**: petitions and hoarding, refuse taxes and duties, take up arms, or nothing yet; each group counted by the worst form it may use. A row opens to the groups by Nation and Estate.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index ed17db9..d9506f2 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -228,6 +228,7 @@ Code: `client/debateScreen.js` (`debateGroups(client, country)`, `debateScreen(c
+ - `widest(ctx, country, list)` (2026-12-29) folds `suggested`: same `subjectOf` and reached cells a subset of the wider one's; keeps the best rank, all needs, the union of a seat's `domains`. `setTaxLaw` and acts without a scope are never folded.
+ - Folding (2026-12-29): `closedCard(title, n, …)` (`ui/dom.js`) is a card that starts closed, with the number `n` beside its title; issues inside are folded with `fold('issue:<key>')`.
+ - Speed (2026-12-29): `debateScreen` returns `speed` (the queued order carries it) and `haste` = `{turns, value, groups, people}` or null: the turns that Accept and speed up would skip and the unfairness of those the package leaves unmet. The forecast takes `forecast.speed`.
++- Warning of ignoring an issue (2026-12-30): drawn only with `acts` empty, not accepted, and no `saved` that Accept would take. With measures in the package only `saved.why` is told.
+ - Non-compliance in the warning panel: `defiance(end, base)` of `views/debate.js`, filled when the forecast is ready.
+ - `persuasion` = per act of the draft the cost of a `persuade`, else null; `vote.entries` stays parallel to `acts`. `issueStates(client, country)` = `{key: {addressed, why}}` for the state column.
+ - Requests (shown as Petitions): topics of tier `request` on the same screen; `inaction` 0. The `questions` query returns `requests: [{key, name, need, cells, grievance, population}]`.
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 855b179..1e433c4 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -147,7 +147,7 @@ async function draw() {
+   // what happens without a decision, and whom the measures leave out: fixed above the scrolling part
+   const blocked = d.vetoes.some(v => v.length), weak = v?.weak ?? [], foreign = d.vetoes.flat().some(k => !k.includes('|')), missed = d.acts.length ? d.issues.filter(i => !i.addressed) : []
+   const why = !d.acts.length ? 'The package is empty.' : blocked ? 'Remove the measures under Veto first, or force them through.' : weak.length ? 'A weak veto stands. Win two thirds of the vote, or force it through.' : v?.invalid ? v.invalid : null
+-  const lines = !d.open ? [] : [...(d.accepted || (d.saved && !d.saved.why) ? [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.saved ? ` The saved draft cannot be accepted as it is: ${d.saved.why.split('|').join(' ')}.` : ''}`)),
++  const lines = !d.open ? [] : [...(d.accepted || (d.saved && !d.saved.why) ? [] : d.acts.length ? d.saved ? [`The saved draft cannot be accepted as it is: ${d.saved.why.split('|').join(' ')}.`] : [] : d.issues.filter(i => i.header.inaction).map(i => `⚠ ${i.need}: without a decision by the end of turn ${d.due - 1}, ${i.header.raisers.length} groups (${count(i.overall.population)} people) gain +${i.header.inaction} unfairness.${d.saved ? ` The saved draft cannot be accepted as it is: ${d.saved.why.split('|').join(' ')}.` : ''}`)),
+     ...(law && !d.accepted && d.acts.length ? [`${d.vote?.passes ? `The vote is in favour: the law passes when you end the turn, and is in force a turn later.` : `The vote is not in favour. Without ${v?.objected?.length ? 'two thirds' : 'a majority'} of the vote, or your Accept, by the end of turn ${d.due - 1} the law lapses.`}`] : []),
+     ...(weak.length && !d.forced ? [`Weak veto by ${weak.slice(0, 3).map(who).join(', ')}${weak.length > 3 ? ` and ${weak.length - 3} more` : ''}: two thirds of the vote are needed, ${pct(v.share)} are in favour.`] : []),
+     ...(v?.bound?.length ? [`The majority is against it, and for ${count(peopleIn(v.bound))} people its decision is obligatory: to accept anyway is unlawful, and they will obey less.`] : []),

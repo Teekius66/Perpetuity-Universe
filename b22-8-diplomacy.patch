@@ -1,0 +1,1059 @@
+diff --git a/data/ruleset.json b/data/ruleset.json
+index e2c7fb1..41fad50 100644
+--- a/data/ruleset.json
++++ b/data/ruleset.json
+@@ -3105,12 +3105,12 @@
+    "value": 0.5,
+    "status": "placeholder"
+   },
+-  "relations.costPerPoint": {
+-   "value": 500,
++  "relations.perIncome": {
++   "value": 0.3,
+    "status": "placeholder"
+   },
+   "relations.cap": {
+-   "value": 0.3,
++   "value": 1,
+    "status": "placeholder"
+   },
+   "relations.decay": {
+@@ -3225,6 +3225,62 @@
+    "value": 0.2,
+    "status": "placeholder"
+   },
++  "call.yes": {
++   "value": 0.3,
++   "status": "placeholder"
++  },
++  "call.opinion": {
++   "value": 0.3,
++   "status": "placeholder"
++  },
++  "call.odds": {
++   "value": 1,
++   "status": "placeholder"
++  },
++  "call.busy": {
++   "value": 0.5,
++   "status": "placeholder"
++  },
++  "call.attacked": {
++   "value": 0.2,
++   "status": "placeholder"
++  },
++  "call.refused": {
++   "value": 0.3,
++   "status": "placeholder"
++  },
++  "call.kept": {
++   "value": 0.3,
++   "status": "placeholder"
++  },
++  "call.every": {
++   "value": 8,
++   "status": "placeholder"
++  },
++  "call.tie.Coalition": {
++   "value": 0.2,
++   "status": "placeholder"
++  },
++  "call.tie.Guarantee": {
++   "value": 0.2,
++   "status": "placeholder"
++  },
++  "call.tie.Defensive": {
++   "value": 0.3,
++   "status": "placeholder"
++  },
++  "call.tie.StandingOffensive": {
++   "value": 0.6,
++   "status": "placeholder"
++  },
++  "call.tie.Confederation": {
++   "value": 0.5,
++   "status": "placeholder"
++  },
++  "call.tie.Dependency": {
++   "value": 0.4,
++   "status": "placeholder"
++  },
+   "rival.at": {
+    "value": -1,
+    "status": "placeholder"
+diff --git a/kb/ai_econ_politics__kb.md b/kb/ai_econ_politics__kb.md
+index 17d2adf..c7a290f 100644
+--- a/kb/ai_econ_politics__kb.md
++++ b/kb/ai_econ_politics__kb.md
+@@ -28,7 +28,7 @@ Alpha. Rules 1–14 are confirmed (2026-12-17), Rules 15–18 (2026-12-19); Rule
+ 8. **Counter-intelligence**: keeps one standing guard on its most populous Region, with part of its free Espionage labour.
+ 9. **Enemies**: denounces alliances and cooperation with a Country it is at war with, and embargoes its trade.
+ 10. **Allies**: withdraws its own covert operations against an ally.
+-11. **Courting**: every few turns, spends a small sum on goodwill with the Country that thinks least of it, among those it is neither fighting nor allied with.
++11. **Courting**: every few turns, spends a sum on goodwill, sized by what that Government takes in a turn (2026-12-29), with the Country that thinks least of it, among those it is neither fighting nor allied with.
+ 12. **Treaty offers**: see `diplomacy__kb.md`, one alliance per pair.
+ 13. **Hunger**: every hungry Region gets one turn's subsistence goods from the store, which is refilled from the Region's market with part of the spare Ledger; where neither can be done, the Region gets money.
+ 14. **Identity unrest**: accommodates one aggrieved non-titular Nation.
+diff --git a/kb/diplomacy__kb.md b/kb/diplomacy__kb.md
+index 4f817dd..0e4f53e 100644
+--- a/kb/diplomacy__kb.md
++++ b/kb/diplomacy__kb.md
+@@ -130,6 +130,17 @@ A strong overlord alone is no reason. Every power the overlord asks for on top m
+ 
+ **Upkeep.** Each turn an Alliance costs each side a share of its Government's income (envoys, garrisons, supplies): Benevolent Neutrality 1%, Coalition 2%, Defensive 3%, Guarantee 3% (guarantor only), Standing Offensive 5%. The money leaves the treasury; the ally does not receive it. A Government that cannot pay is thought worse of by its ally.
+ 
++### Calls to war (2026-12-29)
++Designer: allies, overlords and their dependencies, and members of a confederation can **call each other to war** and **intervene** in each other's wars. The form and all numbers are **proposed**.
++- **Bond**: an Alliance other than Benevolent Neutrality, a Confederation, or a Dependency in either direction. Not for wars with rebels.
++- **Call to war**: a Country at war asks one it is bound to. An AI Country answers the same turn. The player has as long as for any offer; no answer is a refusal. The same Country is not called to the same war again for 8 turns.
++- **Intervene in war**: a Country enters the war of one it is bound to, unasked. The `war` Veto of its own estates applies, as to a declaration of war. It can also be promised in talks (Act terms).
++- **Whoever joins** fights every enemy of that side in the war, from the next turn on, except those a treaty forbids it to fight. Its own allies are not drawn in with it.
++- **How an AI Country decides**: for it speak the strength of the bond, its opinion of the caller, good odds with it on that side, and that the caller was attacked; against it, its opinion of the enemy, bad odds and another war of its own. Its estates can still veto it.
++- **Afterwards**: a refusal lowers the caller's belief in the one who refused, coming raises it. A refusal breaks no treaty.
++- **AI Countries call** when their side is the weaker one, one Country a turn: one that would come, or the player. They do not intervene unasked yet.
++- Treaties that already bind their parties to fight (Defensive Pact, Standing Offensive, Guarantee) still draw them in by themselves when a war begins.
++
+ ### Great-power backing (derived — replaces "Concert", 2026-11-03)
+ "Concert" is a metaphor: no body, no vote, no entity. International order is the web of lateral treaties plus the weight of the strongest Countries.
+ A Sanction or Coalition is **great-power-backed** when its imposers include a sufficient share of the strongest Countries, ranked by the Military and Economic
+@@ -297,6 +308,7 @@ Neutrality) adds a standing Reputational Leverage bonus between parties.
+ - **A duty that was not met in full** (empty Ledger or stock) lowers the ally's belief in the debtor, more the larger the missing part. It opens no casus belli by itself **(proposed)**.
+ - A side weighs the duties: what it receives against what it gives, measured against its own income of a turn; each joint sphere counts a little against it (sizes placeholders).
+ - A new Confederation between the same two Countries replaces the old one. War between members stays ruled out.
++- **Dependency and Confederation exclude each other** between the same two Countries (designer 2026-12-29). They cannot lie on one table, and the one signed later replaces the other, by consent and without a breach. Either Country may have the other kind of treaty with a third one.
+ 
+ **Merger (settled 2026-11-29, designer)** is a **treaty kind**, proposed, answered and ratified like any other (counterpart Government plus the `treaty` Veto holders of each side), with one party named the **senior** and the other the **lesser**. It carries no axes and is **not an enduring treaty**: it executes once on ratification and leaves a record. It requires the senior's **high Leverage over the lesser** (the Leverage Categories readouts, compared category by category, never summed) and the **strategic benefits the lesser provides the senior**; a Dependency that forbids the lesser its sovereignty blocks it. On execution the senior inherits the lesser's open wars and obligations (treaties, claims, CBs); the lesser's Dependency treaties are ignored. The full rule, the effects on the lesser and the open items are owned by `countries__kb.md` (Country Lifecycle).
+ 
+@@ -449,13 +461,14 @@ deniability cost.
+ 35. **(2026-12-28, designer)** Cooperation has a price and an upkeep, and standing reasons for distrust weigh on every opinion (Suspicion; The price of cooperation).
+ 36. **(2026-12-29, designer)** Dependency is accepted for shelter or in need, not for nothing (The price of cooperation).
+ 37. **(2026-12-29, designer)** Either side of the talks can promise a unilateral act, toward the other or a third Country (Act terms).
++38. **(2026-12-29, designer)** Countries bound by a treaty can call each other to war and intervene in each other's wars (Calls to war).
+ 
+ **MilitaryCap breach (alpha, 2026-12-13)**: a Country fielding more men than its cap gives each neighbouring Country a Grievance casus belli, renewed only after it lapses.
+ 
+ **Military Access (2026-12-13)**: a treaty in which one party (the grantor) lets the other's army supply use its territory. Negotiated by proposal like other treaties; not a peace term.
+ 
+ **Alpha forms (2026-12-14, numbers delegated; placeholders)**
+-- **Improve Relations**: a Government spends Ledger to raise the other Government's goodwill (amount / 500, at most 0.3 either way); it fades 10% a turn and counts in that Government's value of a treaty.
++- **Improve Relations**: a Government spends Ledger to raise the other Government's goodwill; it fades 10% a turn and counts in that Government's value of a treaty. **Designer 2026-12-29**: it may spend its whole treasury and the balance expected for the next turn, and the effect depends on the receiver's income: the larger the sum is beside what that Government takes in a turn, the more it counts. **Proposed**: one turn's income of the receiver gives 0.3 goodwill, at most 1 either way; the money arrives in the receiver's treasury; what the treasury does not hold yet is paid at the end of the turn, as far as there is money then. In talks a promised sum is weighed the same way.
+ - **Tariff asymmetry**: when B's tariff exceeds A's by more than 0.05 and the two trade, A holds a Grievance CB while it lasts and loses 0.01 goodwill toward B per turn.
+ - **Kin-state appeal**: an aggrieved cell (fairness or identity above 0.3) whose Nation is titular in another Country, but not in its own, can give that Country a Sovereignty CB against its own. Facilitation Grants with it are not built.
+ - **Coalition demand**: when a Dependency demand backed by the great powers is refused, the demander and its allies (only they) think less of the refuser.
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index b09d86d..ff4ff99 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -357,7 +357,7 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
+ - **Sides**: the two sides, each with its participants around it (`diplomacy__kb.md`, Negotiation Session), and their approval: **0% = they leave the talks, 100% = they sign** (an AI Government signs by itself at 100%).
+ - **Choosing the talks** (2026-12-27): the list holds only Countries with open negotiations, and in a second group the wars. New talks are opened from a separate control beside it, or from the Country itself (its card, the map menu).
+ - **On the table**: every term, who put it, obligatory or optional (Peace Conference), and how much it moves each side's approval. Your own terms can be taken off or changed; the other side's optional terms can be accepted.
+-- **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties, better or worse for the rebels than now, secession, and complete surrender). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
++- **Terms you can add**: every kind the rules allow, in groups (trade, security, status, demands; in a Peace Conference also provinces and sanctions; in an internal war the Rights and Duties, better or worse for the rebels than now, secession, and complete surrender). In a Peace Conference each is **Obligatory** or **Optional** (names by the designer, 2026-12-29). **Ticking a term puts it in the draft and opens its details**; there is no button per term. A term that is impossible now is greyed with the reason.
+   - Tariffs and embargoes: one value for all goods, then a breakdown with a slider per good. Beside each good stands the tariff in force on both sides and last turn's trade.
+   - A third Country (the goal of a coalition, the target of an embargo) is chosen only among those that border a party, are at war with one, or are bound to one by a treaty or a casus belli.
+ - **Trade terms** say which goods the people at either border lack and the other side sells, and what still stands in the way of a completely open border (2026-12-29).
+@@ -371,14 +371,15 @@ A modal screen for the talks with one Country, or for the Peace Conference of on
+ - **Leverage**: the four categories, never summed; each expands to its five strongest factors.
+ - **Terms in plain language**: each kind and axis is written as what it does to whom, never as a kind-and-axis code.
+ - **Blocked**: a term that cannot be put, or that your own Veto holders refuse, is red with the reason or their names; **Send is off** until it is gone. A Peace Conference your `war` Veto holders refuse to sign can still be discussed, but not signed.
+-- **At the foot**: **Close** at the far left, before everything else (designer 2026-12-29); it keeps the draft. Then **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. In a treaty session sending terms signs them; in a Peace Conference signing is a tick of its own. **In talks another Country opened and signed, the tick for your signature is set beforehand** (designer 2026-12-29); you may take it off, and nothing is signed before Send. In a Peace Conference it is never set beforehand. **Leave the talks** shows its cost first.
++- **At the foot**: **Close** at the far left, before everything else (designer 2026-12-29); it keeps the draft. Then **Discard draft**; **Save draft**, which keeps it and sends nothing; **Send**, which sends the whole bundle with the next turn. Changing a sent bundle makes it a draft again. **Sign the table** is a tick beside Send, in talks and in a Peace Conference: your signature goes with the proposal (designer 2026-12-29). In talks it is set beforehand when you send terms (**proposed**), in a Peace Conference not. **In talks another Country opened and signed, the tick for your signature is set beforehand** (designer 2026-12-29); you may take it off, and nothing is signed before Send. In a Peace Conference it is never set beforehand. **Leave the talks** shows its cost first.
+ 
+ ### Foreign Action Screen (2026-12-27)
+ Its name in the game is **Unilateral act** (designer 2026-12-27). A modal screen for everything your Country does toward another one **without its consent**, opened from the same places. It follows the same steps: tick, set, see the consequences, send once.
+ - **Trade**: a tariff on their goods and an embargo, each for all goods with a breakdown per good; the embargo also for chosen Regions of theirs.
+ - **Pressure**: close the border to workers, deny recognition of their causes for war, end treaties you have with them (each names what breaking it costs).
+-- **Goodwill**: money for better relations, a gift of goods from one of your provinces. The sliders end at what you hold, and at the point where more has no effect.
++- **Goodwill**: money for better relations, a gift of goods from one of your provinces. The sliders end at what you hold; for money that is the treasury and the balance expected for the next turn (designer 2026-12-29), and beside it stand what their Government takes in a turn and the sum above which more has no effect.
+ - **Rebels and dependencies**: recognise or guarantee their rebels, impose titular Nations on a dependency. Listed only where it applies.
++- **War** (designer 2026-12-29): call them to a war of yours, with what they would answer now and why; intervene in a war of theirs. Listed only for Countries bound by a treaty (`diplomacy__kb.md`, Calls to war).
+ - **Joint decisions** (2026-12-27): decisions of a confederate waiting in a joint sphere, each with a tick to veto it. Listed only while there are some.
+ - **Covert**: propaganda and influence in one of their Regions, with the labour needed to have an effect.
+ - **What this changes**: the treasury, tariffs, border openness, goodwill, Leverage and the causes for war they would hold, now and after, for the whole bundle.
+@@ -520,6 +521,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ - *Treaties* (reworked 2026-12-27, designer): treaties in force as sentences, each with **End…**, which opens the Foreign Action Screen on it, and one button above them, **Open negotiations…**, the same as in Negotiations (designer 2026-12-29). The **type** of a treaty is named beside it; **benevolent neutrality is of the type Military, not Alliance** (designer 2026-12-28), here, on the Negotiation Screen, in the column Relations and in the Ties graph. A defensive pact, a standing offensive alliance, a coalition and a guarantee stay Alliance.
+ - *Negotiations* (2026-12-28, designer; moved out of Treaties): offers waiting for an answer, **the Negotiations card** with the talks, a **Peace Conferences** card of the same shape, and offers outside the talks. The War tab keeps its shortcut to the conference of each war. Both cards are read only: who, what is on the table, who signed, how ready the other side is, the outcome, and White Peace. **Open negotiations…** (designer 2026-12-29) opens a window with every Country in columns by its tie with yours (War, Rivalry, Wary, Neutral, Cooperation, Military, Alliance, Confederation, Dependency; empty columns are left out); one is chosen and **Propose negotiations…** opens the talks, or the Peace Conference while at war. The other buttons only lead to a screen: **Peace Conference…** (while at war), **Unilateral act…**, **Open**. Toward a Country you are at war with, **Negotiate…** reads **Propose Peace Conference…** everywhere, and **Open Peace Conference…** once a conference is going on; **Declare war** is not offered against it (2026-12-27). An offer from an AI Country is a row of the card and is answered on the Negotiation Screen. **Accept** (designer 2026-12-29): every open negotiation, every Peace Conference and every offer outside the talks can be accepted from its row. The button works only when it is held for 1.5 seconds, filling up meanwhile; letting go earlier does nothing. It signs the table as it stands, optional demands included, and nothing of an unsent draft. Where it cannot be done (nothing on the table, already signed or sent, your estates veto it) it is off and says why; in a Peace Conference it warns when the ally's obligatory demands are missing, since that makes a separate peace.
+ - *War* (2026-12-27, designer; replaces the Wars tab of Military): one card per war of yours. It compares the two sides, allies of the same war included: **strength of the armies**, men under arms, and **total potential** (standing army + levies in the field + levies that can still be mobilized), each split into its parts. **Balance of power**: a perceived estimate from −100% (they win) to 100% (you win) with its parts and a plain verdict, from "You are winning" to "You are losing" **(proposed: armies 40%, potential 30%, land 30%)**. **Population conquered**: for each Country apart, the share of its people living in provinces the other side occupies; both sides may hold land of the other, so the numbers do not depend on each other. A button proposes or opens the Peace Conference. Below: Declare war, wars without you, rebels.
++  - **Calls to war** (designer 2026-12-29): calls to you wait at the top with Accept and Refuse, also in the log and under Session. Each of your wars has a button for every Country you may call and says how earlier calls ended; a war without you has one to intervene beside a Country you are bound to.
+ - *Military*: Army roster/fielding queue (units marked levy or standing), Mobilization controls, the standing-share dial, Supply, garrison priority (scalar dial per Region, War), Tactics/stance dials, Show of Force readout (formerly the Troop Training commitment), War Score
+   ledger by cell, Exhaustion readout.
+ 
+diff --git a/scenarios/alpha/tuning.defaults.json b/scenarios/alpha/tuning.defaults.json
+index 68ac118..cb187ab 100644
+--- a/scenarios/alpha/tuning.defaults.json
++++ b/scenarios/alpha/tuning.defaults.json
+@@ -382,8 +382,8 @@
+ "ai.persuade.amount": {"value": 0.05, "status": "placeholder"},
+ "ai.persuade.reserve": {"value": 4, "status": "placeholder"},
+ "ai.emergency.magnitude": {"value": 0.5, "status": "placeholder"},
+-"relations.costPerPoint": {"value": 500, "status": "placeholder"},
+-"relations.cap": {"value": 0.3, "status": "placeholder"},
++"relations.perIncome": {"value": 0.3, "status": "placeholder"},
++"relations.cap": {"value": 1, "status": "placeholder"},
+ "relations.decay": {"value": 0.1, "status": "placeholder"},
+ "tariffAsym.margin": {"value": 0.05, "status": "placeholder"},
+ "tariffAsym.opinion": {"value": 0.01, "status": "placeholder"},
+@@ -412,6 +412,20 @@
+ "war.depth.lead": {"value": 0.03, "status": "placeholder"},
+ "war.depth.lag": {"value": 0.04, "status": "placeholder"},
+ "war.depth.regroup": {"value": 0.2, "status": "placeholder"},
++"call.yes": {"value": 0.3, "status": "placeholder"},
++"call.opinion": {"value": 0.3, "status": "placeholder"},
++"call.odds": {"value": 1, "status": "placeholder"},
++"call.busy": {"value": 0.5, "status": "placeholder"},
++"call.attacked": {"value": 0.2, "status": "placeholder"},
++"call.refused": {"value": 0.3, "status": "placeholder"},
++"call.kept": {"value": 0.3, "status": "placeholder"},
++"call.every": {"value": 8, "status": "placeholder"},
++"call.tie.Coalition": {"value": 0.2, "status": "placeholder"},
++"call.tie.Guarantee": {"value": 0.2, "status": "placeholder"},
++"call.tie.Defensive": {"value": 0.3, "status": "placeholder"},
++"call.tie.StandingOffensive": {"value": 0.6, "status": "placeholder"},
++"call.tie.Confederation": {"value": 0.5, "status": "placeholder"},
++"call.tie.Dependency": {"value": 0.4, "status": "placeholder"},
+ "rival.at": {"value": -1, "status": "placeholder"},
+ "rival.waryAt": {"value": -0.3, "status": "placeholder"},
+ "rival.cap": {"value": 2.4, "status": "placeholder"},
+diff --git a/spec/actions__spec.md b/spec/actions__spec.md
+index 124516c..6f67c4c 100644
+--- a/spec/actions__spec.md
++++ b/spec/actions__spec.md
+@@ -309,6 +309,9 @@ Code: each module's registration, collected by `src/modules/index.js` (`createRe
+ | diplomacy | `liftCovert` | event | — | covert | code |
+ | diplomacy | `proposeTreaty` (Dependency/Alliance/Confederation/Cooperation/**Merger**), `answerProposal`, `imposeSanction`, `denounceTreaty`, `recognizeBloc` | event | treaty / — | public | code (Merger since 2026-11-29, tests not run: `{to, kind: 'Merger', senior}`, executes once at step 7, `diplomacy__spec.md`) |
+ | diplomacy | `grantFacilitation` | event | — | covert | code |
++| diplomacy | `callToWar` | event | — | public | code (`diplomacy/warCalls.js`) |
++| diplomacy | `interveneInWar` | event | war | public | code (`diplomacy/warCalls.js`) |
++| diplomacy | `answerCall` | event | war when accepting | public | code (`diplomacy/warCalls.js`) |
+ | diplomacy | `openNegotiation` | event | — | public | code (`diplomacy/negotiation.js`, 2026-12-01, confirmed 2026-12-01, tests not run): `{with}`, a Country of its own (any actor kind with a `country`); validates a known, distinct counterpart and no open treaty session of the pair (a Peace Conference of the pair does not count); opens a session `{kind: 'treaty', a, b, state: 'open', terms: {a: [], b: []}, accepted, walkout}` in `state.diplomacy.negotiations`; `apply` does nothing when the live state already holds the open session (2026-12-04 step-2 guard) |
+ | diplomacy | `openPeaceConference` | event | — (**ungated since 2026-12-03/04**; was `war` in the first proposal) | public | code (`diplomacy/negotiation.js`, 2026-12-03, confirmed 2026-12-03, tests not run): `{war}`; validates an active, not internal war between two Countries of which the actor is one, and no other open conference for that war; opens a session of kind `peace` for the other party, with `war` and `optIn: {}`; same step-2 guard in `apply`; also ordered by AI Countries (`ai/aiPeace.js`, proposed 2026-12-04) |
+ | diplomacy | `putTerm` | event | — | public | code (`diplomacy/negotiation.js`, 2026-12-01/03, tests not run): `{id, term}`; validates an open session of the actor and `checkTerm` (treaty kinds without Sanction in a treaty session; Cede, Dependency, Alliance, Confederation, Cooperation, with `class` obligatory or optional, in a Peace Conference; the other party's province for a Cede; Merger preconditions; the alliance chain; no identical term); a higher alliance link replaces the lower ones. **Sign-off**: in a treaty session the editor signs off on the table as it stands; **in a Peace Conference nobody is signed off by an edit** (2026-12-03, `signOff`); either way every acceptance of an optional term is cleared; also ordered by AI Countries as the demands of a Peace Conference (proposed 2026-12-04) |
+diff --git a/spec/diplomacy__spec.md b/spec/diplomacy__spec.md
+index 3d420f7..aa64ede 100644
+--- a/spec/diplomacy__spec.md
++++ b/spec/diplomacy__spec.md
+@@ -71,6 +71,16 @@ Code: `diplomacy/rivalry.js`
+ - `resolveProposals` sets `ctx._sign`, a cache of what a signature cannot change (power, borders, ideals, CBs), and clears it afterwards.
+ - `isCountry` is false for a Country with `landless`.
+ 
++### Calls to war (2026-12-29)
++Code: `diplomacy/warCalls.js`; tests `tests/war_calls.test.js`.
++- `state.diplomacy.calls = [{id, by, to, war, turn, state: 'open' | 'joined' | 'refused' | 'void', answer?, reason?, closed?}]`; closed ones are kept for `call.every` turns.
++- Orders: `callToWar {target, war}` (no gate), `interveneInWar {target, war}` (gate `war`, impact as `declareWar`; also in `ACT_TYPES`), `answerCall {id, accept}` (gate `war` when accepting).
++- `warTie`, `joinFault(joiner, side, war)`, `enterWar` (chained wars with `chainedFrom` = the root and `joined` = the joiner; hostilities next turn, step 4; `ceaseTalks`), `callWeight` → `{yes, score, parts}`, `callAnswer` → `{yes, why}`.
++- `resolveCalls` runs in step 7 after `resolveProposals`; the player's call lapses after `treaty.proposalTTL`. Reputation reasons `refused-call`, `answered-call`. `aiCallOrders` is part of `aiRelationsOrders`.
++- Tuning `call.*`: `yes`, `opinion`, `odds`, `busy`, `attacked`, `refused`, `kept`, `every`, `tie.<bond>`.
++- Dependency and Confederation: `excludes` (`treaties.js`), used by `supersede` (status `'replaced'`) and `checkTerm`.
++- `sendTerms` with `sign: false` in talks leaves the sender unsigned; without the field new terms are signed as before.
++
+ ### Great-power backing (derived — replaces "Concert", 2026-11-03)
+ Code: `readouts.js` (`power`, `greatPowerBacked`, `armyMen`)
+ ```js
+@@ -323,7 +333,7 @@ Code: per-rule notes
+ 24. Direction rule: not enforced (no catalogue types yet).
+ 25. Embargo/Tariffs: partial (see Action Catalogue).
+ 26. Alliance chain cover on the session table: in code since 2026-12-01 (`checkTerm`, `putTerm`; tests written, not run); on the one-shot `proposeTreaty` path it is not enforced; Coalition (with `against`) and Guarantee already independent in `warChain`.
+-27. Improve Relations: `improveRelations {target, amount}` (`relations.js`).
++27. Improve Relations: `improveRelations {target, amount}` (`relations.js`). Since 2026-12-29: `giftLimit` = ledger + `expectedBalance` (last whole turn's flows without `ONE_OFF` labels and flows named after an order type); `goodwillOf` = `relations.perIncome` × amount / `giftIncome(target)`; `handOver` moves the money (flows `improveRelations`, `giftsReceived`); the rest waits in `diplomacy.giftsDue` for `payGifts` (step 7). Within a turn both read `ctx.start`, the books of the last whole turn.
+ 28. Show of Force: War derives it; this module only reads it.
+ 29. Merger is a treaty kind that executes once (status `'executed'`, never `'active'`); preconditions checked at proposal and at ratification; the Leverage categories are compared one by one, never summed (code 2026-11-29, tests written, not run).
+ 30. **Alpha negotiation table (2026-12-01, confirmed): the editor signs off and clears the other side's sign-off; both signed → every term ratified as a proposal, failed terms struck, session closed; satisfaction = mean treaty stance; automatic walk-out below `stance.approve − neg.walkoutGap`; (`negotiation.js`; tests written, not run).**
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 06be6bb..d91b9be 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -340,6 +340,7 @@ translator(map, estates) -> (english) => text;  languageName(typed) -> name | nu
+ Code: `ui/app.js` and the views above
+ - **World, 2026-12-28, round 14**: tab Negotiations = `negotiationsCard(all, me, N, wars, peace)` twice (talks, Peace Conferences), incoming proposals and offers outside the talks; the ids `open-negotiation`, `open-peace`, `open-acts` stay. `treatyType(t)` and `isNeutrality` (`termWords.js`) name the type on screen; the State keeps `kind: 'Alliance'`. `relationState` returns `military` for benevolent neutrality; the offer `neutrality` stands beside `alliance` in `termCatalog.js`. Country card: query `tradeWith {country, other}` (`readoutsDiplomacy.js`) = `{recorded, out, in, totals}` from the routes of `tradeRoutes`. Tests: `tests/trade_with.test.js`.
+ - **World, 2026-12-29, round 21**: query `partnerTrade {country}` (`readoutsDiplomacy.js`) = `{recorded, income, by: {other: {out, in}}}` in Wealth, from `economics/agreement.js` `tradeBetween` (the same flows as the Trade tab; `income` = `wealthIncome`): columns Export and Import of Relations. `countries` rows carry `nations: [{nation, share, titular}]` (titular ones, and others over 10%). `acceptState(client, {country, id})` (`negotiationScreen.js`) = `{ok, reason, separate}`: may the table of session `id` be signed as it stands. `holdButton(label, act, {ms, ...props})` (`ui/dom.js`): acts after 1500 ms of pointer or Space/Enter, cancelled by release, leaving, blur, or when it is no longer on the page. `answeredThisTurn(client, me, n)` (`problems.js`) is shared with the Session button.
++- **World, 2026-12-29, round 22**: `warDesk` adds `calls` (to the player), and per war `callable`, `called`, `others[].help`; offers `call:<war>` and `intervene:<war>` in `actOffers`, group War; `openActs(target, {tick})` opens that group. Problem and message screen `['war', call id]` opens Diplomacy > War. Draft field `unsigned` (talks): `bundleOf` then sends `sign: false`.
+ - **Negotiation screen, 2026-12-29, round 15**: `awaitsSignature(state, me, where)` gives a key per state of a table the other Country opened and signed; `entry()` ticks `draft.sign` once per key while the draft is blank. `negotiationOutlook` also returns `between: {trade, tariffs}` (from `tradeWith` on the simulated state).
+ - **World, 2026-12-28**: opinions are `regard`, limits `rival.at` and `rival.waryAt`; `opinionBreakdown.conduct` carries the `SUSPICION` rows (`termWords.js`); the tie of a Country without one reads Neutral; `termFacts` shows the upkeep of an Alliance and what weighs against a treaty for the other side; ledger flow `alliances`.
+ - **World, 2026-12-27, round 5** (`ui/views/world.js`): `relationsCard` = `relationStates` + `world` + `mirror`; a row toggles in `app.ui.openRelations` and shows `opinionBreakdown` and its `cbsAgainstMe`; the tab Mirror is gone. `warTab` reads the query `warDesk` (`client/readoutsWar.js`): `{mine: [{id, enemy, name, internal, active, attacker, since, sides: {us, them}, totals, parts, balance, conference}], others}`. A side row = `forceOf` `{standing, levy, home, men, potential, strength}` + `lost` = `conquered` `{share, provinces, of}` (null for rebels). Sides = the main side + `alliesIn`. `balance` = 0.4 forces + 0.3 potential + 0.3 land, forces and potential as (x − y) / (x + y), land = conquered share of the enemy − of the player. `views/military.js` has no Wars tab. `peaceTitle(war)` / `conferenceOn(war)` in `views/negotiation.js` name the button; `draftOptions().atWarWith` takes enemies out of the target list of `declareWar`.
+diff --git a/src/client/actWords.js b/src/client/actWords.js
+index a22075d..5e82102 100644
+--- a/src/client/actWords.js
++++ b/src/client/actWords.js
+@@ -1,6 +1,6 @@
+ // client/actWords.js — the unilateral acts (foreignActs.js) in words that fit whoever does them: in the talks either side can promise one, toward the other side or a third Country (ui__kb, Negotiation Screen). Pure.
+ const FIELD = { labour: 'Below the number needed nothing happens.', amount: 'It comes out of the treasury of the side that promises it.', flag: 'Blaming another country needs more agents.' }
+-const MISSING = { 'their goodwill is at its highest': 'the goodwill is at its highest', 'your treasury is empty': 'the treasury is empty', 'your stores are empty': 'the stores are empty', 'you have no free agents': 'it has no free agents', 'they imposed it, only they can lift it': 'only the side that imposed it can lift it' }
++const MISSING = { 'your treasury is empty': 'the treasury is empty', 'your stores are empty': 'the stores are empty', 'you have no free agents': 'it has no free agents', 'they imposed it, only they can lift it': 'only the side that imposed it can lift it' }
+ 
+ /** `o` with name, explanation and field notes naming the sides: `actor` does it to `target`; `me` reads it. */
+ export function plainAct(o, actor, target, me, N) {
+@@ -8,6 +8,6 @@ export function plainAct(o, actor, target, me, N) {
+   const words = { tariff: [`Special tariff on ${of} goods`, 'Set 0% to have a special tariff lifted. Above 0% it is added to the ordinary tariff, on these goods only.'], embargo: [`Embargo on ${T}`, 'Stops trade between the two, in part or in whole.'], border: [`Close the border with ${T} to workers`, 'No people move between the two countries.'],
+     deny: [`Deny ${of} causes for war`, 'Other countries no longer accept these reasons for a war. It goes with an embargo or a closed border.'], end: [`End: ${o.name}`, o.id && 'A treaty that is broken gives the other party a cause for war. Lifting a sanction costs nothing.'], money: [`Spend money on better relations with ${T}`, 'It raises goodwill, which counts when offers are judged.'],
+     gift: [`Gift of goods to ${T}`, 'Goods leave the store of one province and arrive in the other country.'], recognize: ['Recognise the rebels there', 'It helps them at the peace table and gives their country a strong cause for war.'], guarantee: ['Guarantee the rebels there', `Whoever promises this enters their war against ${T}.`],
+-    titular: ['Choose the ruling nations', 'Nations named here gain standing, and those left out lose it.'], propaganda: [`Propaganda among ${of} people`, 'Every turn it draws the people of one region toward an ideal.'], influence: [`Turn ${of} people against their government`, 'Every turn it moves what one region thinks of its government.'], stop: [o.name, 'Frees the agents who work on it.'] }[k]
++    titular: ['Choose the ruling nations', 'Nations named here gain standing, and those left out lose it.'], propaganda: [`Propaganda among ${of} people`, 'Every turn it draws the people of one region toward an ideal.'], influence: [`Turn ${of} people against their government`, 'Every turn it moves what one region thinks of its government.'], intervene: [`Intervene in a war of ${T}`, `Whoever promises this fights beside ${T} against every enemy in that war.`], stop: [o.name, 'Frees the agents who work on it.'] }[k]
+   return { ...o, name: words?.[0] ?? o.name, doc: words?.[1] ?? o.doc, missing: o.missing ? (mine ? o.missing : MISSING[o.missing] ?? o.missing) : o.missing, group: o.group === 'Your dependency' && !mine ? 'Dependency' : o.group,
+     fields: v => o.fields(v).map(f => (f.name in FIELD ? { ...f, doc: mine ? f.doc : FIELD[f.name] } : f.name === 'duration' ? { ...f, doc: '0 = until it is lifted.' } : f)) } }
+diff --git a/src/client/foreignActs.js b/src/client/foreignActs.js
+index ee7e456..8b85416 100644
+--- a/src/client/foreignActs.js
++++ b/src/client/foreignActs.js
+@@ -5,8 +5,9 @@ import { regard } from '../modules/diplomacy/rivalry.js'
+ import { leverage, activeCBs, tradeDependency } from '../modules/diplomacy/readouts.js'
+ import { recognizersOf } from '../modules/diplomacy/treaties.js'
+ import { tariffRate } from '../modules/diplomacy/tradeActs.js'
+-import { goodwill, relKey } from '../modules/diplomacy/relations.js'
++import { goodwill, relKey, giftIncome, giftLimit, expectedBalance } from '../modules/diplomacy/relations.js'
+ import { embargoAxes, goodsRows, valuesOf, pairTrade } from './termCatalog.js'
++import { joinFault, warTie, callAnswer, conflictOf } from '../modules/diplomacy/warCalls.js'
+ import { treatyText, orderText, decisionText, CAUSE } from './termWords.js'
+ import { namer } from './negotiationScreen.js'
+ 
+@@ -15,6 +16,15 @@ export const beliefPct = x => Math.round(Math.max(-100, Math.min(100, 100 * x /
+ export const blankActs = () => ({ items: [] })
+ /** The Portrait axes, named by the nouns of the kb (internal_politics); +1 is the pole the id names first. */
+ export const AXES = [{ id: 'extraction_investment', lo: 'Investment', hi: 'Extraction' }, { id: 'homogenizing_pluralist', lo: 'Pluralism', hi: 'Homogenization' }, { id: 'fervor_secular', lo: 'Secularism', hi: 'Fervor' }, { id: 'ruthlessness_restraint', lo: 'Restraint', hi: 'Ruthlessness' }, { id: 'conservatism_reformism', lo: 'Reformism', hi: 'Conservatism' }]
++/** Why an AI Country would not come (`callAnswer().why`). */
++export const callWhy = why => ({ veto: 'their estates would veto it', tie: 'your bond is too weak for that', caller: 'they think too little of you', enemy: 'they like your enemy too much', odds: 'they think this war is lost', busy: 'they have a war of their own', attacked: 'your bond is too weak for that' })[why] ?? why
++const warName = (w, side, N) => N(w.a === side ? w.b : w.a)
++/** The wars one side of a pair could bring the other into. */
++const warOffers = (ctx, me, target, N, order) => (!warTie(ctx, me, target) ? [] : ctx.state.war.wars.filter(w => !w.ended && !w.internal && !w.chainedFrom && [me, target].some(c => conflictOf(ctx, w, c).foes.length)).flatMap(root => [[target, me, 'call'], [me, target, 'intervene']].flatMap(([joiner, side, how]) => {
++  const w = [root, ...ctx.state.war.wars.filter(x => !x.ended && x.chainedFrom === root.id)].find(x => [x.a, x.b].includes(side)); if (!w || joinFault(ctx, joiner, side, w.id) === 'it is already in this war' || joinFault(ctx, joiner, side, w.id) === 'it fights on the other side') return []
++  const why = joinFault(ctx, joiner, side, w.id), foe = warName(w, side, N), a = how === 'call' && !why ? callAnswer(ctx, me, target, w.id) : null
++  return [how === 'call' ? { id: `call:${w.id}`, group: 'War', name: `Call them to your war with ${foe}`, doc: ctx.state.countries[target].isPlayer ? 'They answer next turn.' : a?.yes ? 'As things stand they would come. If they refuse, you believe them less.' : a ? `As things stand they would refuse: ${callWhy(a.why)}.` : null, missing: why, fields: () => [], orders: () => [order('callToWar', { target, war: w.id })] }
++    : { id: `intervene:${w.id}`, group: 'War', name: `Intervene in their war with ${foe}`, doc: `You fight beside ${N(side)} against every enemy it has in this war, from the next turn on.`, missing: why, fields: () => [], orders: () => [order('interveneInWar', { target, war: w.id })] }] })))
+ const provincesOf = (ctx, c) => Object.keys(ctx.state.world.provinces).filter(p => ctx.state.world.provinces[p].owner === c)
+ 
+ /** Everything `me` can do toward `target` alone. An offer builds `orders`; the three parts of a Sanction build `sanction` parts, which are sent as one act. */
+@@ -22,7 +32,7 @@ export function actOffers(ctx, me, target, N) {
+   const S = ctx.state, goods = Object.keys(ctx.ruleset.goods ?? {}), ledger = Math.max(0, S.admin.governments[me]?.ledger ?? 0), D = ctx.derive.diplomacy, order = (type, params) => ({ actor: { kind: 'government', country: me }, type, params })
+   const mine = treatiesOf(ctx).filter(t => partiesOf(t).includes(me) && partiesOf(t).includes(target)), tariff = (S.diplomacy.tariffActs ?? []).find(x => x.imposer === me && x.target === target && (x.until == null || x.until > S.meta.turn))
+   const inForce = tariff ? { all: tariff.goods ? 0 : Math.round(tariff.rate * 100), by: Object.fromEntries([...(tariff.goods ?? []).map(g => [g, Math.round(tariff.rate * 100)]), ...Object.entries(tariff.rates ?? {}).map(([g, r]) => [g, Math.round(r * 100)])]) } : null
+-  const cap = relKey(ctx, 'relations.cap'), perPoint = relKey(ctx, 'relations.costPerPoint'), useful = Math.max(0, Math.ceil((cap - goodwill(ctx, target, me)) * perPoint)), money = Math.floor(Math.min(ledger, useful))
++  const income = giftIncome(ctx, target), useful = Math.max(0, Math.ceil((relKey(ctx, 'relations.cap') - goodwill(ctx, target, me)) * income / relKey(ctx, 'relations.perIncome'))), money = Math.floor(giftLimit(ctx, me)), balance = Math.round(expectedBalance(ctx, me)), num = x => Math.round(x).toLocaleString('en')
+   const blocs = Object.values(S.war.blocs ?? {}).filter(b => b.status === 'active' && b.country === target), regions = [...new Set(provincesOf(ctx, target).map(p => S.world.regionSnapshot.assignment[p]))].filter(Boolean).sort(), free = Math.floor(D.espionageFree?.(me) ?? 0)
+   const stock = {}; for (const p of provincesOf(ctx, me)) for (const [g, q] of Object.entries(S.economy.warehouses[p]?.stock ?? {})) if (q >= 1) (stock[g] ??= []).push([p, Math.floor(q)])
+   for (const l of Object.values(stock)) l.sort((x, y) => y[1] - x[1])
+@@ -38,7 +48,8 @@ export function actOffers(ctx, me, target, N) {
+     { id: 'border', group: 'Pressure', name: 'Close the border to workers', doc: 'No people move between your countries.', fields: () => [], sanction: () => ({ axes: [{ axis: 'LaborMigrationBan', terms: {} }] }) },
+     { id: 'deny', group: 'Pressure', name: 'Deny their causes for war', doc: 'Other countries no longer accept their reasons for a war, so fewer allies follow them. It goes with an embargo or a closed border.', fields: () => [], sanction: () => ({ stripsCB: true, axes: [] }) },
+     ...mine.map(t => ({ id: `end:${t.id}`, group: 'Treaties to end', name: treatyText(t, N), doc: t.kind === 'Sanction' ? (t.imposers.includes(me) ? 'Lifting your own sanction costs nothing.' : 'They imposed it; only they can lift it.') : 'A broken promise: they get a cause for war, and they and their friends trust you less.', missing: t.kind === 'Sanction' && !t.imposers.includes(me) ? 'they imposed it, only they can lift it' : null, fields: () => [], orders: () => [order('denounceTreaty', { id: t.id })] })),
+-    { id: 'money', group: 'Goodwill', name: 'Spend money on better relations', doc: 'Goodwill counts when they judge your next offers, and fades a little every turn.', missing: useful < 1 ? 'their goodwill is at its highest' : money < 1 ? 'your treasury is empty' : null, fields: () => [{ name: 'amount', label: 'Spend', type: 'number', min: 1, max: Math.max(1, money), step: 1, def: Math.max(1, Math.round(money / 2)), unit: '', doc: `You hold ${Math.floor(ledger).toLocaleString('en')}. More than ${useful.toLocaleString('en')} has no further effect.` }], orders: v => [order('improveRelations', { target, amount: v.amount })] },
++    { id: 'money', group: 'Goodwill', name: 'Spend money on better relations', doc: 'Goodwill counts when they judge your next offers, and fades a little every turn.', missing: money < 1 ? 'your treasury is empty' : null, fields: () => [{ name: 'amount', label: 'Spend', type: 'number', min: 1, max: Math.max(1, money), step: 1, def: Math.max(1, Math.min(money, Math.round(income / 3))), unit: '', doc: `You hold ${num(ledger)}, and the balance of the next turn is about ${num(balance)}. Their government takes in ${num(income)} a turn: the larger the gift is beside that, the more it counts. More than ${num(useful)} raises their goodwill no further.` }], orders: v => [order('improveRelations', { target, amount: v.amount })] },
++    ...warOffers(ctx, me, target, N, order),
+     { id: 'gift', group: 'Goodwill', name: 'Gift of goods', doc: 'Goods leave the store of one of your provinces and arrive in theirs.', many: true, missing: given.length ? null : 'your stores are empty', fields: v => { const g = v.good ?? given[0], where = (stock[g] ?? []).slice(0, 12), p = where.some(x => x[0] === v.from) ? v.from : where[0]?.[0], held = where.find(x => x[0] === p)?.[1] ?? 1
+         return [...(blocs.length ? [{ name: 'to', label: 'To', type: 'choice', options: [{ v: target, l: N(target) }, ...blocs.map(b => ({ v: b.id, l: 'the rebels there' }))], def: target }] : []), { name: 'good', label: 'Good', type: 'choice', select: true, options: given.map(x => ({ v: x, l: x })), def: given[0] }, { name: 'from', label: 'From', type: 'choice', select: true, options: where.map(([id, q]) => ({ v: id, l: `${N(id)} (${q.toLocaleString('en')} in store)` })), def: p },
+           { name: 'qty', label: 'Amount', type: 'number', min: 1, max: held, step: 1, def: Math.max(1, Math.round(held / 10)), unit: '' }] }, orders: v => [order('grantFacilitation', { to: v.to ?? target, from: v.from, good: v.good, qty: v.qty })] },
+diff --git a/src/client/messages.js b/src/client/messages.js
+index a786e52..2fe6e15 100644
+--- a/src/client/messages.js
++++ b/src/client/messages.js
+@@ -10,7 +10,7 @@ export const MESSAGE_GROUPS = ['Map', 'Diplomacy', 'Internal politics', 'Militar
+ /** Orders about building and land: the Map tab. Armies, levies and forts: Military. Acts toward other Countries: Diplomacy. All others, provinces moved between Regions among them: Internal politics (designer 2026-12-29). */
+ const MILITARY = new Set(['mobilize', 'demobilize', 'disbandArmy', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic', 'setStandingShare'])
+ const ON_MAP = new Set(['buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'setRegionCapital', 'settle', 'colonizeProvince'])
+-const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
++const ABROAD = new Set(['declareWar', 'callToWar', 'interveneInWar', 'answerCall', 'annexProvince', 'proposePeace', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
+   'proposeTradeAgreement', 'proposeTariffExemption', 'vetoJoint', 'proposeTreaty', 'answerProposal', 'imposeSanction', 'denounceTreaty', 'grantFacilitation', 'recognizeBloc', 'ratifyTreaty'])
+ export const groupOfOrder = a => (ON_MAP.has(a.type) ? 'Map' : MILITARY.has(a.type) ? 'Military' : ABROAD.has(a.type) || FOREIGN.has(a.domain) ? 'Diplomacy' : 'Internal politics')
+ const isProvince = x => typeof x === 'string' && x.startsWith('p:')
+diff --git a/src/client/negotiationScreen.js b/src/client/negotiationScreen.js
+index 7870d97..934bb91 100644
+--- a/src/client/negotiationScreen.js
++++ b/src/client/negotiationScreen.js
+@@ -20,10 +20,10 @@ import { termFacts, cedeFacts } from './termFacts.js'
+ 
+ const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
+ const top = list => list.filter(f => Math.abs(f.value) > 1e-9).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 5).map(f => ({ label: f.label, value: r2(f.value) }))
+-export const namer = state => Object.assign(id => state.countries[id]?.name ?? state.world.provinces[id]?.name ?? (String(id).startsWith('p:') ? `province ${String(id).slice(2)}` : state.war.blocs?.[id] ? 'the rebels' : String(id)), { D: state.diplomacy })
++export const namer = state => Object.assign(id => state.countries[id]?.name ?? state.world.provinces[id]?.name ?? (String(id).startsWith('p:') ? `province ${String(id).slice(2)}` : state.war.blocs?.[id] ? 'the rebels' : String(id)), { D: state.diplomacy, wars: state.war?.wars })
+ 
+-/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `acts`: [{actor, target, items}], acts either side promises, by who does it to whom; `remove`: your terms to take off; `optional`: their optional terms you accept (null = as on the table). */
+-export const blankTalks = () => ({ items: [], take: [], give: [], support: [], acts: [], klass: 'obligatory', remove: [], optional: [], sign: false })
++/** An empty draft. `items`: [{uid, offer, values, klass}]; `take` / `give`: provinces they cede and you cede; `support`: demands of allies you put on their behalf (`supportKey`); `acts`: [{actor, target, items}], acts either side promises, by who does it to whom; `remove`: your terms to take off; `unsigned`: talks only, send terms without signing them; `optional`: their optional terms you accept (null = as on the table). */
++export const blankTalks = () => ({ items: [], take: [], give: [], support: [], acts: [], klass: 'obligatory', remove: [], optional: [], sign: false, unsigned: false })
+ export const isBlank = d => !d.items.length && !d.take.length && !d.give.length && !d.support.length && !d.acts?.some(g => g.items.length) && !d.remove.length && !d.sign && !d.optional.length
+ 
+ /** The table another Country opened and signed and `me` has not: its session and terms as one key, so that signing can be ticked beforehand, once for each state of the table. null when there is nothing of the kind (talks only, never a Peace Conference). */
+@@ -38,10 +38,10 @@ export function bundleOf(draft, list, where, me, them, peace, asks = [], acts =
+   for (const { spec, uids, klass } of acts) add(spec, uids[0], klass)
+   if (peace) for (const [k, recipient] of [['take', me], ['give', them]]) for (const province of draft[k]) add({ kind: 'Cede', province, recipient, axes: [] }, k, draft.klass)
+   if (peace) for (const { country, demands } of asks) for (const s of demands) if (draft.support.includes(supportKey(s))) add(s, `ally:${country}`, s.class)
+-  return { params: { ...where, ...(put.length ? { put } : {}), ...(draft.remove.length ? { remove: draft.remove } : {}), ...(peace && draft.sign ? { sign: true, optional: draft.optional } : !peace && draft.sign ? { sign: true } : {}) }, from } }
++  return { params: { ...where, ...(put.length ? { put } : {}), ...(draft.remove.length ? { remove: draft.remove } : {}), ...(peace && draft.sign ? { sign: true, optional: draft.optional } : !peace && draft.sign ? { sign: true } : !peace && draft.unsigned && (put.length || draft.remove.length) ? { sign: false } : {}) }, from } }
+ 
+ /** The acts one side could do to a Country, as offers in words that fit whoever does them. */
+-const actsOf = (ctx, actor, target, me, N) => actOffers(ctx, actor, target, N).filter(o => !o.id.startsWith('joint:')).map(o => plainAct(o, actor, target, me, N))
++const actsOf = (ctx, actor, target, me, N) => actOffers(ctx, actor, target, N).filter(o => !/^(joint|call):/.test(o.id)).map(o => plainAct(o, actor, target, me, N))
+ /** The drafted acts as terms: [{spec, uids}]; the parts of a Sanction make one. */
+ const actPuts = (ctx, draft, me, N) => (draft.acts ?? []).filter(g => g.items.length).flatMap(g => actOrders(ctx, g.actor, g.target, actOffers(ctx, g.actor, g.target, N), g).map(({ order, uids }) => ({ spec: { kind: 'Act', actor: g.actor, act: { type: order.type, params: JSON.parse(JSON.stringify(order.params)) }, axes: [] }, uids, klass: g.items.find(i => i.uid === uids[0])?.klass })))
+ 
+diff --git a/src/client/problems.js b/src/client/problems.js
+index d67b740..8fae466 100644
+--- a/src/client/problems.js
++++ b/src/client/problems.js
+@@ -10,7 +10,7 @@ export const answeredThisTurn = (client, me, n) => sentBy(client, me).some(o =>
+ /** Is an answer to the offer `id` among them? */
+ export const offerAnswered = (client, me, id) => sentBy(client, me).some(o => o.type === 'answerProposal' && o.params.id === id)
+ 
+-/** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key].
++/** The problems of `me`, most urgent first: [{key, text, screen}]. `screen` = ['talks', {id} | {with}] | ['debate', question key] | ['war', call id].
+  *  Peace Conferences and talks where the other side has put something and you have neither signed nor sent an answer this turn (an empty table is left out), offers made outside the talks, and debates on a Question that has no draft saved with the button and no accepted package yet. One package answers every debate with its deadline, also one that joined it later (designer 2026-12-29). Last come your own laws in debate that would fail if the vote were taken now; they are new every turn (designer 2026-12-29).
+  *  A problem stays until it is decided: looking at it changes nothing here. `words(act)` = a law in words. */
+ export function problemsOf(client, me, words = a => a.type) {
+@@ -20,6 +20,7 @@ export function problemsOf(client, me, words = a => a.type) {
+   for (const n of open.filter(isPeace)) out.push({ key: key(n), text: `Peace Conference with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
+   for (const n of open.filter(n => !isPeace(n))) out.push({ key: key(n), text: `Negotiation with ${N(otherOf(n, me))}`, screen: ['talks', { id: n.id }] })
+   for (const p of D.proposals ?? []) if (p.status === 'pending' && p.to === me && !offerAnswered(client, me, p.id)) out.push({ key: `offer:${p.id}`, text: `Offer from ${N(p.from)}`, screen: ['talks', { with: p.from }] })
++  for (const c of D.calls ?? []) if (c.state === 'open' && c.to === me && c.answer === undefined && !sentBy(client, me).some(o => o.type === 'answerCall' && o.params.id === c.id)) out.push({ key: `call:${c.id}`, text: `Call to war from ${N(c.by)}`, screen: ['war', c.id] })
+   for (const g of debateGroups(client, me)) { const fresh = g.issues.filter(q => !q.law); if (!fresh.length || fresh.some(q => answeredByPlayer(client, q.key, me))) continue
+     out.push({ key: `debate:${fresh[0].key}`, text: `Question: ${[...new Set(fresh.map(q => topicName(q.need)))].join(', ')}`, screen: ['debate', fresh[0].key] }) }
+   for (const q of debateGroups(client, me).flatMap(g => g.issues)) if (q.law && lawFails(client, me, q.key)) { const d = S.polity.debate[q.key]
+diff --git a/src/client/readoutsWar.js b/src/client/readoutsWar.js
+index 05910d5..d74582c 100644
+--- a/src/client/readoutsWar.js
++++ b/src/client/readoutsWar.js
+@@ -1,5 +1,7 @@
+ // client/readoutsWar.js — the wars of a Country for Diplomacy > War (ui__kb, Workspace Specs, World): forces, potential, land taken, and an estimate of who is winning. Derived only.
+ import { alliesIn } from '../modules/diplomacy/alliedPeace.js'
++import { joinFault, warTie } from '../modules/diplomacy/warCalls.js'
++import { validate, gate } from '../engine/engine.js'
+ import { mobilizationPlan } from '../modules/war/mobilization.js'
+ import { namer } from './negotiationScreen.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), clamp = x => Math.max(-1, Math.min(1, x)), lead = (x, y) => (x + y > 0 ? (x - y) / (x + y) : 0)
+@@ -28,5 +30,10 @@ export const warReadouts = {
+       const parts = { forces: lead(a.strength, b.strength), potential: lead(a.potential, b.potential), land: clamp((sides.them[0].lost?.share ?? 0) - (sides.us[0].lost?.share ?? 0)) }
+       return { id: w.id, enemy, name: nameOf(enemy), internal: !!w.internal, active: !!w.active, attacker: w.a === me, since: w.startedTurn ?? null, sides, totals: { us: a, them: b }, parts, balance: sum(Object.entries(BALANCE).map(([k, x]) => x * parts[k])),
+         conference: talks.some(n => n.kind === 'peace' && n.war === w.id && n.state === 'open') } })
+-    return { mine, others: open.filter(w => ![w.a, w.b].includes(me)).map(w => ({ id: w.id, a: nameOf(w.a), b: nameOf(w.b), active: !!w.active })) } },
++    const could = (joiner, side, w) => !w.internal && ctx.state.countries[joiner] && warTie(ctx, joiner, side) && !joinFault(ctx, joiner, side, w.id), all = Object.keys(ctx.state.countries).filter(c => c !== me).sort()
++    const asked = (ctx.state.diplomacy.calls ?? []), answer = { actor: { kind: 'government', country: me }, type: 'answerCall' }
++    for (const m of mine) { const w = open.find(x => x.id === m.id); m.callable = all.filter(c => could(c, me, w)).map(c => ({ id: c, name: N(c) })); m.called = asked.filter(c => c.by === me && c.war === m.id).map(c => ({ name: N(c.to), state: c.state, why: c.reason ?? null })) }
++    const calls = asked.filter(c => c.to === me && c.state === 'open').map(c => { const a = { id: 'answer', ...answer, params: { id: c.id, accept: true } }, v = validate(ctx, a), w = ctx.state.war.wars.find(x => x.id === c.war)
++      return { id: c.id, by: c.by, name: N(c.by), enemy: w ? nameOf(w.a === c.by ? w.b : w.a) : '', left: Math.max(1, ctx.T('treaty.proposalTTL') - (ctx.state.meta.turn - c.turn)), blocked: !v.ok ? v.reasons?.[0] ?? 'not possible' : gate(ctx, a).blocked ? 'your estates veto it' : null } })
++    return { mine, calls, others: open.filter(w => ![w.a, w.b].includes(me)).map(w => ({ id: w.id, a: nameOf(w.a), b: nameOf(w.b), active: !!w.active, help: [w.a, w.b].filter(c => ctx.state.countries[c] && could(me, c, w)).map(c => ({ id: c, name: N(c) })) })) } },
+ }
+diff --git a/src/client/termFacts.js b/src/client/termFacts.js
+index 266a3a5..934c9b3 100644
+--- a/src/client/termFacts.js
++++ b/src/client/termFacts.js
+@@ -65,6 +65,7 @@ function actFacts(ctx, spec, me, N) {
+   const rows = [], notes = [], p = spec.act.params ?? {}, A = spec.actor, T = actTarget(ctx, spec), who = c => (c === me ? 'You' : N(c)), { harm } = actWeight(ctx, spec), G = c => ctx.state.admin?.governments?.[c]?.ledger ?? 0
+   if (spec.act.type === 'imposeTariff') { const gs = Object.keys(ctx.ruleset.goods ?? {}), now = tariffRate(ctx, A, T); rows.push({ label: `${who(A)}: average tariff on the goods of ${T === me ? 'your country' : N(T)}`, now: pct(now), then: pct(Math.max(0, Math.min(1, now + (gs.length ? harm : 0)))), unit: '%' }) }
+   if (spec.act.type === 'improveRelations') rows.push({ label: `${who(A)}: treasury`, now: Math.round(G(A)), then: Math.round(G(A) - p.amount) })
++  if (spec.act.type === 'interveneInWar') notes.push(`${who(A)} ${A === me ? 'fight' : 'fights'} beside ${T === me ? 'you' : N(T)} from the next turn on.`)
+   if (spec.act.type === 'imposeSanction') { const t = pairTrade(ctx, A, T); rows.push({ label: `Trade between ${N(A)} and ${N(T)} last turn`, now: Math.round(t.total), then: Math.round(t.total - stopped(ctx, A, T, p.axes ?? []).value) }) }
+   if (spec.act.type === 'denounceTreaty') { const t = ctx.state.diplomacy.treaties.find(x => x.id === p.id); if (t && t.kind !== 'Sanction') notes.push(`${T === me ? 'You get' : `${N(T)} gets`} a cause for war against ${A === me ? 'you' : N(A)}.`) }
+   if (['recognizeBloc', 'imposeSanction', 'proposeTreaty'].includes(spec.act.type) && T) notes.push(`${T === me ? 'You' : N(T)} will hold it against ${A === me ? 'you' : N(A)}.`)
+diff --git a/src/client/termWords.js b/src/client/termWords.js
+index c53960e..52b8478 100644
+--- a/src/client/termWords.js
++++ b/src/client/termWords.js
+@@ -20,7 +20,7 @@ export const CAUSE = { 'separate-peace': 'a separate peace', 'unmet-duty': 'unme
+ /** What a Country remembers of another's conduct (the reasons of the Reputational Leverage stack). */
+ /** Standing reasons for distrust (diplomacy/rivalry.js), as the observer would put them about you. */
+ export const SUSPICION = { base: 'No treaty binds you', border: 'You share a border', peer: 'You compete for the first place', claimed: 'You have a standing cause for war against it', covet: 'It has a standing cause for war against you', kin: 'You both speak for the same nation', values: 'Your ideals differ', 'foes-friend': 'You are bound to its enemy', 'common-cause': 'You face the same danger' }
+-export const DEED = { 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition', threat: 'Forced a deal with a threat' }
++export const DEED = { 'refused-call': 'Refused a call to war', 'answered-call': 'Came when called to war', 'unpaid-alliance': 'Did not pay for the alliance', withdrawal: 'Left the talks as the stronger side', 'broken-promise': 'Broke a treaty', 'recognized-rebels': 'Recognised rebels', 'recognized-state': 'Recognised the new state', sanction: 'Imposed a sanction', overreach: 'War aims beyond its cause for war', annexation: 'Annexed land without agreement', covert: 'Caught at covert work', 'false-flag': 'Blamed another for its covert work', 'gave-away-our-land': 'Gave away our land', 'separate-peace': 'Made a separate peace', 'unmet-duty': 'Did not deliver what it owed', 'joint-veto': 'Vetoed a decision', 'coalition-demand': 'Made demands with a coalition', threat: 'Forced a deal with a threat' }
+ const lower = list => list.map(x => String(x).toLowerCase()).join(', ')
+ const listed = (list, n = 3) => (list.length > n ? `${list.slice(0, n).join(', ')} and ${list.length - n} more` : list.join(', '))
+ const perGood = o => listed(Object.entries(o ?? {}).map(([g, v]) => `${g} ${Math.round(v)}%`))
+@@ -71,6 +71,8 @@ export function treatyText(t, N) {
+   const [a, b] = t.kind === 'Demand' ? [t.from, t.to] : t.tier === 'Guarantee' ? [t.parties[0], t.parties[1]] : t.parties
+   return termText({ ...t, ...(t.tier === 'Guarantee' ? { guarantor: a } : {}), duration: undefined }, a, b, N) + (t.expires ? `, until turn ${t.expires}` : '') }
+ 
++/** The enemy of `side` in the war an order names; `N.wars` = the wars of the game. */
++const foeOf = (p, side, N) => { const w = (N.wars ?? []).find(x => x.id === p.war); return w ? N(w.a === side ? w.b : w.a) : 'their enemy' }
+ /** A diplomatic order as a sentence; null for any other order. `D` = the Diplomacy state, to name the talks, treaty or proposal it is about. */
+ export function orderText(a, N, D = {}) {
+   const p = a.params ?? {}, me = a.actor?.country, n = D.negotiations?.[p.id], treaty = D.treaties?.find(t => t.id === p.id), offer = D.proposals?.find(x => x.id === p.id), them = p.with ?? (n && (n.a === me ? n.b : n.a))
+@@ -91,6 +93,9 @@ export function orderText(a, N, D = {}) {
+     case 'covertInfluence': return `Covert influence in ${p.region} (${N(p.target)}), ${Math.round(p.labour)} agents`
+     case 'liftCovert': return 'End a covert operation'
+     case 'vetoJoint': { const e = (D.joint ?? []).find(x => x.id === p.id); return `Veto ${e ? `a decision of ${N(e.by)}: ${decisionText(e, N, D)}` : 'a decision of an ally'}` }
++    case 'callToWar': return `Call ${N(p.target)} to your war with ${foeOf(p, me, N)}`
++    case 'interveneInWar': return `Intervene in the war of ${N(p.target)} with ${foeOf(p, p.target, N)}`
++    case 'answerCall': { const c = (D.calls ?? []).find(x => x.id === p.id), by = c ? N(c.by) : 'an ally'; return p.accept ? `Join the war of ${by}` : `Refuse the call to war of ${by}` }
+     case 'declareWar': return `Declare war on ${N(p.target)}`
+     default: return null } }
+ const DECISION = { setTaxLaw: 'change the tax law', setTariff: 'change the general tariff', reorganizeRegions: 'redraw regions', transferProvinces: 'move provinces between regions', setControlAllocation: 'move administrative control', setMobilityGap: 'change who may move between estates', declareConvergence: 'merge two nations in law', annexProvince: 'annex an occupied province' }
+diff --git a/src/modules/ai/aiRelations.js b/src/modules/ai/aiRelations.js
+index 9e4d9a1..d7194ed 100644
+--- a/src/modules/ai/aiRelations.js
++++ b/src/modules/ai/aiRelations.js
+@@ -2,12 +2,14 @@
+ // Opt-in `ruleset.aiDiplomacy.enabled`. Ordinary registered actions; numbers are placeholders.
+ import { aiRivalryOrders, worthTo } from './aiRivalry.js'
+ import { regard, rivalKey } from '../diplomacy/rivalry.js'
++import { giftIncome } from '../diplomacy/relations.js'
++import { aiCallOrders } from '../diplomacy/warCalls.js'
+ import { isCountry } from '../diplomacy/common.js'
+-export const AI_RELATIONS_DEFAULTS = { 'ai.relations.every': 4, 'ai.relations.step': 0.1, 'ai.econ.reserve': 500, 'relations.costPerPoint': 500, 'relations.cap': 0.3 }
++export const AI_RELATIONS_DEFAULTS = { 'ai.relations.every': 4, 'ai.relations.step': 0.1, 'ai.econ.reserve': 500, 'relations.perIncome': 0.3, 'relations.cap': 1 }
+ const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? AI_RELATIONS_DEFAULTS[k]
+ const byId = (a, b) => (a < b ? -1 : 1)
+ 
+-export const aiRelationsOrders = ctx => [...goodwillOrders(ctx), ...aiRivalryOrders(ctx)]
++export const aiRelationsOrders = ctx => [...goodwillOrders(ctx), ...aiRivalryOrders(ctx), ...(ctx.ruleset?.aiDiplomacy?.enabled === true ? aiCallOrders(ctx) : [])]
+ function goodwillOrders(ctx) {
+   if (ctx.ruleset?.aiDiplomacy?.enabled !== true) return []
+   const out = [], turn = ctx.state.meta.turn, D = ctx.state.diplomacy, countries = ctx.state.countries
+@@ -31,11 +33,11 @@ function goodwillOrders(ctx) {
+     for (const c of ctx.state.commitments.filter(c => c.type === 'covert' && c.actor.country === country && allies.has(c.params.target))) add(order('liftCovert', { id: c.id }, `lift.${c.id}`))
+ 
+     // every few turns, court a Country we want as an ally but which still finds the price too high; never a rival. Those nearest to a yes come first
+-    const amount = key(ctx, 'relations.costPerPoint') * key(ctx, 'ai.relations.step')
+-    if (turn % key(ctx, 'ai.relations.every') !== 0 || (g.ledger ?? 0) - key(ctx, 'ai.econ.reserve') < amount) continue
++    const spare = (g.ledger ?? 0) - key(ctx, 'ai.econ.reserve'), priceOf = c => giftIncome(ctx, c) * key(ctx, 'ai.relations.step') / key(ctx, 'relations.perIncome')      // a step of goodwill costs a share of what that Government takes in
++    if (turn % key(ctx, 'ai.relations.every') !== 0 || !(spare > 0)) continue
+     const opinionOfUs = c => D.goodwill?.[`${c}>${country}`] ?? 0
+-    const target = Object.keys(countries).filter(c => c !== country && alive(c) && !foes.has(c) && !allies.has(c) && opinionOfUs(c) < key(ctx, 'relations.cap') && regard(ctx, country, c) > rivalKey(ctx, 'rival.waryAt') && worthTo(ctx, country, c) > 0 && worthTo(ctx, c, country) <= 0)
++    const target = Object.keys(countries).filter(c => c !== country && alive(c) && !foes.has(c) && !allies.has(c) && priceOf(c) <= spare && opinionOfUs(c) < key(ctx, 'relations.cap') && regard(ctx, country, c) > rivalKey(ctx, 'rival.waryAt') && worthTo(ctx, country, c) > 0 && worthTo(ctx, c, country) <= 0)
+       .map(c => [c, worthTo(ctx, c, country)]).sort((a, b) => b[1] - a[1] || byId(a[0], b[0]))[0]?.[0]
+-    if (target) add(order('improveRelations', { target, amount }))
++    if (target) add(order('improveRelations', { target, amount: priceOf(target) }))
+   }
+   return out }
+diff --git a/src/modules/diplomacy/actTerms.js b/src/modules/diplomacy/actTerms.js
+index bcdc59c..807e8e5 100644
+--- a/src/modules/diplomacy/actTerms.js
++++ b/src/modules/diplomacy/actTerms.js
+@@ -4,12 +4,13 @@
+ import { validate, gate } from '../../engine/engine.js'
+ import { D, partiesOf, isCountry } from './common.js'
+ import { regard } from './rivalry.js'
++import { giftIncome } from './relations.js'
+ import { turnIncome } from './confederation.js'
+ import { tariffRate } from './tradeActs.js'
+ 
+ export const ACT_DEFAULTS = { 'act.weight': 1, 'act.base': 0.2, 'act.threat.most': 3 }
+ const key = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? ACT_DEFAULTS[k], clamp = (x, m = 1) => Math.min(m, Math.max(-m, x))
+-export const ACT_TYPES = ['imposeTariff', 'imposeSanction', 'denounceTreaty', 'improveRelations', 'grantFacilitation', 'recognizeBloc', 'proposeTreaty', 'forceTitularNations', 'foreignPropaganda', 'covertInfluence', 'liftCovert']
++export const ACT_TYPES = ['imposeTariff', 'imposeSanction', 'denounceTreaty', 'improveRelations', 'grantFacilitation', 'recognizeBloc', 'proposeTreaty', 'forceTitularNations', 'foreignPropaganda', 'covertInfluence', 'liftCovert', 'interveneInWar']
+ const orderOf = (id, spec) => ({ id: `act.${id}`, actor: { kind: 'government', country: spec.actor }, type: spec.act.type, params: structuredClone(spec.act.params ?? {}) })
+ 
+ /** The Country an act is aimed at, or null. */
+@@ -44,7 +45,8 @@ export function actWeight(ctx, spec) {
+       const harm = gs.length ? gs.reduce((s, g) => s + will(g) - was(g), 0) / gs.length : 0; return { harm, cost: Math.abs(harm) / 2 } }
+     case 'imposeSanction': { const cut = Math.min(1, (p.axes ?? []).reduce((s, g) => s + 0.5 * (g.terms?.strength ?? 1), 0)); return { harm: cut + (p.stripsCB ? 0.3 : 0), cost: cut / 2 } }
+     case 'denounceTreaty': { const t = D(ctx).treaties.find(x => x.id === p.id); return t?.kind === 'Sanction' ? { harm: -0.5, cost: 0 } : { harm: 0.6, cost: 0.5 } }
+-    case 'improveRelations': return { harm: -0.1, cost: share(p.amount ?? 0, me) }
++    case 'improveRelations': return { harm: -Math.min(1, (p.amount ?? 0) / giftIncome(ctx, p.target)), cost: share(p.amount ?? 0, me) }
++    case 'interveneInWar': return { harm: -0.8, cost: 0.8 }
+     case 'grantFacilitation': { const worth = (p.qty ?? 0) * (ctx.state.economy.lastMarket?.[p.from]?.[p.good]?.price ?? 1), to = actTarget(ctx, spec); return { harm: ctx.state.war.blocs?.[p.to] ? 0.3 : -share(worth, isCountry(ctx, to) ? to : me), cost: share(worth, me) } }
+     case 'recognizeBloc': return { harm: 0.8, cost: 0.3 }
+     case 'proposeTreaty': return { harm: 1.2, cost: 0.8 }
+diff --git a/src/modules/diplomacy/actions.js b/src/modules/diplomacy/actions.js
+index 27f3ac5..c02dd98 100644
+--- a/src/modules/diplomacy/actions.js
++++ b/src/modules/diplomacy/actions.js
+@@ -7,6 +7,7 @@ import { mergerCheck, mergerCellCost } from './merger.js'
+ import { registerCovertActions } from './covert.js'
+ import { registerNegotiationActions, offerToPlayer } from './negotiation.js'
+ import { confederationFault, confKey, registerConfederationActions } from './confederation.js'
++import { registerWarCallActions } from './warCalls.js'
+ import { registerTradeActions } from './tradeActs.js'
+ const clampN = x => Math.min(1, Math.max(0, x))
+ const axisOk = (ctx, axes) => (axes ?? []).every(g => ctx.ruleset.axes?.[g.axis] && !ctx.ruleset.axes[g.axis].postAlpha)
+@@ -18,6 +19,7 @@ export function registerDiplomacyActions(reg) {
+   registerNegotiationActions(reg)
+   registerTradeActions(reg)
+   registerConfederationActions(reg)
++  registerWarCallActions(reg)
+   reg.register({ id: 'proposeTreaty', module: 'diplomacy', class: 'event', gateDomain: () => 'treaty', defaultVisibility: 'public', costs: () => [], axisLoads: { ruthlessness_restraint: -1 },
+     validate: (ctx, a) => { const p = a.params ?? {}, from = a.actor.country
+       if (!KINDS.includes(p.kind) || p.kind === 'Sanction') return { ok: false, reasons: ['kind must be Dependency, Alliance, Confederation, Cooperation, Merger, MilitaryAccess or Demand (a Sanction is imposed)'] }
+diff --git a/src/modules/diplomacy/module.js b/src/modules/diplomacy/module.js
+index 46b9618..b49f9ed 100644
+--- a/src/modules/diplomacy/module.js
++++ b/src/modules/diplomacy/module.js
+@@ -1,6 +1,6 @@
+ // diplomacy/module.js — Diplomacy (diplomacy__kb, admin_war_diplomacy__spec §5-§6). Step 7: negotiations -> proposals -> decay -> (covert: not yet) -> war-declaration effects run via the scheduler handler.
+ import { actWorth } from './actTerms.js'
+-import { decayGoodwill, tariffAsymmetry } from './relations.js'
++import { payGifts, decayGoodwill, tariffAsymmetry } from './relations.js'
+ import { makeDiplomacyState } from './common.js'
+ import { reputation, leverage, activeCBs, bestCBRank, kinAbroad, homesOf, menUnderArms, worldPeople, externallyRecognised, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, decayStacks, addReputation, grantCB } from './readouts.js'
+ import { resolveCovert, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold } from './covert.js'
+@@ -10,6 +10,7 @@ import { openBorder, tariffRate, tradeAccess, tariffExemption, expireTradeActs }
+ import { mergerReadout } from './merger.js'
+ import { resolveDuties, expireJoint, noteJoint, noteAtOnce } from './confederation.js'
+ import { suspicion, regard, landBorders, quarrelList, payAlliances } from './rivalry.js'
++import { resolveCalls, callAnswer, joinFault, warTie } from './warCalls.js'
+ import { settleAllies, obligatoryAsks } from './alliedPeace.js'
+ import { pressRebels, noteRefusedPeace, resolveNegotiations, negotiationReadout, negotiationsOf } from './negotiation.js'
+ export { makeDiplomacyState }
+@@ -22,13 +23,13 @@ export function capBreaches(ctx) {
+     if (!(men > cap)) continue
+     const near = new Set(provinces.filter(([, p]) => p.owner === country).flatMap(([id]) => ctx.derive.worldmap.neighbors(id).map(n => ctx.state.world.provinces[n]?.owner)).filter(o => o && o !== country && ctx.state.countries[o]))
+     for (const o of [...near].sort()) if (!ctx.state.diplomacy.cbs.some(c => c.holder === o && c.target === country && c.reason === 'cap-breach')) grantCB(ctx, o, country, 'Grievance', 'cap-breach', ctx.T('cb.mag.sanction')) } }
+-export function step7(ctx) { expireTradeActs(ctx); resolveDuties(ctx); payAlliances(ctx); expireJoint(ctx); resolveNegotiations(ctx); pressRebels(ctx); resolveProposals(ctx); resolveCovert(ctx); decayStacks(ctx); decayGoodwill(ctx); tariffAsymmetry(ctx); capBreaches(ctx) }      // detection uses this turn's Observation + counter-intelligence claims; a concluded session installs its treaties before the proposals resolve
++export function step7(ctx) { expireTradeActs(ctx); resolveDuties(ctx); payGifts(ctx); payAlliances(ctx); expireJoint(ctx); resolveNegotiations(ctx); pressRebels(ctx); resolveProposals(ctx); resolveCalls(ctx); resolveCovert(ctx); decayStacks(ctx); decayGoodwill(ctx); tariffAsymmetry(ctx); capBreaches(ctx) }      // detection uses this turn's Observation + counter-intelligence claims; a concluded session installs its treaties before the proposals resolve
+ export const diplomacyModule = { id: 'diplomacy', steps: { 7: step7 }, handlers: { 'diplomacy.warDeclared': warDeclared }, foreignVetoes,
+   onRefused: (ctx, a, g) => { noteRefusedPeace(ctx, a, g); const domain = ctx.registry.get(a.type).gateDomain?.(ctx, a); if (domain) noteJoint(ctx, a, g, domain) },
+   onAct: (ctx, a, t) => { const domain = t.gateDomain?.(ctx, a); if (domain) noteAtOnce(ctx, a, domain) },
+   direct: ['tradeFactor'],                                        // nearly every call has new arguments: cheaper to compute than to cache
+   land: ['kinAbroad', 'homesOf'],
+-  derive: { openBorder, actWorth, kinAbroad, homesOf, menUnderArms, worldPeople, suspicion, regard, landBorders, quarrels: quarrelList, fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
++  derive: { callAnswer, joinFault, warTie, openBorder, actWorth, kinAbroad, homesOf, menUnderArms, worldPeople, suspicion, regard, landBorders, quarrels: quarrelList, fortificationBanned, rivalOffer, recognitionRoute, observationAt, detectionStrength, counterIntel, espionageFree, targetScale, opThreshold, reputation, leverage, activeCBs, bestCBRank, greatPowerBacked, power, warForbidden, tradeDependency, treatyTier, axisGrants, militaryCap, tradeFactor, borderOpenness, tariffRate, tradeAccess, tariffExemption, titularForced, laborMigrationBanned, recognizersOf, mergerReadout, negotiation: negotiationReadout, negotiations: negotiationsOf,
+     externallyRecognisedCB: (ctx, cb) => externallyRecognised(ctx, cb), treaties: ctx => ctx.state.diplomacy.treaties.filter(t => t.status === 'active'), proposals: ctx => ctx.state.diplomacy.proposals,
+     foreignStanding: (ctx, bloc, country) => (recognizersOf(ctx, bloc).includes(country) ? ctx.T('recog.standing') : 0) },
+   services: { dissolveCountry, installTreaty, onBlocEnded, onFormation, addReputation, grantCB, settleAllies, obligatoryAsks } }
+diff --git a/src/modules/diplomacy/negotiation.js b/src/modules/diplomacy/negotiation.js
+index 13f1e3c..6b692dd 100644
+--- a/src/modules/diplomacy/negotiation.js
++++ b/src/modules/diplomacy/negotiation.js
+@@ -12,7 +12,7 @@ import { stance, approves } from '../../kernel/stance.js'
+ import { gate } from '../../engine/engine.js'
+ import { D, KINDS, ALLIANCE_TIERS, isCountry, treatiesOf } from './common.js'
+ import { reputation, addReputation, leverage } from './readouts.js'
+-import { treatyValue, ratify, installTreaty } from './treaties.js'
++import { treatyValue, ratify, installTreaty, excludes } from './treaties.js'
+ import { priced } from './rivalry.js'
+ import { actFault, actTarget, performAct } from './actTerms.js'
+ import { confederationFault } from './confederation.js'
+@@ -78,6 +78,7 @@ export function checkTerm(ctx, n, by, spec) {
+   if (!(s.axes ?? []).every(g => ctx.ruleset.axes?.[g.axis] && !ctx.ruleset.axes[g.axis].postAlpha)) return fail('unknown or post-alpha axis')
+   if (s.kind === 'Alliance' && s.tier === 'Guarantee' && ![by, other].includes(s.guarantor)) return fail('the guarantor must be a party')
+   if (s.kind === 'Dependency' && ![by, other].includes(s.overlord)) return fail('overlord must be a party')
++  if (tableOf(n).some(t => excludes(t.spec, s))) return fail('a Dependency and a Confederation exclude each other: only one of them can be on the table')
+   if (s.kind === 'Merger') {
+     if (![by, other].includes(s.senior)) return fail('the senior must be a party')
+     if ((s.axes ?? []).length) return fail('a Merger carries no axes')
+@@ -330,7 +331,7 @@ export function registerNegotiationActions(reg) {
+     impact: (ctx, a, key) => signImpact(ctx, peaceOf(ctx, a), a.actor.country, a.params.terms, key),
+     validate: (ctx, a) => { const n = mine(ctx, a); return n ? (canSign(n) ? { ok: true } : fail('the table is empty')) : fail('no such open negotiation of yours') },
+     apply: (ctx, a) => sign(ctx, mine(ctx, a), a.actor.country, a.params.terms) })
+-  // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; `with` / `war` use the open session or open one.
++  // sendTerms: one bundle of changes to a table (kb: One bundle). {id | with | war, put?: [spec], remove?: [termId], sign?: bool, optional?: [termId]}; in talks new terms are signed with them unless `sign` is false; `with` / `war` use the open session or open one.
+   reg.register({ ...base, id: 'sendTerms',
+     gateDomain: (ctx, a) => { const p = a.params ?? {}; const n = p.sign ? bundleSession(ctx, a.actor.country, p).n : null; return n && isPeace(n) && !mustSign(ctx, n, a.actor.country) ? 'war' : null },
+     impact: (ctx, a, key) => { const { n } = bundleSession(ctx, a.actor.country, a.params); if (n) layBundle(ctx, n, a.actor.country, a.params); return signImpact(ctx, n, a.actor.country, a.params.optional, key) },
+@@ -341,7 +342,7 @@ export function registerNegotiationActions(reg) {
+     apply: (ctx, a) => { const p = a.params, me = a.actor.country, view = bundleSession(ctx, me, p).n; if (!view) return
+       const n = NEG(ctx)[view.id] ?? (view.kind === 'peace' ? fresh(ctx, a, view.b, { kind: 'peace', war: view.war, optIn: {}, ...(view.internal ? { internal: true } : {}) }) : fresh(ctx, a, view.b, { kind: 'treaty' }))
+       NEG(ctx)[n.id] = n
+-      if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me) }
++      if (p.put?.length || p.remove?.length) { layBundle(ctx, n, me, p, () => ctx.nextId('nt')); signOff(n, me); if (p.sign === false) n.accepted[sideOf(n, me)] = false }
+       if (p.sign && canSign(n)) sign(ctx, n, me, p.optional) } })
+   reg.register({ ...base, id: 'withdrawNegotiation',
+     validate: (ctx, a) => { const n = mine(ctx, a); return !n ? fail('no such open negotiation of yours') : mustSign(ctx, n, a.actor.country) ? fail(MUST_SIGN) : { ok: true } },
+diff --git a/src/modules/diplomacy/relations.js b/src/modules/diplomacy/relations.js
+index 62070e3..428976a 100644
+--- a/src/modules/diplomacy/relations.js
++++ b/src/modules/diplomacy/relations.js
+@@ -2,9 +2,10 @@
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { grantCB, tradeDependency, greatPowerBacked, treatyTier, addReputation } from './readouts.js'
+ import { tariffRate } from './tradeActs.js'
++import { bookFlow } from '../../kernel/books.js'
+ import { steady } from '../economics/derive.js'
+ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
+-export const RELATIONS_DEFAULTS = { 'relations.costPerPoint': 500, 'relations.cap': 0.3, 'relations.decay': 0.1, 'tariffAsym.margin': 0.05, 'tariffAsym.opinion': 0.01,
++export const RELATIONS_DEFAULTS = { 'relations.perIncome': 0.3, 'relations.cap': 1, 'relations.decay': 0.1, 'tariffAsym.margin': 0.05, 'tariffAsym.opinion': 0.01,
+   'kin.grievance': 0.3, 'rep.coalitionReject': 0.1 }
+ export const relKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? RELATIONS_DEFAULTS[k]
+ const D = ctx => ctx.state.diplomacy, countries = ctx => Object.keys(ctx.state.countries ?? {}).sort()
+@@ -12,6 +13,22 @@ const D = ctx => ctx.state.diplomacy, countries = ctx => Object.keys(ctx.state.c
+ // ---- Improve Relations: goodwill[`holder>about`] is a decaying term of what `holder` thinks of `about`; it counts in treaty value
+ export const goodwill = (ctx, holder, about) => D(ctx).goodwill?.[`${holder}>${about}`] ?? 0
+ export function addGoodwill(ctx, holder, about, delta) { const g = (D(ctx).goodwill ??= {}), k = `${holder}>${about}`, cap = relKey(ctx, 'relations.cap'); g[k] = clamp((g[k] ?? 0) + delta, -cap, cap) }
++// ---- money as goodwill (designer 2026-12-29): up to the treasury and the balance expected next turn; it counts by its share of what the receiver's Government takes in a turn
++const ONE_OFF = ['loans', 'merger', 'giftsReceived', 'landClaims']
++const lastFlows = (ctx, c) => (ctx.start ?? ctx.state).admin?.books?.by?.[c]?.flows                    // within a turn: the books of the last whole one
++/** What a Government took in last turn, gifts and loans left out. */
++export function giftIncome(ctx, c) { const f = lastFlows(ctx, c) ?? {}, x = Object.keys(f).filter(k => f[k] > 0 && !ONE_OFF.includes(k)).reduce((s, k) => s + f[k], 0); return Math.max(1, x || (ctx.state.admin?.governments?.[c]?.ledger ?? 0) / 10) }
++/** The balance of the next turn as far as it is known: last turn's income less its spending, without what was ordered for that turn alone. */
++export function expectedBalance(ctx, c) { const f = lastFlows(ctx, c) ?? {}; return Object.keys(f).filter(k => !ONE_OFF.includes(k) && !ctx.registry?.types?.has(k)).reduce((s, k) => s + f[k], 0) }
++/** The most a Government can give now. */
++export const giftLimit = (ctx, c) => Math.max(0, (ctx.state.admin?.governments?.[c]?.ledger ?? 0) + expectedBalance(ctx, c))
++export const goodwillOf = (ctx, target, amount) => relKey(ctx, 'relations.perIncome') * amount / giftIncome(ctx, target)
++function handOver(ctx, from, to, amount) {
++  const g = ctx.state.admin.governments[from], h = ctx.state.admin.governments[to], paid = Math.min(amount, Math.max(0, g?.ledger ?? 0)); if (!(paid > 0)) return 0
++  g.ledger -= paid; bookFlow(ctx, from, 'improveRelations', -paid); if (h) { h.ledger = (h.ledger ?? 0) + paid; bookFlow(ctx, to, 'giftsReceived', paid) }
++  addGoodwill(ctx, to, from, goodwillOf(ctx, to, paid)); return paid }
++/** Step 7: the part of a gift that waited for this turn's income, as far as there is money now. */
++export function payGifts(ctx) { for (const x of D(ctx).giftsDue ?? []) if (ctx.state.countries[x.to]) handOver(ctx, x.from, x.to, x.amount); delete D(ctx).giftsDue }
+ export function decayGoodwill(ctx) { const g = D(ctx).goodwill ?? {}; for (const k of Object.keys(g)) { g[k] *= 1 - relKey(ctx, 'relations.decay'); if (Math.abs(g[k]) < 1e-4) delete g[k] } }
+ 
+ // ---- tariff asymmetry: the disadvantaged side holds a Grievance CB while it lasts (state-based: rewritten each turn)
+@@ -44,9 +61,9 @@ export function registerRelationActions(reg) {
+   reg.register({ id: 'improveRelations', module: 'diplomacy', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => { const g = a.actor?.kind === 'government' ? ctx.state.admin.governments[a.actor.country] : null, { target, amount } = a.params ?? {}
+       if (!g) return no('a Government act'); if (!ctx.state.countries[target] || target === a.actor.country) return no('name another Country')
+-      if (!(amount > 0)) return no('the amount must be above 0'); return (g.ledger ?? 0) >= amount ? { ok: true } : no('not enough in the Ledger') },
+-    apply: (ctx, a) => { const g = ctx.state.admin.governments[a.actor.country], { target, amount } = a.params; if (g.ledger < amount) return
+-      g.ledger -= amount; addGoodwill(ctx, target, a.actor.country, amount / relKey(ctx, 'relations.costPerPoint')) } })
++      if (!(amount > 0)) return no('the amount must be above 0'); return giftLimit(ctx, a.actor.country) >= amount ? { ok: true } : no('more than your treasury and the balance of the next turn') },
++    apply: (ctx, a) => { const me = a.actor.country, { target, amount } = a.params, rest = amount - handOver(ctx, me, target, amount)
++      if (rest > 1e-6) (D(ctx).giftsDue ??= []).push({ from: me, to: target, amount: rest }) } })
+   reg.register({ id: 'kinStateAppeal', module: 'diplomacy', class: 'event', cellAvailability: 'defiance', minRung: 2, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+     propose: (ctx, key) => (kinState(ctx, key) ? {} : null),
+     utility: (ctx, key) => { const g = ctx.state.polity.cells[key].grievance ?? {}; return Math.max(g.fairness ?? 0, g.identity ?? 0) - 0.4 },
+diff --git a/src/modules/diplomacy/treaties.js b/src/modules/diplomacy/treaties.js
+index 68f1b76..87d71c9 100644
+--- a/src/modules/diplomacy/treaties.js
++++ b/src/modules/diplomacy/treaties.js
+@@ -67,7 +67,11 @@ function dismantleForts(ctx, t) {
+ /** One ladder alliance and one copy of a Cooperation per pair (kb diplomacy): an identical treaty is returned as it stands (both sides
+  *  offering at once signs once); another ladder tier replaces the old one. Guarantees are directed and Coalitions plural, so both are left alone. */
+ const LADDER = ['BenevolentNeutrality', 'Defensive', 'StandingOffensive']
++/** A Dependency and a Confederation between the same two Countries exclude each other (designer 2026-12-29): the one signed later replaces the other, without a breach. */
++const BONDS = ['Dependency', 'Confederation']
++export const excludes = (x, y) => BONDS.includes(x.kind) && BONDS.includes(y.kind) && x.kind !== y.kind
+ function supersede(ctx, t) {
++  if (BONDS.includes(t.kind)) { const pair = new Set(partiesOf(t)); for (const o of treatiesOf(ctx)) if (excludes(o, t) && partiesOf(o).every(c => pair.has(c))) o.status = 'replaced' }
+   const ladder = t.kind === 'Alliance' && LADDER.includes(t.tier); if (!ladder && !['Cooperation', 'Confederation'].includes(t.kind)) return null
+   const pair = x => [...x.parties].sort().join('|'), terms = x => JSON.stringify([x.tier ?? null, x.cooperation ?? null, x.axes ?? [], ...(x.kind === 'Confederation' ? [x.spheres ?? [], x.duties ?? []] : [])])
+   const held = (D(ctx).treaties ?? []).filter(o => o.status === 'active' && o.kind === t.kind && pair(o) === pair(t) && (!ladder || LADDER.includes(o.tier)))
+diff --git a/src/modules/diplomacy/warCalls.js b/src/modules/diplomacy/warCalls.js
+new file mode 100644
+index 0000000..02d7d16
+--- /dev/null
++++ b/src/modules/diplomacy/warCalls.js
+@@ -0,0 +1,101 @@
++// diplomacy/warCalls.js — Call to war and Intervene in war between Countries bound by a treaty (diplomacy__kb, Calls to war; designer 2026-12-29). The numbers are proposed.
++// A call is asked at step 2 and answered at step 7: an AI Country answers at once, the player within `treaty.proposalTTL` turns, after which it counts as refused. Whoever joins fights every enemy of the side it joins, from the next turn on.
++// state.diplomacy.calls = [{id, by, to, war, turn, state: 'open' | 'joined' | 'refused' | 'void', reason?, answer?, closed?}], kept for `call.every` turns after it was closed.
++import { gate } from '../../engine/engine.js'
++import { D, treatiesOf, isCountry, sum } from './common.js'
++import { addReputation, power, warForbidden } from './readouts.js'
++import { regard } from './rivalry.js'
++import { ceaseTalks } from './treaties.js'
++
++export const CALL_DEFAULTS = { 'call.yes': 0.3, 'call.opinion': 0.3, 'call.odds': 1, 'call.busy': 0.5, 'call.attacked': 0.2, 'call.refused': 0.3, 'call.kept': 0.3, 'call.every': 8,
++  'call.tie.Coalition': 0.2, 'call.tie.Guarantee': 0.2, 'call.tie.Defensive': 0.3, 'call.tie.StandingOffensive': 0.6, 'call.tie.Confederation': 0.5, 'call.tie.Dependency': 0.4 }
++export const callKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? CALL_DEFAULTS[k]
++const W = ctx => ctx.state.war.wars, rootOf = w => w.chainedFrom ?? w.id, live = w => w && !w.ended && !w.internal
++const enemyOf = (w, c) => (w.a === c ? w.b : w.a), has = (w, c) => w.a === c || w.b === c
++const fail = reason => ({ ok: false, reasons: [reason] })
++
++/** The strongest bond that lets two Countries call each other to war: a key of `call.tie.*`, or null (a promise of neutrality is none). */
++export function warTie(ctx, x, y) {
++  const found = treatiesOf(ctx).filter(t => (t.kind === 'Dependency' ? (t.overlord === x && t.subject === y) || (t.overlord === y && t.subject === x) : ['Alliance', 'Confederation'].includes(t.kind) && t.tier !== 'BenevolentNeutrality' && t.parties.includes(x) && t.parties.includes(y))).map(t => (t.kind === 'Alliance' ? t.tier : t.kind))
++  return found.sort((p, q) => callKey(ctx, `call.tie.${q}`) - callKey(ctx, `call.tie.${p}`) || (p < q ? -1 : 1))[0] ?? null }
++
++/** The wars of the whole conflict in which `side` fights, and who is in it: {wars, friends, foes}. */
++export function conflictOf(ctx, war, side) {
++  const wars = W(ctx).filter(w => live(w) && rootOf(w) === rootOf(war)), foes = [...new Set(wars.filter(w => has(w, side)).map(w => enemyOf(w, side)))]
++  return { wars, foes, friends: [...new Set([side, ...wars.filter(w => foes.includes(w.a) || foes.includes(w.b)).map(w => (foes.includes(w.a) ? w.b : w.a))])].filter(c => !foes.includes(c)) } }
++
++/** Why `joiner` cannot enter `war` beside `side` now, or null. */
++export function joinFault(ctx, joiner, side, warId) {
++  const war = W(ctx).find(w => w.id === warId)
++  if (!isCountry(ctx, joiner) || !isCountry(ctx, side) || joiner === side) return 'name another Country'
++  if (!live(war) || !has(war, side)) return 'no such war'
++  if (!warTie(ctx, joiner, side)) return 'only an ally, a confederate, an overlord or a dependency can fight beside it'
++  const { foes } = conflictOf(ctx, war, side), enemies = c => W(ctx).filter(w => live(w) && has(w, c)).map(w => enemyOf(w, c)), mine = enemies(joiner)
++  if (foes.includes(joiner) || mine.includes(side)) return 'it fights on the other side'
++  if (foes.every(f => mine.includes(f))) return 'it is already in this war'
++  return foes.some(f => !mine.includes(f) && !warForbidden(ctx, joiner, f)) ? null : 'a treaty forbids this war (denounce it first)' }
++
++/** `joiner` enters the war beside `side`, against every enemy of that side its treaties let it fight. Returns the ids of the new wars. */
++export function enterWar(ctx, joiner, side, warId) {
++  if (joinFault(ctx, joiner, side, warId)) return []
++  const war = W(ctx).find(w => w.id === warId), made = []
++  for (const foe of conflictOf(ctx, war, side).foes) {
++    const own = W(ctx).find(w => live(w) && has(w, side) && has(w, foe) && rootOf(w) === rootOf(war))
++    if (warForbidden(ctx, joiner, foe) || W(ctx).some(w => live(w) && has(w, joiner) && has(w, foe))) continue
++    const id = ctx.nextId('w'), attack = own.a === side
++    W(ctx).push({ id, a: attack ? joiner : foe, b: attack ? foe : joiner, active: false, startedTurn: ctx.state.meta.turn, chained: true, chainedFrom: rootOf(war), joined: joiner }); made.push(id)
++    ctx.schedule({ dueTurnOffset: 1, dueStep: 4, kind: 'war.hostilitiesBegin', payload: { war: id } }) }
++  if (made.length) { ctx.bump(); ceaseTalks(ctx) }
++  return made }
++
++/** How an AI Country weighs a call: {yes, score, parts: [{id, value}]}, the parts being tie, caller, enemy, odds, busy, attacked. */
++export function callWeight(ctx, by, to, warId) {
++  const war = W(ctx).find(w => w.id === warId), tie = warTie(ctx, to, by), K = k => callKey(ctx, `call.${k}`); if (!live(war) || !tie) return { yes: false, score: 0, parts: [] }
++  const { foes, friends } = conflictOf(ctx, war, by), strength = c => ctx.derive.diplomacy?.power?.(c) ?? power(ctx, c), us = sum([...new Set([...friends, to])].map(strength)), them = sum(foes.map(strength)), clamp = x => Math.max(-1, Math.min(1, x))
++  const parts = [{ id: 'tie', value: K(`tie.${tie}`) }, { id: 'caller', value: K('opinion') * clamp(regard(ctx, to, by)) }, { id: 'enemy', value: -K('opinion') * clamp(sum(foes.map(f => regard(ctx, to, f))) / Math.max(1, foes.length)) },
++    { id: 'odds', value: us + them > 0 ? K('odds') * (us / (us + them) - 0.5) : 0 }, { id: 'busy', value: W(ctx).some(w => live(w) && has(w, to) && rootOf(w) !== rootOf(war)) ? -K('busy') : 0 }, { id: 'attacked', value: W(ctx).find(w => w.id === rootOf(war))?.b === by ? K('attacked') : 0 }]
++  const score = sum(parts.map(p => p.value)); return { yes: score >= K('yes'), score, parts } }
++
++const joinOrder = (by, to, war) => ({ id: `call.${war}.${to}`, actor: { kind: 'government', country: to }, type: 'interveneInWar', params: { target: by, war } })
++/** What an AI Country would answer now: {yes, why: 'veto' | part id | a reason, null when it joins}. */
++export function callAnswer(ctx, by, to, war) {
++  const fault = joinFault(ctx, to, by, war); if (fault) return { yes: false, why: fault }
++  const w = callWeight(ctx, by, to, war); if (!w.yes) return { yes: false, why: [...w.parts].sort((x, y) => x.value - y.value)[0]?.id ?? 'tie' }
++  return ctx.module?.('polity')?.gateHolders && gate(ctx, joinOrder(by, to, war)).blocked ? { yes: false, why: 'veto' } : { yes: true, why: null } }
++
++export const openCall = (ctx, by, to, war) => (D(ctx).calls ?? []).find(c => c.state === 'open' && c.by === by && c.to === to && c.war === war)
++/** Step 7: the calls of this turn are answered. A refusal lowers the caller's belief in the one who refused; an ally that comes is believed more. */
++export function resolveCalls(ctx) {
++  const turn = ctx.state.meta.turn
++  for (const c of D(ctx).calls ?? []) { if (c.state !== 'open') continue
++    const close = (state, reason) => { c.state = state; c.closed = turn; if (reason) c.reason = reason }, fault = joinFault(ctx, c.to, c.by, c.war)
++    if (fault) { close(fault === 'it is already in this war' ? 'joined' : 'void', fault); continue }
++    const player = ctx.state.countries[c.to].isPlayer; if (player && c.answer === undefined && turn - c.turn < ctx.T('treaty.proposalTTL')) continue
++    const a = player ? { yes: c.answer === true, why: null } : callAnswer(ctx, c.by, c.to, c.war)
++    if (a.yes) { enterWar(ctx, c.to, c.by, c.war); addReputation(ctx, c.by, c.to, callKey(ctx, 'call.kept'), 'answered-call'); close('joined') }
++    else { addReputation(ctx, c.by, c.to, -callKey(ctx, 'call.refused'), 'refused-call'); close('refused', a.why) } }
++  if (D(ctx).calls) D(ctx).calls = D(ctx).calls.filter(c => c.state === 'open' || turn - c.closed < callKey(ctx, 'call.every')) }
++
++/** AI Countries at war against a stronger side call one tied Country each turn: one that would come, or the player's. Nobody is called twice within `call.every` turns. */
++export function aiCallOrders(ctx) {
++  const out = [], C = ctx.state.countries, turn = ctx.state.meta.turn, strength = c => ctx.derive.diplomacy?.power?.(c) ?? power(ctx, c)
++  for (const me of Object.keys(C).sort()) { if ((ctx.onlyCountry && me !== ctx.onlyCountry) || C[me].isPlayer || !isCountry(ctx, me)) continue
++    for (const w of W(ctx).filter(w => live(w) && w.active && has(w, me)).sort((x, y) => (x.id < y.id ? -1 : 1))) {
++      const { foes, friends } = conflictOf(ctx, w, me); if (sum(friends.map(strength)) >= sum(foes.map(strength))) continue
++      const to = Object.keys(C).sort().find(c => c !== me && !(D(ctx).calls ?? []).some(x => x.by === me && x.to === c) && !joinFault(ctx, c, me, w.id) && (C[c].isPlayer || callAnswer(ctx, me, c, w.id).yes)); if (!to) continue
++      out.push({ id: `ai.${me}.call.${to}.${turn}`, actor: { kind: 'government', country: me }, type: 'callToWar', params: { target: to, war: w.id } }); break } }
++  return out }
++
++const warCost = (ctx, a, key) => ({ cost: 0.3 * Math.min(1, (ctx.state.polity.cells[key]?.warHarm ?? 0) + 0.3), relief: 0 })
++export function registerWarCallActions(reg) {
++  const base = { module: 'diplomacy', class: 'event', defaultVisibility: 'public', costs: () => [] }, find = (ctx, a) => (D(ctx).calls ?? []).find(c => c.id === a.params?.id && c.to === a.actor.country && c.state === 'open')
++  reg.register({ ...base, id: 'callToWar', gateDomain: () => null,
++    validate: (ctx, a) => { const { target, war } = a.params ?? {}, me = a.actor.country, why = joinFault(ctx, target, me, war); return why ? fail(why) : (D(ctx).calls ?? []).some(c => c.by === me && c.to === target && c.war === war) ? fail('you have called them to this war lately') : { ok: true } },
++    apply: (ctx, a) => { const { target, war } = a.params, me = a.actor.country; if (openCall(ctx, me, target, war)) return; (D(ctx).calls ??= []).push({ id: ctx.nextId('call'), by: me, to: target, war, turn: ctx.state.meta.turn, state: 'open' }) } })
++  reg.register({ ...base, id: 'interveneInWar', gateDomain: () => 'war', impact: warCost, axisLoads: { ruthlessness_restraint: 1 },
++    validate: (ctx, a) => { const why = joinFault(ctx, a.actor.country, a.params?.target, a.params?.war); return why ? fail(why) : { ok: true } },
++    apply: (ctx, a) => { enterWar(ctx, a.actor.country, a.params.target, a.params.war) } })
++  reg.register({ ...base, id: 'answerCall', gateDomain: (ctx, a) => (a.params?.accept ? 'war' : null), impact: warCost,
++    validate: (ctx, a) => { const c = find(ctx, a); if (!c) return fail('no such call to you'); const why = a.params.accept ? joinFault(ctx, c.to, c.by, c.war) : null; return why ? fail(why) : { ok: true } },
++    apply: (ctx, a) => { const c = find(ctx, a); if (c) c.answer = !!a.params.accept } })
++}
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index 143e082..f0871a3 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -37,6 +37,9 @@ export async function diploNews(app, turn) {
+   for (const n of ng.filter(x => x.state !== 'open')) { const other = n.a === me ? n.b : n.a
+     if (n.reason === WAR_BROKE_OUT) news.push([`ceased:${n.id}`, 'Diplomacy', `War broke out: the talks with ${N(other)} are over`, other, 'Negotiations'])
+     for (const x of n.allies ?? []) if (x.side === me) news.push([`ally:${n.id}:${x.country}`, 'Diplomacy', x.joint ? `${N(x.country)} made peace with ${N(other)} together with you` : `${N(x.country)} fights on against ${N(other)}: it calls your peace a broken promise`, x.country, 'Negotiations']) }
++  for (const c of D.calls ?? []) { if (c.to === me && c.state === 'open') { const w = app.client.state.war.wars.find(x => x.id === c.war); news.push([`call:${c.id}`, 'Diplomacy', `${N(c.by)} calls you to its war with ${N(w?.a === c.by ? w?.b : w?.a)}`, c.by, 'War', { screen: ['war', c.id] }]) }
++    if (c.by === me && c.state === 'joined') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} answered your call to war`, c.to, 'War'])
++    if (c.by === me && c.state === 'refused') news.push([`call:${c.id}:end`, 'Diplomacy', `${N(c.to)} refused your call to war`, c.to, 'War']) }
+   for (const w of warNews(app.client.state, me)) news.push([w.key, 'Diplomacy', w.text, w.other, 'War', { kind: w.kind, place: w.place }])
+   const first = app.ui.seen?.country !== me; if (first) app.ui.seen = { country: me, keys: new Set() }
+   const fresh = news.filter(([key]) => !app.ui.seen.keys.has(key)); for (const [key] of fresh) app.ui.seen.keys.add(key)
+@@ -52,6 +55,7 @@ const SCREENS = {
+   talks: async to => { const S = app.client.state, n = to.id && S.diplomacy.negotiations[to.id], w = to.war ? S.war.wars.find(x => x.id === to.war) : to.with ? warWith(to.with) : null
+     if (to.id ? n?.state !== 'open' : w ? w.ended || !w.active : !to.with) return false
+     await openTalks(to); return true },
++  war: async () => { app.ui.workspace = 'Diplomacy'; app.ui.tab.Diplomacy = 'War'; await renderAll(); return true },
+   debate: async key => { const d = app.client.state.polity.debate?.[key]; if (!d || d.decided || d.expired) return false
+     await openDebateScreen(key); return true } }
+ const openScreen = async ([name, arg]) => { for (const id of ['draft', 'modal']) document.getElementById(id).replaceChildren(); return SCREENS[name](arg) }
+diff --git a/src/ui/views/foreignActs.js b/src/ui/views/foreignActs.js
+index dc70c71..f8b96b0 100644
+--- a/src/ui/views/foreignActs.js
++++ b/src/ui/views/foreignActs.js
+@@ -11,7 +11,7 @@ const button = (text, onclick, props = {}) => h('button', { ...props, onclick },
+ /** `take(acts)`: hand the bundle to a debate package instead of queuing it. `tick`: an offer to start with. */
+ export async function openActs(target, { take, tick } = {}) {
+   Object.assign(ui, { target: target ?? talkPartners(app.client.viewCtx(), app.me()).countries[0]?.id, take: take ?? null, taken: null })
+-  const e = entry(); if (tick && !e.draft.items.some(i => i.offer === tick)) { for (const id of e.sent ?? []) await app.client.removeOrder(id); e.sent = null; e.draft.items.push({ uid: ++ui.E.uid, offer: tick, values: {} }); ui.E.open.add(tick.startsWith('joint:') ? 'g:Joint decisions' : 'g:Treaties to end') }
++  const e = entry(); if (tick && !e.draft.items.some(i => i.offer === tick)) { for (const id of e.sent ?? []) await app.client.removeOrder(id); e.sent = null; e.draft.items.push({ uid: ++ui.E.uid, offer: tick, values: {} }); ui.E.open.add(tick.startsWith('joint:') ? 'g:Joint decisions' : /^(call|intervene):/.test(tick) ? 'g:War' : 'g:Treaties to end') }
+   return draw() }
+ const close = async () => { const el = host(), packed = !!ui.take; ui.target = ui.take = ui.taken = null; el.replaceChildren(); if (!packed) await renderAll() }
+ function entry() {
+diff --git a/src/ui/views/ledger.js b/src/ui/views/ledger.js
+index 1fcb1d5..df5f388 100644
+--- a/src/ui/views/ledger.js
++++ b/src/ui/views/ledger.js
+@@ -7,7 +7,7 @@ const words = s => { const t = String(s).replace(/([a-z])([A-Z])/g, '$1 $2').toL
+ const muted = (...t) => h('p', { class: 'muted' }, t)
+ const LABEL = { tax: 'Taxes', tariffs: 'State tariffs, external', internalTariffs: 'State tariffs, internal', loans: 'New loans', bandSales: 'Goods sold to hold prices down', governmentSell: 'Goods sold by order', mint: 'Coins minted', merger: 'Merger with another Country', debt: 'Interest on debts', subsidies: 'Production subsidies', priceBands: 'Goods bought to hold prices up',
+   warehouses: 'Upkeep of warehouses', persuasion: 'Standing persuasion', promises: 'Promises made in debates', orders: 'Orders for goods', upkeep: 'Upkeep of the administration', standingSubsidy: 'Subsidy for the standing army', scopeSpending: 'Standing payments to groups', settlers: 'Payments to settlers', landClaims: 'Land claims', alliances: 'Upkeep of alliances',
+-  grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', buildWorkshops: 'Workshops built', improveRelations: 'Gifts to other Countries', performRitual: 'Rituals', other: 'Other' }
++  grantWealth: 'Money granted by order', fundIncentive: 'Money for a change of trade', governmentBuy: 'Goods bought by order', persuade: 'Persuasion in debates', constructTradeInfra: 'Trade infrastructure', buildWarehouse: 'Warehouses built', buildWorkshops: 'Workshops built', improveRelations: 'Gifts to other Countries', giftsReceived: 'Gifts from other Countries', performRitual: 'Rituals', other: 'Other' }
+ export const flowLabel = id => LABEL[id] ?? (id.startsWith('buy:') ? `Standing purchase of ${id.slice(4)}` : words(id))
+ 
+ const share = (key, of) => ({ key, label: 'share', num: true, sort: r => r.value ?? r.paid, render: r => pct(of > 0 ? (r.value ?? r.paid) / of : 0) })
+diff --git a/src/ui/views/negotiation.js b/src/ui/views/negotiation.js
+index 31ceb4f..c7f1b12 100644
+--- a/src/ui/views/negotiation.js
++++ b/src/ui/views/negotiation.js
+@@ -76,7 +76,7 @@ async function draw() {
+   const table = card('On the table', d.table.length ? d.table.map(tableLine) : h('p', { class: 'muted' }, peace ? (d.drafted.length ? 'Nothing yet but your draft.' : 'No terms. Signed like this, the war ends as a white peace: no land changes hands, and every occupied province returns to its owner.') : 'Nothing yet. Tick terms below; your first offer opens the talks.'))
+ 
+   // ---- terms to add
+-  const lineOf = uid => d.drafted.find(l => l.uids.includes(uid)), klassPick = (value, set, name) => h('div', { class: 'bf-options bf-inline' }, [['obligatory', 'Must be accepted'], ['optional', 'They may refuse it and still sign']].map(([v, l]) => h('label', null, h('input', { type: 'radio', name, checked: value === v, onchange: () => set(v) }), ` ${l}`)))
++  const lineOf = uid => d.drafted.find(l => l.uids.includes(uid)), klassPick = (value, set, name) => h('div', { class: 'bf-options bf-inline' }, [['obligatory', 'Obligatory'], ['optional', 'Optional']].map(([v, l]) => h('label', null, h('input', { type: 'radio', name, checked: value === v, onchange: () => set(v) }), ` ${l}`)))
+   const ctx = { map, rows: d.goods, E: ui.E, blockOf: uid => { const l = lineOf(uid); return l?.blocked ? [l.blocked, holdersText(l.holders)].filter(Boolean).join(': ') : null }, extra: it => (peace && !d.internal ? klassPick(it.klass ?? 'obligatory', v => { it.klass = v; changed() }, `k:${it.uid}`) : null) }
+   const land = d.land ? card('Provinces', landPicker(d, dr, map, N, changed), dr.take.length + dr.give.length ? klassPick(dr.klass, v => { dr.klass = v; changed() }, 'k:land') : null) : null
+   // ---- what the allies ask
+@@ -115,19 +115,19 @@ async function draw() {
+ 
+   // ---- foot
+   const answers = Object.entries(e.answers).filter(([id]) => d.proposals.some(p => p.id === id)), edits = !!(d.order.params.put || d.order.params.remove), something = d.changes || answers.length > 0, blocked = d.blocks.length > 0
+-  const signTick = peace ? h('label', { title: d.sign.blocked ? holdersText(d.sign.holders) : null }, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, disabled: d.sign.blocked && !dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), d.sign.blocked ? ` Sign the peace (${holdersText(d.sign.holders)})` : ' Sign the peace with these terms')
+-    : edits ? h('span', { class: 'muted' }, 'Sending your terms also signs them.') : d.terms ? h('label', null, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), ' Sign the table as it stands') : null
++  const signTick = peace ? h('label', { title: d.sign.blocked ? holdersText(d.sign.holders) : null }, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, disabled: d.sign.blocked && !dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), d.sign.blocked ? ` Sign the table (${holdersText(d.sign.holders)})` : ' Sign the table')
++    : edits ? h('label', { title: 'With the tick, your signature goes with the proposal. Without it, you sign later.' }, h('input', { id: 'talks-sign', type: 'checkbox', checked: !dr.unsigned, onchange: x => { dr.unsigned = !x.target.checked; if (dr.unsigned) dr.sign = false; changed() } }), ' Sign the table') : d.terms ? h('label', null, h('input', { id: 'talks-sign', type: 'checkbox', checked: dr.sign, onchange: x => { dr.sign = x.target.checked; changed() } }), ' Sign the table') : null
+   const orders = () => [...(d.changes ? [{ type: 'sendTerms', params: d.order.params }] : []), ...answers.map(([id, accept]) => ({ type: 'answerProposal', params: { id, accept } }))]
+   const submit = async acts => { const ids = []; for (const a of acts) { await app.client.submit({ actor: { kind: 'government', country: me }, ...a }); ids.push(app.client.orders.at(-1)?.id) } return ids }
+   const send = async () => { const acts = orders(); if (ui.take) { const t = ui.take; await close(); return t(acts) } e.sent = await submit(acts); e.turn = app.client.state.meta.turn; await close() }
+   const leave = d.id && !ui.take ? (ui.leaving ? h('div', { class: 'bf-line bf-bad' }, h('div', null, `Leave the talks? The table is cleared and new talks start from nothing.${d.leave.mark ? ` You are the stronger side, so ${them_} will also think worse of you.` : ''}`), h('div', { class: 'row' }, button('Leave next turn', async () => { for (const id of e.sent ?? []) await app.client.removeOrder(id); drafts.set(keyOf(ui.where), { draft: blankTalks(), answers: {}, sent: await submit([{ type: 'withdrawNegotiation', params: { id: d.id } }]), turn: app.client.state.meta.turn }); await close() }, { class: 'no', id: 'talks-leave-yes' }), button('Stay', () => { ui.leaving = false; draw() }))) : null) : null
+   const left = e.sent && isBlank(dr) && !answers.length
+   const beaten = d.beaten.them ? h('div', { class: 'bf-line' }, badge(`${them_} must accept`, 'ok'), ` Every province of ${them_} is occupied and nobody fights beside it: it signs any terms, and its estates cannot veto them.`) : d.beaten.me ? h('div', { class: 'bf-line bf-bad' }, badge('You must accept', 'bad'), ` All your provinces are occupied and nobody fights beside you: whatever ${them_} puts on the table and signs is agreed, and your estates cannot veto it.`) : null
+-  const foot = h('div', { class: 'neg-foot' }, leave, blocked ? h('div', { class: 'bf-why' }, `Send is off: ${[...new Set(d.blocks)].join('; ')}.`) : null, h('div', { class: 'row' }, ui.take ? null : button('Close', close, { id: 'talks-close', title: 'Closes the screen and keeps the draft; nothing is sent' }), signTick,
++  const foot = h('div', { class: 'neg-foot' }, leave, blocked ? h('div', { class: 'bf-why' }, `Send is off: ${[...new Set(d.blocks)].join('; ')}.`) : null, h('div', { class: 'row' }, ui.take ? null : button('Close', close, { id: 'talks-close', title: 'Closes the screen and keeps the draft; nothing is sent' }),
+     e.sent ? badge(left ? 'you leave the talks next turn' : 'sent: it is decided next turn', left ? 'warn' : 'ok') : null, h('span', { class: 'bf-gap' }),
+     d.id && !ui.take && !ui.leaving && !left && !d.beaten.me ? button('Leave the talks\u2026', () => { ui.leaving = true; draw() }, { class: 'no' }) : null,
+     button('Discard draft', () => { Object.assign(e, { draft: blankTalks(), answers: {} }); return changed() }, { class: 'no', disabled: isBlank(dr) && !answers.length && !left }), ui.take ? button('Cancel', close, { class: 'no' }) : something && !e.sent ? button('Save draft', close, { id: 'talks-save', class: 'third', title: 'Keeps the draft and closes the screen; nothing is sent' }) : null,
+-    button(ui.take ? 'Add to package' : 'Send', send, { id: 'talks-send', class: 'yes', disabled: !something || blocked || !!e.sent, title: blocked ? d.blocks[0] : 'Sends everything chosen here with the next turn' })))
++    signTick, button(ui.take ? 'Add to package' : 'Send', send, { id: 'talks-send', class: 'yes', disabled: !something || blocked || !!e.sent, title: blocked ? d.blocks[0] : 'Sends everything chosen here with the next turn' })))
+ 
+   swap(host(), h('div', { class: 'sheet neg bf-sheet' }, h('div', { class: 'row' }, h('h3', null, peace ? 'Peace Conference' : 'Negotiation'), chooser, starter, h('span', { class: 'bf-gap' }), !d.internal ? button('Unilateral act\u2026', async () => { const take = ui.take, target = them; await close(); return openActs(target, { take }) }) : null), failed, beaten, sides, h('div', { class: 'neg-body' }, h('div', { class: 'bf-left' }, proposals, table, allies, land, add, promises), h('div', { class: 'bf-right' }, effect, factors)), foot)) }
+ 
+diff --git a/src/ui/views/world.js b/src/ui/views/world.js
+index 6701a0f..e9f3cd4 100644
+--- a/src/ui/views/world.js
++++ b/src/ui/views/world.js
+@@ -8,7 +8,7 @@ import { openActs } from './foreignActs.js'
+ import { termText, treatyText, treatyType, decisionText, CAUSE, TIER } from '../../client/termWords.js'
+ import { namer, talkPartners, acceptState } from '../../client/negotiationScreen.js'
+ import { answeredThisTurn, offerAnswered } from '../../client/problems.js'
+-import { beliefPct, AXES } from '../../client/foreignActs.js'
++import { beliefPct, callWhy, AXES } from '../../client/foreignActs.js'
+ const TABS = ['Countries', 'Relations', 'Treaties', 'Negotiations', 'War'], KIND_COLOR = { Alliance: '#2e8b57', Military: '#4fa3a5', Confederation: '#1e6fb5', Dependency: '#b5651e', Sanction: '#c0392b', Cooperation: '#7a7a2e' }
+ const share = p => [bar(p / 100), ` ${p}%`]
+ /** What one Country believes of another: from -100% to 100%, a bar from the middle (0 = indifferent), left and red for bad, right and green for good. */
+@@ -55,12 +55,18 @@ function warCard(w, me, N) {
+     h('table', { class: 'grid mini war-sides' }, h('thead', null, h('tr', null, h('th', null, ''), h('th', { class: 'num' }, side(w.sides.us)), h('th', null, ''), h('th', { class: 'num' }, side(w.sides.them)))), h('tbody', null,
+       line('Strength of the armies', 'strength', 'men, weighed by their cohesion and supply'), line('Men under arms', 'men', 'standing army and levies in the field'), line('Total potential', 'potential', 'standing army, levies in the field and levies that can still be called up'), line('\u2003standing army', 'standing'), line('\u2003levies in the field', 'levy'), line('\u2003levies still at home', 'home'))),
+     h('h4', null, 'Population conquered'), h('table', { class: 'grid mini' }, h('tbody', null, [...w.sides.us, ...w.sides.them].map(lost))),
+-    h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)))) }
++    h('div', { class: 'row' }, h('button', { class: 'primary', 'data-war-peace': w.id, disabled: !w.active, title: w.active ? null : 'A conference is possible once the fighting has begun.', onclick: () => openTalks({ war: w.id }) }, peaceTitle(w.id)), w.callable.map(c => h('button', { 'data-call': c.id, onclick: () => openActs(c.id, { tick: `call:${w.id}` }) }, `Call ${c.name} to war\u2026`))),
++    w.called.map(c => h('div', { class: 'muted' }, c.state === 'open' ? `${c.name} was called to this war and has not answered yet.` : c.state === 'joined' ? `${c.name} came when you called.` : c.state === 'refused' ? `${c.name} refused your call to war${c.why ? `: ${callWhy(c.why)}` : ''}.` : `The call to ${c.name} came to nothing: ${c.why}.`))) }
++const answerCall = (app, me, id, accept) => async () => { await app.client.submit({ actor: { kind: 'government', country: me }, type: 'answerCall', params: { id, accept } }); await renderAll() }
++function callsCard(app, me, calls) {
++  return card(`Calls to war (${calls.length})`, calls.map(c => { const sent = app.client.orders.find(o => o.type === 'answerCall' && o.params.id === c.id)
++    return h('div', { class: 'neg-term', 'data-call-from': c.by }, h('span', null, `${c.name} calls you to its war with ${c.enemy}. Without an answer within ${c.left} turns it counts as refused, and it will think worse of you.`), sent ? badge(sent.params.accept ? 'you join the war next turn' : 'you refuse', sent.params.accept ? 'ok' : 'warn')
++      : h('div', { class: 'row' }, h('button', { class: 'yes', disabled: !!c.blocked, title: c.blocked, onclick: answerCall(app, me, c.id, true) }, 'Accept'), h('button', { class: 'no', onclick: answerCall(app, me, c.id, false) }, 'Refuse'), c.blocked ? h('span', { class: 'muted' }, c.blocked) : null)) })) }
+ export async function warTab(app, me, N) {
+-  const { mine, others } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
+-  return h('div', null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
++  const { mine, others, calls } = await app.q('warDesk', { country: me }), m = await app.q('military', { country: me }), free = Object.keys(app.client.state.countries).some(c => c !== me && onMap(app.client.state.countries[c]) && !warWith(c))
++  return h('div', null, calls.length ? callsCard(app, me, calls) : null, mine.length ? mine.map(w => warCard(w, me, N)) : card('Your wars', h('p', { class: 'muted' }, 'You are at peace.')),
+     free ? h('div', { class: 'row' }, h('button', { class: 'no', onclick: () => openDraft('declareWar') }, 'Declare war\u2026')) : null,
+-    others.length ? card('Wars without you', others.map(w => h('div', null, `${w.a} against ${w.b}${w.active ? '' : ' (declared)'}`))) : null,
++    others.length ? card('Wars without you', others.map(w => h('div', { class: 'row' }, `${w.a} against ${w.b}${w.active ? '' : ' (declared)'}`, w.help.map(c => h('button', { 'data-intervene': c.id, onclick: () => openActs(c.id, { tick: `intervene:${w.id}` }) }, `Intervene in war beside ${c.name}\u2026`))))) : null,
+     m.blocs.length ? card('Rebels', table([{ key: 'country', label: 'against', render: b => N(b.country) }, { key: 'status', label: 'status', render: b => badge(b.status) }, { key: 'x', label: '', render: b => (b.status === 'active' && b.country !== me ? h('button', { onclick: () => openActs(b.country) }, 'Act\u2026') : '') }], m.blocs)) : null) }
+ 
+ // A Peace Conference that would conclude with no obligatory and no accepted optional term is a White Peace (ui__kb, Analysis Widgets, Rule 29): it is named and explained, never shown as an empty list.
+diff --git a/tests/ai_relations.test.js b/tests/ai_relations.test.js
+index 0bd6e2d..8e17aee 100644
+--- a/tests/ai_relations.test.js
++++ b/tests/ai_relations.test.js
+@@ -6,14 +6,14 @@ import { installTreaty } from '../src/modules/diplomacy/treaties.js'
+ 
+ const registry = { get: () => ({ validate: () => ({ ok: true }) }) }
+ const mk = () => ({ T: k => (k === 'treaty.pact' ? 0.05 : 0), derive: { diplomacy: { suspicion: () => 0, power: () => 1, landBorders: () => ({}), quarrels: () => [], activeCBs: () => [] } }, ruleset: { aiDiplomacy: { enabled: true }, tuning: { 'price.base': { value: 0 }, 'price.far': { value: 0 }, 'price.load': { value: 0 } } }, registry,
+-  state: { meta: { turn: 4 }, countries: { A: {}, B: {}, C: {}, P: { isPlayer: true } }, admin: { governments: { A: { ledger: 1000 } } },
++  state: { meta: { turn: 4 }, countries: { A: {}, B: {}, C: {}, P: { isPlayer: true } }, admin: { governments: { A: { ledger: 1000 } }, books: { by: { P: { flows: { tax: 100, loans: 900 } } } } },
+     war: { wars: [{ a: 'A', b: 'B', active: true }] }, commitments: [{ id: 'op', type: 'covert', actor: { country: 'A' }, params: { target: 'C' } }],
+     diplomacy: { goodwill: { 'P>A': -0.1 }, leverage: {}, treaties: [{ id: 't1', kind: 'Cooperation', status: 'active', parties: ['A', 'B'] }, { id: 't2', kind: 'Alliance', tier: 'Defensive', status: 'active', parties: ['C', 'A'] }] } } })
+ 
+ test('AI relations: breaks with and embargoes an enemy, spares an ally, courts a reluctant neutral it wants', () => {
+   const o = aiRelationsOrders(mk()), by = t => o.filter(x => x.type === t).map(x => x.params)
+   assert.deepEqual(by('denounceTreaty'), [{ id: 't1' }]); assert.equal(by('imposeSanction')[0].target, 'B')
+-  assert.deepEqual(by('liftCovert'), [{ id: 'op' }]); assert.deepEqual(by('improveRelations'), [{ target: 'P', amount: 50 }])
++  assert.deepEqual(by('liftCovert'), [{ id: 'op' }]); assert.deepEqual(by('improveRelations'), [{ target: 'P', amount: 100 * 0.1 / 0.3 }], 'a step of goodwill: a third of what that Government takes in')
+   const off = mk(); off.ruleset.aiDiplomacy = {}; assert.deepEqual(aiRelationsOrders(off), [])
+ })
+ test('AI welfare: a hungry Region is granted stored food and the store is refilled from its market; an aggrieved minority is accommodated', () => {
+diff --git a/tests/diplomacy_relations.test.js b/tests/diplomacy_relations.test.js
+index a7cdae7..2076390 100644
+--- a/tests/diplomacy_relations.test.js
++++ b/tests/diplomacy_relations.test.js
+@@ -1,19 +1,27 @@
+ // Improve Relations, tariff-asymmetry CB and the kin-state appeal (diplomacy/relations.js). WRITTEN 2026-12-14, not run. Fake ctx.
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+-import { goodwill, decayGoodwill, kinState, registerRelationActions, tariffAsymmetry } from '../src/modules/diplomacy/relations.js'
++import { expectedBalance, giftLimit, payGifts, goodwill, decayGoodwill, kinState, registerRelationActions, tariffAsymmetry } from '../src/modules/diplomacy/relations.js'
+ const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m ?? ''} ${a} vs ${b}`)
+ const K = 'north|peasants|r'
+ const fake = () => ({ ruleset: { tuning: {} }, derive: { worldmap: { regionOwner: () => 'a' } }, nextId: p => `${p}1`,
+-  state: { meta: { turn: 1 }, countries: { a: { titularNations: ['south'] }, b: { titularNations: ['north'] } }, economy: {}, admin: { governments: { a: { ledger: 100 } } },
++  state: { meta: { turn: 1 }, countries: { a: { titularNations: ['south'] }, b: { titularNations: ['north'] } }, economy: {}, admin: { governments: { a: { ledger: 100 }, b: { ledger: 10 } }, books: { by: { b: { flows: { tax: 100 } } } } },
+     diplomacy: { cbs: [], goodwill: {} }, polity: { cells: { [K]: { grievance: { identity: 0.6 } } } } } })
+ const types = {}; registerRelationActions({ register: t => { types[t.id] = t } })
+ 
+ test('improve relations: Ledger buys goodwill in the other Government, capped and fading', () => {
+   const c = fake(), order = amount => ({ actor: { kind: 'government', country: 'a' }, params: { target: 'b', amount } })
+   assert.ok(types.improveRelations.validate(c, order(50)).ok); assert.ok(!types.improveRelations.validate(c, order(500)).ok)
+-  types.improveRelations.apply(c, order(50)); close(goodwill(c, 'b', 'a'), 0.1); close(c.state.admin.governments.a.ledger, 50)
+-  decayGoodwill(c); close(goodwill(c, 'b', 'a'), 0.09)
++  types.improveRelations.apply(c, order(50)); close(goodwill(c, 'b', 'a'), 0.15, 'half of what they take in a turn: half of 0.3'); close(c.state.admin.governments.a.ledger, 50); close(c.state.admin.governments.b.ledger, 60, 'the money arrives')
++  decayGoodwill(c); close(goodwill(c, 'b', 'a'), 0.135)
++})
++test('goodwill money: up to the treasury and the balance of the next turn; the rest is paid when the income is there', () => {
++  const c = fake(), order = amount => ({ actor: { kind: 'government', country: 'a' }, params: { target: 'b', amount } }); c.registry = { types: new Map([['grantWealth', {}]]) }
++  c.state.admin.books = { by: { a: { flows: { tax: 80, upkeep: -30, loans: 500, grantWealth: -40 } }, b: { flows: { tax: 1000 } } } }
++  close(expectedBalance(c, 'a'), 50, 'loans and single orders do not repeat'); close(giftLimit(c, 'a'), 150)
++  assert.ok(types.improveRelations.validate(c, order(150)).ok); assert.ok(!types.improveRelations.validate(c, order(151)).ok)
++  types.improveRelations.apply(c, order(150)); close(c.state.admin.governments.a.ledger, 0); close(goodwill(c, 'b', 'a'), 0.03, 'a rich Government is moved less')
++  c.state.admin.governments.a.ledger = 45; payGifts(c); close(c.state.admin.governments.a.ledger, 0); close(c.state.admin.governments.b.ledger, 155, 'only what there is'); assert.equal(c.state.diplomacy.giftsDue, undefined)
+ })
+ 
+ test('kin-state appeal: an aggrieved cell hands its titular Country a Sovereignty CB, once', () => {
+diff --git a/tests/war_calls.test.js b/tests/war_calls.test.js
+new file mode 100644
+index 0000000..92928ae
+--- /dev/null
++++ b/tests/war_calls.test.js
+@@ -0,0 +1,63 @@
++// Calls to war, interventions, the exclusion of Dependency and Confederation, and terms sent without a signature (round 22, 2026-12-29).
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync, readdirSync, existsSync } from 'node:fs'
++import { EngineClient } from '../src/client/engineClient.js'
++import { readPackage } from '../src/data/loaders/readPackage.js'
++import { installTreaty } from '../src/modules/diplomacy/treaties.js'
++import { checkTerm } from '../src/modules/diplomacy/negotiation.js'
++import { resolveCalls, joinFault, callWeight } from '../src/modules/diplomacy/warCalls.js'
++import { validate } from '../src/engine/engine.js'
++import { actsDesk } from '../src/client/foreignActs.js'
++import { problemsOf } from '../src/client/problems.js'
++import { bundleOf, blankTalks } from '../src/client/negotiationScreen.js'
++const rj = async p => JSON.parse(readFileSync(p)), gov = c => ({ kind: 'government', country: c })
++async function boot() { const c = new EngineClient(); await c.init(await readPackage(rj, 'scenarios/demo'), await rj('data/ruleset.json')); return c }
++/** me = the player, ally, foe: three Countries of a scenario, with no treaty between them, and a war of `a` on `b`. */
++async function stage(war) {
++  const c = await boot(), S = c.state, me = S.player; for (const id of ['x1', 'x2']) if (Object.keys(S.countries).length < 3) S.countries[id] = structuredClone(S.countries[Object.keys(S.countries).find(k => k !== me)]), S.countries[id].name = id, S.admin.governments[id] ??= { ledger: 100, inventory: {} }
++  const [ally, foe] = Object.keys(S.countries).filter(k => k !== me); S.diplomacy.treaties = []; S.war.wars = []
++  const who = { me, ally, foe }; S.war.wars.push({ id: 'w', a: who[war[0]], b: who[war[1]], active: true, startedTurn: 1 }); c._view = null
++  const ctx = c.ctx(); return { c, ctx, S: ctx.state, me, ally, foe } }
++const pact = (ctx, a, b, tier = 'Defensive') => installTreaty(ctx, { kind: 'Alliance', tier, parties: [a, b], axes: [] })
++const act = (ctx, type, country, params) => { const a = { id: type, type, actor: gov(country), params }, v = validate(ctx, a); if (v.ok) { ctx.registry.get(type).apply(ctx, a); ctx.bump() } return v }
++
++test('a call: only between Countries with a bond; an AI ally that weighs it well fights beside the caller, else the caller believes it less', async () => {
++  const { ctx, S, me, ally, foe } = await stage(['foe', 'me']); assert.ok(!act(ctx, 'callToWar', me, { target: ally, war: 'w' }).ok, 'no bond')
++  pact(ctx, me, ally, 'BenevolentNeutrality'); assert.ok(joinFault(ctx, ally, me, 'w'), 'a promise of neutrality is no bond'); pact(ctx, me, ally, 'StandingOffensive')
++  assert.ok(act(ctx, 'callToWar', me, { target: ally, war: 'w' }).ok); assert.ok(!act(ctx, 'callToWar', me, { target: ally, war: 'w' }).ok, 'not twice')
++  ctx.ruleset.tuning['call.yes'] = { value: 99 }; resolveCalls(ctx); assert.equal(S.diplomacy.calls[0].state, 'refused'); assert.ok(S.diplomacy.leverage[`${me}>${ally}`].mods.some(m => m.reason === 'refused-call' && m.value < 0))
++  S.diplomacy.calls = []; ctx.ruleset.tuning['call.yes'] = { value: -99 }; act(ctx, 'callToWar', me, { target: ally, war: 'w' }); resolveCalls(ctx)
++  if (S.diplomacy.calls[0].reason !== 'veto') { const w = S.war.wars.at(-1); assert.deepEqual([w.a, w.b, w.chainedFrom, w.active], [foe, ally, 'w', false]); assert.equal(S.diplomacy.calls[0].state, 'joined') }
++  assert.equal(callWeight(ctx, me, ally, 'w').parts.find(p => p.id === 'attacked').value > 0, true) })
++
++test('the player is asked: the call waits, is a problem to solve, counts as refused when it lapses, and Accept enters the war', async () => {
++  const { c, ctx, S, me, ally, foe } = await stage(['foe', 'ally']); pact(ctx, me, ally); assert.ok(act(ctx, 'callToWar', ally, { target: me, war: 'w' }).ok); const id = S.diplomacy.calls[0].id
++  resolveCalls(ctx); assert.equal(S.diplomacy.calls[0].state, 'open'); assert.ok((c.state = S, c._view = null, problemsOf(c, me)).some(p => p.screen[0] === 'war'))
++  c.state = S; c._view = null; const desk = await c.query('warDesk', { country: me }); assert.equal(desk.calls[0].id, id); assert.equal(desk.others[0].help[0].id, ally)
++  assert.ok(act(ctx, 'answerCall', me, { id, accept: true }).ok); resolveCalls(ctx); assert.ok(S.war.wars.some(w => w.joined === me && [w.a, w.b].includes(foe)))
++  S.diplomacy.calls = [{ id: 'k', by: ally, to: me, war: 'w', turn: -99, state: 'open' }]; S.war.wars.length = 1; resolveCalls(ctx); assert.equal(S.diplomacy.calls[0].state, 'refused') })
++
++test('Intervene in war: gated by the war Veto, offered on the screen, barred by a treaty with the enemy', async () => {
++  const { c, ctx, S, me, ally, foe } = await stage(['foe', 'ally']); pact(ctx, me, ally); assert.equal(ctx.registry.get('interveneInWar').gateDomain(), 'war')
++  c.state = structuredClone(S); c._view = null; assert.equal(actsDesk(c, { country: me, target: ally }).offers.find(o => o.id === 'intervene:w').blocked, null)
++  const bar = pact(ctx, me, foe); assert.match(validate(ctx, { id: 'i', type: 'interveneInWar', actor: gov(me), params: { target: ally, war: 'w' } }).reasons[0], /treaty forbids/); bar.status = 'ended'; ctx.bump()
++  assert.ok(act(ctx, 'interveneInWar', me, { target: ally, war: 'w' }).ok); const w = S.war.wars.at(-1); assert.deepEqual([w.a, w.b], [foe, me]) })
++
++test('Dependency and Confederation exclude each other: the later one replaces the other, and both cannot lie on one table', async () => {
++  const { ctx, S, me, ally, foe } = await stage(['foe', 'me']), dep = { kind: 'Dependency', overlord: me, subject: ally, axes: [] }, conf = { kind: 'Confederation', parties: [ally, me], axes: [], spheres: [], duties: [] }
++  const other = installTreaty(ctx, { ...conf, parties: [ally, foe] }), d = installTreaty(ctx, dep), k = installTreaty(ctx, conf); assert.equal(d.status, 'replaced'); assert.equal(k.status, 'active')
++  installTreaty(ctx, dep); assert.equal(k.status, 'replaced'); assert.equal(other.status, 'active', 'a third Country is not concerned'); assert.ok(!S.diplomacy.cbs.some(c => c.reason === 'broken-treaty'))
++  const n = { id: 'n', kind: 'treaty', a: me, b: ally, terms: { a: [{ id: 't', by: me, spec: dep }], b: [] }, accepted: {} }; assert.match(checkTerm(ctx, n, me, conf).reasons[0], /exclude each other/) })
++
++test('no scenario starts with a Dependency and a Confederation between the same two Countries', () => {
++  for (const s of readdirSync('scenarios')) for (const f of [`scenarios/${s}/relations.json`, `scenarios/${s}/${s}_bundle.json`]) { if (!existsSync(f)) continue
++    const j = JSON.parse(readFileSync(f)), r = j.docs?.relations ?? j, pair = l => [...l].sort().join('|'), T = r.treaties ?? [], conf = [...(r.confederations ?? []), ...T.filter(t => t.kind === 'Confederation')].map(t => pair(t.parties))
++    for (const t of T.filter(t => t.kind === 'Dependency')) assert.ok(!conf.includes(pair([t.overlord, t.subject])), `${f}: ${t.overlord}, ${t.subject}`) } })
++
++test('Sign the table: terms sent without the tick leave the table unsigned', async () => {
++  const { ctx, S, me, ally } = await stage(['foe', 'me']), put = [{ kind: 'Cooperation', cooperation: ['trade'], axes: [] }]
++  const send = p => { S.diplomacy.negotiations = {}; assert.ok(act(ctx, 'sendTerms', me, { with: ally, put, ...p }).ok); return Object.values(S.diplomacy.negotiations)[0].accepted.a }
++  assert.equal(send({}), true); assert.equal(send({ sign: false }), false)
++  const list = [{ id: 'o', build: () => put[0], fields: () => [] }], draft = { ...blankTalks(), items: [{ uid: 1, offer: 'o', values: {} }] }
++  assert.equal('sign' in bundleOf(draft, list, { with: ally }, me, ally, false).params, false); assert.equal(bundleOf({ ...draft, unsigned: true }, list, { with: ally }, me, ally, false).params.sign, false) })

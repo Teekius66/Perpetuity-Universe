@@ -1,0 +1,965 @@
+diff --git a/kb/ai_war__kb.md b/kb/ai_war__kb.md
+index 7909a52..dc5c40b 100644
+--- a/kb/ai_war__kb.md
++++ b/kb/ai_war__kb.md
+@@ -63,6 +63,7 @@ demands(me, enemy, table) = greedy over occupied(me, enemy) not already ceded on
+ 14. **Objectives (proposed 2026-12-19).** A Country at war with two or more armies gives each idle army its own objective: an army already marching keeps its destination; the others, in army-id order, take the nearest objective that no army of the Country has yet, the nearest of all when every one is taken. Objectives are the provinces where enemy armies stand, then enemy-held provinces not yet occupied by us. A lone army keeps the existing behaviour (Rule 2).
+ 15. **Splitting (proposed 2026-12-19).** An idle army with at least two Contingents, in no fight, that has at least 2.5 times the men of the strongest enemy army, while an objective is left that no army of the Country has, detaches its smallest Contingents (whole Contingents, at most 40% of its men, never all). At most one split a turn; the new army takes the free objective by Rule 14 the next turn.
+ 16. **Re-sorting (proposed 2026-12-19).** An idle army, in no fight, whose Contingents the Default sorting template would place in another detachment for at least 20% of its men (the template run on a copy; typically after a merge or a first fielding) is sorted again. Single-Contingent moves (`reassignContingent`) stay unused: a whole-army sort covers every correction the AI can state.
++17. **Fortresses (designer 2026-12-29: AI armies find the way round; the rest is our reading).** Armies of a non-player Country walk round enemy fortresses like any other. Where no objective can be reached, or the way to the nearest is longer than a siege of the fortress takes (`war.siege.turns`), an idle army marches before the fortress on the shortest way and reduces it with its Center on the Siege tactic, then marches on. If only the usual target is closed off, it takes the nearest objective it can reach. Neutral fortresses are never attacked.
+ 
+ ## Cross-references
+ - **AI — Diplomacy** — Campaigns drive Rules 1 and 3; Declare War is its action (`ai_diplomacy__kb.md`).
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 3c13a00..ce4377d 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -161,11 +161,12 @@ army marker       circle in the owner's colour + an arrow pointing in the direct
+ left click army marker → army selected (elsewhere in the hex the click scopes the province): Army card opens, reachable provinces highlight
+ left click target province → a move order is queued to the Orders tray with a route preview
+ ```
+-This replaces the earlier movement control. An adjacent target is a single move; a non-adjacent target is a multi-turn route planned along the edge graph **(proposed)**. The preview shows each edge's `edge_quality`, blocked edges (non-pass Mountain edges, Sea and lake provinces, hard fortresses), the expected progress per turn from `army_speed` and the Supply state along the route. Clicking another province replaces the queued order; clicking empty map or pressing Esc deselects. Army Tactics, stances and the Vanguard/Center/Rearguard depths remain dials on the Army card (War, unchanged).
++This replaces the earlier movement control. An adjacent target is a single move; a non-adjacent target is a multi-turn route planned along the edge graph **(proposed)**. The preview shows each edge's `edge_quality`, blocked edges (non-pass Mountain edges, Sea and lake provinces, fortresses that do not let it pass), the expected progress per turn from `army_speed` and the Supply state along the route. Clicking another province replaces the queued order; clicking empty map or pressing Esc deselects. Army Tactics, stances and the Vanguard/Center/Rearguard depths remain dials on the Army card (War, unchanged).
+ 
+ ### Occupation and Siege Display (2026-11-10, confirmed)
+ Derived from War's `control_state`, `siege_readout` and `occupation_readout` (`war__kb.md`) — no new state; read-only, no occupation rule changes.
+-- **Map**: the occupation hatch above; a **siege ring** around the fortress triangle showing `siege_progress` against the capture threshold; the Military lens adds supply-cut marks.
++- **Map**: the occupation hatch above; a **siege ring** around the fortress triangle and under it the siege bar; the Military lens adds supply-cut marks.
++- **Siege bar (designer 2026-12-29)**: siege progress is a bar in the colour of the besieging Country. The filled part is the progress now, the pale part what the next turn adds at today's speed; what the next turn would take away is striped. It stands on the main map under the besieged province, in the tooltips of the province and the army, and on their cards. An army that reduces fortresses has one bar for each.
+ - **Army in a hostile province** (designer, 2026-12-29): its card and its tooltip on the map show **Siege progress** (0-100% of a capture) and **Siege speed** a turn, of all armies of its Country there, with the turns left. The figures are those of a siege beginning or going on this turn, also when the army is about to march on (War, Siege forecast); the line says so, and it says when enemy armies have to be beaten first or the garrison is cut off.
+ - **Province card while besieged**: siege progress vs. capture threshold, besieger strength, garrison vs. maximum, both sides' Supply, an Assault action with its expected effect. Each figure links to what drives it.
+ - **Province card once occupied**: controller, occupation garrison required (derived) vs. present, martial-law Control cost, and per occupied cell Grievance: Occupation or liberator sympathy and the uprising threshold. A **two-ways-to-hold** line shows the garrison requirement met by troops or by Control (interchangeable, War).
+@@ -180,9 +181,9 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
+ 
+ **Battle report screen (2026-12-29, designer)**: "Detailed report" in the message, or a click on the **crossed swords** on the map, opens it.
+ - For one turn after a battle its province carries crossed swords, at the upper right, clear of the army markers. Pointing at them names the winner and the losses. Several battles of one province share one mark; the screen then lets the player choose.
+-- The field: each detachment is a **square** in its Country's colour, attacker left, defender right; its size and figure are its men, the bar under it its cohesion, an arrow points at the enemy it hit hardest. A detachment that missed the battle stands aside, dashed.
++- The field: each detachment (Vanguard, Center, Rearguard) is a **frame**, and each type of troops in it a **square** of its own in the Country's colour (designer 2026-12-29), attacker left, defender right; the size and figure of a square are its men, the bar under it their cohesion, an arrow points at the enemy troops it hit hardest. A detachment that missed the battle stands aside, dashed.
+ - A **slider** goes through Deployment, Skirmish, Melee and Rout; the same phases can be clicked. The squares move with it.
+-- A table under it gives for the chosen phase each detachment's troops, men, cohesion, strength, damage delivered, men lost, tactic and stance.
++- A table under it gives for the chosen phase for each type of troops of each detachment its men, cohesion, strength, damage delivered, men lost, tactic and stance.
+ 
+ ### Mobilization and Standing Army controls (2026-11-10)
+ - **Military › Levy (2026-12-27, designer; the tab was named Mobilization until 2026-12-29)**: Regions are ticked in the table or on a mini-map (any number; Select all, Clear). A Region with nothing to raise and no levy in the field is greyed, with the reason; where no one owes a levy at all, the tab says so and leads to the Levy Duty reform. **Mobilize…** and **Demobilize…** act on the ticked Regions; an order already queued for a Region is shown on its line.
+@@ -526,7 +527,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+ **Military tabs added (2026-12-24)**
+ - *Plans*: a form (name, objective, target, setting) creating a Battle Plan (War); one card per plan and one for armies under manual command; armies are **dragged onto a plan** (a per-army select does the same without a mouse); **Auto-assign** shares all armies under manual command among the plans by strength; the **title of a plan is its goal filter** (2026-12-27, designer): name, objective, target and setting stand in the title, always open to change, with no separate window; a change applies at once, and while the new goal lacks a target the plan keeps the old one and the title says so; an army on a manual order is marked. Changes are queued orders, and the cards show the queued state.
+ - *Wars* and *Peace conferences* (designer 2026-12-29): the same content as the War tab and the Peace Conferences card of the Diplomacy workspace, shown inside Military.
+-- *Forts*: one row per fortress of the Country (held by it or on its land), however many borders it covers: borders, Region, controller, hard/soft, standing/reduced, upkeep (garrison men under arms), garrison strength and full strength. No build button here.
++- *Forts*: one row per fortress of the Country (held by it or on its land), however many borders it covers: borders, Region, controller, standing/reduced, upkeep (garrison men under arms), garrison strength and full strength. No build button here.
+ 
+ **Ledger columns (2026-12-24)**
+ - *Region ledger*: a **dominant nations** column (Rule 46).
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index 0374084..e41a881 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -371,13 +371,12 @@ source cuts it entirely. An unbroken path also gates Reinforcement (proposed, ab
+ 
+ ### Fortress / Blockade Typing (derived)
+ ```
+-blockade_type(fortress) = hard-capable if edge ∈ {mountain_pass, river_crossing}
+-                           or hex.forestation ≥ threshold; soft-only otherwise
+-hard → blocks movement/depth-advance until reduced by siege
+-soft → movement unimpeded; interdicts Supply unless blockaded at strength
+-       ≥ garrison_strength × 3 (coefficient open)
++a standing fortress on an edge, against everyone it does not let pass:
++  movement → no army crosses that edge until the fortress is reduced by siege
++  supply   → none crosses it either, unless blockaded at strength
++             ≥ garrison_strength × 3 (coefficient open)
+ ```
+-River hard-block applies only to the specific crossing edge. Province
++**Every fortress closes its edge (designer 2026-12-29; replaces the split into hard and soft ones)**, on any land. It closes **only that edge**: an army goes round it through the other edges of the same hex, and a march, a Battle Plan and an AI Country find that way by themselves. An army already on the march when a fortress rises before it looks for another way, and halts where there is none. An army of a Battle Plan with no way round marches before the nearest enemy fortress and reduces it, whatever its tactic (our reading). Province
+ Fortress fixed at `depth = 0.5` regardless of entry side.
+ 
+ **Holder, passage and length (designer 2026-12-24, rev 5)**:
+@@ -389,7 +388,7 @@ Fortress fixed at `depth = 0.5` regardless of entry side.
+ **Building a fortress (2026-12-19, proposed — awaiting OK; numbers placeholders)**: a Government may raise a fortress on a border edge that touches one of its provinces and has none yet on that side (`buildFortress`). It costs `war.fort.cost` (3000) from the Government's Ledger and needs `war.fort.builders` (150) free Builders in the Region of its province; it is finished at once, the edge becomes the Country's fortress (it passes that Country) and any earlier reduction is cleared. It is refused while a **Fortification ban** (Diplomacy Axis Bundle, `ban` mode, over the Country's Regions or all of them) binds the Country in that Region. A forced dismantling (`dismantle` mode) takes the fortresses down as before.
+ 
+ **Alpha form (2026-12-13, numbers and effects delegated to Claude by the designer; all placeholders)**:
+-River, mountain-pass and forest (≥ `war.forest.block`) fortresses are hard: they block until an army in front of them on the Siege tactic reduces them. A fortress edge with an `owner` passes that Country. Others are soft: movement passes, supply does not unless a Blockade force of ≥ 3 × the far garrison stands on either side.
++A fortress blocks until an army in front of it on the Siege tactic reduces it. A fortress edge with an `owner` passes that Country. Supply does not pass unless a Blockade force of ≥ 3 × the far garrison stands on either side.
+ 
+ Building needs no earlier record of the edge: any border between two adjacent provinces, one of them the Country's, qualifies; the edge record is created when the fortress is raised (an ordinary border carries none until then).
+ 
+@@ -442,7 +441,7 @@ BattleReport = { battle: (province, turn, sides),
+ - A **round** is one step of Battle Resolution (a Skirmish exchange, each Melee round, the Rout step), so the report reads as the battle actually went.
+ - `matchup` is **derived at resolution** from the tactic stances and the sparse trait interaction multipliers (a stance that countered the enemy's choice = `good_counter`; one the enemy's choice punished = `bad_counter`) — never stored on the unit.
+ - The report is the **resolution trace itself**, emitted once per battle into the turn result and rendered as a single Message Feed message (`ui__kb.md`); it is not persisted engine state and writes nothing to War Score (the harm entries are written as before).
+-- **Timeline (2026-12-29, designer)**: the report also follows every detachment of both sides through the battle: deployment, skirmish, melee, rout. Per phase: men, cohesion, strength (men × cohesion × what their supply leaves of them), damage delivered (men it put out of action), men lost, the enemy detachment it hit hardest, whether it charged; for the whole battle its tactic, stance, troops and depth, and whether it missed the battle by being too far behind. Men lost in a pursuit are credited to the winners by their numbers. The rules of battle know no places on the field; a picture of the field is drawn from the depths and from who fought whom.
++- **Timeline (2026-12-29, designer)**: the report also follows every detachment of both sides through the battle: deployment, skirmish, melee, rout. Per phase: men, cohesion, strength (men × cohesion × what their supply leaves of them), damage delivered (men it put out of action), men lost, the enemy detachment it hit hardest, whether it charged; for the whole battle its tactic, stance, troops and depth, and whether it missed the battle by being too far behind. Men lost in a pursuit are credited to the winners by their numbers. The same figures are kept for each type of troops inside a detachment (designer 2026-12-29). The rules of battle know no places on the field; a picture of the field is drawn from the depths and from who fought whom.
+ - **Visibility**: the player's own side is always exact. The enemy side's casualties (total and per round) follow the visibility stamp: exact in alpha (fog-of-war is post-alpha), `estimated` once fog-of-war exists.
+ 
+ ### Army Tactics
+@@ -460,10 +459,10 @@ for Speed/depth; Shadow/Screen is pure recon; Blockade commits strength ≥
+ | Seek Battle | 1.15 | 0.9 | |
+ | Raid | 1 | 0.9 | in enemy land destroys up to 10% of the province warehouse stock per turn (full at 500 men); a raiding Vanguard next to an enemy army cuts its supply 30% if it beats that army's Rearguard screen |
+ | Forced March | 0.9 | 0.9 | speed ×1.5, supply ×0.85, cohesion −0.02 per marching turn, screen ×0.8 |
+-| Siege | 0.9 | 0.9 | siege strength ×1.5; reduces hard Fortress edges in front of the army |
++| Siege | 0.9 | 0.9 | siege strength ×1.5; reduces the Fortress edges in front of the army |
+ | Garrison/Hold | 0.9 | 1.15 | screen ×1.1 |
+ | Shadow/Screen | 0.7 | 0.9 | screen ×1.4; the only tactic on which a Vanguard tries to evade |
+-| Blockade | 0.9 | 1 | lets supply pass a soft Fortress at ×3 its garrison |
++| Blockade | 0.9 | 1 | lets supply pass a Fortress at ×3 its garrison |
+ `balanced` is the default (no modifier).
+ 
+ ### Battle Plans (2026-12-24)
+@@ -675,7 +674,7 @@ Stack(side) = list of Proposals defined by that side; no size limit
+ 6. Attacker movement gated by its single route's `edge_quality`; defenders use the full network — structural, not a stat difference.
+ 7. Formation cohesion gate checked fresh whenever battle triggers.
+ 8. Supply upkeep is a real zero-sum draw against warehouse stock, competing directly with civilian consumption.
+-9. Fortress `blockade_type` always derived at read-time, never stored.
++9. A standing Fortress closes its own edge to armies and supply, on any land; the other edges of the hex stay open (2026-12-29; there is no blockade type any more).
+ 10. Province-center Fortress sits at `depth = 0.5` unconditionally; multiple settlements carry no independent stocks.
+ 11. Battle phases resolve sequentially, state carrying forward; sub-units resolve pairwise, never pooled.
+ 12. Cohesion persists across battles per unit, never reset to baseline.
+diff --git a/spec/ai_war__spec.md b/spec/ai_war__spec.md
+index b9601a0..9d3478a 100644
+--- a/spec/ai_war__spec.md
++++ b/spec/ai_war__spec.md
+@@ -66,6 +66,8 @@ Rules 12–13: `src/modules/ai/aiPosture.js` (`aiPostureOrders`), opt-in with `a
+ 
+ Rules 14–16: `src/modules/ai/aiFormation.js` (`objectives`, `planFront`, `sortDrift`, `formationOrders`), called from `aiWarOrders` for each Country at war that has armies; tests `tests/ai_formation.test.js`. Keys (code defaults): `ai.split.ratio` 2.5, `ai.split.share` 0.4, `ai.resort.share` 0.2. Objectives = positions of enemy armies (army-id order), then enemy-held provinces not occupied by us (`controller`, `occupations`, as `simpleWar`); distance = `findPath(...).length`. Order ids: `ai.<country>.objective.<army>.<turn>`, `.split.<army>.<turn>`, `.resort.<army>.<turn>`. Orders resolve sorted by id, so `objective` follows `simpleWar`'s `move` (the later `orderMove` wins) and `resort` precedes `stance` (sorting resets stances). `mergeOrder` takes the plan and skips a pair whose planned targets differ. `sortDrift` runs `autoSort` on a copy of the army's units.
+ 
++Rule 17: `src/modules/ai/aiForts.js` (`fortsHeld`, `fortPlan` -> null | `{siege, breach}` | `{to, breach}` | `{to}`), read by `simpleWar.js` (the march) and `aiWar.js` (the `siege` tactic of the Center; no objective, split or re-sorting meanwhile). Without a standing enemy fortress nothing is searched. Tests: `tests/war_forts_route.test.js`.
++
+ ## Status
+ - **Implemented**: Rules 1–3. Tests: `tests/ai_war.test.js` (2026-12-13, Rules 3, 5, 9). Rules 4–7 are "nothing to implement" until War composition lands. **Written 2026-12-04, tests written the same day and not run** (`tests/ai_peace.test.js`, in `npm test`): Rule 8 (`aiPeaceOrders`, wired in `ai/index.js`) and the step-2 guard in `negotiation.js`. **Risks to look at first**: `ctx.derive.war.peaceEvaluation` is called with hypothetical terms for the enemy (the real function has run only for the one-shot path); `ctx.state.war.occupations` and `ctx.state.world.provinces[p].population` are assumed from `war__spec.md` and `world_map__spec.md` *(checked by reading `war/module.js` and the state accessors on 2026-12-04: they exist as used)*; with `stance.approve` = 0 a Country whose white-peace evaluation is not negative counts as weary, so check in the alpha scenario that AI Countries do not open conferences in their first war turn; the enemy's evaluation is read exactly, as the meter is (kb: estimate with fog of war). **2026-12-07**: `ai.peace.cooldown` is in `tuning.defaults.json` (run `npm run build:data`; `aiPeace.js` keeps `AI_PEACE_DEFAULTS` as a fallback).
+ - **2026-12-13 (spec decisions, confirmed)**: Rules 3 (per detachment), 5 and 9; `tests/ai_war.test.js` written, not run. Wars against rebel blocs do not trigger Mobilize.
+diff --git a/spec/modules__spec.md b/spec/modules__spec.md
+index b69943f..d70af25 100644
+--- a/spec/modules__spec.md
++++ b/spec/modules__spec.md
+@@ -272,7 +272,7 @@ function resolveBattle(ctx, clash) {                        // phases sequential
+   // cohesion persists per unit (win +Δ, loss -Δ, bounded, never reset); casualties: Killed deducted from origin cell pool; Wounded return after delay
+   logWarScore(ctx, clash)                                   // per-cell harm in existing stocks; never a currency
+ }
+-const blockadeType = (ctx, fortress) => hardCapable(fortress.edge.type, forestation) ? 'hard' : 'soft'   // derived at read time
++fortAgainst(ctx, country, a, b)   // the standing fortress that closes the edge a-b to a country, or null; derived at read time
+ const exhaustion = (ctx, cell) => warAttributableGrievance(ctx, cell)                                   // read-only readout; never an input
+ function peaceEvaluation(ctx, side, terms) { return stance(side, terms, ctx, peaceFns) }                // capability assessment; WarScore is context only; same machinery for rebel conferences
+ // Occupation: on capture each occupied cell gets {occupation modifier -> Grievance:Occupation or liberator sympathy bonus, martial law (Control cost, uprising threshold),
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index aa37dac..8767610 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -83,13 +83,14 @@ Code: `ui/views/map.js` (`cv.onclick`), `ui/forms.js` (`orderMove`), `ui/views/d
+ 
+ ### Occupation and Siege Display (2026-11-10, confirmed)
+ Code: `client/readouts.js` (`provinceCard.controller`, `military.occupations`), `ui/views/world.js` (Occupations chips)
+-- (2026-12-29) `military` gives each army `siege` = `siegeForecast(ctx, army)` or null; `siegeLines` (`ui/maptip.js`) words it for the army card and the tooltip.
++- (2026-12-29) `military` gives each army `siege` = `siegeForecast(ctx, army)` or null; `siegeLines` (`ui/maptip.js`) words it for the army card and the tooltip. `ui/siegeBar.js`: `siegeBar`, `drawSiegeBar` (canvas), `siegeSpan`; query `sieges` = `siegesNow(ctx)`; `military` armies carry `forts` = `fortForecast`; fortress rows carry `progress`.
+ - Shown: the province card lists Owner and Controller (the occupier from `state.war.occupations`); the Military tab lists occupations as chips; the Claims lens counts an occupation as 1. **Not in code**: hatch, siege ring, siege/garrison figures, martial-law and occupied-cell readouts, two-ways-to-hold line (War's `siege_readout`/`occupation_readout` do not exist: `war__spec.md`).
+ 
+ ### Battle Report message (2026-11-10)
+ Code: `ui/app.js` (`battleCard`, the fold-out in the message), `ui/battleReport.js` (`openBattleReport`, `latestBattles`), `client/battleField.js` (`battlePositions`, pure)
+ - `openBattleReport(app, battles, at?)`: `battles` = one BattleReport or a list; draws into `#modal` (`#battleReport`), SVG squares moved by CSS transforms, slider `#battle-slider`.
+ - `battlePositions(report)` -> per phase `{A: {detachment: {x, y}}, B}` in 0..1: depths give the gaps, `foe` the melee pairs, the loser falls back.
++- (2026-12-29) `troopSpots(spot, pools, side, field)` -> `{at: {pool: [x, y]}, frame}` places the squares of one detachment; the figures are the `parts` of the report.
+ - `latestBattles(app)` = `app.ui.report.battles` of the turn just passed; `views/map.js` marks them (`drawSwords` in `hexmap.js`, `battleSpot` and `battleSize` in `mapview.js`).
+ 
+ ### Mobilization and Standing Army controls (2026-11-10)
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index cc48494..63175c8 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -162,7 +162,7 @@ Code: `combat.js` (`terrainMod = ruleset.terrain[terrain].combat[pool] ?? 1`)
+ Code: `graph.js` (`stepAllowed`, `findPath`, `pathLengths` (one search for many destinations, 2026-12-26), `bfsDistance`), `step.js` (`moveArmies`, calls `enterProvince`), `actions.js` (`orderMove`), `positions.js` (2026-12-12: `entrySide`, `routeSide`, `depths`, `positionOf`, `armySpeed`, `depthTolerance`; see Contingents and Army Composition for the alpha decisions)
+ ```js
+ // today: army.position = provId; path/destination; reroute = new orderMove
+-stepAllowed(ctx, a, b, army) -> false | {cost}      // Mountain↔Mountain blocked unless pass; forest hard-block at forestation ≥ war.forest.block unless forest_movement; river crossing costs war.river.cost; hard fortress blocks until reduced
++stepAllowed(ctx, a, b, army) -> false | {cost}      // Mountain↔Mountain blocked unless pass; forest hard-block at forestation ≥ war.forest.block unless forest_movement; river crossing costs war.river.cost; a standing fortress against the army blocks until reduced
+ moveArmies: steps = max(1, floor(speed × (0.5 + infra/100)))          // (code-led) speed = slowest unit of the army; edge quality gates progress
+             stop when entering a province with an enemy army or an enemy-controlled province
+ armySpeed(target) = min(speed(Center), speed(Rearguard))              // Vanguard exempt (code: `positions.js` `armySpeed`)
+@@ -204,16 +204,15 @@ army.src = nearest source province       // read back by Economics next turn as
+ - Target: `army.pathSevered` set here (feeds Reinforcement); `standing` units' upkeep payer (Mobilization).
+ 
+ ### Fortress / Blockade Typing (derived)
+-Code: `graph.js` (hard fortress in `stepAllowed`); no typing function
+-```js
+-blockadeType(f) = (['mountain_pass','river'].includes(f.edge.type) || forestation(f.hex) ≥ T('war.forest.block')) ? 'hard-capable' : 'soft-only'   // derived on read
+-// hard: blocks movement/depth-advance until reduced by siege; soft: movement free, interdicts Supply unless blockaded at strength ≥ garrison × T('war.blockade.mult')
+-```
+-- River hard-block applies only to that crossing edge; province Fortress sits at `depth = 0.5` regardless of entry side.
++Code: `graph.js` (`stepAllowed`, `breachRoute`), `step.js` (`fortSieges`, `reduceForts`), `forts.js` (`fortAgainst`, `supplyInterdicted`), `plans.js` (`breach`); tests `tests/war_forts_route.test.js`
++- 2026-12-29: `blockadeType` is gone. `fortAgainst(ctx, country, a, b)` closes the edge to movement and, unless blockaded, to supply. `findPath` goes round.
++- `breachRoute(ctx, army, targets, {cost, foe})` -> `{to, dist, front}`: the cheapest way when fortresses of `foe` may be broken at `cost` steps each; `front` = the province before the first one.
++- `fortSieges(ctx, army)` -> `[{fort, toward, gain}]`: with a detachment on `siege`, or with `army.breach` (set by `runBattlePlans` when `march` finds no way, dropped each turn).
++- Province Fortress sits at `depth = 0.5` regardless of entry side.
+ 
+ - **`buildFortress` (kb rev 3, proposed 2026-12-19; code `war/forts.js` `registerSiegeActions`, tests `tests/war_build_fortress.test.js`, written, not run)**: `{ edge: [p, q] }`, a Government act, class `event`, ungated. validate: the edge exists, has no standing fortress, touches a province of the Country; no `diplomacy.fortificationBanned(country, region)` in the Region of an own province on it; free Builders (labour minus committed, cells of that Region) ≥ `T('war.fort.builders')`; Ledger ≥ `T('war.fort.cost')`. apply: Ledger −= cost; `edge.fortress = true`, `edge.owner = country`, `reduced` deleted, `builtTurn = turn`. Tuning `war.fort.cost` 3000, `war.fort.builders` 150 (placeholders).
+ 
+-**2026-12-21 (kb review, proposed).** `buildFortress` (`war/forts.js`) accepts any adjacent pair, not only edges already in `world.edges`; `apply` creates the record (`{ fortress, owner, builtTurn }`, no `type`, so it is soft unless forest). `tests/war_build_fortress.test.js` runs on the demo scenario for the ban case.
++**2026-12-21 (kb review, proposed).** `buildFortress` (`war/forts.js`) accepts any adjacent pair, not only edges already in `world.edges`; `apply` creates the record (`{ fortress, owner, builtTurn }`, no `type`, it closes its edge like any other). `tests/war_build_fortress.test.js` runs on the demo scenario for the ban case.
+ 
+ ### Settlements
+ Code: none
+@@ -249,7 +248,7 @@ BattleReport = { battle: {province, turn, sides}, rounds: [{step, actions, stanc
+ matchup(x, y) = inter(x,y) ≥ 1+ε ? 'good_counter' : inter(x,y) ≤ 1−ε ? 'bad_counter' : 'neutral'       // derived at resolution from stances + sparse interactions; never stored on a unit
+ ```
+ - `fight()` returns `rounds` (one per skirmish exchange, melee round and rout step); `step4` appends the report to `ctx.report.battles` (TurnReport) once per battle; the UI shows one card per battle of the player in the turn report (the Message Feed is not built). Side A = attacker, B = defender; `winner: 'A'|'B'`. Stance is 'balanced'; matchup comes from the troop-weighted interaction multipliers of the melee pairs, other rounds are neutral **(spec decision) confirmed 2026-12-13**. Writes nothing to War Score. Visibility: own side exact; enemy side follows the stamp (exact in alpha, `estimated` with fog-of-war).
+-- **Timeline (2026-12-29)**: `field = {A: [{d, tactic, stance, depth, missed, pools}], B, phases: [{step, A: [{d, men, strength, cohesion, lost, dealt, foe, charge}], B}]}`, `step` = deployment | skirmish | melee | rout. `record` in `combat.js` only watches: it notes what each hit cost and changes no number. Lives in the turn report, not in the state. Test: `tests/battle_field.test.js`.
++- **Timeline (2026-12-29)**: `field = {A: [{d, tactic, stance, depth, missed, pools}], B, phases: [{step, A: [{d, men, strength, cohesion, lost, dealt, foe, charge, parts}], B}]}`, `parts` = the same per troop type (`{pool, stance, …, foe: {d, pool}}`), `step` = deployment | skirmish | melee | rout. `record` in `combat.js` only watches: it notes what each hit cost and changes no number. Lives in the turn report, not in the state. Test: `tests/battle_field.test.js`.
+ 
+ ### Army Tactics
+ Code: `actions.js` (`setTactic`), `combat.js` (`tacticMod`), `positions.js` (`tacticOf`), `tests/war_tactics.test.js`
+@@ -410,7 +409,7 @@ Code: per-rule notes
+ 6. Attacker gated by `edgeQuality` on its route; defender uses the full network (not distinguished in `moveArmies`).
+ 7. Spread gate checked at battle trigger (code: `positions.js` `engagedDetachments`).
+ 8. Supply upkeep: real draw via `ctx.services.economics.draw`; competes with civilians.
+-9. `blockadeType` derived on read (code: `forts.js`).
++9. A standing fortress closes its edge (code: `stepAllowed`, `supplyInterdicted`).
+ 10. Fortress depth 0.5; settlements carry no stocks (target).
+ 11. Battle: skirmish → melee → rout in `fight()`, pairwise, state carried; cohesion persists.
+ 12. Cohesion bounded [0,1], never reset.
+@@ -457,7 +456,7 @@ Rule 47 (Battle Plans): see Data Structures > Battle Plans.
+ Code for the kb alpha forms of 2026-12-13; numbers are `war__kb.md`'s, fallbacks in `war/modifiers.js` (`GAP_DEFAULTS`). Tests: `tests/war_gaps.test.js`.
+ - `war/tactics.js` `TACTICS` (`aggressive`/`defensive` = seek_battle/hold); read by `combat.js`, `positions.js` (`unitSpeed`), `step.js` (supply factor, cohesion, siege strength).
+ - `war/screening.js`: `screeningStrength`, `chargePlan` (reorders pairs in `fight`), `compel` → `battle|disengage|deflect` (`ctx.report.disengagements`). `combat.js`: rearguard pursuit and encirclement, `casualties` export.
+-- `war/forts.js`: `blockadeType`, `supplyInterdicted`, `war.garrisons[province]` (absent = full), `war.garrisonPriority[region]`, orders `setGarrisonPriority {region, value}`, `sally {province}`, `assault {armyId}`. Edge fields `reduced`, `progress`, `owner`.
++- `war/forts.js`: `supplyInterdicted`, `war.garrisons[province]` (absent = full), `war.garrisonPriority[region]`, orders `setGarrisonPriority {region, value}`, `sally {province}`, `assault {armyId}`. Edge fields `reduced`, `progress`, `owner`.
+ - `war/logistics.js` `acquireUpkeep`: foraging, the Government's stock, market draw, `u.ammo`. `step.js`: `raids`, `sallies`, `reduceForts`, `refillGarrisons`.
+ - `war/modifiers.js`: `estateMod`, `nationMaterial` (`state.nations.material`), `tierOf` (`countries.<id>.technologyTier`), `ammoMult`.
+ - Diplomacy: treaty kind `MilitaryAccess {grantor}`; AI value for the grantor is shared enemies − `treaty.access.burden`, so it rarely grants in peace.
+diff --git a/src/client/battleField.js b/src/client/battleField.js
+index 47237e2..820f3ae 100644
+--- a/src/client/battleField.js
++++ b/src/client/battleField.js
+@@ -12,6 +12,15 @@ export function battlePositions(report) {
+     if (x.missed) return [x.d, place(s, 0.46, LANES[3][i] ?? 0.5)]
+     const line = GAP.skirmish / 2 + deep[key]
+     if (p.step === 'deployment') return [x.d, place(s, GAP.deployment / 2 + deep[key], lane[key])]
+-    if (p.step === 'melee' && foe) return [x.d, place(s, 0.05, lane[key] + 0.2 * ((lane[other] ?? lane[key]) - lane[key]))]
++    if (p.step === 'melee' && foe) return [x.d, place(s, 0.05, lane[key] + 0.1 * ((lane[other] ?? lane[key]) - lane[key]))]
+     if (p.step === 'rout') return [x.d, report.winner === s ? place(s, 0.02 + deep[key], lane[key]) : place(s, Math.min(0.44, line + 0.16), lane[key])]
+     return [x.d, place(s, line, lane[key])] }))]))) }
++/** The troops of one detachment as squares of their own (ui__kb: Battle report screen): two to a column, the first column nearest to the enemy. `spot` = the place of the detachment from `battlePositions`, side 'A' faces right.
++ *  -> {at: {[pool]: [x, y]}, frame: [x, y, w, h]} on a field of `field` = {w, h, top, foot} units; the group is moved forward where it would leave the field. */
++export const CELL = { w: 84, h: 54 }
++export function troopSpots(spot, pools, side, field) {
++  const dir = side === 'A' ? -1 : 1, cols = Math.max(1, Math.ceil(pools.length / 2)), y = field.top + spot.y * (field.h - field.top - field.foot), wide = cols * CELL.w, rows = pools.length > 1 ? 2 : 1
++  const front = Math.max(CELL.w / 2 + 2, Math.min(Math.abs(spot.x - 0.5) * field.w, field.w / 2 - wide + CELL.w / 2 - 4))
++  const at = Object.fromEntries(pools.map((p, i) => { const alone = i === pools.length - 1 && i % 2 === 0; return [p, [field.w / 2 + dir * (front + Math.floor(i / 2) * CELL.w), y + (alone ? 0 : (i % 2 - 0.5) * CELL.h)]] }))
++  const near = field.w / 2 + dir * (front - CELL.w / 2), far = near + dir * wide
++  return { at, frame: [Math.min(near, far), y - rows * CELL.h / 2 - 14, wide, rows * CELL.h + 16] } }
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index ceb3c58..ef4069f 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -8,8 +8,8 @@ import { needOf } from '../modules/war/logistics.js'
+ import { mobilizationPlan } from '../modules/war/mobilization.js'
+ import { findPath } from '../modules/war/graph.js'
+ import { enemiesOf } from '../modules/war/plans.js'
+-import { siegeForecast } from '../modules/war/readouts.js'
+-import { fortsOf, fortController, garrisonStrength, garrisonCapacity, blockadeType } from '../modules/war/forts.js'
++import { siegeForecast, siegesNow, fortForecast } from '../modules/war/readouts.js'
++import { fortsOf, fortController, garrisonStrength, garrisonCapacity } from '../modules/war/forts.js'
+ import { observationAt, opThreshold } from '../modules/diplomacy/covert.js'
+ import { covers } from '../kernel/scope.js'
+ import { onMap } from '../modules/countries/lifecycle.js'
+@@ -66,7 +66,7 @@ function fortRows(ctx, of = () => true) {
+   return [...groups].filter(([, g]) => g.some(of)).map(([id, g]) => {
+     const uniq = f => [...new Set(g.flatMap(f))], guards = uniq(({ e, controller }) => [e.a, e.b].filter(p => P[p]?.owner === controller)), down = g.filter(x => x.e.reduced).length
+     return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
+-      type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
++      progress: Math.min(1, Math.max(0, ...g.filter(x => !x.e.reduced).map(x => x.e.progress ?? 0)) / ctx.T('war.siege.capture')), state: down ? `${down} of ${g.length} reduced` : 'standing',
+       men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
+ /** The rows of `countries`. Every pair of Countries reads the trade network, so it is worked out once (`steady`), and the rows are kept as long as the read-only ctx they came from:
+  *  the Details panel asks for them on every redraw while a Country is selected, on every screen. */
+@@ -153,7 +153,7 @@ export const readouts = {
+     const W = ctx.state.war, armies = Object.values(W.armies).map(a => ({ id: a.id, owner: a.owner, position: a.position, destination: a.destination, prev: a.prev, tactic: a.tactic, ...(a.tactics ? { tactics: { ...a.tactics } } : {}), stance: a.stance,
+       men: Math.round(sum(a.units.map(u => W.units[u].n))), cohesion: r2(sum(a.units.map(u => W.units[u].cohesion)) / (a.units.length || 1)), supply: r2(sum(a.units.map(u => W.units[u].supply)) / (a.units.length || 1)),
+       units: a.units.map(u => ({ id: u, pool: W.units[u].pool, n: Math.round(W.units[u].n) })),
+-      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])), siege: siegeForecast(ctx, a) }))
++      composition: Object.fromEntries(a.units.map(u => [W.units[u].pool, Math.round(W.units[u].n)])), siege: siegeForecast(ctx, a), forts: fortForecast(ctx, a) }))
+     return { armies, mine: armies.filter(a => a.owner === country), wars: W.wars.filter(w => [w.a, w.b].includes(country) || w.chained).map(w => ({ ...structuredClone(w) })), blocs: Object.values(W.blocs ?? {}).map(b => ({ ...structuredClone(b), recognisers: ctx.state.diplomacy.recognition[b.id]?.recognizers ?? [] })),
+       occupations: Object.entries(W.occupations).map(([p, o]) => ({ province: p, ...o })), exhaustion: r2(ctx.derive.war.countryExhaustion(country) ?? 0), score: W.score.slice(-12) } },
+   commitments(client, ctx, { country }) {
+@@ -161,10 +161,12 @@ export const readouts = {
+     for (const a of Object.values(W.armies).filter(x => x.owner === country)) out.push({ kind: 'army', id: a.id, text: `army ${a.id} @ ${a.position}`, men: Math.round(sum(a.units.map(u => W.units[u].n))) })
+     for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: c.type === 'colonizeProvince' ? `Colonize ${c.params.province}: ${c.params.incentive} coin per settler` : `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
+     return out },
++  /** Every siege under way, by province (`siegesNow`). */
++  sieges(client, ctx) { return siegesNow(ctx) },
+   provinceCard(client, ctx, { id }) {
+     const p = ctx.state.world.provinces[id], reg = ctx.state.world.regionSnapshot.assignment[id], wh = ctx.state.economy.warehouses[id], W = ctx.state.war
+     const forts = Object.values(ctx.state.world.edges).flatMap(fortsOf).filter(e => e.a === id || e.b === id).map(e => ({ toward: e.a === id ? e.b : e.a, owner: e.owner ?? null, reduced: !!e.reduced }))
+-    return { forts, siege: W.sieges?.[id] ? structuredClone(W.sieges[id]) : null, id, region: reg, terrain: p.terrain, forestation: p.forestation, habitability: p.habitability, waterSource: p.waterSource, population: Math.round(p.population), owner: p.owner, controller: W.occupations[id]?.occupier ?? p.owner,
++    return { forts, siege: siegesNow(ctx)[id] ?? null, id, region: reg, terrain: p.terrain, forestation: p.forestation, habitability: p.habitability, waterSource: p.waterSource, population: Math.round(p.population), owner: p.owner, controller: W.occupations[id]?.occupier ?? p.owner,
+       infrastructure: r2(p.infrastructureLevel ?? 0), tradeInfrastructure: r2(ctx.state.economy.tradeInfra[id] ?? p.tradeInfrastructureLevel ?? 0), stock: Object.fromEntries(Object.entries(wh?.stock ?? {}).filter(([, v]) => v > 1).map(([g, v]) => [g, Math.round(v)]).sort((a, b) => b[1] - a[1]).slice(0, 8)),
+       presence: Object.fromEntries(Object.entries(ctx.state.nations.presence[id] ?? {}).map(([n, v]) => [n, Math.round(v)])), cells: cellsOf(ctx).filter(c => c.region === reg).map(c => c.key), armies: Object.values(W.armies).filter(a => a.position === id).map(a => a.id) } },
+   /** Actor-cell card: bullet-bar inputs, compliance breakdown, the Control allocation affecting the cell with each contributing filter, effective Rights/Duties. */
+diff --git a/src/modules/ai/aiFormation.js b/src/modules/ai/aiFormation.js
+index 33a230d..dcf20b6 100644
+--- a/src/modules/ai/aiFormation.js
++++ b/src/modules/ai/aiFormation.js
+@@ -41,12 +41,13 @@ export function sortDrift(ctx, army, templateId = 'Default') {
+   const want = autoSort({ state: { war: { units: copy } } }, { ...army, units: Object.keys(copy) }, tpl)
+   return sum(Object.keys(copy).filter(id => want[id] !== detachmentOf(ctx.state.war.units[id])).map(id => copy[id].n)) / total }
+ 
+-export function formationOrders(ctx, cid, mine, enemies, plan, merge) {
++/** `held(id)`: the army is busy with a fortress (aiForts.js) and gets no objective. */
++export function formationOrders(ctx, cid, mine, enemies, plan, merge, held = () => false) {
+   const out = [], W = ctx.state.war, turn = ctx.state.meta.turn, foes = Object.values(W.armies).filter(a => enemies.includes(a.owner))
+-  const idle = mine.filter(a => !(a.path?.length) && a.id !== merge?.params.from && a.id !== merge?.params.into)
++  const idle = mine.filter(a => !(a.path?.length) && !held(a.id) && a.id !== merge?.params.from && a.id !== merge?.params.into)
+ 
+   // 14 objectives: with two or more armies, each idle one marches on its own objective (this order resolves after `simpleWar`'s, which sends them all to the same place)
+-  if (mine.length >= 2) for (const a of mine.filter(a => !(a.path?.length))) { const to = plan.target[a.id]
++  if (mine.length >= 2) for (const a of mine.filter(a => !(a.path?.length) && !held(a.id))) { const to = plan.target[a.id]
+     if (to && to !== a.position) { const o = { id: `ai.${cid}.objective.${a.id}.${turn}`, actor: me(cid), type: 'orderMove', params: { armyId: a.id, to } }; if (valid(ctx, o)) out.push(o) } }
+ 
+   // 15 splitting: an idle army that dwarfs the strongest enemy army (or meets none) while an objective nobody has is left detaches its smallest Contingents, at most `ai.split.share` of its men and never all
+diff --git a/src/modules/ai/aiForts.js b/src/modules/ai/aiForts.js
+new file mode 100644
+index 0000000..42f7397
+--- /dev/null
++++ b/src/modules/ai/aiForts.js
+@@ -0,0 +1,17 @@
++// ai/aiForts.js — AI-War Rule 17 (ai_war__kb): how an army of a non-player Country gets past enemy fortresses. It goes round them; where there is no way round, or the way is longer than a siege, it reduces the one in front.
++import { pathLengths, breachRoute } from '../war/graph.js'
++import { atWar } from '../war/step.js'
++import { fortsOf, fortController } from '../war/forts.js'
++import { objectives } from './aiFormation.js'
++/** Everyone the Country is at war with, rebel blocs included. */
++export const foesOf = (ctx, cid) => [...Object.keys(ctx.state.countries), ...Object.keys(ctx.state.war.blocs ?? {})].filter(o => o !== cid && atWar(ctx, cid, o))
++/** Whether any standing fortress is held by one of `enemies`: without one nothing here needs a search. */
++export const fortsHeld = (ctx, enemies) => { const W = ctx.state.war, P = ctx.state.world.provinces
++  return Object.values(ctx.state.world.edges ?? {}).some(e => (e.fortress || e.twin) && fortsOf(e).some(f => !f.reduced && enemies.includes(fortController(f, P, W.occupations ?? {})))) }
++/** For one idle army: null = march as planned; {siege} = reduce the fortress before it; {to, breach: true} = march before a fortress to reduce it; {to} = the nearest objective that can be reached, when `prefer` cannot. */
++export function fortPlan(ctx, army, enemies, prefer) {
++  const goals = objectives(ctx, army.owner, enemies); if (!goals.length || goals.includes(army.position)) return null
++  const steps = pathLengths(ctx, army.position, army), cost = ctx.T('war.siege.turns'), open = goals.map(p => ({ p, d: steps(p) })).filter(x => x.d !== null).sort((x, y) => x.d - y.d || (x.p < y.p ? -1 : 1))[0]
++  if (!open || open.d > cost + 1) { const way = breachRoute(ctx, army, goals, { cost, foe: c => enemies.includes(c) })
++    if (way?.front && (!open || way.dist < open.d)) return way.front === army.position ? { siege: true, breach: true } : { to: way.front, breach: true } }
++  return open && steps(prefer) === null ? { to: open.p } : null }
+diff --git a/src/modules/ai/aiWar.js b/src/modules/ai/aiWar.js
+index 9751e11..7f68632 100644
+--- a/src/modules/ai/aiWar.js
++++ b/src/modules/ai/aiWar.js
+@@ -4,6 +4,7 @@ import { provincesOfCountry } from '../worldmap/regions.js'
+ import { controller } from '../war/internal.js'
+ import { mergeProblems } from '../war/formation.js'
+ import { DETACHMENTS, tacticOf } from '../war/positions.js'
++import { foesOf, fortsHeld, fortPlan } from './aiForts.js'
+ import { planFront, formationOrders } from './aiFormation.js'
+ const HOSTILE = ['Provoke', 'Strike', 'Squeeze'], me = cid => ({ kind: 'government', country: cid })
+ const valid = (ctx, order) => { try { return ctx.registry.get(order.type).validate(ctx, order).ok !== false } catch { return false } }
+@@ -69,9 +70,10 @@ export function aiWarOrders(ctx) {
+     const home = mine.length && demobilizeOrder(ctx, cid, mineCamps); if (home) { out.push(home); continue }    // armies may vanish: no other order this turn
+     const mob = enemies.length && mobilizeOrder(ctx, cid, mine, enemies); if (mob) out.push(mob)          // 2. reinforce the field
+     const plan = enemies.length && mine.length ? planFront(ctx, cid, mine, enemies) : null
++    const foes = mine.length ? foesOf(ctx, cid) : [], past = new Map(foes.length && fortsHeld(ctx, foes) ? mine.filter(a => !a.path?.length).map(a => [a.id, fortPlan(ctx, a, foes)]) : [])      // Rule 17: fortresses in the way
+     const merge = mergeOrder(ctx, cid, mine, plan); if (merge) out.push(merge)                            // 3. concentrate
+-    if (plan) out.push(...formationOrders(ctx, cid, mine, enemies, plan, merge))                            // 3b. objectives, splitting, re-sorting (ai/aiFormation.js)
++    if (plan) out.push(...formationOrders(ctx, cid, mine, enemies, plan, merge, id => Boolean(past.get(id)?.breach)))                            // 3b. objectives, splitting, re-sorting (ai/aiFormation.js)
+     const tactic = mineCamps.some(k => k.type === 'Strike' && enemies.includes(k.target)) ? 'aggressive' : 'balanced'   // 4. tactic: the Rearguard holds while at war
+     const want = { vanguard: tactic, center: tactic, rearguard: enemies.length ? 'defensive' : tactic }
+-    for (const ar of mine) if (ar.id !== merge?.params.from) out.push(...tacticOrders(ctx, cid, ar, want), ...stanceOrders(ctx, cid, ar, want)) }
++    for (const ar of mine) if (ar.id !== merge?.params.from) out.push(...tacticOrders(ctx, cid, ar, past.get(ar.id)?.siege ? { ...want, center: 'siege' } : want), ...stanceOrders(ctx, cid, ar, want)) }
+   return out }
+diff --git a/src/modules/ai/simpleWar.js b/src/modules/ai/simpleWar.js
+index 8d08bb4..800cebc 100644
+--- a/src/modules/ai/simpleWar.js
++++ b/src/modules/ai/simpleWar.js
+@@ -1,11 +1,12 @@
+ // ai/simpleWar.js — minimal AI Government: same Action API as the player. (AI-War proper is a later module.)
+-import { atWar } from '../war/step.js'
+ import { controller } from '../war/internal.js'
++import { tacticOf } from '../war/positions.js'
++import { foesOf, fortsHeld, fortPlan } from './aiForts.js'
+ export function simpleWarOrders(ctx) {
+   const out = [], W = ctx.state.war
+   for (const [cid, c] of Object.entries(ctx.state.countries)) {
+     if (c.isPlayer || (ctx.onlyCountry && cid !== ctx.onlyCountry)) continue
+-    const enemies = [...Object.keys(ctx.state.countries), ...Object.keys(W.blocs ?? {})].filter(o => o !== cid && atWar(ctx, cid, o)); if (!enemies.length) continue
++    const enemies = foesOf(ctx, cid); if (!enemies.length) continue
+     const mine = Object.values(W.armies).filter(a => a.owner === cid)
+     if (!mine.length) {                                                                              // raise one army in the Region nearest the enemy
+       const border = Object.entries(ctx.state.world.provinces).filter(([, p]) => p.owner === cid).map(([id]) => id).filter(id => ctx.derive.worldmap.neighbors(id).some(n => enemies.includes(controller(ctx, n))))
+@@ -13,8 +14,11 @@ export function simpleWarOrders(ctx) {
+       const cell = Object.values(ctx.state.polity.cells).filter(x => x.region === region && (x.estate === 'peasants' || x.estate === 'slaves')).sort((a, b) => b.population - a.population)[0]
+       if (cell) { const n = Math.floor(((cell.labour['Shock Infantry'] ?? 0) - (cell.labourCommitted['Shock Infantry'] ?? 0)) * 0.6); if (n > 0) out.push({ id: `ai.${cid}.field.${ctx.state.meta.turn}`, actor: { kind: 'government', country: cid }, type: 'fieldUnits', params: { originCell: cell.key, composition: { 'Shock Infantry': n }, at } }) }
+     }
++    const forts = mine.length > 0 && fortsHeld(ctx, enemies)
+     for (const a of mine) { if (a.path?.length) continue                                              // idle: march on the nearest enemy army, else the nearest enemy province
+       const foes = Object.values(W.armies).filter(o => enemies.includes(o.owner))
+-      const target = foes.length ? foes[0].position : Object.entries(ctx.state.world.provinces).find(([id]) => enemies.includes(controller(ctx, id)) && (!W.occupations[id] || W.blocs?.[W.occupations[id].occupier]))?.[0]
++      const first = foes.length ? foes[0].position : Object.entries(ctx.state.world.provinces).find(([id]) => enemies.includes(controller(ctx, id)) && (!W.occupations[id] || W.blocs?.[W.occupations[id].occupier]))?.[0]
++      const past = forts && first ? fortPlan(ctx, a, enemies, first) : null, target = past ? past.to : first
++      if (past?.siege && ctx.ruleset.aiDiplomacy?.enabled !== true && tacticOf(a, 'center') !== 'siege') out.push({ id: `ai.${cid}.fort.${a.id}.${ctx.state.meta.turn}`, actor: { kind: 'government', country: cid }, type: 'setTactic', params: { armyId: a.id, detachment: 'center', tactic: 'siege' } })      // else aiWar.js gives every tactic
+       if (target && target !== a.position) out.push({ id: `ai.${cid}.move.${a.id}.${ctx.state.meta.turn}`, actor: { kind: 'government', country: cid }, type: 'orderMove', params: { armyId: a.id, to: target } }) } }
+   return out }
+diff --git a/src/modules/war/combat.js b/src/modules/war/combat.js
+index faae1b3..1f4e26e 100644
+--- a/src/modules/war/combat.js
++++ b/src/modules/war/combat.js
+@@ -70,6 +70,7 @@ export function fight(ctx, A, D, province) {
+   return { winner, score, log, missed, rout: agg < ctx.T('war.rout.threshold'), rounds: [skirmish, melee, rout], field: film.done() } }
+ /** What each detachment did, phase by phase, for the battle report screen (kb Battle Report: Timeline). Reads the units, changes nothing.
+  *  `done()` -> {A, D: [{d, tactic, stance, depth, missed, pools}], phases: [{step, A, D: [{d, men, strength, cohesion, lost, dealt, foe, charge}]}]}: the deployment, then the state after every phase.
++ *  Every entry of a phase has `parts` = the same figures for each troop type inside the detachment: [{pool, stance, men, strength, cohesion, lost, dealt, foe: {d, pool}, charge}].
+  *  strength = men x cohesion x what supply leaves of them in battle (half at no supply at all); `foe` = the enemy detachment it hit hardest; men caught in the pursuit are shared among the winners by their numbers. */
+ function record(ctx, armies, missed) {
+   const U = ctx.state.war.units, side = {}, start = {}, hits = [], charging = new Set()
+@@ -84,10 +85,11 @@ function record(ctx, armies, missed) {
+           return { d, tactic: tacticOf(armies[s], d), stance: Object.keys(stances).sort((a, b) => stances[b] - stances[a])[0], depth: depth[d], missed: us.every(i => missed[s].includes(i)), pools } }) }
+       const now = Object.fromEntries(ids.map(i => [i, start[i].n]))
+       for (const step of ['deployment', 'skirmish', 'melee', 'rout']) { const here = hits.filter(h => h.step === step); for (const h of here) now[h.to] -= h.n
+-        const of = (s, d) => { const us = ids.filter(i => side[i] === s && start[i].d === d).map(i => ({ i, n: Math.max(0, now[i]), cohesion: step === 'rout' ? U[i]?.cohesion ?? start[i].cohesion : start[i].cohesion, supply: start[i].supply })), mine = new Set(us.map(u => u.i)), at = {}
+-          for (const h of here) if (mine.has(h.by)) at[start[h.to].d] = (at[start[h.to].d] ?? 0) + h.n
+-          return { d, men: sum(us.map(u => u.n)), strength: sum(us.map(u => u.n * u.cohesion * supplyMod(u))), cohesion: mean(us, u => u.cohesion), lost: sum(here.filter(h => mine.has(h.to)).map(h => h.n)), dealt: sum(Object.values(at)), foe: Object.keys(at).sort((a, b) => at[b] - at[a])[0] ?? null, charge: step === 'melee' && us.some(u => charging.has(u.i)) } }
+-        out.phases.push({ step, A: out.A.map(x => of('A', x.d)), D: out.D.map(x => of('D', x.d)) }) }
++        const of = (s, d, pool = null) => { const us = ids.filter(i => side[i] === s && start[i].d === d && (!pool || start[i].pool === pool)).map(i => ({ i, n: Math.max(0, now[i]), cohesion: step === 'rout' ? U[i]?.cohesion ?? start[i].cohesion : start[i].cohesion, supply: start[i].supply })), mine = new Set(us.map(u => u.i)), at = {}
++          for (const h of here) if (mine.has(h.by)) { const key = pool ? `${start[h.to].d}|${start[h.to].pool}` : start[h.to].d; at[key] = (at[key] ?? 0) + h.n }
++          const foe = Object.keys(at).sort((a, b) => at[b] - at[a])[0] ?? null, stances = {}; if (pool) for (const u of us) stances[start[u.i].stance] = (stances[start[u.i].stance] ?? 0) + start[u.i].n
++          return { ...(pool ? { pool, stance: Object.keys(stances).sort((a, b) => stances[b] - stances[a])[0] } : { d }), men: sum(us.map(u => u.n)), strength: sum(us.map(u => u.n * u.cohesion * supplyMod(u))), cohesion: mean(us, u => u.cohesion), lost: sum(here.filter(h => mine.has(h.to)).map(h => h.n)), dealt: sum(Object.values(at)), foe: pool && foe ? { d: foe.split('|')[0], pool: foe.split('|')[1] } : foe, charge: step === 'melee' && us.some(u => charging.has(u.i)) } }
++        out.phases.push({ step, ...Object.fromEntries(['A', 'D'].map(s => [s, out[s].map(x => ({ ...of(s, x.d), parts: Object.keys(x.pools).map(p => of(s, x.d, p)) }))])) }) }
+       return out } } }
+ /** Troop-weighted interaction edge of a side over its pairs -> the report's matchup word. */
+ const matchup = edge => (edge > 1e-9 ? 'good_counter' : edge < -1e-9 ? 'bad_counter' : 'neutral')
+diff --git a/src/modules/war/forts.js b/src/modules/war/forts.js
+index 18b672c..e0b2e8d 100644
+--- a/src/modules/war/forts.js
++++ b/src/modules/war/forts.js
+@@ -1,17 +1,14 @@
+-// war/forts.js — Fortress/Blockade typing, the recurring-claim Garrison, and the siege actions Sally and Assault (kb war__kb.md; spec war__spec.md).
++// war/forts.js — Fortresses, the recurring-claim Garrison, and the siege actions Sally and Assault (kb war__kb.md; spec war__spec.md).
+ import { edgeKey } from '../worldmap/hex.js'
+ import { detachmentOf, tacticOf } from './positions.js'
+ import { tk } from './modifiers.js'
+ const BUILDERS = 'Builders'      // the economics Builders pool (economics/trade.js)
+ const W = ctx => ctx.state.war, P = ctx => ctx.state.world.provinces
+-const HARD_EDGES = ['mountain_pass', 'river', 'river_crossing']
+ /** The fortresses on a border record, ruins included: at most one per side, each the property of its own home province. The second stands in `e.twin`, a record of the same shape. */
+ export const fortsOf = e => (e?.twin?.fortress ? (e.fortress ? [e, e.twin] : [e.twin]) : e?.fortress ? [e] : [])
+ /** The standing fortress on the border that stops `country` (null = anybody), or null. */
+ export function fortAgainst(ctx, country, a, b) { const e = ctx.state.world.edges[edgeKey(a, b)]; if (!e || !(e.fortress || e.twin)) return null
+   return fortsOf(e).find(f => !f.reduced && !(country && passesFort(ctx, country, f))) ?? null }
+-/** 'hard' blocks movement until reduced; 'soft' only interdicts Supply. */
+-export const blockadeType = (ctx, a, b) => (HARD_EDGES.includes(ctx.state.world.edges[edgeKey(a, b)]?.type) || [a, b].some(p => P(ctx)[p].forestation >= ctx.T('war.forest.block')) ? 'hard' : 'soft')
+ 
+ /** Who holds a fortress: the controller of its home province (`e.home`, else the adjacent province its builder owns, else its first end), which is the occupier
+  *  while that province is occupied. The holder decides passage and colour (war__kb Fortress rev 5). */
+@@ -79,9 +76,9 @@ export function garrisonUnit(ctx, p, armyId) {
+   W(ctx).units[id] = { id, army: armyId, pool: 'Shock Infantry', n, cohesion: 1, supply: 1, originCell: 'garrison', detachment: 'center' }
+   return { id, n, done: () => { setGarrison(ctx, p, W(ctx).units[id].n / scale); delete W(ctx).units[id] } } }
+ 
+-/** Soft fortress against `army`'s supply: passes its holder, or when an army of the owner blockades it with mult x the far garrison. */
++/** A standing fortress cuts `army`'s supply over its border too: it passes its holder's, or when an army of the owner blockades it with mult x the far garrison. */
+ export function supplyInterdicted(ctx, army, a, b, friendly) {
+-  if (!fortAgainst(ctx, army.owner, a, b) || blockadeType(ctx, a, b) === 'hard') return false
++  if (!fortAgainst(ctx, army.owner, a, b)) return false
+   const far = [a, b].filter(p => !friendly(p)); if (!far.length) return false
+   const men = Object.values(W(ctx).armies).filter(o => o.owner === army.owner && (o.position === a || o.position === b))
+     .reduce((s, o) => s + o.units.map(id => W(ctx).units[id]).filter(u => u && tacticOf(o, detachmentOf(u)) === 'blockade').reduce((t, u) => t + u.n, 0), 0)
+diff --git a/src/modules/war/graph.js b/src/modules/war/graph.js
+index a81b48c..3a6d898 100644
+--- a/src/modules/war/graph.js
++++ b/src/modules/war/graph.js
+@@ -1,20 +1,21 @@
+ // war/graph.js — land movement graph: World Map edges only (not trade edges).
+ import { edgePassable, edgeKey } from '../worldmap/hex.js'
+-import { fortAgainst, blockadeType } from './forts.js'
++import { fortAgainst, fortController } from './forts.js'
+ import { isLane, lanesFrom, laneIndex, canSail } from './naval.js'
+ export const hasTrait = (army, t) => (army?.traits ?? []).includes(t)
+ /** Water provinces (terrain Sea, an open sea or a lake: `waterBody`) are not land: `ruleset.traversal.Sea|Lake.land === false` keeps armies on foot out of them (kb 2026-11-09/10; crossing by sea lane: naval.js). */
+ export const landBlocked = (ctx, province) => { if (!province || province.terrain !== 'Sea') return false
+   return ctx.ruleset.traversal?.[province.waterBody === 'lake' ? 'Lake' : 'Sea']?.land === false }
+-/** false | {cost} — water blocked; Mountain interior blocked unless pass; forest hard-block (forest_movement overrides); hard Fortress edges blocked until reduced (they pass their `owner`; soft ones only interdict Supply); river crossing costs extra. */
+-export function stepAllowed(ctx, a, b, army, lanes, sail) {          // `lanes`, `sail`: a search passes its lane index and its one `canSail` answer
++/** false | {cost} — water blocked; Mountain interior blocked unless pass; forest hard-block (forest_movement overrides); an edge with a standing Fortress against the army is closed until it is reduced, the way round by another edge stays open; river crossing costs extra.
++ *  `breach` = {cost, foe(country)}: a search that may also break through the fortresses of `foe`, at `cost` each. */
++export function stepAllowed(ctx, a, b, army, lanes, sail, breach) {          // `lanes`, `sail`: a search passes its lane index and its one `canSail` answer
+   const P = ctx.state.world.provinces; if (!P[a] || !P[b]) return false
+   if (landBlocked(ctx, P[a]) || landBlocked(ctx, P[b])) return false
+   if (isLane(ctx, a, b, lanes)) return army && (sail ? sail() : canSail(ctx, army)) ? { cost: 1 } : false        // a lane is one quick hop, for an army its Country can ship
+   if (!edgePassable(a, b, ctx.state.world.edges, p => P[p].terrain)) return false
+   if (P[b].forestation >= ctx.T('war.forest.block') && !hasTrait(army, 'forest_movement')) return false
+-  const e = ctx.state.world.edges[edgeKey(a, b)]; if (fortAgainst(ctx, army?.owner ?? null, a, b) && blockadeType(ctx, a, b) === 'hard') return false
+-  return { cost: e?.type === 'river' && !e.bridge ? ctx.T('war.river.cost') : 1 } }
++  const e = ctx.state.world.edges[edgeKey(a, b)], fort = fortAgainst(ctx, army?.owner ?? null, a, b); if (fort && !breach?.foe(fortController(fort, P, ctx.state.war.occupations))) return false
++  return { cost: (e?.type === 'river' && !e.bridge ? ctx.T('war.river.cost') : 1) + (fort ? breach.cost : 0) } }
+ /** Binary heap of [distance, province], nearest first, ties by id. */
+ const before = (x, y) => x[0] < y[0] || (x[0] === y[0] && x[1] < y[1])
+ function push(h, item) { let i = h.length; h.push(item)
+@@ -25,12 +26,12 @@ function pop(h) { const top = h[0], last = h.pop(); if (!h.length) return top
+   for (;;) { let c = 2 * i + 1; if (c >= h.length) break; if (c + 1 < h.length && before(h[c + 1], h[c])) c++; if (!before(h[c], last)) break; h[i] = h[c]; i = c }
+   h[i] = last; return top }
+ /** Dijkstra over passable edges from `from`; stops once `to` is settled, or covers everything reachable when `to` is null. */
+-function search(ctx, from, army, to) {
++function search(ctx, from, army, to, breach) {
+   const dist = { [from]: 0 }, prev = {}, open = [[0, from]], seen = new Set(), lanes = laneIndex(ctx)
+   let can; const sail = () => (can ??= canSail(ctx, army))
+   while (open.length) { const cur = pop(open)[1]; if (seen.has(cur)) continue; seen.add(cur); if (cur === to) break
+     const near = ctx.derive.worldmap.neighbors(cur), over = lanes.has(cur) ? [...near, ...lanesFrom(ctx, cur, lanes)] : near
+-    for (const n of over) { const s = stepAllowed(ctx, cur, n, army, lanes, sail); if (!s) continue; const d = dist[cur] + s.cost
++    for (const n of over) { const s = stepAllowed(ctx, cur, n, army, lanes, sail, breach); if (!s) continue; const d = dist[cur] + s.cost
+       if (dist[n] === undefined || d < dist[n]) { dist[n] = d; prev[n] = cur; push(open, [d, n]) } } }
+   return { dist, prev } }
+ export function findPath(ctx, from, to, army) {                         // returns provinces after `from`
+@@ -45,6 +46,12 @@ export function pathLengths(ctx, from, army) {
+     const chain = []; let c = to; while (!hops.has(c)) { chain.push(c); c = prev[c] }
+     for (let n = hops.get(c), i = chain.length - 1; i >= 0; i--) hops.set(chain[i], ++n)
+     return hops.get(to) } }
++/** The cheapest way from the army to any of `targets` when it may break fortresses of `breach.foe` at `breach.cost` steps each: {to, dist, front}; `front` = the province before the first fortress on it (null = none in the way). null = no way at all. */
++export function breachRoute(ctx, army, targets, breach) {
++  const { dist, prev } = search(ctx, army.position, army, targets.length === 1 ? targets[0] : null, breach), to = targets.filter(p => dist[p] !== undefined).sort((a, b) => dist[a] - dist[b] || (a < b ? -1 : 1))[0]
++  if (to === undefined) return null
++  let front = null; for (let c = to; c !== army.position; c = prev[c]) if (fortAgainst(ctx, army.owner, prev[c], c)) front = prev[c]
++  return { to, dist: dist[to], front } }
+ export const bfsDistance = (ctx, from, isGoal, canEnter = () => true, next = c => ctx.derive.worldmap.neighbors(c)) => { const d = { [from]: 0 }, q = [from], P = ctx.state.world.provinces
+   while (q.length) { const c = q.shift(); if (isGoal(c)) return { province: c, distance: d[c] }
+     for (const n of next(c)) if (d[n] === undefined && !landBlocked(ctx, P[n]) && canEnter(n, c)) { d[n] = d[c] + 1; q.push(n) } }
+diff --git a/src/modules/war/plans.js b/src/modules/war/plans.js
+index a7a0648..504426c 100644
+--- a/src/modules/war/plans.js
++++ b/src/modules/war/plans.js
+@@ -1,6 +1,6 @@
+ // war/plans.js — Battle Plans (kb war__kb.md: Battle Plans; spec war__spec.md). The player assigns armies to a plan and the plan moves them; a manual move order comes first.
+ // `war.plans[id] = {id, owner, objective, target, setting, name?}`; membership is `army.plan`. All numbers are placeholders.
+-import { findPath, bfsDistance } from './graph.js'
++import { findPath, bfsDistance, breachRoute } from './graph.js'
+ import { atWar, armyStrength } from './step.js'
+ import { mergeInto, canJoin } from './formation.js'
+ export const OBJECTIVES = ['defend', 'defend_country', 'screen_plan', 'capture_province', 'capture_region', 'capture_country', 'eliminate']
+@@ -76,14 +76,19 @@ export function registerPlanActions(reg) {
+ const setStance = (ctx, army, stance) => { for (const u of army.units) if (W(ctx).units[u]) W(ctx).units[u].stance = stance }
+ /** An army leaving a plan stops where it is (unless it is on a manual order) and returns to Balanced. */
+ function release(ctx, ar) { setStance(ctx, ar, 'balanced'); if (!ar.manual) march(ctx, ar, null) }
+-/** Same effect as `orderMove`: a changed next step costs this turn's movement. `to` null or the current province = halt. */
++/** Same effect as `orderMove`: a changed next step costs this turn's movement. `to` null or the current province = halt. Returns false when there is no way there. */
+ function march(ctx, ar, to) {
+   if (!to || to === ar.position) { ar.path = []; ar.destination = null; delete ar.rerouteFrom; return }
+   if (ar.destination === to && ar.path?.length) return
+-  const path = findPath(ctx, ar.position, to, ar); if (!path) return
++  const path = findPath(ctx, ar.position, to, ar); if (!path) return false
+   const heading = ar.rerouteFrom ?? ar.path?.[0]; ar.destination = to; ar.path = path
+   if (heading !== undefined && path[0] !== heading) ar.rerouteFrom = heading; else delete ar.rerouteFrom }
+ 
++/** Fortresses close every way to `to`: the army goes before the nearest one and reduces it (step.js, `fortSieges`). */
++function breach(ctx, ar, to) {
++  const front = breachRoute(ctx, ar, [to], { cost: ctx.T('war.siege.turns'), foe: c => atWar(ctx, ar.owner, c) })?.front; if (!front) return
++  march(ctx, ar, front); if (ar.position === front) ar.breach = true }
++
+ const distance = (ctx, from, to) => bfsDistance(ctx, from, p => p === to)?.distance ?? Infinity
+ /** Nearest of `list` by one breadth-first search; an unreachable list falls back to its first id. */
+ const closest = (ctx, from, list) => { if (!list.length) return undefined; const set = new Set(list); return bfsDistance(ctx, from, p => set.has(p))?.province ?? ids(list)[0] }
+@@ -167,7 +172,7 @@ export function runBattlePlans(ctx) {
+     const goal = new Set(plan.objective.startsWith('capture') ? area(ctx, plan) : [])
+     for (const ar of all) setStance(ctx, ar, SETTINGS[plan.setting].stance)
+     const free = consolidate(ctx, plan, all.filter(a => !a.manual && !a.merge && !(W(ctx).sieges[a.position]?.besieger === a.owner && goal.has(a.position))))
+-    for (const [ar, to] of destinations(ctx, plan, free, all.filter(a => W(ctx).armies[a.id]), plans)) march(ctx, ar, to) } }
++    for (const [ar, to] of destinations(ctx, plan, free, all.filter(a => W(ctx).armies[a.id]), plans)) { delete ar.breach; if (march(ctx, ar, to) === false) breach(ctx, ar, to) } } }
+ 
+ /** Merge orders: any two armies of one order that share a province join (the weaker into the stronger); the rest keep marching to the meeting point. */
+ export function runMerges(ctx) {
+diff --git a/src/modules/war/readouts.js b/src/modules/war/readouts.js
+index 7dc7abf..a4d0295 100644
+--- a/src/modules/war/readouts.js
++++ b/src/modules/war/readouts.js
+@@ -1,7 +1,7 @@
+ import { controller } from './internal.js'
+ // war/readouts.js — derived readouts over existing state; nothing is stored (kb war__kb.md: Occupation and siege readouts, confirmed 2026-11-10, no rule change; spec war__spec.md).
+ // `occupationReadout` is NOT here: the occupation garrison claim and martial-law cost on occupied cells are not in code (the readout would show costs the game does not charge).
+-import { siegeStrength, fortressCount, atWar, armyStrength, besieges, siegePace, enemyArmies } from './step.js'
++import { siegeStrength, fortressCount, atWar, armyStrength, besieges, siegePace, enemyArmies, fortSieges } from './step.js'
+ import { garrisonStrength, garrisonCapacity } from './forts.js'
+ const W = ctx => ctx.state.war, sum = a => a.reduce((s, x) => s + x, 0)
+ const armiesAt = (ctx, p) => Object.values(W(ctx).armies).filter(a => a.position === p && armyStrength(ctx, a) > 0).sort((a, b) => (a.id < b.id ? -1 : 1))
+@@ -27,6 +27,14 @@ export function siegeForecast(ctx, army) {
+   const speed = (gain + sum(armiesAt(ctx, p).filter(a => a.owner === army.owner && a.id !== army.id).map(a => pace(a).gain))) / need
+   return { province: p, holder: controller(ctx, p), begun: Boolean(s), progress, speed, own: gain / need, turns: speed > 1e-6 ? Math.max(1, Math.ceil((1 - progress) / speed - 1e-9)) : null, cutOff, fight: enemyArmies(ctx, army, p).length > 0, leaving: Boolean(army.destination && army.destination !== p) } }
+ 
++/** Every siege under way: {[province]: {besieger, progress, speed, turns}}, as shares of a capture; `speed` is 0 when no army of the besieger is there or enemies must be beaten first. */
++export const siegesNow = ctx => Object.fromEntries(Object.entries(W(ctx).sieges).map(([p, s]) => { const camp = armiesAt(ctx, p).find(a => a.owner === s.besieger), f = camp ? siegeForecast(ctx, camp) : null, on = f && !f.fight && !f.leaving
++  return [p, { besieger: s.besieger, progress: Math.min(1, s.progress / ctx.T('war.siege.capture')), speed: on ? f.speed : 0, turns: on ? f.turns : null }] }))
++/** The fortresses an army is reducing: [{toward, progress, speed}], speed = of all armies of its Country at that border. */
++export function fortForecast(ctx, army) {
++  const need = ctx.T('war.siege.capture'), all = Object.values(W(ctx).armies).filter(a => a.owner === army.owner)
++  return fortSieges(ctx, army).map(({ fort, toward }) => ({ toward, progress: Math.min(1, (fort.progress ?? 0) / need), speed: sum(all.filter(a => a.position === army.position || a.position === toward).flatMap(a => fortSieges(ctx, a)).filter(x => x.fort === fort).map(x => x.gain)) / need })) }
++
+ // ---- Occupation garrison (soft, substitutable; kb war__kb.md Occupation garrison, settled 2026-11-02) and the occupation readout. Alpha forms are (spec decision), awaiting OK.
+ // Demand = war.garrison.perPop x the province's population x (1 + the occupied cells' mean war-attributable grievance, presence-weighted: `warHarm` stands in for "Grievance: Occupation").
+ // Troops present = the occupier's armies standing in the province. The unmet share of the demand is paid in Control (troops and Control interchange): cost = `war.occ.control` x population x unmet share (OFF while the key is 0).
+diff --git a/src/modules/war/step.js b/src/modules/war/step.js
+index b690def..3798e63 100644
+--- a/src/modules/war/step.js
++++ b/src/modules/war/step.js
+@@ -3,7 +3,7 @@ import { runMerges } from './plans.js'
+ import { stepAllowed, findPath, bfsDistance } from './graph.js'
+ import { pushStanding } from '../nations/standing.js'
+ import { liberates } from './module.js'
+-import { fortsOf, blockadeType, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
++import { fortsOf, supplyInterdicted, garrisonStrength, setGarrison, garrisonUnit, maintainGarrisons, fortController, passesFort, hasAccess } from './forts.js'
+ import { acquireUpkeep, needOf, stocked, regionOf } from './logistics.js'
+ import { compel, detachmentScreen } from './screening.js'
+ import { tacticStats } from './tactics.js'
+@@ -47,7 +47,7 @@ function supply(ctx) {
+     const { friendly, source } = supplyNetwork(ctx, army), terrain = p => P(ctx)[p].terrain
+     const sail = canSail(ctx, army), over = p => (sail ? [...ctx.derive.worldmap.neighbors(p), ...lanesFrom(ctx, p, lanes)] : ctx.derive.worldmap.neighbors(p))      // supply crosses a sea lane in the same Ships
+     const canEnter = (p, from) => (friendly(p) || p === army.position) && (isLane(ctx, from, p, lanes) || edgePassable(from, p, ctx.state.world.edges, terrain))     // Rule 28: supply obeys the Mountain edge rule
+-      && !supplyInterdicted(ctx, army, from, p, friendly)                                              // and a soft Fortress interdicts it unless blockaded
++      && !supplyInterdicted(ctx, army, from, p, friendly)                                              // and a Fortress interdicts it unless blockaded
+     const units = army.units.map(id => W(ctx).units[id]), need = needOf(ctx, units)
+     const src = bfsDistance(ctx, army.position, p => source(p) && stocked(ctx, p, need), canEnter, over) ?? bfsDistance(ctx, army.position, source, canEnter, over)     // a sufficient warehouse first
+     const d = src?.distance ?? 99
+@@ -114,14 +114,17 @@ export function siegePace(ctx, army, p) {
+   const cutOff = !ctx.derive.worldmap.neighbors(p).some(n => P(ctx)[n] && controller(ctx, n) === ctl && !enemyArmies(ctx, { owner: ctl }, n).length)   // defender supply
+   const def = defenceOf(ctx, p, garrison) * (cutOff ? tk(ctx, 'war.siege.cutOff') : 1), str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), ratio = Math.max(-0.5, Math.min(1, (str - def) / (str + def + 1e-9)))
+   return { garrison, cutOff, def, ratio, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * ratio } }      // ~`turns` turns when the besieger clearly dominates
+-/** A hard Fortress edge is reduced from the province in front of it by an army with a detachment on the `siege` tactic. */
+-function reduceForts(ctx, army) {
+-  if (!['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return
++/** The fortresses an army is reducing: those that close an edge of its province to it, held by an enemy, while a detachment is on the `siege` tactic or its Battle Plan finds no way round (`army.breach`).
++ *  -> [{fort, toward, gain}], `gain` = the progress of this turn out of `war.siege.capture`. */
++export function fortSieges(ctx, army) {
++  const out = []; if (!(army.plan && army.breach && !army.path?.length) && !['vanguard', 'center', 'rearguard'].some(d => tacticOf(army, d) === 'siege')) return out
+   for (const n of ctx.derive.worldmap.neighbors(army.position)) { const ctl = P(ctx)[n] && controller(ctx, n)
+-    const e = fortsOf(ctx.state.world.edges[edgeKey(army.position, n)]).find(f => !f.reduced && !passesFort(ctx, army.owner, f) && atWar(ctx, army.owner, fortController(f, P(ctx), W(ctx).occupations) ?? ctl)); if (!e || blockadeType(ctx, army.position, n) !== 'hard') continue
++    const e = fortsOf(ctx.state.world.edges[edgeKey(army.position, n)]).find(f => !f.reduced && !passesFort(ctx, army.owner, f) && atWar(ctx, army.owner, fortController(f, P(ctx), W(ctx).occupations) ?? ctl)); if (!e) continue
+     const str = ctx.T('war.siege.rate') * siegeStrength(ctx, army), def = defenceOf(ctx, n, garrisonStrength(ctx, n))
+-    e.progress = (e.progress ?? 0) + ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * (str / (str + def + 1e-9))
+-    if (e.progress >= ctx.T('war.siege.capture')) e.reduced = true } }
++    out.push({ fort: e, toward: n, gain: ctx.T('war.siege.capture') / ctx.T('war.siege.turns') * (str / (str + def + 1e-9)) }) }
++  return out }
++function reduceForts(ctx, army) {
++  for (const { fort, gain } of fortSieges(ctx, army)) { fort.progress = (fort.progress ?? 0) + gain; if (fort.progress >= ctx.T('war.siege.capture')) fort.reduced = true } }
+ /** Sally: the Garrison fights the besieger as a full unit. */
+ function sallies(ctx) {
+   for (const [p, s] of Object.entries(W(ctx).sieges)) { if (!s.sally) continue; delete s.sally
+diff --git a/src/ui/battleReport.js b/src/ui/battleReport.js
+index cb8643b..9b809d5 100644
+--- a/src/ui/battleReport.js
++++ b/src/ui/battleReport.js
+@@ -1,8 +1,8 @@
+ // ui/battleReport.js — the detailed report of one battle (ui__kb: Battle report screen): the detachments as squares on the field, a slider through the phases, and their figures in each. Opened from the crossed swords on the map and from the battle's message.
+ import { h, svg, table, badge, fmt } from './dom.js'
+ import { namer } from '../client/negotiationScreen.js'
+-import { battlePositions, PHASES } from '../client/battleField.js'
+-const W = 860, H = 330, count = x => Math.round(x).toLocaleString('en'), pct = x => `${Math.round(x * 100)}%`, OLD = { aggressive: 'seek_battle', defensive: 'hold' }, words = s => String(s ?? '').replaceAll('_', ' '), title = s => s[0].toUpperCase() + s.slice(1)
++import { battlePositions, troopSpots, PHASES } from '../client/battleField.js'
++const W = 860, H = 480, count = x => Math.round(x).toLocaleString('en'), pct = x => `${Math.round(x * 100)}%`, OLD = { aggressive: 'seek_battle', defensive: 'hold' }, words = s => String(s ?? '').replaceAll('_', ' '), title = s => s[0].toUpperCase() + s.slice(1)
+ 
+ /** The battles of the turn that has just passed; the map marks them for one turn. */
+ export const latestBattles = app => { const turn = app.client.snapshotMeta().turn; return (app.ui.report?.battles ?? []).filter(b => b.battle.turn === turn - 1) }
+@@ -19,23 +19,27 @@ export function openBattleReport(app, battles, at = 0) {
+   host.replaceChildren(h('div', { class: 'sheet neg battle-sheet', id: 'battleReport' }, head, body, h('div', { class: 'neg-foot row' }, h('button', { id: 'battle-close', onclick: close }, 'Close'))))
+ 
+   function field() {
+-    const spots = battlePositions(b), most = Math.max(1, ...F.phases[0].A.concat(F.phases[0].B).map(x => x.men)), size = men => (men < 1 ? 14 : 26 + 48 * Math.sqrt(men / most)), arrows = svg('g'), marks = new Map(), squares = svg('g')
+-    for (const s of ['A', 'B']) for (const x of F[s]) { const box = svg('rect', { fill: color(s), stroke: '#fff', 'stroke-width': 2, rx: 3, ...(x.missed ? { 'stroke-dasharray': '4 3', 'fill-opacity': .45 } : {}) }), men = svg('text', { class: 'bt-men', 'text-anchor': 'middle', 'dominant-baseline': 'central' }), name = svg('text', { class: 'bt-name', 'text-anchor': 'middle' }, title(x.d)), back = svg('rect', { class: 'bt-back', height: 5 }), fill = svg('rect', { class: 'bt-fill', height: 5 }), tip = svg('title'), g = svg('g', { class: 'bt-unit', 'data-unit': `${s}:${x.d}` }, tip, box, men, name, back, fill)
+-      marks.set(s + x.d, { g, box, men, name, back, fill, tip }); squares.append(g) }
++    const box = { w: W, h: H, top: 24, foot: 34 }, places = battlePositions(b), most = Math.max(1, ...F.phases[0].A.concat(F.phases[0].B).flatMap(x => x.parts).map(x => x.men)), size = men => (men < 1 ? 10 : 16 + 18 * Math.sqrt(men / most)), arrows = svg('g'), marks = new Map(), groups = new Map(), frames = svg('g'), squares = svg('g')
++    for (const s of ['A', 'B']) for (const x of F[s]) { const frame = svg('rect', { class: 'bt-frame', rx: 6 }), label = svg('text', { class: 'bt-side', 'text-anchor': 'middle' }, title(x.d)), all = svg('title'); groups.set(s + x.d, { frame, label, all }); frames.append(svg('g', { class: 'bt-group', 'data-group': `${s}:${x.d}` }, all, frame, label))
++      for (const pool of Object.keys(x.pools)) { const box = svg('rect', { fill: color(s), stroke: '#fff', 'stroke-width': 2, rx: 3, ...(x.missed ? { 'stroke-dasharray': '4 3', 'fill-opacity': .45 } : {}) }), men = svg('text', { class: 'bt-men', 'text-anchor': 'middle', 'dominant-baseline': 'central' }), name = svg('text', { class: 'bt-name', 'text-anchor': 'middle' }, pool), back = svg('rect', { class: 'bt-back', height: 4 }), fill = svg('rect', { class: 'bt-fill', height: 4 }), tip = svg('title'), g = svg('g', { class: 'bt-unit', 'data-unit': `${s}:${x.d}:${pool}` }, tip, box, men, name, back, fill)
++        marks.set(`${s}${x.d}|${pool}`, { g, box, men, name, back, fill, tip }); squares.append(g) } }
+     const line = h('p', { id: 'battle-phase' }), rows = h('div', { id: 'battle-rows' }), range = h('input', { type: 'range', id: 'battle-slider', min: 0, max: F.phases.length - 1, step: 1, value: 0, 'aria-label': 'Phase of the battle' }), stops = F.phases.map((p, i) => h('button', { class: 'tab', onclick: () => show(i) }, PHASES[p.step]))
+-    const show = i => { const p = F.phases[i], r = b.rounds.find(x => x.step === p.step), at = (s, d) => { const q = spots[i][s][d]; return [q.x * W, q.y * (H - 60) + 26] }
++    const set = (el, o) => { for (const [k, v] of Object.entries(o)) el.setAttribute(k, v) }
++    const show = i => { const p = F.phases[i], r = b.rounds.find(x => x.step === p.step), spots = Object.fromEntries(['A', 'B'].flatMap(s => F[s].map(x => [s + x.d, troopSpots(places[i][s][x.d], Object.keys(x.pools), s, box)])))
+       range.value = i; stops.forEach((e, k) => { e.className = k === i ? 'tab on' : 'tab' })
+-      const list = ['A', 'B'].flatMap(s => F[s].map(x => ({ s, ...x, ...p[s].find(y => y.d === x.d) })))
+-      for (const x of list) { const m = marks.get(x.s + x.d), z = size(x.men), [cx, cy] = at(x.s, x.d); m.g.style.transform = `translate(${cx}px, ${cy}px)`; const set = (el, o) => { for (const [k, v] of Object.entries(o)) el.setAttribute(k, v) }
+-        set(m.box, { x: -z / 2, y: -z / 2, width: z, height: z }); m.men.textContent = count(x.men); set(m.name, { y: z / 2 + 20 }); set(m.back, { x: -z / 2, y: z / 2 + 3, width: z }); set(m.fill, { x: -z / 2, y: z / 2 + 3, width: z * Math.max(0, Math.min(1, x.cohesion)) })
+-        m.tip.textContent = `${title(x.d)} of ${N(sides[x.s])}: ${count(x.men)} men, cohesion ${pct(x.cohesion)}, tactic ${words(OLD[x.tactic] ?? x.tactic)}` }
+-      arrows.replaceChildren(...list.filter(x => x.foe && x.dealt >= 0.5).map(x => { const [ax, ay] = at(x.s, x.d), [bx, by] = at(x.s === 'A' ? 'B' : 'A', x.foe), up = x.s === 'A' ? -9 : 9, dir = x.s === 'A' ? -1 : 1, tx = bx + dir * 30
+-        return svg('g', { stroke: color(x.s), fill: 'none', 'stroke-width': 3 }, svg('path', { d: `M${ax} ${ay + up}L${tx} ${by + up}` }), svg('path', { d: `M${tx + dir * 8} ${by + up - 6}L${tx} ${by + up}L${tx + dir * 8} ${by + up + 6}` })) }))
++      const list = ['A', 'B'].flatMap(s => F[s].flatMap(x => { const now = p[s].find(y => y.d === x.d), [fx, fy, fw, fh] = spots[s + x.d].frame, g = groups.get(s + x.d)
++        set(g.frame, { x: fx, y: fy, width: fw, height: fh }); set(g.label, { x: fx + fw / 2, y: fy + 11 }); g.all.textContent = `${title(x.d)} of ${N(sides[s])}: ${count(now.men)} men, cohesion ${pct(now.cohesion)}, tactic ${words(OLD[x.tactic] ?? x.tactic)}`
++        return now.parts.map(y => ({ s, d: x.d, tactic: x.tactic, missed: x.missed, start: x.pools[y.pool], ...y })) }))
++      for (const x of list) { const m = marks.get(`${x.s}${x.d}|${x.pool}`), z = size(x.men), [cx, cy] = spots[x.s + x.d].at[x.pool]; m.g.style.transform = `translate(${cx}px, ${cy}px)`
++        set(m.box, { x: -z / 2, y: -z / 2 - 6, width: z, height: z }); set(m.men, { y: -6 }); m.men.textContent = count(x.men); set(m.name, { y: 26 }); set(m.back, { x: -17, y: 12, width: 34 }); set(m.fill, { x: -17, y: 12, width: 34 * Math.max(0, Math.min(1, x.cohesion)) })
++        m.tip.textContent = `${x.pool}, ${title(x.d)} of ${N(sides[x.s])}: ${count(x.men)} men, cohesion ${pct(x.cohesion)}, tactic ${words(OLD[x.tactic] ?? x.tactic)}` }
++      arrows.replaceChildren(...list.filter(x => x.foe && x.dealt >= 0.5).map(x => { const [ax, ay] = spots[x.s + x.d].at[x.pool], [bx, by] = spots[(x.s === 'A' ? 'B' : 'A') + x.foe.d].at[x.foe.pool], up = x.s === 'A' ? -10 : -2, dir = x.s === 'A' ? -1 : 1, tx = bx + dir * 21
++        return svg('g', { stroke: color(x.s), fill: 'none', 'stroke-width': 2.5 }, svg('path', { d: `M${ax} ${ay + up}L${tx} ${by + up}` }), svg('path', { d: `M${tx + dir * 7} ${by + up - 5}L${tx} ${by + up}L${tx + dir * 7} ${by + up + 5}` })) }))
+       line.textContent = p.step === 'deployment' ? 'The armies as they met. The gaps inside an army are its real spread; a detachment too far behind misses the battle.' : `${title(r?.actions ?? '')}. Losses in this phase: ${N(sides.A)} ${count(r?.casualties_A ?? 0)}, ${N(sides.B)} ${count(r?.casualties_B ?? 0)}.`
+-      rows.replaceChildren(table([{ key: 's', label: 'side', render: x => N(sides[x.s]) }, { key: 'd', label: 'detachment', render: x => title(x.d) }, { key: 'pools', label: 'troops at the start', sort: x => Object.keys(x.pools).join(), render: x => Object.entries(x.pools).map(([k, n]) => `${k} ${count(n)}`).join(', ') },
++      rows.replaceChildren(table([{ key: 's', label: 'side', render: x => N(sides[x.s]) }, { key: 'd', label: 'detachment', render: x => title(x.d) }, { key: 'pool', label: 'troops at the start', render: x => `${x.pool} ${count(x.start)}` },
+         { key: 'men', label: 'men', num: true, render: x => count(x.men) }, { key: 'cohesion', label: 'cohesion', num: true, render: x => pct(x.cohesion) }, { key: 'strength', label: 'strength', num: true, render: x => count(x.strength) }, { key: 'dealt', label: 'damage delivered', num: true, render: x => (x.dealt > 0 ? `${fmt(x.dealt, 1)} men` : '\u2014') }, { key: 'lost', label: 'men lost', num: true, render: x => (x.lost > 0 ? fmt(x.lost, 1) : '\u2014') },
+-        { key: 'tactic', label: 'tactic', render: x => words(OLD[x.tactic] ?? x.tactic) }, { key: 'stance', label: 'stance', render: x => words(x.stance) }, { key: 'note', label: '', render: x => (x.missed ? badge('missed the battle', 'warn') : x.charge ? badge('charged', 'ok') : '') }], list, { id: 'battle' })) }
++        { key: 'tactic', label: 'tactic', render: x => words(OLD[x.tactic] ?? x.tactic) }, { key: 'stance', label: 'stance', render: x => words(x.stance) }, { key: 'note', label: '', render: x => (x.missed ? badge('missed the battle', 'warn') : x.charge ? badge('charged', 'ok') : '') }], list, { id: 'battle', page: 30 })) }
+     range.oninput = () => show(+range.value)
+-    const pic = svg('svg', { id: 'battle-field', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Detachments on the field' }, svg('line', { x1: W / 2, x2: W / 2, y1: 0, y2: H, class: 'bt-mid' }), svg('text', { x: 8, y: H - 8, class: 'bt-side' }, side('A')), svg('text', { x: W - 8, y: H - 8, class: 'bt-side', 'text-anchor': 'end' }, side('B')), arrows, squares)
++    const pic = svg('svg', { id: 'battle-field', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Detachments on the field' }, svg('line', { x1: W / 2, x2: W / 2, y1: 0, y2: H, class: 'bt-mid' }), svg('text', { x: 8, y: H - 8, class: 'bt-side' }, side('A')), svg('text', { x: W - 8, y: H - 8, class: 'bt-side', 'text-anchor': 'end' }, side('B')), frames, arrows, squares)
+     show(0)
+-    return [pic, h('div', { class: 'battle-time' }, range, h('div', { class: 'tabs' }, stops)), line, rows, h('p', { class: 'muted' }, 'Each square is a detachment, its size the men in it, the bar under it their cohesion. An arrow points at the enemy it hit hardest. Between the phases the places are drawn from who fought whom.')] } }
++    return [pic, h('div', { class: 'battle-time' }, range, h('div', { class: 'tabs' }, stops)), line, rows, h('p', { class: 'muted' }, 'Each frame is a detachment, each square one type of troops in it, its size their men, the bar under it their cohesion. An arrow points at the enemy it hit hardest. Between the phases the places are drawn from who fought whom.')] } }
+diff --git a/src/ui/maptip.js b/src/ui/maptip.js
+index 9af46ff..0ab1e55 100644
+--- a/src/ui/maptip.js
++++ b/src/ui/maptip.js
+@@ -3,17 +3,19 @@ import { h, fmt, badge } from './dom.js'
+ import { namer } from '../client/negotiationScreen.js'
+ import { beliefPct } from '../client/foreignActs.js'
+ import { STATE } from './views/world.js'
++import { siegeBar, siegeColor } from './siegeBar.js'
+ const pct = x => `${Math.round((x ?? 0) * 100)}%`, count = x => Math.round(x).toLocaleString('en'), signed = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}%`
+ 
+-/** The siege an army lays or would lay (`siegeForecast`), as [label, value] pairs; none outside a hostile province. */
+-export function siegeLines(s) {
++/** The siege an army lays or would lay (`siegeForecast`) and the fortresses it is reducing (`fortForecast`), as [label, value] pairs. `color` = of the army's Country. */
++export const siegeLines = (s, forts, color) => [...provinceSiege(s, color), ...(forts ?? []).map(f => [`Fortress toward ${f.toward}`, siegeBar(f, color)])]
++function provinceSiege(s, color) {
+   if (!s) return []
+   const share = x => `${x < 0 ? '−' : ''}${+Math.abs(x * 100).toFixed(1)}%`, plus = x => `${x > 0 ? '+' : ''}${share(x)}`
+-  return [['Siege progress', share(s.progress)], ['Siege speed', `${plus(s.speed)} a turn${Math.abs(s.speed - s.own) > 1e-6 ? ` (this army ${plus(s.own)})` : ''}, ${s.turns ? `captured in about ${s.turns} ${s.turns === 1 ? 'turn' : 'turns'}` : 'the garrison holds'}`],
++  return [['Siege progress', siegeBar({ progress: s.progress, speed: s.fight || s.leaving ? 0 : s.speed }, color)], ['Siege speed', `${plus(s.speed)} a turn${Math.abs(s.speed - s.own) > 1e-6 ? ` (this army ${plus(s.own)})` : ''}, ${s.turns ? `captured in about ${s.turns} ${s.turns === 1 ? 'turn' : 'turns'}` : 'the garrison holds'}`],
+     ...(s.fight ? [['Siege waits', 'enemy armies here must be beaten first']] : s.leaving ? [['Estimate', 'if the army stayed; it has orders to march on']] : !s.begun ? [['Estimate', 'the siege begins this turn']] : []), ...(s.cutOff ? [['Garrison', 'cut off, half its defence']] : [])] }
+ 
+ /** The tooltip of one map: `show(hit, x, y)` at a point of the window, `hide()`. `hit` = `hitAt`'s answer. The figures are asked for at the first hover, so a map nobody points at costs nothing. */
+-export function mapTip(app, map, armies, lens, battles = []) {
++export function mapTip(app, map, armies, lens, battles = [], sieges = {}) {
+   const el = h('div', { id: 'maptip', role: 'tooltip', hidden: true }), me = app.me(), N = namer(app.client.state)
+   let facts = null, key = null, at = [0, 0]
+   const load = () => (facts ??= Promise.all([app.q('relationStates', { country: me }), app.q('world', { country: me }), app.q('mapForts')]).then(([states, w, forts]) => ({ states, views: Object.fromEntries(w.others.map(o => [o.id, beliefPct(o.reputationOfMe)])), forts })))
+@@ -22,16 +24,16 @@ export function mapTip(app, map, armies, lens, battles = []) {
+   const nation = (id, f) => { if (!id) return h('b', null, 'Unclaimed land'); if (id === me) return [h('b', null, N(id)), ' · your country']
+     const [word, tone] = STATE[f.states[id]] ?? ['Neutral', 'muted'], v = f.views[id]
+     return [h('b', null, map.countries[id] ? N(id) : 'Rebels'), map.countries[id] ? [' · ', badge(word, tone), v != null ? line('Opinion of you', signed(v)) : null] : null] }
+-  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null, siegeLines(a.siege).map(([k, v]) => line(k, v)))
++  const army = (a, f) => h('div', { class: 'tip-part' }, h('div', null, `Army ${a.id}`), h('div', null, nation(a.owner, f)), line('Men', count(a.men)), line('Cohesion', pct(a.cohesion)), line('Supply', pct(a.supply)), a.owner === me && a.destination ? line('Marches to', a.destination) : null, siegeLines(a.siege, a.forts, siegeColor(map.countries, a.owner)).map(([k, v]) => line(k, v)))
+   const fort = ([a, b], f) => { const all = f.forts.filter(x => x.edges.some(e => e[0] === a && e[1] === b)); return all.length ? all.map(r => h('div', { class: 'tip-part' }, fortress(r, f))) : null }
+   const fortress = (r, f) => { const built = r.builders.filter(x => !r.holders.includes(x))
+     return [h('div', null, 'Fortress'), r.holders.map(x => h('div', null, nation(x, f))), built.length ? line('Built by', built.map(N).join(', ')) : null, line('Strength', `${fmt(r.strength, 1)} of ${fmt(r.capacity, 1)}`), r.men ? line('Garrison', `${count(r.men)} men`) : null,
+-      line('Blocks', r.type.includes('hard') ? 'armies and supply' : 'supply'), r.state === 'standing' ? null : line('State', r.state)] }
++      line('Blocks', 'armies and supply'), r.progress > 0 ? line('Siege progress', pct(r.progress)) : null, r.state === 'standing' ? null : line('State', r.state)] }
+   const battle = p => battles.filter(b => b.battle.province === p).map(b => h('div', { class: 'tip-part' }, h('b', null, 'Battle'), h('div', null, `${N(b.battle.sides[b.winner])} won against ${N(b.battle.sides[b.winner === 'A' ? 'B' : 'A'])}`), line('Losses', `${count(b.total_casualties_A + b.total_casualties_B)} men`), h('div', { class: 'muted' }, 'Click for the battle report')))
+   const land = (id, f) => { const p = map.provinces[id]; if (!p) return null
+     if (p.terrain === 'Sea') return h('div', null, p.waterBody === 'lake' ? 'Lake' : 'Sea')
+     const occ = map.occupations[id]?.occupier, v = lens?.values?.[id]
+-    return [h('div', null, nation(p.owner, f)), h('div', { class: 'muted' }, [id, map.regions[id], p.terrain].filter(Boolean).join(' · ')), occ && occ !== p.owner ? line('Occupied by', N(occ)) : null, map.sieges[id] ? h('div', null, 'Under siege') : null,
++    return [h('div', null, nation(p.owner, f)), h('div', { class: 'muted' }, [id, map.regions[id], p.terrain].filter(Boolean).join(' · ')), occ && occ !== p.owner ? line('Occupied by', N(occ)) : null, sieges[id] ? [h('div', null, 'Under siege'), line('Siege progress', siegeBar(sieges[id], siegeColor(map.countries, sieges[id].besieger)))] : null,
+       lens && lens.lens !== 'diplomacy' && v != null ? line(lens.param ?? lens.lens[0].toUpperCase() + lens.lens.slice(1), typeof v === 'number' ? fmt(v, 1) : v) : null] }
+   const place = () => { const [x, y] = at, w = el.offsetWidth, t = el.offsetHeight; el.style.left = `${Math.max(4, x + 16 + w > innerWidth ? x - w - 12 : x + 16)}px`; el.style.top = `${Math.max(4, y + 16 + t > innerHeight ? y - t - 12 : y + 16)}px` }
+   const hide = () => { key = null; el.hidden = true }
+diff --git a/src/ui/siegeBar.js b/src/ui/siegeBar.js
+new file mode 100644
+index 0000000..9296a35
+--- /dev/null
++++ b/src/ui/siegeBar.js
+@@ -0,0 +1,11 @@
++// ui/siegeBar.js — how far a siege has come (ui__kb: Occupation and Siege Display): filled = now, pale = after the next turn at today's speed, both in the besieger's colour. What the next turn takes away is striped.
++import { h } from './dom.js'
++const clamp = x => Math.min(1, Math.max(0, x)), share = x => `${+(x * 100).toFixed(1)}%`
++export const siegeColor = (countries, id) => countries[id]?.color ?? '#777'
++/** `s` = {progress, speed} in shares of a capture -> [now, after the next turn]. */
++export const siegeSpan = s => [clamp(s.progress), clamp(s.progress + s.speed)]
++export function siegeBar(s, color) { const [now, next] = siegeSpan(s), part = (cls, from, to) => h('i', { class: `fill ${cls}`, style: { left: `${from * 100}%`, width: `${(to - from) * 100}%`, background: color } })
++  return h('span', { class: 'siege' }, h('span', { class: 'bar siege-bar', title: `${share(now)} now, ${share(next)} after the next turn` }, part('now', 0, now), next > now ? part('next', now, next) : next < now ? h('i', { class: 'fill lost', style: { left: `${next * 100}%`, width: `${(now - next) * 100}%` } }) : null), ` ${share(now)}`) }
++/** The same bar on the canvas of the main map, `w` wide around (x, y). */
++export function drawSiegeBar(ctx, x, y, w, s, color) { const [now, next] = siegeSpan(s), t = w * .2, l = x - w / 2, top = y - t / 2
++  ctx.save(); ctx.fillStyle = '#222'; ctx.fillRect(l, top, w, t); ctx.fillStyle = color; ctx.globalAlpha = .45; ctx.fillRect(l, top, w * Math.max(now, next), t); ctx.globalAlpha = 1; ctx.fillRect(l, top, w * Math.min(now, next), t); ctx.strokeStyle = '#fff'; ctx.lineWidth = t * .2; ctx.strokeRect(l, top, w, t); ctx.restore() }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index abcd75c..565990f 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -115,11 +115,12 @@ dialog.veto-win{width:min(760px,94vw);max-height:86vh;overflow:auto;background:v
+ .law-name{cursor:pointer}.law-name:hover{text-decoration:underline}.law-group h4{margin:8px 0 2px}.law-share{white-space:nowrap}.law-share .bf-slide input[type=range]{width:110px}.law-share .bf-num{width:62px}.law-all{margin:6px 0}
+ .deb-persuasion{border-top:4px solid var(--accent);border-bottom:4px solid var(--accent);margin-top:12px;padding:4px 0 6px}.deb-persuasion h4{margin:4px 0}.deb-persuasion .deb-measure{border-width:3px;border-left-width:8px}
+ #goods-measures button:disabled{opacity:.45;cursor:not-allowed}
++.siege-bar{width:110px;height:10px} .siege-bar .fill{border-radius:0} .siege-bar .next{opacity:.4} .siege-bar .lost{background:repeating-linear-gradient(135deg,#fff9 0 3px,transparent 3px 6px)}
+ /* Build workshops */
+ #draft .sheet#workshops{width:min(1240px,96vw)}#workshops .neg-body{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}#workshops th,#workshops td{white-space:normal;vertical-align:top}#workshops .neg-body>div:first-child td:nth-child(3){min-width:120px}
+ .badge.council{background:color-mix(in srgb,#2f6fd0 35%,transparent)} .badge.assembly{background:color-mix(in srgb,#8a4fc4 35%,transparent)} a.link.council{color:color-mix(in srgb,#2f6fd0 75%,var(--fg))} a.link.assembly{color:color-mix(in srgb,#8a4fc4 75%,var(--fg))}
+ #modal .sheet.battle-sheet{width:min(1000px,96vw)}#battle-field{width:100%;height:auto;display:block;background:color-mix(in srgb,var(--ok) 12%,var(--bg));border:1px solid var(--line);border-radius:6px}#battle-field .bt-mid{stroke:var(--line);stroke-dasharray:6 6}
+-#battle-field .bt-unit{transition:transform .35s}#battle-field .bt-men{fill:#fff;font-weight:700;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:2.5px}#battle-field .bt-name,#battle-field .bt-side{fill:var(--fg);font-size:12px}#battle-field .bt-side{font-weight:600}#battle-field .bt-back{fill:var(--line)}#battle-field .bt-fill{fill:var(--ok)}
++#battle-field .bt-unit,#battle-field .bt-group{transition:transform .35s}#battle-field .bt-frame{fill:none;stroke:var(--fg);stroke-opacity:.35;stroke-dasharray:5 4}#battle-field .bt-men{fill:#fff;font-weight:700;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:2.5px}#battle-field .bt-name,#battle-field .bt-side{fill:var(--fg);font-size:12px}#battle-field .bt-side{font-weight:600}#battle-field .bt-back{fill:var(--line)}#battle-field .bt-fill{fill:var(--ok)}
+ .battle-time input{width:100%}.battle-time .tabs{justify-content:space-between}#battle-rows{overflow-x:auto}
+ /* Open negotiations: countries in columns by tie */
+ .tie-columns { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; overflow: auto }
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index d0e21fa..e6dd70a 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -8,6 +8,7 @@ import { tradeMapCard, tradeShown } from './trade.js'
+ import { talkButton, warWith } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
+ import { siegeLines } from '../maptip.js'
++import { siegeBar, siegeColor } from '../siegeBar.js'
+ import { belief } from './world.js'
+ import { treatyText, CAUSE } from '../../client/termWords.js'
+ import { namer } from '../../client/negotiationScreen.js'
+@@ -30,7 +31,7 @@ export async function dockContent(app, sel) {
+   const dbg = app.ui.debug
+   if (sel.kind === 'region') return regionCard(app, sel.id)
+   if (sel.kind === 'province') { const c = await app.q('provinceCard', { id: sel.id })
+-    return card(`Province ${c.id}`, kv({ ...(c.siege ? { Siege: Object.entries(c.siege).map(([k, v]) => `${k} ${typeof v === 'number' ? +v.toFixed(2) : v}`).join(' · ') } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', 'data-place': c.region ? `region:${c.region}` : null, onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner && h('span', { 'data-place': `country:${c.owner}` }, c.owner), Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
++    return card(`Province ${c.id}`, kv({ ...(c.siege ? { 'Under siege': h('span', { 'data-place': `country:${c.siege.besieger}` }, namer(app.client.state)(c.siege.besieger)), 'Siege progress': siegeBar(c.siege, siegeColor(app.client.state.countries, c.siege.besieger)) } : {}), Terrain: `${c.terrain} · forest ${c.forestation}%`, Habitability: c.habitability, Water: c.waterSource, Region: h('a', { class: 'link', 'data-place': c.region ? `region:${c.region}` : null, onclick: () => select('region', c.region) }, c.region), Population: c.population, Owner: c.owner && h('span', { 'data-place': `country:${c.owner}` }, c.owner), Controller: c.controller, Forts: c.forts.length ? c.forts.map(f => `toward ${f.toward}${f.reduced ? ' (reduced)' : ''}`).join(', ') : 'none', Roads: c.infrastructure, Commerce: c.tradeInfrastructure }),
+       h('h4', null, 'Stock'), h('div', { class: 'chips' }, Object.entries(c.stock).map(([g, v]) => h('span', { class: 'chip', 'data-place': `good:${g}` }, `${g} ${v}`))), h('h4', null, 'Nation presence'), h('div', { class: 'chips' }, Object.entries(c.presence).map(([n, v]) => h('span', { class: 'chip', 'data-place': `nation:${n}` }, `${n} ${v}`))),
+       h('h4', null, 'Cells in this Region'), h('div', { class: 'col' }, c.cells.map(k => h('a', { class: 'link', onclick: () => select('cell', k) }, k))),
+       c.armies.length ? [h('h4', null, 'Armies here'), c.armies.map(id => h('a', { class: 'link', 'data-place': `army:${id}`, onclick: () => select('army', id) }, id))] : null,
+@@ -58,6 +59,6 @@ export async function dockContent(app, sel) {
+       trade ? tradeSection(trade) : null,
+       h('div', { class: 'row' }, talkButton(sel.id), h('button', { onclick: () => openActs(sel.id) }, 'Unilateral act\u2026'), warWith(sel.id) ? null : h('button', { class: 'no', onclick: () => openDraft('declareWar', { target: sel.id }) }, 'Declare war')), explore(p), rawView(p, dbg)) }
+   if (sel.kind === 'army') { const m = await app.q('military', { country: app.me() }), a = m.armies.find(x => x.id === sel.id)
+-    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege)) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
++    return card(`Army ${sel.id}`, a ? [kv({ Owner: a.owner, Position: a.position, Destination: a.destination ?? '—', Men: a.men, Cohesion: bar(a.cohesion), Supply: bar(a.supply), Tactic: a.tactics ? ['vanguard', 'center', 'rearguard'].map(d => `${d} ${a.tactics[d] ?? a.tactic}`).join(', ') : a.tactic, ...Object.fromEntries(siegeLines(a.siege, a.forts, siegeColor(app.client.state.countries, a.owner))) }), h('div', { class: 'chips' }, Object.entries(a.composition).map(([p, n]) => h('span', { class: 'chip' }, `${p} ${n}`))),
+       a.owner === app.me() ? h('div', { class: 'row' }, h('button', { onclick: () => openDraft('orderMove', { armyId: a.id }) }, 'Order move'), h('button', { onclick: () => openDraft('setTactic', { armyId: a.id }) }, 'Tactic'), h('button', { id: 'army-disband', title: 'Send the whole army home, levies and standing troops', onclick: () => openDraft('disbandArmy', { armyId: a.id }) }, 'Disband')) : null, rawView(a, dbg)] : h('p', { class: 'muted' }, 'gone')) }
+   return card('Details', h('p', { class: 'muted' }, 'nothing selected')) }
+diff --git a/src/ui/views/map.js b/src/ui/views/map.js
+index d0b08a7..e55c35c 100644
+--- a/src/ui/views/map.js
++++ b/src/ui/views/map.js
+@@ -8,6 +8,7 @@ import { latestBattles, openBattleReport } from '../battleReport.js'
+ import { splitPlace, provincesOfPlace } from '../../client/messages.js'
+ import { select, renderAll, openDraft } from '../app.js'
+ import { openContextMenu } from '../contextmenu.js'
++import { drawSiegeBar, siegeColor } from '../siegeBar.js'
+ import { fortController, fortsOf } from '../../modules/war/forts.js'
+ const DOUBLE_CLICK_MS = 400
+ export const LENSES = { Terrain: 'terrain', Owner: 'owner', Population: 'population', Subsistence: 'subsistence', Unrest: 'unrest', Grievance: 'grievance', Goods: 'goods', Roads: 'roads', Commerce: 'commerce', Claims: 'claims', Military: 'military', Cultural: 'cultural', Diplomacy: 'diplomacy' }
+@@ -25,7 +26,7 @@ export async function focusPlace(app, place) {
+   await renderAll(); return true }
+ export async function render(app) {
+   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
+-  const rules = app.rules, mil = await app.q('military', { country: app.me() })
++  const rules = app.rules, mil = await app.q('military', { country: app.me() }), sieges = await app.q('sieges')
+   const lensSel = h('select', { id: 'lens', onchange: async e => { u.lens = e.target.value; u.lensParam = u.lens === 'goods' ? 'Grain' : u.lens === 'grievance' ? 'subsistence' : null; await renderAll() } }, Object.entries(LENSES).map(([l, k]) => h('option', { value: k, selected: k === lensKey }, l)))
+   const paramSel = lensKey === 'goods' || lensKey === 'grievance' ? h('select', { id: 'lensparam', onchange: async e => { u.lensParam = e.target.value; await renderAll() } }, (lensKey === 'goods' ? rules.goods : rules.needs).map(g => h('option', { value: g, selected: g === u.lensParam }, g))) : null
+   const battles = latestBattles(app), fought = [...new Set(battles.map(b => b.battle.province))]; let shownScale = 1
+@@ -65,6 +66,7 @@ export async function render(app) {
+     drawBorders(ctx, k, shown)
+     drawEdges(ctx, g, Object.values(map.edges), k, e => map.countries[fortController(e, map.provinces, map.occupations)]?.color)
+     for (const r of routes) { ctx.beginPath(); for (const id of [r.from, ...r.path]) ctx.lineTo(...g.ctr(...id.slice(2).split(',').map(Number))); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * k; ctx.setLineDash([6 * k, 4 * k]); ctx.stroke(); ctx.setLineDash([]) }
++    for (const [p, s] of Object.entries(sieges)) { const [x, y] = at(p); if (shown(x, y)) drawSiegeBar(ctx, x, y + g.s * .62, g.s * 1.2, s, siegeColor(map.countries, s.besieger)) }
+     for (const p of fought) drawSwords(ctx, ...battleSpot(g, p), battleSize(g, scale))
+     if (hovered ?? focused) drawOutline(ctx, hovered ?? focused, k) }
+   const forts = Object.values(map.edges).filter(e => fortsOf(e).length && e.a && e.b).map(e => [e.a, e.b])
+@@ -113,7 +115,7 @@ export async function render(app) {
+   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
+   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))
+   const body = u.mapMode === 'Table' ? card('Provinces', table([{ key: 'id', label: 'province' }, { key: 'owner', label: 'owner' }, { key: 'terrain', label: 'terrain' }, { key: 'region', label: 'region' }, { key: 'population', label: 'pop', num: true }, ...(lens ? [{ key: 'value', label: lensKey, num: true, render: r => fmt(r.value, 1) }] : [])], provRows, { sortKey: 'population', onRow: async r => { await select('province', r.id); await renderAll() }, selected: r => u.selected?.id === r.id }))
+-    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens, battles), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my, fought); return x?.province && !map.provinces[x.province] ? null : x } })
++    : u.mapMode === 'Detail' ? card('Selected province', u.selected?.kind === 'province' ? h('p', null, 'See the docked panel for the full province card.') : h('p', { class: 'muted' }, 'Click a hex first.')) : mapViewport(u, g, draw, pick, context, brush, { tip: mapTip(app, map, mil.armies, lens, battles, sieges), outline, hit: (scale, mx, my) => { const x = hitAt(g, scale, hexes, mil.armies, forts, mx, my, fought); return x?.province && !map.provinces[x.province] ? null : x } })
+   return h('div', null, h('div', { class: 'row toolbar' }, 'Lens', lensSel, paramSel, modes), paintBar, legend, goodsRow, body)
+ }
+ /** The map in its own viewport: wheel zooms toward the cursor, drag pans, two fingers pinch; the view survives re-renders (app.ui.mapView). */
+diff --git a/src/ui/views/military.js b/src/ui/views/military.js
+index 10843df..c1c6977 100644
+--- a/src/ui/views/military.js
++++ b/src/ui/views/military.js
+@@ -20,7 +20,7 @@ export async function render(app) {
+   if (tab === 'Wars' || tab === 'Peace conferences') return h('div', null, head, await (tab === 'Wars' ? warTab : peaceTab)(app, app.me(), namer(app.client.state)))
+   if (tab === 'Plans') return h('div', null, head, await plansTab(app))
+   if (tab === 'Forts') { const rows = await app.q('forts', { country: app.me() })
+-    return h('div', null, head, card(`Forts (${rows.length}) · ${rows.reduce((s, r) => s + r.men, 0)} garrison men at your forts`, table([{ key: 'borders', label: 'borders' }, { key: 'region', label: 'Region' }, { key: 'controller', label: 'controlled by' }, { key: 'type', label: 'type' }, { key: 'state', label: 'state' }, num('men', 'upkeep (garrison men)'), num('strength', 'garrison strength'), num('capacity', 'full strength')], rows, { empty: 'No fortresses.' }),
++    return h('div', null, head, card(`Forts (${rows.length}) · ${rows.reduce((s, r) => s + r.men, 0)} garrison men at your forts`, table([{ key: 'borders', label: 'borders' }, { key: 'region', label: 'Region' }, { key: 'controller', label: 'controlled by' }, { key: 'state', label: 'state' }, num('men', 'upkeep (garrison men)'), num('strength', 'garrison strength'), num('capacity', 'full strength')], rows, { empty: 'No fortresses.' }),
+       h('p', { class: 'muted' }, 'A fortress costs no coin. A garrison is held by a province at war, so two forts of one province share it. Forts are built from Actions › Economy › Building.'))) }
+   if (tab === 'Strength') return h('div', null, head, card('Strength by army type', table([{ key: 'pool', label: 'type' }, num('men', 'men'), num('standing', 'standing'), num('levy', 'levy'), num('strength', 'strength'), { key: 'c', label: 'consumes per turn', render: r => cost(r.consumption) }], f.types, { empty: 'No troops.' })), card('Total resource consumption per turn', h('p', null, cost(f.total.consumption))))
+   return h('div', null, head, await mobilizationTab(f)) }
+diff --git a/tests/battle_field.test.js b/tests/battle_field.test.js
+index 57d633f..81421a7 100644
+--- a/tests/battle_field.test.js
++++ b/tests/battle_field.test.js
+@@ -3,7 +3,7 @@ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+ import { fight, battleReport } from '../src/modules/war/combat.js'
+-import { battlePositions } from '../src/client/battleField.js'
++import { battlePositions, troopSpots } from '../src/client/battleField.js'
+ import { hitAt, battleSpot } from '../src/ui/mapview.js'
+ import { geometry } from '../src/ui/hexmap.js'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+@@ -28,6 +28,13 @@ test('on the field: attacker left, defender right, closer in the melee, the beat
+   assert.equal(r.winner, 'A'); assert.ok(at[1].B.center.x < at[0].B.center.x); assert.ok(at[2].B.center.x < at[1].B.center.x); assert.ok(at[3].B.center.x > at[2].B.center.x)
+ })
+ 
++test('each type of troops inside a detachment has its own figures and place', () => {
++  const c = fake(); c.state.war.units.a3 = unit('a3', 'Bow', 40, 'vanguard'); const A = { id: 'A', owner: 'x', units: ['a1', 'a2', 'a3'] }, D = { id: 'D', owner: 'y', units: ['d1', 'd2'] }, F = battleReport(fight(c, A, D, 'p'), A, D, 'p', 4).field
++  assert.deepEqual(F.phases[0].A[0].parts.map(x => [x.pool, x.men]), [['Pike', 100], ['Bow', 40]])
++  for (const p of F.phases) for (const x of [...p.A, ...p.B]) for (const k of ['men', 'lost', 'dealt', 'strength']) assert.ok(Math.abs(sum(x.parts.map(y => y[k])) - x[k]) < 1e-6, k)
++  const field = { w: 860, h: 480, top: 24, foot: 34 }, pools = ['a', 'b', 'c', 'd', 'e', 'f', 'g'], far = troopSpots({ x: 0.04, y: 0.5 }, pools, 'A', field)
++  assert.equal(new Set(Object.values(far.at).map(String)).size, 7); assert.ok(far.frame[0] >= 0 && Object.values(far.at).every(([x]) => x > 0 && x < 430)); assert.ok(troopSpots({ x: 0.55, y: 0.5 }, ['a', 'b'], 'B', field).at.a[0] > 430) })
++
+ test('the mark of a battle is hit before the army beside it', () => {
+   const g = geometry({ w: 5, h: 5 }), [x, y] = battleSpot(g, 'p:2,2'), [cx, cy] = g.ctr(2, 2), armies = [{ position: 'p:2,2' }]
+   assert.deepEqual(hitAt(g, 1, [], armies, [], x, y, ['p:2,2']), { battle: 'p:2,2' }); assert.deepEqual(hitAt(g, 1, [], armies, [], cx, cy, ['p:2,2']), { armies })
+diff --git a/tests/war_forts_route.test.js b/tests/war_forts_route.test.js
+new file mode 100644
+index 0000000..fa0a707
+--- /dev/null
++++ b/tests/war_forts_route.test.js
+@@ -0,0 +1,41 @@
++// A fortress closes its own border only: marches go round it, and where nothing leads round, plans and AI Countries reduce it (war__kb: Fortress; ai_war__kb: Rule 17). Siege bar: client numbers.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { findPath, breachRoute } from '../src/modules/war/graph.js'
++import { fortSieges } from '../src/modules/war/step.js'
++import { runBattlePlans } from '../src/modules/war/plans.js'
++import { fortForecast, siegesNow } from '../src/modules/war/readouts.js'
++import { fortPlan } from '../src/modules/ai/aiForts.js'
++import { neighborIds, edgeKey } from '../src/modules/worldmap/hex.js'
++import { siegeSpan } from '../src/ui/siegeBar.js'
++// x holds the west (columns 0, 1), y the east (2, 3); three rows, one army of x in the middle of the border
++const ids = []; for (let x = 0; x < 4; x++) for (let y = 0; y < 3; y++) ids.push(`p:${x},${y}`)
++const T = { 'war.forest.block': 80, 'war.river.cost': 1.5, 'war.siege.turns': 8, 'war.siege.capture': 100, 'war.siege.rate': 1, 'war.siege.defRate': 1, 'war.garrison.perPop': 0.001 }
++const world = (forts, tactic = 'balanced') => { const near = p => neighborIds(p, 4, 3).filter(q => ids.includes(q)), owner = p => (+p[2] < 2 ? 'x' : 'y')
++  const edges = Object.fromEntries(forts.map(([a, b]) => [edgeKey(a, b), { a, b, fortress: true, owner: 'y', home: owner(a) === 'y' ? a : b }]))
++  return { T: k => T[k] ?? 0, ruleset: { tuning: {}, traversal: {}, pools: { Foot: { combat: { speed: 1, tags: ['melee'], upkeep: {} } } } }, derive: { worldmap: { neighbors: near, regionProvinces: () => ids } },
++    state: { meta: { turn: 1 }, countries: { x: {}, y: {} }, polity: { cells: {} }, world: { edges, provinces: Object.fromEntries(ids.map(p => [p, { owner: owner(p), terrain: 'Grassland', population: 1000, forestation: 0 }])), regionSnapshot: { assignment: {} } },
++      war: { wars: [{ a: 'x', b: 'y', active: true }], sieges: {}, occupations: {}, plans: {}, units: { u: { id: 'u', pool: 'Foot', n: 100, supply: 1, cohesion: 1 } }, armies: { a: { id: 'a', owner: 'x', position: 'p:1,1', units: ['u'], tactic } } } } } }
++const border = ids.filter(p => +p[2] === 1).flatMap(p => neighborIds(p, 4, 3).filter(q => +q[2] === 2 && ids.includes(q)).map(q => [p, q])), army = c => c.state.war.armies.a
++
++test('a march leaves by another edge of the same province; with every border closed there is no way', () => {
++  const c = world([['p:1,1', 'p:2,1']]), path = findPath(c, 'p:1,1', 'p:2,1', army(c)); assert.ok(path.length > 1, 'not straight over the fortress'); assert.equal(path.at(-1), 'p:2,1')
++  assert.equal(findPath(world([]), 'p:1,1', 'p:2,1', army(c)).length, 1); assert.equal(findPath(world(border), 'p:1,1', 'p:2,1', army(c)), null)
++  const way = breachRoute(world(border), army(c), ['p:3,1'], { cost: 8, foe: o => o === 'y' }); assert.equal(way.front, 'p:1,1'); assert.equal(breachRoute(world(border), army(c), ['p:3,1'], { cost: 8, foe: () => false }), null, 'a neutral fortress is not broken') })
++
++test('an AI army walks round one fortress and besieges a closed border', () => {
++  assert.equal(fortPlan(world([['p:1,1', 'p:2,1']]), army(world([])), ['y'], 'p:2,1'), null, 'the ordinary march goes round')
++  const c = world(border); assert.deepEqual(fortPlan(c, army(c), ['y'], 'p:2,1'), { siege: true, breach: true })
++  army(c).position = 'p:0,1'; const go = fortPlan(c, army(c), ['y'], 'p:2,1'); assert.equal(go.breach, true); assert.ok(go.to.startsWith('p:1,'), 'to a province before a fortress') })
++
++test('a Battle Plan with no way round reduces the fortress; any army does on the siege tactic, on open land too', () => {
++  const c = world(border), ar = army(c); assert.equal(fortSieges(c, ar).length, 0)
++  c.state.war.plans.b = { id: 'b', owner: 'x', objective: 'capture_province', target: 'p:2,1', setting: 'aggressive' }; ar.plan = 'b'; runBattlePlans(c)
++  assert.equal(ar.breach, true); const f = fortForecast(c, ar); assert.ok(f.length > 0 && f.every(x => x.speed > 0 && x.progress === 0))
++  for (const e of Object.values(c.state.world.edges)) e.reduced = true; runBattlePlans(c); assert.equal(ar.breach, undefined); assert.equal(ar.path[0], 'p:2,1')
++  const d = world(border, 'siege'); assert.ok(fortSieges(d, army(d)).length > 0) })
++
++test('the siege bar: now and after the next turn, never outside the bar', () => {
++  assert.deepEqual(siegeSpan({ progress: 0.5, speed: 0.25 }), [0.5, 0.75]); assert.deepEqual(siegeSpan({ progress: 0.9, speed: 0.25 }), [0.9, 1]); assert.deepEqual(siegeSpan({ progress: 0.1, speed: -0.25 }), [0.1, 0])
++  const c = world([]); c.state.war.sieges['p:2,1'] = { besieger: 'x', progress: 40, since: 0 }; assert.deepEqual(siegesNow(c)['p:2,1'], { besieger: 'x', progress: 0.4, speed: 0, turns: null }, 'nobody there')
++  army(c).position = 'p:2,1'; assert.ok(siegesNow(c)['p:2,1'].speed > 0) })
+diff --git a/tests/war_gaps.test.js b/tests/war_gaps.test.js
+index 219e54c..e4c9214 100644
+--- a/tests/war_gaps.test.js
++++ b/tests/war_gaps.test.js
+@@ -5,7 +5,7 @@ import { TACTIC_IDS, tacticStats } from '../src/modules/war/tactics.js'
+ import { ammoMult, estateMod } from '../src/modules/war/modifiers.js'
+ import { compel, chargePlan } from '../src/modules/war/screening.js'
+ import { armySpeed } from '../src/modules/war/positions.js'
+-import { blockadeType, garrisonUnit, garrisonStrength, maintainGarrisons } from '../src/modules/war/forts.js'
++import { garrisonUnit, garrisonStrength, maintainGarrisons } from '../src/modules/war/forts.js'
+ import { stepAllowed } from '../src/modules/war/graph.js'
+ import { acquireUpkeep } from '../src/modules/war/logistics.js'
+ const close = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m ?? ''} ${a} vs ${b}`)
+@@ -13,7 +13,7 @@ const pool = (tags, speed = 1) => ({ combat: { tags, speed, upkeep: { Bread: 0.1
+ const POOLS = { 'Shock Infantry': pool(['melee']), 'Pike Infantry': pool(['reach']), Cavalry: pool(['mounted'], 3), Skirmishers: pool(['ranged']) }
+ const T = { 'war.forest.block': 80, 'war.garrison.perPop': 0.001, 'war.river.cost': 1.5, 'req.opinionHit': 0.2 }
+ const unit = (id, p, n, o = {}) => ({ id, pool: p, n, cohesion: 1, originCell: 'none', detachment: 'vanguard', ...o })
+-const fake = (units = {}) => ({ ruleset: { pools: POOLS, tuning: {}, war: {} }, T: k => T[k] ?? 0,
++const fake = (units = {}) => ({ ruleset: { pools: POOLS, tuning: {}, war: {} }, T: k => T[k] ?? 0, derive: {},
+   state: { meta: { turn: 1 }, countries: {}, polity: { cells: {} }, war: { units, armies: {}, sieges: {}, occupations: {} },
+     world: { regionSnapshot: { assignment: { a: 'r', b: 'r' } }, provinces: { a: { population: 2000, terrain: 'Grassland' }, b: { population: 2000, terrain: 'Grassland' } }, edges: {} } } })
+ 
+@@ -35,11 +35,12 @@ test('charge: cavalry that beats the screen reaches the ranged unit; otherwise i
+   const lost = [unit('sk', 'Skirmishers', 100), unit('pike', 'Pike Infantry', 200)]; assert.equal(chargePlan(c, {}, own, {}, lost).size, 0); assert.equal(lost[0].id, 'pike')
+ })
+ 
+-test('fortress: river and forest forts block, open ones do not; a fort passes its owner', () => {
+-  const c = fake(); c.state.world.edges['a~b'] = { fortress: true, type: 'river' }
+-  assert.equal(blockadeType(c, 'a', 'b'), 'hard'); assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false)
++test('fortress: a standing fort closes its border on any land, a reduced one does not; it passes its owner', () => {
++  const c = fake(); c.state.world.edges['a~b'] = { fortress: true, type: 'river', owner: 'y' }
++  assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false)
+   c.state.world.edges['a~b'].owner = 'x'; assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
+-  c.state.world.edges['a~b'] = { fortress: true }; assert.equal(blockadeType(c, 'a', 'b'), 'soft'); assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
++  c.state.world.edges['a~b'] = { fortress: true, owner: 'y' }; assert.equal(stepAllowed(c, 'a', 'b', { owner: 'x' }), false, 'open land')
++  c.state.world.edges['a~b'].reduced = true; assert.ok(stepAllowed(c, 'a', 'b', { owner: 'x' }))
+ })
+ 
+ test('garrison: fights as a unit, keeps its losses, refills from the Region labour by priority', () => {

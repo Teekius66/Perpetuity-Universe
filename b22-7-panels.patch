@@ -1,0 +1,340 @@
+diff --git a/index.html b/index.html
+index e44560f..74b976b 100644
+--- a/index.html
++++ b/index.html
+@@ -5,11 +5,11 @@
+ <header id="top"><strong class="brand">Elental</strong><span id="scn" class="muted"></span><span>Turn <b id="turn">0</b></span>
+  <label>Country <select id="country"></select></label><nav id="workspaces"></nav><span id="top-actions"></span>
+  <label class="pick">Language <span id="language-box" translate="no"></span></label>
+- <label class="dbg"><input type="checkbox" id="debug"> Debug</label><button id="generate-localization" hidden>Generate localization</button><a class="muted" href="debug.html">raw shell</a>
++ <button id="generate-localization" hidden>Generate localization</button>
+  <span class="grow"></span><span id="status" class="muted"></span><button id="next-problem" disabled>Session</button><button id="run5">Run 5</button><button id="end" class="primary">End Turn</button></header>
+-<div id="scope" class="scopebar"></div>
+ <div id="body"><main id="main"></main><aside id="dock"></aside></div>
+ <footer id="tray"><div class="trayBar"><button id="traytoggle">Orders (0)</button><button id="ledgertoggle">Commitments</button></div><div id="trayBody"></div></footer>
++<div id="dev"><label class="dbg"><input type="checkbox" id="debug"> Debug</label><a class="muted" href="debug.html">raw shell</a></div>
+ <div id="draft"></div><div id="modal"></div>
+ <script type="module">import { boot } from './src/ui/app.js'; boot().catch(e => { document.getElementById('status').textContent = 'error: ' + e.message; console.error(e) })</script>
+ </body></html>
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index ce4377d..b09d86d 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -35,7 +35,7 @@ Designer. They hold on every screen where the player decides something (debates,
+ 
+ ### Shell (persistent across workspaces)
+ ```
+-Shell = { TopBar, NextProblem, ScopePicker, OrdersTray, CommitmentsLedger, MessageFeed, DockedDetailPanel }
++Shell = { TopBar, NextProblem, OrdersTray, CommitmentsLedger, MessageFeed, DockedDetailPanel }
+ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced vs committed),
+            Ledger balance + net flow, alert counts (live Questions; unobserved-state notice),
+            End Turn, RunTurns (slider 1–100 then ∞, default 5) }
+@@ -44,9 +44,11 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ // The Country chosen in the TopBar is the one the player governs (2026-12-28): the AI takes back the former one, and every Country while "observer" is chosen. Orders not yet carried out are dropped.
+ // The link can name the Country to start with (designer, 2026-12-29), in every scenario: `index.html?scenario=elental_balance&country=Alatyr`. Its name or its id, capitals do not matter; "observer" works too. Without it, or when the scenario has no such Country (a line in the top bar says so), the scenario's own choice stands.
+ ```
+-- **ScopePicker** is global: every workspace reads the current Scope.
++- **No filter panel at the top** (designer, 2026-12-29; replaces the global ScopePicker with its Nation, Estate and Region lists and the Back and Forward arrows). Windows choose their people with their own filters (Target groups). The Scope is still there and is set by clicking: a province or Region on the map, a row of the Region, Nation or Estate ledger, "Scope to Nation", "Scope to this cell". **Back to Empire** stands on top of the Details panel while anything is selected or the Scope is narrower than the Empire; Esc does the same.
+ - **OrdersTray** collects this turn's queued dial changes, commitments and
+   event drafts (planning is simultaneous; Actions pipeline). End Turn submits.
++  **It only shows them** (designer, 2026-12-29): nothing can be changed or taken back there. That is done where the order was given, if that screen offers it: talks, unilateral acts, debate packages, battle plans, an overruled decision.
++- **Debug and raw shell** stand in the bottom right corner of the screen, over the message box (designer, 2026-12-29).
+ - **CommitmentsLedger** (drawer) lists every standing commitment with the pool
+   it draws on; release or renew in place.
+ - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
+@@ -95,9 +97,8 @@ ScopeTree(country, SliceOrder) = nested groups of the actor-cell cube
+   colour = any intensive readout (grievance − compliance, Opinion-toward-
+   Government, ...). Click drills down; breadcrumbs go up.
+   **Size limit (2026-12-23)**: the tree shows only the **50 biggest cells** (by population) of the Country; a group with none of them is left out, and a group shown still reads the totals of all its cells.
+-- **Back / Forward** (2026-11-09): arrows beside the ScopePicker on every screen that can descend to smaller scopes (treemap, Estates, Laws, Regions rendering). They walk the scope history like a browser; breadcrumbs still go up. History is UI-local state.
+ - **Scope highlight on the map**: whatever the global Scope covers is highlighted — a Region scope outlines and brightens its provinces; a Nation / Estate scope shades provinces by that group's presence share; a cell scope highlights its Region. Out-of-scope provinces are dimmed.
+-- **Scope by clicking the map (2026-12-24)**: one left click on a province sets the scope to **that province**; a double left click (two clicks on it within 400 ms) sets the scope to the **Region** it belongs to; a **Back to Empire** button, always present beside the ScopePicker, returns to the whole Empire (also Esc). Province scope is a view scope: the province card, the highlight and the province-resolution readouts (goods stock, production, demand) read the province, while Internal Politics readouts and drafts read its Region (a province is never a politics key). On a foreign province the politics filter stays at the Empire.
++- **Scope by clicking the map (2026-12-24)**: one left click on a province sets the scope to **that province**; a double left click (two clicks on it within 400 ms) sets the scope to the **Region** it belongs to; a **Back to Empire** button on top of the Details panel returns to the whole Empire (also Esc). Province scope is a view scope: the province card, the highlight and the province-resolution readouts (goods stock, production, demand) read the province, while Internal Politics readouts and drafts read its Region (a province is never a politics key). On a foreign province the politics filter stays at the Empire.
+ - **Aggregation**: extensive readouts sum; intensive readouts are
+   Weight-weighted unless the readout declares otherwise. Every aggregate tile
+   also shows a **hottest-child marker** (worst child), because cells act and an
+@@ -201,6 +202,8 @@ Part of the Event Draft **gating panel**. For each covering Veto holder it lists
+ 
+ **As bars (2026-12-29, designer)**: the factors are shown as one bar per cell, green for those that keep it from using the Veto and red for what is missing (*Laws*, Reasons of a refusal). Shown for those who refuse. Built: the factors of the cell's own stance. Concessions, Opinion and the price of forcing are not in the bar; forcing has its price in the hint of its button.
+ 
++**Owner lens (designer, 2026-12-29)**: no list of Countries above the map; the tooltip names the owner.
++
+ **Diplomacy lens (2026-12-25)**: native resolution Country. Fill = that Country's opinion (Foreign Standing) of the player. Diagonal stripes = ties with the player: cooperation and alliance (green), sanction or embargo (red), dependency (orange; the direction is named in the tooltip and legend); several ties alternate their colours. The occupation cross-hatch stays distinct.
+ 
+ ### Grid (rendering)
+@@ -554,7 +557,7 @@ Designer. The interface can be shown in any language; the game brings the mechan
+ Language = 'English' | <name>            // English is the default and has no file
+ LanguageFile = localization/<name>.txt   // one line per text: <key>=<localization>; key = the English text
+ ```
+-- **Selector** in the top bar, left of the Debug checkbox: English and every language there is a file for. The choice is kept for the next visit (proposed).
++- **Selector** in the top bar, left of "Generate localization": English and every language there is a file for. The choice is kept for the next visit (proposed).
+ - **With Debug on** any language name can be typed there, or an existing one chosen; and the button **"Generate localization"** shows in the top bar (off for English).
+ - **Generate localization** creates the file of the chosen language or brings it up to date: every text of the interface (titles, buttons, tooltips, messages, reasons why something is not possible, names of goods, kinds of work, needs, land, laws and Estates, and the proper names below). A key that is not localized yet holds the English text. What is localized is never changed; an unlocalized key the game no longer has is taken out.
+ - **Values in a text** are written `{1}`, `{2}`: one key serves every number and name. They may be put in any order.
+@@ -613,7 +616,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 
+ 38. **One left click on a province scopes that province (2026-12-24)** (Scope).
+ 39. **A double left click scopes the Region of that province (2026-12-24).**
+-40. **A Back to Empire button is always present beside the ScopePicker (2026-12-24).**
++40. **A Back to Empire button stands on top of the Details panel whenever something is selected or the Scope is narrower than the Empire (2026-12-29; before, beside the ScopePicker).**
+ 41. **Fortresses are coloured as their current controller Country (2026-12-24).**
+ 42. **Building a fortress is offered with the other construction actions (Economy › Building), not among the military actions (2026-12-24).**
+ 43. **The Military workspace has a Forts tab: position, upkeep, garrison amount and strength (2026-12-24).**
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 8767610..06be6bb 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -22,8 +22,8 @@ Code: `ui/bundleForm.js` (diplomacy), `ui/views/measures.js` and `ui/pickers.js`
+ ### Shell (persistent across workspaces)
+ Code: `ui/app.js` (`boot`, `buildTop`, `run`, `showReport`, `renderTray`), `client/engineClient.js`
+ ```js
+-TopBar (code): scenario name, turn, Country selector (debug switcher for the player Country — not in kb), workspace buttons, Draft menu (FORM_GROUPS), Orders (n) toggle, Commitments toggle, End Turn (run 1), Run 5, Debug checkbox
+-OrdersTray: orders = client.orders; each row = actor + describeOrder + preview verdict badge (Veto: holders | gate domain: clear | invalid: reasons) + ✕; "Clear all"
++TopBar (code): scenario name, turn, Country selector, workspace buttons, language, Session, Run, End Turn (run 1)      #dev (index.html; fixed, bottom right, above #tray): #debug, link to debug.html
++OrdersTray: orders = client.orders; each row = actor + describeOrder + preview verdict badge (Veto: holders | gate domain: clear | invalid: reasons); read-only (2026-12-29)
+ CommitmentsLedger: readout `commitments(country)` → armies + standing commitments from state.commitments; only a propaganda commitment has a release button
+ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
+ ```
+@@ -49,10 +49,11 @@ World: Countries | Relations | Treaties | Negotiations | War
+ - **(target)**: Nations tab readout `nations(country)` — presence by Region, core strength, Sympathy, titular status, Preference baseline vs current, Nation-level Rights/Duties summary — needs `derive.nations` (`nations__spec.md`, target).
+ 
+ ### Scope (one syntax, shared with Rights/Duties/Control/Requisition)
+-Code: `ui/scope.js` (`scopeOf`, `scopeLabel`, `matchesFilter`, `SLICE_ORDERS`), `ui/app.js` (`renderScopePicker`), `client/readouts.js` (`scopeTree`)
++Code: `ui/scope.js` (`scopeOf`, `scopeLabel`, `matchesFilter`, `SLICE_ORDERS`), `client/readouts.js` (`scopeTree`)
++- **2026-12-29, round 22**: no scope bar and no scope history. `app.ui.filter` is set by clicks only (map, ledgers, cards); `#clear-selection` in `renderDock` resets it. `openDraft` puts the Target groups card (`aim`) on every scoped form that is opened without a `scope`: `AIMED`; the `LASTING` ones among them (dials, propaganda) keep the ticks as a filter (`scope.by`). A new scoped form belongs in `AIMED`.
+ ```js
+ scopeOf({nation, estate, region}) = cell | nationRegion | estateRegion | nation | estate | region | empire           // kinds are those of kernel/scope.js; (nation, estate) without a Region is an error
+-SLICE_ORDERS = the six permutations of ['nation','estate','region'];  filter per picker: Nation, Estate, Region selects + Empire reset + slice-order select
++SLICE_ORDERS = the six permutations of ['nation','estate','region']
+ scopeTree(country, order, measure: 'population'|'wealth', top?) = nested [{key, level, value, heat: max grievance, children, hottest}]       // hottest = child with max heat at every level
+   top: only the `top` cells largest by the measure (ties by key) decide which groups appear; value and heat of a shown group still cover all its cells; returns cells: {shown, all}
+   TREE_CELLS = 50 (map.js)
+@@ -380,7 +381,7 @@ Code: per-rule notes
+ 32. `proposeAnswer` takes a queued order as the act. `ui/pickers.js`: `pick` replaces text/JSON fields, `TIPS` + `dom.h` give every button a tooltip. Also: occupation hatch, siege ring, capital circle, fortress triangle, army arrow, scope dimming, Why?, flow chain, threshold meter (covert ops), Veto factors and force-through, pending-law outline, spending dial. JSON concessions/treaties of the one-shot peace are no longer offered (use the Peace Conference). Visibility stamps excluded by the designer.
+ 33. Readouts `forces`, `countries`, `balance`; `views/military.js`; workspaces Map, Apparatus, Polity, Economy, Military, Diplomacy (`views/world.js`); `dom.table` paginates by 50. Strength = men x cohesion x supply; coin = upkeep goods at base value x price level; Country 'output' = last output of its provinces; 'working' = free labour of a pool some good of the Region employs (display only, the engine's commitment is unchanged).
+ 34. `economy.lastProduced` (step.js) + `balance` readout: stock, production, demand; `buildFortress` uses a `rose` field and the engine now stores edge ends `a`/`b` (without them a fort on a plain border was not drawn).
+-35. kb Rules 38-47: `views/map.js` `pick` (single click: `selected` = province, `filter` = own Region; double click within `DOUBLE_CLICK_MS`: `selected` = Region; army only by its marker); `#back-to-empire` in `renderScopePicker`; `war/forts.js` `fortController` colours `drawEdges`; `buildFortress` under Economy › Building; `views/military.js` Forts tab (`forts` readout); `views/plans.js` Plans tab (`plans` readout, queued orders overlaid, HTML5 drag and drop); `countries` readout = mean Leverage over other Countries (table and Country card); `scope.js` `dominantNations`; `empires` readout = Empire ledger.
++35. kb Rules 38-47: `views/map.js` `pick` (single click: `selected` = province, `filter` = own Region; double click within `DOUBLE_CLICK_MS`: `selected` = Region; army only by its marker); `#clear-selection` in `renderDock` (`ui/app.js`); `war/forts.js` `fortController` colours `drawEdges`; `buildFortress` under Economy › Building; `views/military.js` Forts tab (`forts` readout); `views/plans.js` Plans tab (`plans` readout, queued orders overlaid, HTML5 drag and drop); `countries` readout = mean Leverage over other Countries (table and Country card); `scope.js` `dominantNations`; `empires` readout = Empire ledger.
+ 36. kb Rules 48-49: `views/plans.js` objectives (tick lists for `eliminate`); `app.js` `wall` field for `buildFortress` (rose toggles borders); `hexmap.js` draws the wall segment; `forts` readout groups borders by `fort`.
+ 
+ 37. kb Rule 61: `dom.sorting(id, columns, sortKey)` -> `{key, dir, at, page(at), rows(rows), heads(draw)}` keeps the chosen sorting and page in memory by `id`; `dom.table` uses it (option `id`, else the keys of the columns), and so does the Relations table (`'relations'`). Give an `id` to tables whose columns come and go, or that stand beside one with the same columns.
+diff --git a/spec/war__spec.md b/spec/war__spec.md
+index 63175c8..ead089a 100644
+--- a/spec/war__spec.md
++++ b/spec/war__spec.md
+@@ -41,7 +41,7 @@ Army = { …, entrySide, routeSide, depths: {vanguard, center, rearguard}, tacti
+ - `fieldUnits` stays as the single-cell, explicit-composition building block (AI — War uses it); `mobilize` (below) applies the kb's total-obligation and 10% rules.
+ 
+ ### Levy, Standing Army and Mobilization (2026-11-10)
+-Code: `src/modules/war/mobilization.js` (`standingShare`, `levyOwed`, `mobilizationPlan`; actions `setStandingShare`, `mobilize`, `demobilize`) and `kinds.js` (`unitKind`, `upkeepMult`); written 2026-12-12, tested in `tests/war_mobilize.test.js`. **Alpha shape, (spec decisions) awaiting OK**: `standing_share` is a dial per Country (`state.war.standing[country]`, entries resolved with `resolveState`, silent = 0, gate `retinue`); Mobilize takes mobilized_total = floor(free Army labour × Levy Duty × involuntary compliance) per cell, divided into pools by the generation rule (see Contingents and Army Composition; a silent Levy Duty = `war.levy.default`, 0 = no obligation), limited by Cold Weapons in the Region (`war.field.goodsPerMan`); one army per Region at the muster point (`at`, else the province with most people of the first covered cell's Nation); per cell and pool a `standing` Contingent (share = standing_share) and a `levy` Contingent (the rest); Demobilize sends the covered levy units home at once (wounded included), standing units stay committed in peace. `war.standing.upkeepMult` (2) multiplies a standing unit's upkeep goods in `upkeepBySource` and `supply()`. **Since 2026-12-12 (later slice, `war/standing.js`, `tests/war_standing.test.js`, **spec decisions** awaiting OK)**: each turn at step 4 the origin cell pays `war.standing.cellCost` × its standing men from its own Wealth (`cell.standingCost`, `standingPaid`); the Ledger spending item `standingSubsidy` refunds it (Economics records every item grant in `ctx.scratch.itemGrants`); `derive.war.standingBurden(cell)` = the uncompensated share, added to the cost in Polity's `acceptance` with weight `war.standing.burden`; both keys 0 = off. The military goods demand is still drawn from the market (a `payer` on `upkeepBySource` is not built). The cell-petition route: cell action `petitionStandingShare` (propose: standing share > 0 and a burden; value = share × (1 − burden)), recorded in `state.war.standingPetitions`, listed by `derive.war.standingPetitions(country)`, answered by a covering `setStandingShare`; not built: the petition as a Question on the Government's slate. Sorting templates: see Contingents and Army Composition.
++Code: `src/modules/war/mobilization.js` (`standingShare`, `levyOwed`, `mobilizationPlan`; actions `setStandingShare`, `mobilize`, `demobilize`) and `kinds.js` (`unitKind`, `upkeepMult`); written 2026-12-12, tested in `tests/war_mobilize.test.js`. **Alpha shape, (spec decisions) awaiting OK**: `standing_share` is a dial per Country (`state.war.standing[country]`, entries resolved with `resolveState`, silent = 0, gate `retinue`; any scope kind since 2026-12-29, Mobilize still cell, region or empire); Mobilize takes mobilized_total = floor(free Army labour × Levy Duty × involuntary compliance) per cell, divided into pools by the generation rule (see Contingents and Army Composition; a silent Levy Duty = `war.levy.default`, 0 = no obligation), limited by Cold Weapons in the Region (`war.field.goodsPerMan`); one army per Region at the muster point (`at`, else the province with most people of the first covered cell's Nation); per cell and pool a `standing` Contingent (share = standing_share) and a `levy` Contingent (the rest); Demobilize sends the covered levy units home at once (wounded included), standing units stay committed in peace. `war.standing.upkeepMult` (2) multiplies a standing unit's upkeep goods in `upkeepBySource` and `supply()`. **Since 2026-12-12 (later slice, `war/standing.js`, `tests/war_standing.test.js`, **spec decisions** awaiting OK)**: each turn at step 4 the origin cell pays `war.standing.cellCost` × its standing men from its own Wealth (`cell.standingCost`, `standingPaid`); the Ledger spending item `standingSubsidy` refunds it (Economics records every item grant in `ctx.scratch.itemGrants`); `derive.war.standingBurden(cell)` = the uncompensated share, added to the cost in Polity's `acceptance` with weight `war.standing.burden`; both keys 0 = off. The military goods demand is still drawn from the market (a `payer` on `upkeepBySource` is not built). The cell-petition route: cell action `petitionStandingShare` (propose: standing share > 0 and a burden; value = share × (1 − burden)), recorded in `state.war.standingPetitions`, listed by `derive.war.standingPetitions(country)`, answered by a covering `setStandingShare`; not built: the petition as a Question on the Government's slate. Sorting templates: see Contingents and Army Composition.
+ ```js
+ // standing_share: dial entries, resolved per cell (most specific scope wins, kernel resolveState)
+ standingShare(ctx, key) = resolveState(state.war.standing, key, ctx) ?? 0
+diff --git a/src/modules/war/mobilization.js b/src/modules/war/mobilization.js
+index 117f856..037f0f8 100644
+--- a/src/modules/war/mobilization.js
++++ b/src/modules/war/mobilization.js
+@@ -114,7 +114,7 @@ export function registerMobilizationActions(reg) {
+     validate: (ctx, a) => (typeof a.params?.value === 'number' && a.params.value >= 0 && a.params.value <= 1 ? { ok: true } : { ok: false, reasons: ['value must be in [0, 1]'] }),
+     apply: (ctx, a) => { (ctx.state.war.standingPetitions ??= {})[a.actor.key] = { cell: a.actor.key, value: a.params.value, turn: ctx.state.meta.turn } } })
+   reg.register({ id: 'setStandingShare', module: 'war', class: 'dial', gateDomain: () => 'retinue', gateFilter: vetoInRegions(p => p.scope), gateParts: regionsIn, defaultVisibility: 'public', costs: () => [], impact: () => ({ cost: 0.05, relief: 0 }),
+-    validate: (ctx, a) => { const v = a.params?.value; if (!scopeValid(a.params?.scope)) return { ok: false, reasons: ['bad scope'] }
++    validate: (ctx, a) => { const v = a.params?.value, sc = a.params?.scope; if (!(sc?.kind in SPECIFICITY) || (SCOPES.includes(sc.kind) && !scopeValid(sc))) return { ok: false, reasons: ['bad scope'] }
+       if (!(typeof v === 'number' && v >= 0 && v <= 1)) return { ok: false, reasons: ['value must be in [0, 1]'] }
+       return covered(ctx, a.actor.country, a.params.scope).length ? { ok: true } : { ok: false, reasons: ['the scope covers none of your cells'] } },
+     apply: (ctx, a) => { const list = ((ctx.state.war.standing ??= {})[a.actor.country] ??= []), same = JSON.stringify(a.params.scope), out = a.params.except ?? []      // Regions where a Veto stopped it keep the share they had
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 3f37e94..006bfee 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -1,4 +1,4 @@
+-// ui/app.js — the game shell: TopBar, ScopePicker, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
++// ui/app.js — the game shell: TopBar, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
+ // Reads ONLY through EngineClient queries; holds UI-local state only (UI Rule 4). Plain ES modules, no bundler.
+ import { openBattleReport } from './battleReport.js'
+ import { fortMap } from './fortMap.js'
+@@ -37,7 +37,7 @@ const params = new URLSearchParams(location.search), scn = params.get('scenario'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+ export const WORKSPACES = { Map: mapView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
+ const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates', colonizeProvince: 'liftFreeColonization' }      // standing commitments the ledger can release, and the form that does it
+-export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, back: [], fwd: [], runN: 5 }, rules: null }
++export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, runN: 5 }, rules: null }
+ app.q = (name, args = {}) => app.client.query(name, args)
+ app.me = () => app.ui.country
+ app.scope = () => scopeOf(app.ui.filter)
+@@ -115,28 +115,18 @@ export async function renderAll({ quiet = false } = {}) {
+   const u = app.ui, ests = await app.q('estates', { country: u.country }), turn = app.client.snapshotMeta().turn
+   $('turn').textContent = turn
+   for (const n of Object.keys(WORKSPACES)) { const b = $(`ws-${n}`), c = X.badgeCount(app, n); if (b) { b.classList.toggle('on', n === u.workspace); b.replaceChildren(n, c ? h('span', { class: 'dot' }, c) : '') } }
+-  renderScopePicker(ests)
+   const main = $('main'); if (!quiet) main.replaceChildren(h('div', { class: 'muted pad' }, 'loading…'))
+   try { main.replaceChildren(await WORKSPACES[u.workspace].render(app, { ests })) } catch (e) { main.replaceChildren(h('pre', { class: 'err' }, `view error: ${e.stack ?? e}`)); console.error(e) }
+   await renderDock(); await renderTray() }
+ 
+-function renderScopePicker(ests) {
+-  const f = app.ui.filter, uniq = k => [...new Set(ests.flatMap(e => String(e[k]).split('+')))].sort()
+-  const sel = (k, label) => h('label', { class: 'pick', 'data-place': f[k] && k !== 'estate' ? `${k}:${f[k]}` : null }, label, h('select', { id: `scope-${k}`, onchange: async e => { app.ui.back.push({ ...f }); app.ui.fwd = []; if (e.target.value) f[k] = e.target.value; else delete f[k]; await renderAll() } }, h('option', { value: '' }, 'all'), uniq(k).map(v => h('option', { value: v, selected: f[k] === v }, v))))
+-  const sc = scopeOf(f), one = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null, narrowed = !!app.ui.selected || Object.keys(f).length > 0
+-  const step = (from, to) => async () => { if (!from.length) return; to.push({ ...app.ui.filter }); app.ui.filter = from.pop(); await renderAll() }
+-  $('scope').replaceChildren(h('button', { title: 'Back', disabled: !app.ui.back.length, onclick: step(app.ui.back, app.ui.fwd) }, '←'), h('button', { title: 'Forward', disabled: !app.ui.fwd.length, onclick: step(app.ui.fwd, app.ui.back) }, '→'), h('span', { class: 'muted' }, 'Scope'), sel('nation', 'Nation'), sel('estate', 'Estate'), sel('region', 'Region'), h('button', { id: 'scope-reset', onclick: clearFocus }, 'Empire'),
+-    h('span', { class: `chip ${sc.error ? 'bad' : ''}`, id: 'scope-label', title: sc.error ?? 'Scope used by drafts' }, one ? `Province ${one}${f.region ? ` · ${f.region}` : ''}` : sc.error ? '⚠ ' + scopeLabel(f) : scopeLabel(sc.scope)),
+-    h('button', { id: 'back-to-empire', title: 'Back to the whole Empire (Esc)', disabled: !narrowed, onclick: clearFocus }, 'Back to Empire')) }
+-
+ export function select(kind, id) { app.ui.selected = { kind, id }; return renderDock() }
+ async function renderDock() {
+-  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected
++  const d = $('dock'), s = economyView.filtersInDock(app.ui) ? null : app.ui.selected, narrowed = s || (!economyView.filtersInDock(app.ui) && Object.values(app.ui.filter).some(Boolean))      // the tables may be narrowed with nothing selected: the way back is always here
+   $('body').style.gridTemplateColumns = economyView.halfDock(app.ui) && innerWidth > 1000 ? 'minmax(0,1fr) minmax(0,1fr)' : ''      // the Trade map takes half of the screen
+-  d.replaceChildren(...(s ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
++  d.replaceChildren(...(narrowed ? [h('button', { id: 'clear-selection', title: 'Drop the selection and the Scope: back to the whole Empire (Esc)', onclick: clearFocus }, '\u2715 Back to Empire')] : []), await dockContent(app, s)) }
+ async function clearFocus() { app.ui.selected = null; app.ui.focus = null; app.ui.armed = null; app.ui.filter = {}; await renderAll() }
+ 
+-// ---- Orders tray + Commitments ledger
++// ---- Orders tray (only shows what is queued, designer 2026-12-29) + Commitments ledger
+ export async function renderTray() {
+   const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
+   np.textContent = todo.length ? `Session (${todo.length})` : 'Session'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
+@@ -148,9 +138,7 @@ export async function renderTray() {
+     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
+     for (const o of orders) { const pv = await app.q('preview', { order: o })
+       body.append(h('div', { class: 'order', 'data-order': o.id }, h('b', null, namer(app.client.state)(o.actor.country ?? o.actor.key)), ' ', o.type in LAW_WINDOW ? actText(o) : orderText(o, namer(app.client.state), app.client.state.diplomacy) ?? describeOrder(o), ' ',
+-        pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'), ' ',
+-        h('button', { class: 'x', onclick: async () => { await app.client.removeOrder(o.id); await renderTray() } }, '✕'))) }
+-    if (orders.length) body.append(h('button', { onclick: async () => { await app.client.clearOrders(); await renderTray() } }, 'Clear all')) }
++        pv.valid ? (pv.blocked ? badge(`veto by ${pv.holders.join(', ')}`, 'warn') : badge(pv.gateDomain ? 'no veto' : 'ready', 'ok')) : badge(`not possible: ${(pv.reasons ?? []).join(', ')}`, 'bad'))) } }
+   const led = h('div', { class: 'trayBody' })
+   if (app.ui.ledgerOpen) { const cs = await app.q('commitments', { country: app.me() }); led.append(cs.length ? cs.map(c => h('div', { class: 'order' }, badge(c.kind), ' ', c.text, LIFT[c.kind] ? h('button', { onclick: () => openDraft(LIFT[c.kind], { id: c.id }) }, 'release') : null)) : h('p', { class: 'muted' }, 'No standing commitments.')) }
+   t.querySelector('#trayBody')?.replaceChildren(body, led, app.ui.feedOpen ? X.feedList(app, battleCard) : '') }
+@@ -177,19 +165,19 @@ async function draftOptions() {
+     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
+     selectedProvince: sel, map: world2 } }
+ 
+-/** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
+-const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
+-async function aim(target, onChange) {
++/** Orders aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. LASTING ones keep the ticks as a filter; the others are for the people of the moment. */
++const LASTING = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda', 'setStandingShare']), AIMED = new Set([...LASTING, 'governmentGrant', 'directResettlement', 'expel'])
++async function aim(type, target, onChange) {
+   const E = blankEditor(), f = app.ui.filter ?? {}
+   if (target) { const x = pickOf(target, (await app.q('cells', { country: app.me() })).map(c => ({ ...c, ...parseCellKey(c.key) }))); E.pick = { ...x.pick, cell: x.fixed ?? new Set() } }
+   else for (const d of ['nation', 'estate', 'region']) if (f[d]) E.pick[d].add(f[d])
+-  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => standing(who.scope(), E.pick) } }
++  const who = await whoCard({ issues: [], relevantGoods: [] }, E, onChange); return { ...who, scope: () => (LASTING.has(type) ? standing(who.scope(), E.pick) : who.scope()) } }
+ export async function openDraft(type, preset = {}, { scope, take, top, answerOf, save } = {}) {      // `answerOf`: the debate the measure answers; `take`: hand the built order to the caller (a debate package) instead of queuing it; `scope`: a scope, or a function read when the order is built; `top`: an element above the fields
+   if (!take && type === 'disbandArmy' && preset.armyId) return openDisband(preset.armyId)
+   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
+   const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...(type === 'buildFortress' ? { a: preset.province ?? o.selectedProvince } : {}), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+-  const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
++  const who = AIMED.has(type) && !scope && !take ? await aim(type, preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+   if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
+   const hints = h('div'), advise = () => hints.replaceChildren(...formHints(app.client, { country: app.me(), type, values: vals, scope: f.scoped && !o.scopeError ? o.scope : null }).map(x => h('div', { class: x.tone === 'bad' ? 'deb-lack' : x.tone === 'ok' ? 'deb-ok' : 'muted' }, x.text)))
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index 78de098..172fb86 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -1,5 +1,5 @@
+ // ui/forms.js — Event Draft / dial / commitment forms: one spec per Action type. A draft fills `params`, previews (validate + gating verdict), then queues to the Orders tray.
+-// Scope-aware actions take the global Scope (ScopePicker) as their `scope`. Pure data + pure builders: no DOM here, so they are unit-tested in Node.
++// Scope-aware actions take the Scope chosen in their window (Target groups) as their `scope`. Pure data + pure builders: no DOM here, so they are unit-tested in Node.
+ const opt = (v, l = v) => ({ v, l }), opts = a => (a ?? []).map(x => (typeof x === 'object' ? x : opt(x)))
+ const num = (name, label, def, o = {}) => ({ name, label, type: 'number', default: def, ...o }), sel = (name, label, options, def) => ({ name, label, type: 'select', options: opts(options), default: def ?? opts(options)[0]?.v })
+ const parseJson = (s, dflt) => { if (s == null || String(s).trim() === '') return { value: dflt }; try { return { value: JSON.parse(s) } } catch { return { error: `not valid JSON: ${String(s).slice(0, 40)}` } } }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 565990f..d53fcb2 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -4,7 +4,7 @@
+ button,select,input,textarea{font:inherit;padding:3px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg)} button{cursor:pointer} button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+ #top{display:flex;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap} .brand{color:var(--accent)} .grow{flex:1} .muted{color:var(--muted)} .dbg{font-size:12px}
+ #workspaces{display:flex;gap:2px} .ws{border-radius:4px 4px 0 0;border-bottom:2px solid transparent} .ws.on{border-bottom-color:var(--accent);background:var(--panel);font-weight:600}
+-.scopebar{display:flex;gap:8px;align-items:center;padding:4px 12px;background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap} .pick{display:flex;gap:4px;align-items:center}
++.pick{display:flex;gap:4px;align-items:center}
+ .chip{display:inline-block;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin:1px;font-size:12px} .chip.bad{border-color:var(--bad);color:var(--bad)} .chip.duty{border-style:dashed} .chip.off{opacity:.45}
+ #body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:10px;padding:10px;overflow:hidden} @media(max-width:1000px){#body{grid-template-columns:1fr}}
+ #main,#dock{overflow:auto;min-height:0} .pad{padding:20px} .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin-bottom:10px} h3{margin:0 0 6px;font-size:13px;color:var(--accent)} h4{margin:8px 0 3px;font-size:12px;color:var(--muted)}
+@@ -25,7 +25,7 @@ th[aria-sort=descending]::after{content:' \25BE'} th[aria-sort=ascending]::after
+ table.laws td.lawcell{cursor:pointer;text-align:center} td.lawcell.ov{background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:600} td.lawcell.mixed{font-style:italic;color:var(--warn)} td.lawcell:hover{outline:1px solid var(--accent)} table.laws td.veto-n{text-align:center}
+ .stackbar{display:inline-flex;width:160px;height:10px;background:color-mix(in srgb,var(--fg) 10%,transparent);border-radius:3px;overflow:hidden} .stackbar i{display:block;height:100%} .stackbar i.ok{background:var(--ok)} .stackbar i.warn{background:var(--warn)}
+ .radar .ring{fill:none;stroke:var(--line)} .radar .ring.mid{stroke-dasharray:2 2} .radar .shape{fill:color-mix(in srgb,var(--accent) 30%,transparent);stroke:var(--accent)} .radar .axlabel{fill:var(--muted)} #egograph .node{cursor:pointer} #egograph .node.sel circle{stroke:var(--accent);stroke-width:4}
+-#tray{border-top:1px solid var(--line);background:var(--panel);padding:4px 12px} .trayBar{display:flex;gap:6px} #trayBody{max-height:160px;overflow:auto} .order{padding:2px 0;border-bottom:1px solid var(--line)} .x{padding:0 6px}
++#tray{border-top:1px solid var(--line);background:var(--panel);padding:4px 12px} .trayBar{display:flex;gap:6px;padding-right:160px} #dev{position:fixed;right:12px;bottom:5px;z-index:5;display:flex;gap:10px;align-items:center;padding:1px 6px;background:var(--panel);border-radius:4px} #trayBody{max-height:160px;overflow:auto} .order{padding:2px 0;border-bottom:1px solid var(--line)} .x{padding:0 6px}
+ #draft .sheet,#modal .sheet{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);width:min(640px,94vw);max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:12px 16px;box-shadow:0 6px 30px rgba(0,0,0,.35);z-index:20} #modal .sheet{bottom:auto;top:90px}
+ .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 12px} .fld{display:flex;flex-direction:column;gap:2px;font-size:12px} .fld span{color:var(--muted)} .fld{min-width:0} .sheet select:not([multiple]){max-width:100%;min-width:0;text-overflow:ellipsis} .multi{display:flex;flex-wrap:wrap;gap:6px} .verdict{margin:8px 0;min-height:22px} .err{color:var(--bad);white-space:pre-wrap} details.raw{margin-top:6px}
+ details.card>summary{cursor:pointer} details.card>summary h3{display:inline} details.card[open]>summary{margin-bottom:6px}
+diff --git a/src/ui/views/map.js b/src/ui/views/map.js
+index e55c35c..ed60373 100644
+--- a/src/ui/views/map.js
++++ b/src/ui/views/map.js
+@@ -22,7 +22,7 @@ export async function focusPlace(app, place) {
+   const u = app.ui, [kind, id] = splitPlace(place), map = await app.q('map'), at = provincesOfPlace(map, place, { armies: await app.q('armies') }), found = Object.keys(at); if (!found.length) return false
+   Object.assign(u, { workspace: 'Map', mapMode: 'Map', armed: null, focus: place, mapFocus: found, selected: kind === 'province' || kind === 'region' || kind === 'army' || (kind === 'country' && id !== app.me()) ? { kind, id } : null })
+   const f = kind === 'region' && map.provinces[found[0]].owner === app.me() ? { region: id } : {}
+-  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f }
++  if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) u.filter = f
+   await renderAll(); return true }
+ export async function render(app) {
+   const u = app.ui, map = await app.q('map'), lensKey = u.lens, lens = lensKey === 'terrain' || lensKey === 'owner' ? null : await app.q('lens', { lens: lensKey, param: u.lensParam, country: app.me() })
+@@ -89,7 +89,7 @@ export async function render(app) {
+     const double = u.click?.id === id && at - u.click.at < DOUBLE_CLICK_MS, region = map.regions[id], status = document.getElementById('status')
+     u.click = double ? null : { id, at }
+     const narrow = () => { const f = region && map.provinces[id].owner === app.me() ? { region } : {}      // the politics filter only holds your own Regions
+-      if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) { u.back.push({ ...u.filter }); u.fwd = []; u.filter = f } }
++      if (f.region !== u.filter.region || u.filter.nation || u.filter.estate) u.filter = f }
+     if (double) { u.armed = null; status.textContent = ''; narrow(); u.selected = region ? { kind: 'region', id: region } : null; return renderAll() }
+     if (u.armed && own?.id !== u.armed) { u.click = null; const r = await app.q('route', { armyId: u.armed, to: id })
+       if (!r?.path) { status.textContent = 'no route there'; return }
+@@ -110,7 +110,7 @@ export async function render(app) {
+     h('button', { id: 'paint-cancel', onclick: async () => { u.paint = null; await renderAll() } }, 'Cancel')) : null
+   const dipLegend = () => [h('span', null, 'their opinion of you: hostile'), h('i', { style: { display: 'inline-block', width: '90px', height: '10px', background: `linear-gradient(90deg, ${opinionColor(-1)}, ${opinionColor(0)}, ${opinionColor(1)})` } }), h('span', null, 'friendly · stripes:'),
+     Object.entries(TIE_COLOR).map(([t, c]) => h('span', { class: 'chip', style: { borderColor: c } }, t)), Object.entries(lens.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}` }, `${map.countries[id]?.name ?? id}: ${c.opinion}${c.notes.length ? ` (${c.notes.join(', ')})` : ''}`))]
+-  const legend = h('div', { class: 'legend' }, lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'owner' ? Object.entries(map.countries).map(([id, c]) => h('span', { class: 'chip', 'data-place': `country:${id}`, style: { borderColor: c.color } }, c.name)) : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null)
++  const key = lensKey === 'diplomacy' ? dipLegend() : lens && lens.max > 0 && lensKey !== 'cultural' ? [h('span', null, '0'), h('i', { class: 'grad' }), h('span', null, fmt(lens.max, 1))] : lensKey === 'cultural' ? [...new Set(Object.values(lens.values).filter(Boolean))].map(n => h('span', { class: 'chip', 'data-place': `nation:${n}`, style: { borderColor: nationColor(n) } }, n)) : null, legend = key ? h('div', { class: 'legend' }, key) : null      // no list of Countries on the Owner lens (designer 2026-12-29)
+   const goodsRow = lensKey === 'goods' ? h('div', { class: 'legend' }, [...rules.goods].sort().map(x => h('button', { class: `chip${x === u.lensParam ? ' on' : ''}`, 'data-place': `good:${x}`, title: `Show ${x} on the map`, onclick: async () => { u.lensParam = x; await renderAll() } }, x))) : null
+   const modes = tabs(['Map', 'Table', 'Detail'], u.mapMode, async m => { u.mapMode = m; await renderAll() })
+   const provRows = Object.entries(map.provinces).map(([id, p]) => ({ id, owner: p.owner, terrain: p.terrain, population: Math.round(p.population), value: lens ? lens.values[id] : null, region: map.regions[id] }))
+diff --git a/tests/war_mobilize.test.js b/tests/war_mobilize.test.js
+index 39aca30..fa9c1b1 100644
+--- a/tests/war_mobilize.test.js
++++ b/tests/war_mobilize.test.js
+@@ -32,6 +32,12 @@ test('setStandingShare: a dial, most specific scope wins, silent = 0, the same s
+   assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'empire' }, value: 0.5 }, { kind: 'government', country: 'kerinia' })).rejected.length, 0, 'another Country sets its own dial'); assert.equal(standingShare(c.ctx(), k), 0.1, 'and does not touch ours')
+ })
+ 
++test('setStandingShare: any choice of people is a scope (war kb, Levy and Standing Forces): an Estate, or a filter of several groups', async () => {
++  const c = await boot(), k = vcells(c)[0], [, estate] = k.split('|'), of = e => vcells(c).filter(x => x.split('|')[1] === e), others = vcells(c).filter(x => x.split('|')[1] !== estate)
++  assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'estate', estate }, value: 0.4 })).rejected.length, 0); for (const x of of(estate)) assert.equal(standingShare(c.ctx(), x), 0.4); for (const x of others) assert.equal(standingShare(c.ctx(), x), 0)
++  const estates = [...new Set(vcells(c).map(x => x.split('|')[1]))].slice(0, 2), cells = estates.flatMap(of)
++  assert.equal((await send(c, 'setStandingShare', { scope: { kind: 'group', cells, by: { estate: estates } }, value: 0.6 })).rejected.length, 0); for (const x of cells) assert.equal(standingShare(c.ctx(), x), 0.6) })
++
+ test('levyOwed and the plan: free Army labour x the Levy Duty x involuntary compliance, floored; a silent Duty owes nothing', async () => {
+   const c = await boot(), x = c.ctx(), k = vcells(c).find(key => Object.keys(levyOwed(x, key)).length); assert.ok(k, 'some cell owes a levy')
+   const cell = c.state.polity.cells[k], inv = x.derive.polity.compliance(k).involuntary
+diff --git a/tools/ui_smoke.py b/tools/ui_smoke.py
+index 48f5771..202ca62 100644
+--- a/tools/ui_smoke.py
++++ b/tools/ui_smoke.py
+@@ -21,8 +21,7 @@ try:
+             check(f'{ws} renders ({len(tabs)} tabs)', pg.locator('pre.err').count() == 0, pg.locator('pre.err').first.inner_text() if pg.locator('pre.err').count() else '')
+         # 2 scoped tax law: Estate scope -> draft -> preview -> queue -> end turn -> the law holds a scoped entry
+         pg.click('#ws-Polity'); pg.click('button.tab:text-is("Government")'); pg.wait_for_timeout(250)
+-        pg.select_option('#scope-estate', 'peasants'); pg.wait_for_timeout(300)
+-        check('scope label shows the Estate', 'peasants' in pg.inner_text('#scope-label'))
++        ev("elental.ui.filter = { estate: 'peasants' }")
+         pg.click('#draft-tax'); pg.wait_for_selector('#lawSheet'); pg.eval_on_selector('input[name="tax.market"]', "e => { e.value = 20; e.dispatchEvent(new Event('input', { bubbles: true })) }"); pg.wait_for_timeout(500)
+         check('the law window lists the tax', 'Tax 20%' in pg.inner_text('#law-list'), pg.inner_text('#law-list'))
+         pg.click('#law-enact'); pg.wait_for_timeout(400); check('order lands in the tray', pg.locator('.order[data-order]').count() == 1)
+@@ -30,9 +29,8 @@ try:
+         law = ev("elental.client.state.polity.law.vantiria.duties.Taxation")
+         check('law now holds an Estate-scoped entry (taxes are not country-wide only)', any(e['scope'].get('kind') == 'estate' and e['scope'].get('estate') == 'peasants' and abs(e['value']['market'] - 0.2) < 1e-9 for e in law), json.dumps(law)[:200])
+         if pg.locator('#modal .sheet').count(): pg.click('#modal button.primary')
+-        # 3 invalid scope (Nation + Estate without Region) is flagged
+-        pg.select_option('#scope-nation', 'vantir'); pg.wait_for_timeout(300); check('Nation+Estate flagged', 'bad' in (pg.get_attribute('#scope-label', 'class') or ''))
+-        pg.click('#scope-reset'); pg.wait_for_timeout(300)
++        # 3 the way back to the whole Empire
++        pg.click('#ws-Polity'); pg.wait_for_timeout(300); pg.click('#clear-selection'); pg.wait_for_timeout(300); check('Back to Empire clears the Scope', ev('Object.keys(elental.ui.filter).length') == 0)
+         # 4 Laws matrix: click a cell opens a pre-filled Reform draft
+         pg.click('button.tab:text-is("Laws")'); pg.wait_for_timeout(300); pg.locator('td.lawcell').first.click(); pg.wait_for_selector('#lawSheet'); check('Laws cell opens the law window', 'Council seat' in pg.inner_text('#lawSheet')); pg.click('#lawSheet button.no')
+         # 5 Estates row -> docked cell card; Map hex -> docked province card

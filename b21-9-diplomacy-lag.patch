@@ -1,0 +1,106 @@
+diff --git a/spec/kernel_engine__spec.md b/spec/kernel_engine__spec.md
+index 036a45e..8a6dc94 100644
+--- a/spec/kernel_engine__spec.md
++++ b/spec/kernel_engine__spec.md
+@@ -173,6 +173,7 @@ Code: `kernel/derive.js`, `kernel/clone.js`, `kernel/scope.js`, `engine.js`, `mo
+ - **Owners.** `provincesOfCountry` / `landOfCountry` (`worldmap/regions.js`) list a Country's provinces; the lists are compared with the owners on every call, so a province that changes hands in the middle of a step is seen at once.
+ - **End Turn warnings are made ahead.** After the prepared turn the worker posts `{id, warnings}` (`preflight` of `engine/preview.js`, a dry run); `Precompute.warnings(request)` hands them over for exactly these orders, null = the page works them out itself (no worker, a failure, another viewer).
+ - `grantFor` adds an allocation result up once; do not edit a result after `resolveAllocation`.
++- **Readouts over every pair of Countries** (2026-12-29, round 21). `countries` and `partnerTrade` (`client/readouts.js`, `readoutsDiplomacy.js`) run in `steady` / `still`, so the trade network is read once and not once per pair; the rows of `countries` are kept per read-only ctx (`rowsOf`), because the Details panel asks for them on every redraw while a Country is selected. A new readout that calls `leverage`, `tradeDependency` or `tradeBetween` for many pairs must do the same, and a ctx handed to `readouts.countries` may not be edited afterwards.
+ 
+ ## Status
+ - Primitives (Scope, ModifierStack, ThresholdMeter, Stance, GameState root): tests in `tests/kernel.test.js`; scope tie-break (Estate vs Nation at equal specificity → latest declared) is now tested, so open item (b) below is effectively settled by code, pending your OK.
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 3dd9298..ceb3c58 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -17,7 +17,7 @@ import { opinion } from '../modules/countries/standing.js'
+ import { parseCellKey } from '../kernel/ids.js'
+ import { scopeCtx } from '../modules/administration/module.js'
+ import { effectivePref } from '../modules/polity/cellstate.js'
+-import { zones, zoneEdges, throughputCap, extract } from '../modules/economics/derive.js'
++import { zones, zoneEdges, throughputCap, extract, steady } from '../modules/economics/derive.js'
+ import { regard as reputation } from '../modules/diplomacy/rivalry.js'      // what the player sees as an opinion: the conduct less the standing suspicion
+ import { activeCBs, leverage, greatPowerBacked, treatyTier, power } from '../modules/diplomacy/readouts.js'
+ import { convergenceCandidates } from '../modules/polity/convergence.js'
+@@ -68,6 +68,17 @@ function fortRows(ctx, of = () => true) {
+     return { id, edges: g.map(({ e }) => [e.a, e.b]), holders: uniq(x => [x.controller]), builders: uniq(({ e }) => [e.owner]).filter(Boolean), borders: g.map(({ e }) => `${e.a} / ${e.b}`).join('; '), region: uniq(({ e }) => [ctx.state.world.regionSnapshot.assignment[e.home ?? e.a]]).join(', '), controller: uniq(x => [x.controller]).join(', '),
+       type: uniq(({ e }) => [blockadeType(ctx, e.a, e.b)]).join(', '), state: down ? `${down} of ${g.length} reduced` : 'standing',
+       men: Math.round(sum(guards.map(p => W.garrisons?.[p]?.men ?? 0))), strength: r2(sum(guards.map(p => garrisonStrength(ctx, p)))), capacity: r2(sum(guards.map(p => garrisonCapacity(ctx, p)))) } }) }
++/** The rows of `countries`. Every pair of Countries reads the trade network, so it is worked out once (`steady`), and the rows are kept as long as the read-only ctx they came from:
++ *  the Details panel asks for them on every redraw while a Country is selected, on every screen. */
++const rowsOf = new WeakMap()
++function countryRows(ctx) {
++  const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
++  const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
++  return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
++    const cells = cellsOf(ctx, id), people = sum(cells.map(c => c.population)), by = {}, titular = ctx.state.countries[id].titularNations ?? []; for (const c of cells) by[c.nation] = (by[c.nation] ?? 0) + c.population
++    const nations = [...new Set([...titular, ...Object.keys(by)])].map(nation => ({ nation, share: (by[nation] ?? 0) / (people || 1), titular: titular.includes(nation) })).filter(n => n.titular || n.share > 0.1).sort((a, b) => b.titular - a.titular || b.share - a.share)
++    return { id, name: ctx.state.countries[id].name, nations, population: Math.round(people), strength: strengthOf(ctx, id),
++      income: Math.round(sum(provincesOf(ctx, id).map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), ...Object.fromEntries(['economic', 'diplomatic', 'military', 'cultural'].map(k => [k, Ls.length ? r2(sum(Ls.map(L => L[k])) / Ls.length) : null])) } }) }
+ export const readouts = {
+   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
+   estates(client, ctx, { country }) {
+@@ -224,14 +235,7 @@ export const readouts = {
+       return { region, levy: men(levy), potential, mobilized: levy.length > 0, on: use(levy.length ? levy : would) } })
+     return { armies, types, regions, standing: { men: men(standing), cost: use(standing) }, total: { men: men(all), strength: str(all), consumption: use(all) } } },
+   /** Every living Country. Its four Leverages are absolute: the mean over all other Countries (ui__kb, Rule 45), never "yours over them". */
+-  countries(client, ctx) {
+-    const W = ctx.state.war, ids = Object.keys(ctx.state.countries).filter(c => onMap(ctx.state.countries[c]))
+-    const menOf = id => sum(Object.values(W.armies).filter(a => a.owner === id).flatMap(a => a.units.map(u => W.units[u].n)))
+-    return ids.map(id => { const others = ids.filter(o => o !== id), Ls = others.map(o => { const L = leverage(ctx, id, o); return { ...L, military: L.military + menOf(o) } })      // without the other side's men
+-      const cells = cellsOf(ctx, id), people = sum(cells.map(c => c.population)), by = {}, titular = ctx.state.countries[id].titularNations ?? []; for (const c of cells) by[c.nation] = (by[c.nation] ?? 0) + c.population
+-      const nations = [...new Set([...titular, ...Object.keys(by)])].map(nation => ({ nation, share: (by[nation] ?? 0) / (people || 1), titular: titular.includes(nation) })).filter(n => n.titular || n.share > 0.1).sort((a, b) => b.titular - a.titular || b.share - a.share)
+-      return { id, name: ctx.state.countries[id].name, nations, population: Math.round(people), strength: strengthOf(ctx, id),
+-        income: Math.round(sum(provincesOf(ctx, id).map(p => ctx.state.economy.lastOutput?.[p] ?? 0))), ...Object.fromEntries(['economic', 'diplomatic', 'military', 'cultural'].map(k => [k, Ls.length ? r2(sum(Ls.map(L => L[k])) / Ls.length) : null])) } }) },
++  countries(client, ctx) { let rows = rowsOf.get(ctx); if (!rows) rowsOf.set(ctx, rows = steady(ctx, () => countryRows(ctx))); return rows },
+   /** One row per living Country: the Region ledger's figures for a whole Empire, plus its counts, Wealth and military strength (ui__kb, Rule 47). */
+   empires(client, ctx) {
+     const W = ctx.state.war
+diff --git a/src/client/readoutsDiplomacy.js b/src/client/readoutsDiplomacy.js
+index 6288836..3073fcc 100644
+--- a/src/client/readoutsDiplomacy.js
++++ b/src/client/readoutsDiplomacy.js
+@@ -7,6 +7,8 @@ import { beliefPct, AXES } from './foreignActs.js'
+ import { DEED, SUSPICION, isNeutrality } from './termWords.js'
+ import { goodsReadouts, demandByRegion, pickRegions } from './readoutsGoods.js'
+ import { parseCellKey } from '../kernel/ids.js'
++import { still } from '../kernel/still.js'
++import { steady } from '../modules/economics/derive.js'
+ import { tradeBetween, wealthIncome } from '../modules/economics/agreement.js'
+ import { regard, rivalKey, suspicionParts } from '../modules/diplomacy/rivalry.js'
+ /** The state of affairs between two Countries, the first that applies (ui__kb, Workspace Specs, Countries); null = nothing. */
+@@ -36,7 +38,7 @@ export const diplomacyReadouts = {
+     const into = routes.filter(r => r.from === other && r.to === country).map(r => ({ good: r.good, qty: r.qty, value: r.value, ours: r.import.rate + mineLocal(r) / (r.value || 1), theirs: r.export.rate + Math.max(0, r.local.paid - mineLocal(r)) / (r.value || 1), gain: r.import.paid + mineLocal(r), localGain: mineLocal(r), share: part(r.qty, total(need, r.good)) })).sort(byValue)
+     const sum = (l, k) => l.reduce((s, r) => s + r[k], 0); return { recorded, out, in: into, totals: { sold: sum(out, 'sold'), spent: sum(into, 'value'), tariffs: sum(out, 'gain') + sum(into, 'gain') } } },
+   /** What the people of `country` sold to (`out`) and bought from (`in`) every other Country last turn, in Wealth, and their `income`. */
+-  partnerTrade(client, ctx, { country }) { return { recorded: !!ctx.state.economy.lastTrade, income: wealthIncome(ctx, country), by: Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && isCountry(ctx, c)).map(c => [c, tradeBetween(ctx, country, c)])) } },
++  partnerTrade(client, ctx, { country }) { return still(ctx, () => steady(ctx, () => ({ recorded: !!ctx.state.economy.lastTrade, income: wealthIncome(ctx, country), by: Object.fromEntries(Object.keys(ctx.state.countries).filter(c => c !== country && isCountry(ctx, c)).map(c => [c, tradeBetween(ctx, country, c)])) }))) },
+   /** Why `observer` thinks of `country` as it does. `conduct`: what it remembers of its acts (the belief, -100% to 100%); `feelings`: what its people and its Government feel (`opinion`), which weighs on every treaty it is offered. */
+   opinionBreakdown(client, ctx, { observer, country }) {
+     const st = ctx.state.diplomacy.leverage[`${observer}>${country}`] ?? { baseline: 0, mods: [] }, bonus = allianceBonus(ctx, observer, country), D = ctx.state.diplomacy, some = l => l.filter(r => Math.abs(r.value) > 5e-4)
+diff --git a/tests/turn_speed.test.js b/tests/turn_speed.test.js
+index 12d42c3..765bb58 100644
+--- a/tests/turn_speed.test.js
++++ b/tests/turn_speed.test.js
+@@ -10,7 +10,8 @@ import { makeCtx } from '../src/engine/engine.js'
+ import { settledAct, actionRecord } from '../src/modules/polity/portrait.js'
+ import { checklistDistance } from '../src/modules/polity/convergence.js'
+ import { threatsTo } from '../src/modules/polity/demobilize.js'
+-import { kinAbroad } from '../src/modules/diplomacy/readouts.js'
++import { kinAbroad, leverage } from '../src/modules/diplomacy/readouts.js'
++import { readouts } from '../src/client/readouts.js'
+ import { openStocks, closeStocks, stockOf, setStock } from '../src/modules/economics/stocks.js'
+ const readJson = async p => JSON.parse(readFileSync(new URL('../' + p, import.meta.url)))
+ const game = async (scenario = 'demo') => { const c = new EngineClient(); await c.init(await readPackage(readJson, `scenarios/${scenario}`), await readJson('data/ruleset.json')); return c }
+@@ -78,3 +79,10 @@ test('kin abroad, laws told and the action record agree with a plain count', asy
+   const keys = Object.keys(state.polity.cells).slice(0, 12), far = (a, b, enough) => checklistDistance(ctx, a, b, enough)
+   for (const a of keys) for (const b of keys) for (const eps of [0, 0.5, 2]) assert.equal(far(a, b, eps) > eps, far(a, b) > eps)
+ })
++test('the rows of Countries are kept until the state changes, and are the same as counted pair by pair', async () => {
++  const c = await game('alpha'); await c.endTurn()
++  const view = c.viewCtx(), rows = readouts.countries(c, view); assert.equal(readouts.countries(c, view), rows); assert.ok(!view._eco)
++  const r2 = x => Math.round(x * 100) / 100, plain = c.ctx(), ids = rows.map(r => r.id)
++  for (const r of rows) for (const k of ['economic', 'diplomatic', 'cultural']) { const all = ids.filter(o => o !== r.id).map(o => leverage(plain, r.id, o)[k]); assert.equal(r[k], r2(all.reduce((s, x) => s + x, 0) / all.length), `${r.id} ${k}`) }
++  await c.endTurn(); assert.notEqual(readouts.countries(c, c.viewCtx()), rows)
++})

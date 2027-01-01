@@ -1,0 +1,132 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 6bd31ea..2a88341 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -440,6 +440,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   affecting the cell.
+ - *Nations*: see the Workspace block (derived readouts only).
+ - *Laws* (designer, 2026-12-28: every law window follows the Interaction Principles): the matrix below, and **one window for each law** (designer, 2026-12-28; it replaces the one window for all laws). A cell of the matrix opens its law with these people chosen; the name of a row, every law in the menus and a debate open the same law. "Change laws" lists all laws by group, each opening its own window.
++  - *Opened from Polity > Laws* (designer, 2026-12-29): a law that is there or not starts with the **opposite** of what the target groups have now, so that only Enact is left: Take away where all of them have it, else Grant (On / Off for a Duty). It follows the target groups until the player sets something; "Don't change" takes it back. Sizes, rates and prices start unchanged. The Veto window holds all kinds, so nothing is chosen at the start: a click on the name of a kind chooses its opposite (None where somebody has a strong or weak Veto, Weak where nobody has one). The windows with several separate choices (Council and Assemblies, nations, merging) also start unchanged.
+   - *Laws with a window*: every Right and every Duty; Veto (all kinds together); the Council and the Assemblies; taxes (both rates, one law); tariffs; subsidies; price limits; open border; central planning; ruling nations; the policy toward each nation; demands for autonomy; limits on moving between estates; merging equal estates.
+   - *Left*: the target groups (filters and map; not for a law of the whole Country), then the law. In a debate the Rights and Duties are listed by group under Measures, and each opens the same panel.
+   - *An entry* has a name in plain words, one line on what it does, how many of the target groups have it now, and ready choices: **Grant / Don't change / Take away / As the wider law** (the last only where these people have a law of their own). A Duty that is there or not (the Oath of loyalty) says **On / Off**. A size is a slider with a number. Under it stand what it means for these people (men called up, debts, tolls, purchases) and the change of their Prestige; people a wider law does not reach are counted. An entry that only counts for Prestige so far says so. A Right that names a list (goods without tariffs, open trades) shows a tick for each and one **(un)select all**.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 16296c7..f40fa1e 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -254,7 +254,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+ - **Polity — the law windows (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; tests `tests/laws.test.js`, `tests/law_windows.test.js`)**
+ ```js
+-openLaw(id, {good?, scope?})      // one law. id = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' | 'rights:Assembly' | taxes | tariffs | subsidies | priceBands | border | planning | titular | policy | autonomy | mobility | merge
++openLaw(id, {good?, scope?, opposite?})      // one law. `opposite` (matrix and list of Polity > Laws): start with `PANELS[id].opposite(P, V)`, renewed with the target groups until a value is set; `oppositeOf` in lawPanel.js. id = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' | 'rights:Assembly' | taxes | tariffs | subsidies | priceBands | border | planning | titular | policy | autonomy | mobility | merge
+ openLaws()                        // the list of all laws. openDraft(type) without `take` goes to LAW_WINDOW[type]; reformRightsDuties to `preset.only` or this list
+ ownRequisition(client, {country, scope}) -> {good: 0..1}
+ entryFacts(client, {country, kind, keys, scope}) -> {people, groups, prestige, trained, called, indebted, lent, bought, tolls, rich, ..., entries: {id: {weight, now, held, reach, reachNow, own}}}
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+index 99f4f78..cd22f9b 100644
+--- a/src/ui/lawPanel.js
++++ b/src/ui/lawPanel.js
+@@ -96,6 +96,9 @@ function startTicks(L, F, V) { const items = L.items(F); if (items.some(x => V[`
+   for (const x of items) V[`${L.mark}.${x.id}`] = x.on }
+ 
+ 
++/** The choice that turns an entry round, from `entryFacts`: a Veto somebody has goes, one nobody has comes as a weak one; another entry goes when all have it, else all get it. */
++export const oppositeOf = (F, id) => { const e = F.entries[id]; return id.startsWith('Veto.') ? (e.held > 0 ? 'remove' : 'weak') : e.held >= F.people * 0.999 ? 'remove' : 'add' }
++
+ /** The panel of the law `<kind>:<only>`; 'rights:Veto' = every kind of Veto, 'rights:Assembly' = founding and closing the Council and the Assemblies, for the whole Country. */
+ export function lawPanel(kind, only) {
+   const ids = P => P.rules[kind].filter(id => (only === 'Veto' ? id.startsWith('Veto.') : id === only)), given = (V, k) => V[k] !== undefined && V[k] !== '' && V[k] !== 'keep'
+@@ -115,7 +118,7 @@ export function lawPanel(kind, only) {
+       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
+       tell() }
+     const tell = () => { told.replaceChildren(...hints(kind, id, F, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+-    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
++    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
+   if (only === 'Assembly') return { help: 'Only what you change becomes law.', body: (P, V) => assemblyEntry(P, V), acts: (P, V) => assemblyActs(V) }
+   const facts = P => entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope })
+   if (only === 'Requisition') return { scoped: true, help: 'Only what you change becomes law.', body: (P, V) => requisitionBody(P, V, facts(P)),
+@@ -123,6 +126,8 @@ export function lawPanel(kind, only) {
+       const told = goods.every(g => set(V, takeKey(g))) && some(shares(goods, V, {})), own = told ? {} : ownRequisition(app.client, { country: app.me(), scope: P.scope }), next = shares(goods, V, own); if (!some(own) && !some(next)) return []
+       return [{ type: 'reformRightsDuties', params: { entries: requisitionEntries(next, P.scope) } }] } }
+   return { scoped: true, help: only === 'Veto' ? VETO_HELP : 'Only what you change becomes law.',
++    /** Fills in the opposite of what the chosen people have; nothing for a size, or where the window holds several entries. */
++    opposite: (P, V) => { if (only === 'Veto' || numeric(P.rules, kind, only)) return; const F = facts(P), v = oppositeOf(F, only); if (v === 'add' && LISTS[only]) startTicks(LISTS[only], F, V); V[`${kind}:${only}`] = v },
+     body: (P, V) => { const F = facts(P); return h('div', { class: 'law-list' }, ids(P).map(id => entry(P, V, F, id))) },
+     acts: (P, V) => ids(P).filter(id => given(V, `${kind}:${id}`)).map(id => { const v = V[`${kind}:${id}`], word = v === 'add' || v === 'remove', veto = v === 'strong' || v === 'weak'
+       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+index ad12d0c..2be082b 100644
+--- a/src/ui/views/laws.js
++++ b/src/ui/views/laws.js
+@@ -59,18 +59,20 @@ const ui = { forecast: null, client: null, run: 0 }
+ /** The list of all laws; each one opens its own window. */
+ export function openLaws() {
+   const host = document.getElementById('draft'); ui.run++; ui.forecast?.stop()
+-  host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id) }, lawOf(id).title))))),
++  host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id, { opposite: true }) }, lawOf(id).title))))),
+     h('div', { class: 'row neg-foot' }, h('button', { class: 'no', onclick: () => host.replaceChildren() }, 'Cancel')))) }
+ /** Opens the window of one law. `id` = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' (every kind of Veto) | 'rights:Assembly' (the Council and the Assemblies) | a law of the whole Country ('taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning', 'titular', 'policy', 'autonomy', 'mobility', 'merge').
+- *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise). */
+-export async function openLaw(id, { good = null, scope = app.ui.filter } = {}) {
++ *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region} ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not. */
++export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false } = {}) {
+   const law = lawOf(id), me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, forced = new Set(), relevant = new Set(good ? [good] : [])
+   for (const k of ['nation', 'estate', 'region']) { E.open.add(k); if (scope?.[k]) E.pick[k].add(scope[k]) }
+   let V = {}, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
+   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
+   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
+-  const who = law.scoped ? await whoCard(d, E, () => redraw()) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
++  const who = law.scoped ? await whoCard(d, E, () => { turn(); redraw() }) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
+   const params = () => { const keys = who?.keys() ?? []; return { rules: app.rules, relevant, drafted: {}, refresh: () => redraw(), scope: who?.scope(), keys, realm, goods: [...app.rules.goods].sort((a, b) => relevant.has(b) - relevant.has(a)), facts: PANELS[id] ? measureFacts(app.client, { country: me, id, keys }) : {} } }
++  let turned = '{}'      // what `opposite` filled in: renewed for other people as long as the player has not changed it
++  const turn = () => { if (!opposite || !law.opposite || JSON.stringify(V) !== turned) return; const P = params(); V = {}; if (P.keys.length) law.opposite(P, V); turned = JSON.stringify(V) }
+   const redraw = () => { const P = params(); body.replaceChildren(h('p', { class: 'muted' }, law.help), ...[who && !P.keys.length ? h('p', { class: 'bf-why' }, 'No group matches the ticks.') : law.body(P, V)].flat().filter(Boolean)); collect() }
+ 
+   /** The laws chosen now; a law that is not complete says why. */
+@@ -123,4 +125,4 @@ export async function openLaw(id, { good = null, scope = app.ui.filter } = {}) {
+ 
+   const left = h('div', { class: 'bf-left' }, who?.el, body), sheet = h('div', { class: 'sheet neg bf-sheet', id: 'lawSheet', 'data-law-window': id }, h('h3', null, law.title), h('div', { class: 'neg-body' }, left, h('div', { class: 'bf-right' }, list, result)), foot)
+   for (const e of ['input', 'change', 'click']) left.addEventListener(e, collect)
+-  host.replaceChildren(sheet); redraw() }
++  host.replaceChildren(sheet); turn(); redraw() }
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index b9f05dc..e0af129 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -40,8 +40,8 @@ export async function render(app, { ests }) {
+   if (tab === 'Laws') { const L = await app.q('laws', { country: me }), cols = L.columns, sc = app.scope()
+     const pend = []; for (const o of (await app.q('orders')).filter(o => o.type === 'reformRightsDuties')) { const pv = await app.q('preview', { order: o }); for (const e of o.params.entries) pend.push({ ...e, ok: pv.valid && !pv.blocked }) }
+     const cell = (r, c) => { const q = pend.find(e => e.kind === r.kind && e.id === r.id && JSON.stringify(e.scope) === JSON.stringify(c.scope)); const x = r.cols[c.key].parts?.[r.part] ?? r.cols[c.key], v = x.mixed ? 'varies' : lawValue(x.value)
+-      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawName(r)} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaw(windowOf(r), { scope: c.scope }) }, v) }
+-    const windowOf = r => (r.id === 'Taxation' ? 'taxes' : `${r.kind}:${r.id}`), lawRow = r => h('tr', null, h('td', { class: 'law-name', title: r.part ? TAX_ROWS[r.part].doc : lawWord(r.kind, r.id).doc, onclick: () => openLaw(windowOf(r)) }, lawName(r)), cols.map(c => cell(r, c))), vetoes = L.rows.filter(r => r.id.startsWith('Veto.'))      // every Veto stands behind one line
++      return h('td', { class: `lawcell ${q ? (q.ok ? 'pendOk' : 'pendNo') : ''} ${x.overridden ? 'ov' : ''} ${x.mixed ? 'mixed' : ''}`, title: `${lawName(r)} for ${c.label}${x.overridden ? ' (set here)' : ' (inherited)'} · ${x.cells} cells`, onclick: () => openLaw(windowOf(r), { scope: c.scope, opposite: true }) }, v) }
++    const windowOf = r => (r.id === 'Taxation' ? 'taxes' : `${r.kind}:${r.id}`), lawRow = r => h('tr', null, h('td', { class: 'law-name', title: r.part ? TAX_ROWS[r.part].doc : lawWord(r.kind, r.id).doc, onclick: () => openLaw(windowOf(r), { opposite: true }) }, lawName(r)), cols.map(c => cell(r, c))), vetoes = L.rows.filter(r => r.id.startsWith('Veto.'))      // every Veto stands behind one line
+     const vetoRow = h('tr', { id: 'veto-row' }, h('td', null, h('button', { title: 'Opens every kind of Veto in a window', onclick: () => openLaw('rights:Veto') }, 'Veto')), cols.map(c => { const n = vetoes.filter(r => { const x = r.cols[c.key]; return x.mixed || x.value }).length
+       return h('td', { class: 'lawcell veto-n', title: `Every kind of Veto for ${c.label}`, onclick: () => openLaw('rights:Veto', { scope: c.scope }) }, n ? `${n} of ${vetoes.length}` : '—') }))
+     const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).flatMap(r => (r.id === 'Taxation' ? Object.keys(TAX_ROWS).map(part => lawRow({ ...r, part })) : !r.id.startsWith('Veto.') ? [lawRow(r)] : r === vetoes[0] ? [vetoRow] : []))])))
+diff --git a/tests/law_windows.test.js b/tests/law_windows.test.js
+index 2266533..8e674f2 100644
+--- a/tests/law_windows.test.js
++++ b/tests/law_windows.test.js
+@@ -9,7 +9,7 @@ import { checklistDistance } from '../src/modules/polity/convergence.js'
+ import { requisitionShares } from '../src/modules/polity/lawEffects.js'
+ globalThis.location ??= { search: '' }                       // the views read the address when they load
+ const { app } = await import('../src/ui/app.js')
+-const { requisitionEntries } = await import('../src/ui/lawPanel.js')
++const { requisitionEntries, oppositeOf } = await import('../src/ui/lawPanel.js')
+ const { LAW_IDS, PANELS } = await import('../src/ui/views/measures.js')
+ const { LAW_WINDOW } = await import('../src/ui/views/laws.js')
+ const { MEASURES, actText } = await import('../src/ui/views/debate.js')
+@@ -45,3 +45,11 @@ test('the Oath of loyalty is on or off: older sizes above 0 are on, and off is t
+   assert.match(actText(law('LoyaltyOath', true)), /^Oath of loyalty: on for/); assert.match(actText(law('LoyaltyOath', false)), /^Oath of loyalty: off for/)
+   const ctx = { ruleset: { rights: {}, duties: { LoyaltyOath: { valueType: 'bool' } } }, derive: { polity: { duty: (k, id, d) => (k === 'a' ? false : k === 'c' ? true : d) } } }; assert.equal(checklistDistance(ctx, 'a', 'b'), 0); assert.equal(checklistDistance(ctx, 'c', 'b'), 1)
+ })
++
++test('a law that is there or not opens with the opposite of what the people have; a Veto somebody has goes, else a weak one comes', () => {
++  const F = { people: 100, entries: { A: { held: 0 }, B: { held: 100 }, C: { held: 40 }, 'Veto.war': { held: 0 }, 'Veto.tax': { held: 10 } } }
++  assert.deepEqual(Object.keys(F.entries).map(id => oppositeOf(F, id)), ['add', 'remove', 'add', 'weak', 'remove'])
++  assert.equal(typeof PANELS['rights:LegalImmunity'].opposite, 'function'); const V = {}
++  for (const id of ['rights:Veto', 'duties:Levy']) PANELS[id].opposite({ rules: { ...app.rules, defs: { duties: rules.duties, rights: rules.rights } } }, V)
++  assert.deepEqual(V, {}, 'nothing is chosen for a size or for all kinds of Veto at once')
++})

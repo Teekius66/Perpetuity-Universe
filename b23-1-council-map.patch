@@ -1,0 +1,155 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index f6929bc..7c822e4 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -441,7 +441,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
+-- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**.
++- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**. **The right window shows a mini-map of the Country (designer, 2026-12-30)**: on *Assembly* the Regions that have an Assembly, on *Council* the whole Country when it has a Council; paler where nobody holds a seat (proposed), and the hint tells how many do and who claims an Assembly. **A click on a Region opens the window "Council and Assemblies" with the opposite of what is there already chosen**: found where there is none, close where there is one. The Council is one for the whole Country, so there a click on any Region turns the Council itself.
+ - *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index d5f43d9..ed17db9 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -256,7 +256,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ - **Polity — tax rows (2026-12-28)**: `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+ - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `bind.<seat>` = true for obligatory decisions, `decisionsDue` (client/debateScreen.js; button Overrule in views/polity.js), `assemblyEntry` / `assemblyActs`, the panel `rights:Assembly` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden`, `others` (who else holds a Veto) and `assembly {assemblies, turns, share, need, weak, passes, against, bound}`. The matrix has one Veto row, `#veto-row`, which opens `rights:Veto` (values 'strong' | 'weak' | 'remove').
+-- **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
++- **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Details: `councilMap(app)` (dock.js shows it above the card of a selection while `councilShown(ui)`); regions from `sayFacts` (`council` = people there with a Council seat); a click calls `openLaw('rights:Assembly', {values: turnedBody(facts, 'Council' | 'Assembly', region)})`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+ - **Polity — the law windows (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; tests `tests/laws.test.js`, `tests/law_windows.test.js`)**
+ ```js
+diff --git a/src/client/councilScreen.js b/src/client/councilScreen.js
+index 85496b7..489015d 100644
+--- a/src/client/councilScreen.js
++++ b/src/client/councilScreen.js
+@@ -32,3 +32,8 @@ export function councilScreen(client, country) {
+   const own = Object.keys(P.cells).filter(k => ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country), regions = [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).filter(id => hasAssembly(ctx, { kind: 'region', id }))
+   const seats = (kind, at) => Math.round(sum(own.filter(k => at(parseCellKey(k).region) && seatDomains(ctx, k, kind)?.length).map(k => P.cells[k].population)))
+   return { empire: { exists: hasAssembly(ctx, { kind: 'empire', country }), seats: seats('empire', () => true), rows: sorted(out.empire) }, region: { exists: regions, seats: seats('region', r => regions.includes(r)), rows: sorted(out.region) } } }
++
++/** The choice with which the window "Council and Assemblies" opens from the map: the opposite of what is there now. `facts` = `sayFacts`; the Council is one for the whole Country, whatever Region was clicked. */
++export function turnedBody(facts, body, region) {
++  if (body === 'Council') return { 'asm.empire': facts.empire ? 'off' : 'on' }
++  const r = facts.regions.find(x => x.id === region); return r ? { [`asm.region:${region}`]: r.exists ? 'off' : 'on' } : {} }
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+index d3ff70d..32d2719 100644
+--- a/src/client/lawBook.js
++++ b/src/client/lawBook.js
+@@ -78,7 +78,7 @@ export function realmFacts(client, { country }) {
+ export function sayFacts(client, { country }) {
+   const ctx = client.viewCtx(), own = ownCells(ctx, country), R = (k, id) => ctx.derive.polity.right(k, id) === true, at = r => own.filter(k => parseCellKey(k).region === r)
+   return { empire: hasAssembly(ctx, { kind: 'empire', country }), seats: people(ctx, own.filter(k => R(k, 'CouncilNational'))),
+-    regions: [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(id => ({ id, exists: hasAssembly(ctx, { kind: 'region', id }), seats: people(ctx, at(id).filter(k => R(k, 'CouncilRegional'))), claim: at(id).some(k => claimsAssembly(ctx, k)) })) } }
++    regions: [...new Set(own.map(k => parseCellKey(k).region))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(id => ({ id, exists: hasAssembly(ctx, { kind: 'region', id }), seats: people(ctx, at(id).filter(k => R(k, 'CouncilRegional'))), council: people(ctx, at(id).filter(k => R(k, 'CouncilNational'))), claim: at(id).some(k => claimsAssembly(ctx, k)) })) } }
+ /** What a law is about: two laws with the same subject replace each other. */
+ export const subjectOf = lawSubject
+ /** The check of every law of the bunch: {ok, why, refusers, foreign, others, overridden, assembly, dial}. `refusers` = whose Veto stops it, `others` = who else holds a Veto and would resent forcing it; a weak Veto does not stop a law that is debated first. `assembly` = the assemblies that take it into consideration first ({assemblies, turns, share, need, weak, passes, against, bound}), null when it is made at once.
+diff --git a/src/ui/views/council.js b/src/ui/views/council.js
+index 1218143..1aa2527 100644
+--- a/src/ui/views/council.js
++++ b/src/ui/views/council.js
+@@ -1,7 +1,9 @@
+ // ui/views/council.js — Polity > Council (ui__kb): the matters before the Council and before the Assemblies, each in a list of its own.
+ import { h, card, tabs, table, badge, fmt } from '../dom.js'
+ import { renderAll } from '../app.js'
+-import { councilScreen } from '../../client/councilScreen.js'
++import { minimap } from '../minimap.js'
++import { sayFacts } from '../../client/lawBook.js'
++import { councilScreen, turnedBody } from '../../client/councilScreen.js'
+ import { decisionsDue, topicName } from '../../client/debateScreen.js'
+ import { actText, openDebateScreen } from './debate.js'
+ import { openLaw } from './laws.js'
+@@ -15,6 +17,20 @@ function groupsText(r) {
+   return h('span', { title: r.groups.map(g => `${name(g)}: ${people(g.population)} people in ${listed(g.regions, 5)}`).join('\n') }, listed(r.groups.map(name))) }
+ const scopeText = r => (r.scope.kind === 'empire' ? 'Empire' : `Region ${listed(r.scope.regions)}`)
+ 
++export const councilShown = u => u.workspace === 'Polity' && u.tab.Polity === 'Council'
++const THERE = { Council: '#2f6fb5', Assembly: '#7d4bb0' }, EMPTY = { Council: '#a9c6e4', Assembly: '#cdb5e6' }, NONE = '#c9c4b8'
++/** Details in Polity > Council: where the Council, or an Assembly, sits. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
++export async function councilMap(app) {
++  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', has = r => (council ? F.empire : r.exists), seats = r => (council ? r.council : r.seats)
++  const tint = id => { const r = R[id]; return !r || !has(r) ? NONE : seats(r) > 0 ? THERE[at] : EMPTY[at] }
++  const label = id => { const r = R[id], n = r ? people(seats(r)) : 0; if (!r) return id
++    return council ? (F.empire ? `Region ${id}: ${n} people hold Council seats. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
++      : r.exists ? `Region ${id}: an Assembly, ${n} people hold seats in it. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
++  const chip = (colour, text) => h('span', { class: 'chip', style: { borderColor: colour } }, text)
++  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, tint, label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
++    h('div', { class: 'legend' }, chip(THERE[at], council ? 'Council, with seats held here' : 'Assembly, with seats held'), chip(EMPTY[at], council ? 'Council, no seats held here' : 'Assembly, no seats held'), chip(NONE, council ? 'no Council' : 'no Assembly')),
++    h('p', { class: 'muted' }, council ? 'The Council is one for the whole country. Click the map to found or close it.' : 'Click a region to found or close its Assembly.')) }
++
+ /** `dueRow(app, x)` draws a decision that takes effect when the turn ends (views/polity.js). */
+ export function councilTab(app, dueRow) {
+   const me = app.me(), at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', S = councilScreen(app.client, me), empire = at === 'Council', B = empire ? S.empire : S.region, exists = empire ? B.exists : B.exists.length > 0
+diff --git a/src/ui/views/dock.js b/src/ui/views/dock.js
+index e6dd70a..0ccb0f7 100644
+--- a/src/ui/views/dock.js
++++ b/src/ui/views/dock.js
+@@ -4,6 +4,7 @@ import { explore, regionCard } from '../extras.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { breakdown, breakdownTitle } from './breakdown.js'
+ import { goodsFilters, goodsFiltersShown, qty } from './goods.js'
++import { councilMap, councilShown } from './council.js'
+ import { tradeMapCard, tradeShown } from './trade.js'
+ import { talkButton, warWith } from './negotiation.js'
+ import { openActs } from './foreignActs.js'
+@@ -23,6 +24,9 @@ function tradeSection(t) {
+     kind('Your export', t.out, true, '% of your supply', 'You sold them nothing last turn.'), kind('Your import', t.in, false, '% of your demand', 'You bought nothing from them last turn.'),
+     h('p', { class: 'muted' }, 'Last turn, in Wealth. Your supply is what you make and buy abroad. Inside a trade zone you share, who bought from whom is worked out, not recorded.')]) }
+ export async function dockContent(app, sel) {
++  if (councilShown(app.ui)) return h('div', null, await councilMap(app), sel ? await cardOf(app, sel) : null)
++  return cardOf(app, sel) }
++async function cardOf(app, sel) {
+   if (goodsFiltersShown(app.ui)) return goodsFilters(app)
+   if (tradeShown(app.ui)) return tradeMapCard(app)
+   if (!sel) { const onMap = app.ui.workspace === 'Map', scoped = Object.values(app.ui.filter).some(Boolean)
+diff --git a/src/ui/views/laws.js b/src/ui/views/laws.js
+index 5da74d8..6d51de6 100644
+--- a/src/ui/views/laws.js
++++ b/src/ui/views/laws.js
+@@ -62,11 +62,11 @@ export function openLaws() {
+   host.replaceChildren(h('div', { class: 'sheet', id: 'lawChoice' }, h('h3', null, 'Laws'), h('p', { class: 'muted' }, 'Choose the law to make or to change.'), LAW_LIST.map(([group, ids]) => h('div', { class: 'law-group' }, h('h4', null, group), h('div', { class: 'row' }, ids.filter(inRules).map(id => h('button', { 'data-law': id, title: lawOf(id).doc ?? lawOf(id).help, onclick: () => openLaw(id, { opposite: true }) }, lawOf(id).title))))),
+     h('div', { class: 'row neg-foot' }, h('button', { class: 'no', onclick: () => host.replaceChildren() }, 'Cancel')))) }
+ /** Opens the window of one law. `id` = 'rights:<id>' | 'duties:<id>' | 'rights:Veto' (every kind of Veto) | 'rights:Assembly' (the Council and the Assemblies) | a law of the whole Country ('taxes', 'tariffs', 'subsidies', 'priceBands', 'border', 'planning', 'titular', 'policy', 'autonomy', 'mobility', 'merge').
+- *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region}, each one or several, ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not. */
+-export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false } = {}) {
++ *  `good` = listed first and marked, where the law has a line per good; `scope` = {nation, estate, region}, each one or several, ticked at the start (the global Scope otherwise); `opposite` = start with the opposite of what these people have now, for a law that is there or not; `values` = choices filled in at the start. */
++export async function openLaw(id, { good = null, scope = app.ui.filter, opposite = false, values = {} } = {}) {
+   const law = lawOf(id), me = app.me(), host = document.getElementById('draft'), E = blankEditor(), d = { issues: [], relevantGoods: [] }, forced = new Set(), relevant = new Set(good ? [good] : [])
+   for (const k of ['nation', 'estate', 'region']) { E.open.add(k); for (const v of [scope?.[k] ?? []].flat()) E.pick[k].add(v) }
+-  let V = {}, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
++  let V = { ...values }, kept = [], seen = '', checks = []; const body = h('div', { 'data-chapter': id })
+   if (ui.client !== app.client) Object.assign(ui, { client: app.client, forecast: new LawForecast(app.client) })
+   const run = ++ui.run, close = () => { ui.run++; ui.forecast.stop(); host.replaceChildren() }
+   const who = law.scoped ? await whoCard(d, E, () => { turn(); redraw() }) : null, realm = OWN[id] ? realmFacts(app.client, { country: me }) : null
+diff --git a/tests/council_screen.test.js b/tests/council_screen.test.js
+index 837cc71..5e30624 100644
+--- a/tests/council_screen.test.js
++++ b/tests/council_screen.test.js
+@@ -4,7 +4,9 @@ import assert from 'node:assert/strict'
+ import fs from 'node:fs/promises'
+ import { EngineClient } from '../src/client/engineClient.js'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+-import { councilScreen } from '../src/client/councilScreen.js'
++import { councilScreen, turnedBody } from '../src/client/councilScreen.js'
++import { sayFacts } from '../src/client/lawBook.js'
++import { editOf } from '../src/client/measureEdit.js'
+ import { turnMessages } from '../src/client/messages.js'
+ import { problemsOf } from '../src/client/problems.js'
+ 
+@@ -38,3 +40,10 @@ test('Session: your law that would fail counts as new every turn, until you acce
+   await c.endTurn(); assert.equal(laws().length, 1); assert.notEqual(laws()[0].key, p.key)
+   const d = await boot(); await d.submit(tax(0.01)); await d.endTurn(); assert.equal(problemsOf(d, me).some(x => x.key.startsWith('law:')), false)
+ })
++
++test('the map of the Council and the Assemblies: a click chooses the opposite of what is there', async () => {
++  const c = await boot(), F = sayFacts(c, { country: me }), r = F.regions[0].id, act = params => ({ actor: gov, type: 'setAssembly', params }), filled = params => editOf(act(params), { cells: [], raisers: new Set(), forms: {}, goods: [] }).values; assert.equal(F.empire, true); assert.equal(F.regions[0].exists, false); assert.ok(F.regions.some(x => x.council > 0))
++  assert.deepEqual(turnedBody(F, 'Council', r), filled({ level: 'empire', on: false })); const found = { level: 'region', regions: [r], on: true }; assert.deepEqual(turnedBody(F, 'Assembly', r), filled(found))
++  assert.equal((await c.query('preview', { order: act(found) })).valid, true); c.state.polity.law[me].assemblies.regions = { [r]: { since: 0 } }; c.version++; c._view = null
++  assert.deepEqual(turnedBody(sayFacts(c, { country: me }), 'Assembly', r), filled({ ...found, on: false })); assert.deepEqual(turnedBody(F, 'Assembly', 'nowhere'), {})
++})

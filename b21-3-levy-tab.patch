@@ -1,0 +1,150 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index dbffb5e..7a27b6b 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -184,9 +184,10 @@ Each battle is **one Message Feed message** rendered from War's `BattleReport` (
+ - A table under it gives for the chosen phase each detachment's troops, men, cohesion, strength, damage delivered, men lost, tactic and stance.
+ 
+ ### Mobilization and Standing Army controls (2026-11-10)
+-- **Military › Mobilization (2026-12-27, designer)**: Regions are ticked in the table or on a mini-map (any number; Select all, Clear). A Region with nothing to raise and no levy in the field is greyed, with the reason; where no one owes a levy at all, the tab says so and leads to the Levy Duty reform. **Mobilize…** and **Demobilize…** act on the ticked Regions; an order already queued for a Region is shown on its line.
+-- **Only willing (2026-12-29, designer)**: a tick above the table. The table then lists only Regions where no Veto over Military would refuse and somebody answers the call; "can still send" counts only the willing. A line names the Regions left out, each with the reason. Orders given with the tick on call only the willing.
+-- **Armies on the mini-maps (2026-12-29, designer)**: Mobilization and Armies have a mini-map of the Country on which its armies inside the Country are circles in the Country's colour, drawn over the Regions. Pointing at one names it and its men. On Mobilization a click goes through them and ticks the Region; on Armies it opens the army. Armies abroad are named under the map.
++- **Military › Levy (2026-12-27, designer; the tab was named Mobilization until 2026-12-29)**: Regions are ticked in the table or on a mini-map (any number; Select all, Clear). A Region with nothing to raise and no levy in the field is greyed, with the reason; where no one owes a levy at all, the tab says so and leads to the Levy Duty reform. **Mobilize…** and **Demobilize…** act on the ticked Regions; an order already queued for a Region is shown on its line.
++- **Only willing (2026-12-29, designer)**: a tick above the table. The table then lists only Regions where no Veto over Military would refuse and somebody answers the call; "can still send" counts only the willing. A line names the Regions left out, each with the reason. Orders given with the tick on call only the willing. The Mobilization window has the same tick: it starts as it stands on the tab, wherever the window is opened from, and a change in the window holds for that window alone (designer 2026-12-29).
++- **Armies on the mini-maps (2026-12-29, designer)**: Levy and Armies have a mini-map of the Country on which its armies inside the Country are circles in the Country's colour, drawn over the Regions. Pointing at one names it and its men. On Levy a click goes through them and ticks the Region; on Armies it opens the army. Armies abroad are named under the map.
++- **Men in Armies (2026-12-29, designer)**: the column "men/levy/standing" gives all men of the army, then how many of them are levy and how many standing troops, e.g. 300/180/120. It sorts by all men.
+ - **Disband (2026-12-29, designer)**: a button on each line of Armies and on the army card. A window says how many go home, levy and standing troops, and the upkeep saved; the order waits in the tray until the turn ends.
+ - **Mobilization window (2026-12-27, designer)**: the one place where a mobilization is confirmed. One line per Region with a **slider for the share of its levy (0–100%)** and beside it the **men it gives in absolute numbers**, updated while the slider moves; also men already in the field, Cold Weapons needed and in stock, and upkeep per turn. With several Regions a general slider comes first and each line follows it until changed; one button returns a line. 0%, or a share too small for one man, leaves a Region out. The total shows the men raised, the army after it and any treaty limit. What cannot be raised is red with the reason and switches the confirm button off. A Region where a Veto over Military refuses is **left out** and marked with the holders; confirming calls up the others (designer 2026-12-29). Force through veto calls up all of them. Confirming queues one order per Region and replaces the one queued before.
+ - **Region card**: **Mobilize Region** and **Mobilize Empire** (every Region that can send men) open that window; **Demobilize** opens its counterpart, which lists the men who go home and the upkeep saved.
+@@ -446,7 +447,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - *Requisition* (designer, 2026-12-28) has **a slider for each good**, and one for all goods that sets every one of them. Each line shows what other laws take already, what this law takes, both together (requisitions add up), what that brings a turn and what is in stock. The sliders are the law for exactly the chosen people; a good that is not touched stays as it is. A shortcut from Economy opens it with its good on top.
+   - *Labour pools*: Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+   - *Names* (designer, 2026-12-28): the Duty is called **Corvee** on every screen, not "Forced labour", and **Requisition** keeps that name (not "Feeding the army"): goods taken by force for the Government's own purposes, of which feeding the army is one. There is one Requisition: the Duty, with its share for each good. The two tax rates stand in the matrix as two rows, **Tax (Market)** and **Tax (Wealth)**; they are still one law, made in one place.
+-  - "Lay a Levy Duty" on the Mobilization tab opens the window of the levy. The map of the target groups takes clicks wherever it stands: a click chooses the Region.
++  - "Lay a Levy Duty" on the Levy tab opens the window of the levy. The map of the target groups takes clicks wherever it stands: a click chooses the Region.
+   - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
+   - *Say in government* (designer, 2026-12-28): the Council seat stands first, the Assembly seat below it, each with ticks for its domains and the choice whether its decisions are consultative or obligatory. "Council and Assemblies" founds and closes the Council and, by Region, the Assemblies (Regions with a claim are marked). **Veto** opens every kind of Veto in one window, one entry per domain with Strong / Weak / None (designer, 2026-12-28; it does not unfold). The matrix has one Veto row, whose button and cells open that window.
+   - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates and in Polity, Council, with the button **Overrule** and what that costs.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 4c03654..24a71fa 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -94,6 +94,7 @@ Code: `ui/app.js` (`battleCard`, the fold-out in the message), `ui/battleReport.
+ ### Mobilization and Standing Army controls (2026-11-10)
+ Code: `src/ui/views/mobilize.js`, `src/client/readoutsMobilization.js`; the standing share is the `setStandingShare` form.
+ - `mobilizationTab(forces)`: ticks in `app.ui.mobPick` (Set of Region ids), shared by the table and `minimap`; the buttons redraw without a page render.
++- The tab id is `Levy` (`app.ui.tab.Military`). `willingTick` is the tick of the tab and of the window; the window keeps its own value, first taken from `app.ui.mobWilling`, and a change asks the Vetoes again (`askVetoes`). A Region whose people all withhold their Duties is then left out and does not switch confirm off.
+ - `openMobilize(mode, scopes)`: the window (`#mobSheet`), mode `mobilize` or `demobilize`, scopes of kind region or cell. A line's own share is null while it follows the general one. Every slider movement asks the `mobilization` readout; an overtaken answer is dropped. The Veto is asked once per line through `preview`; a refused line counts as share 0 (`ask()`), and `ask(true)` gives the numbers with Force through. Confirm removes the queued order of the same scope and submits `{scope, share, armor}` for each line that gives at least one man.
+ - `openDraft('mobilize' | 'demobilize')` leads here (`mobilizeFrom`): a Region or cell opens the window, any other Scope the tab. `mobilizeEmpire` takes every Region with someone to send.
+ - Readout `mobilization {country, levies: [{scope, share}]}` -> `lines` (`owed` at 100%, `asked` at the share, `men` after the weapons limit, `weapons`, `why`, `field`, `upkeep`, `fieldUpkeep`) and `total` (`after`, `cap`, `over`). With `willing: true` it counts only the cells that answer the call and each line has `refusedBy` (holders of a Veto over Military that stop it, from `gate`) and `deaf` (cells left out). The tick is `app.ui.mobWilling`.
+diff --git a/src/ui/views/military.js b/src/ui/views/military.js
+index 0f145ad..10843df 100644
+--- a/src/ui/views/military.js
++++ b/src/ui/views/military.js
+@@ -1,4 +1,4 @@
+-// ui/views/military.js — Military workspace (ui__kb, Rule 33): Armies | Plans | Forts | Strength | Mobilization | Wars | Peace conferences. The last two show the same as Diplomacy > War and its Peace Conferences. Every number comes from the `forces` readout.
++// ui/views/military.js — Military workspace (ui__kb, Rule 33): Armies | Plans | Forts | Strength | Levy | Wars | Peace conferences. The last two show the same as Diplomacy > War and its Peace Conferences. Every number comes from the `forces` readout.
+ import { h, card, tabs, table, fmt, bar } from '../dom.js'
+ import { select, openDraft, renderAll } from '../app.js'
+ import { plansTab } from './plans.js'
+@@ -10,12 +10,12 @@ const goods = g => Object.entries(g).map(([k, v]) => `${k} ${fmt(v, 1)}`).join('
+ const cost = c => `${fmt(c.coin, 1)} coin (${goods(c.goods)})`
+ export async function render(app) {
+   const u = app.ui, tab = u.tab.Military ?? 'Armies', f = await app.q('forces', { country: app.me() }), go = (label, type, preset) => h('button', { onclick: () => openDraft(type, preset) }, label)
+-  const head = h('div', { class: 'row toolbar' }, tabs(['Armies', 'Plans', 'Forts', 'Strength', 'Mobilization', 'Wars', 'Peace conferences'], tab, async t => { u.tab.Military = t; await renderAll() }))
++  const head = h('div', { class: 'row toolbar' }, tabs(['Armies', 'Plans', 'Forts', 'Strength', 'Levy', 'Wars', 'Peace conferences'], tab, async t => { u.tab.Military = t; await renderAll() }))
+   const num = (key, label) => ({ key, label, num: true }), open = async r => { await select('army', r.id); await renderAll() }
+   if (tab === 'Armies') { const map = await app.q('map'), leaving = new Set((await app.q('orders')).filter(o => o.type === 'disbandArmy').map(o => o.params.armyId)), abroad = f.armies.filter(a => map.provinces[a.position]?.owner !== app.me())
+     const off = r => h('button', { disabled: leaving.has(r.id), title: leaving.has(r.id) ? 'Ordered this turn' : 'Send the whole army home, levies and standing troops', onclick: e => { e.stopPropagation(); return openDraft('disbandArmy', { armyId: r.id }) } }, leaving.has(r.id) ? 'Disbanding' : 'Disband')
+     const where = card('Where they stand', minimap(map, app.me(), new Set(), { width: 420, height: 260, armies: f.armies, onArmy: id => open({ id }) }), h('p', { class: 'muted' }, abroad.length ? `Outside your land: ${abroad.map(a => `${a.id} at ${a.position}`).join(', ')}.` : 'Circles are your armies. Click one to open it.'))
+-    return h('div', null, head, card(`Armies (${f.armies.length}) · ${f.total.men} men · strength ${f.total.strength}`, table([{ key: 'id', label: 'army' }, { key: 'position', label: 'at' }, num('men', 'men'), num('strength', 'strength'), num('vanguard', 'vanguard'), num('center', 'center'), num('rearguard', 'rearguard'), { key: 'composition', label: 'composition', render: r => goods(r.composition) }, { key: 'consumption', label: 'consumes per turn', render: r => cost(r.consumption) }, { key: 'supply', label: 'supply', render: r => bar(r.supply) }, { key: 'disband', label: '', render: off }], f.armies, { onRow: open, empty: 'No armies in the field.' }),
++    return h('div', null, head, card(`Armies (${f.armies.length}) · ${f.total.men} men · strength ${f.total.strength}`, table([{ key: 'id', label: 'army' }, { key: 'position', label: 'at' }, { key: 'men', label: 'men/levy/standing', num: true, render: r => `${r.men}/${r.men - r.standing}/${r.standing}` }, num('strength', 'strength'), num('vanguard', 'vanguard'), num('center', 'center'), num('rearguard', 'rearguard'), { key: 'composition', label: 'composition', render: r => goods(r.composition) }, { key: 'consumption', label: 'consumes per turn', render: r => cost(r.consumption) }, { key: 'supply', label: 'supply', render: r => bar(r.supply) }, { key: 'disband', label: '', render: off }], f.armies, { onRow: open, empty: 'No armies in the field.' }),
+     h('div', { class: 'row' }, go('Field an army', 'fieldUnits'), go('Order move', 'orderMove'), go('Tactic', 'setTactic'), go('Merge', 'mergeArmies'), go('Split', 'splitArmy'))), where) }
+   if (tab === 'Wars' || tab === 'Peace conferences') return h('div', null, head, await (tab === 'Wars' ? warTab : peaceTab)(app, app.me(), namer(app.client.state)))
+   if (tab === 'Plans') return h('div', null, head, await plansTab(app))
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+index c8d9d75..806c79c 100644
+--- a/src/ui/views/mobilize.js
++++ b/src/ui/views/mobilize.js
+@@ -1,4 +1,4 @@
+-// ui/views/mobilize.js — Military › Mobilization (Regions ticked in a table or on a mini-map) and the window that confirms a call-up or sends levies home (ui__kb: Mobilization and Standing Army controls).
++// ui/views/mobilize.js — Military › Levy (Regions ticked in a table or on a mini-map) and the window that confirms a call-up or sends levies home (ui__kb: Mobilization and Standing Army controls).
+ import { h, card, table, badge, fmt } from '../dom.js'
+ import { app, openDraft, renderAll } from '../app.js'
+ import { minimap } from '../minimap.js'
+@@ -12,11 +12,14 @@ const shareOf = o => o.params.share ?? 1
+ /** Opens the window for a scope picked elsewhere (a Region card, a menu, a cell); a scope with no window of its own leads to the tab. */
+ export async function mobilizeFrom(mode, scope) {
+   if (scope.kind === 'region' || scope.kind === 'cell') return openMobilize(mode, [scope])
+-  app.ui.workspace = 'Military'; app.ui.tab.Military = 'Mobilization'; return renderAll() }
++  app.ui.workspace = 'Military'; app.ui.tab.Military = 'Levy'; return renderAll() }
+ export async function mobilizeEmpire() {
+   const { regions } = await app.q('forces', { country: app.me() }), able = regions.filter(r => r.potential > 0)
+   return able.length ? openMobilize('mobilize', able.map(r => regionScope(r.region))) : mobilizeFrom('mobilize', { kind: 'empire' }) }
+ 
++/** The tick "Only willing", the same on the tab and in the window. */
++const willingTick = (id, checked, set) => h('label', { title: 'Leave out Regions where a Veto over Military would refuse the call, and people who withhold their Duties' }, h('input', { type: 'checkbox', id, checked, onchange: e => set(e.target.checked) }), ' Only willing')
++
+ export async function mobilizationTab(f) {
+   const u = app.ui, map = await app.q('map'), orders = await app.q('orders'), full = await app.q('mobilization', { country: app.me(), willing: !!u.mobWilling, levies: f.regions.map(r => ({ scope: regionScope(r.region), share: 1 })) }), why = new Map(full.lines.map(l => [l.region, l.why])), can = new Map(full.lines.map(l => [l.region, l.refusedBy.length ? 0 : l.men])), sends = r => (u.mobWilling ? can.get(r.region) : r.potential)
+   // Only willing: Regions where a Veto over Military refuses, or nobody answers the call, are left out of the table and can not be ticked
+@@ -30,14 +33,14 @@ export async function mobilizationTab(f) {
+     side.replaceChildren(minimap(map, app.me(), picked, { width: 300, height: 260, onRegion: toggle, armies: f.armies }))
+     const up = chosen(r => sends(r) > 0), home = chosen(r => r.levy > 0)
+     buttons.replaceChildren(h('button', { id: 'mob-all', onclick: () => all(true) }, 'Select all'), h('button', { id: 'mob-none', disabled: !picked.size, onclick: () => all(false) }, 'Clear'),
+-      h('button', { id: 'mob-open', class: 'primary', disabled: !up.length, title: up.length ? 'Choose how much of each levy to call up' : 'Tick a Region that can still send men', onclick: () => openMobilize('mobilize', up, { willing: !!u.mobWilling }) }, `Mobilize ${up.length || ''}\u2026`),
++      h('button', { id: 'mob-open', class: 'primary', disabled: !up.length, title: up.length ? 'Choose how much of each levy to call up' : 'Tick a Region that can still send men', onclick: () => openMobilize('mobilize', up) }, `Mobilize ${up.length || ''}\u2026`),
+       h('button', { id: 'mob-home', disabled: !home.length, title: home.length ? 'Send the levies of these Regions home' : 'Tick a Region with a levy in the field', onclick: () => openMobilize('demobilize', home) }, `Demobilize ${home.length || ''}\u2026`)) }
+   const tick = r => { const box = h('input', { type: 'checkbox', checked: picked.has(r.region), disabled: !usable(r), 'data-region': r.region, 'aria-label': r.region, onchange: () => toggle(r.region) }); boxes.set(r.region, box); return h('label', { title: why.get(r.region) }, box, ` ${r.region}`) }
+   const queued = r => { const up = queuedFor(orders, regionScope(r.region), 'mobilize')[0], home = queuedFor(orders, regionScope(r.region), 'demobilize')[0]
+     return h('span', null, up ? badge(`call up ${pct(shareOf(up))}%`, 'warn') : null, home ? badge('going home', 'ok') : null, up || home ? null : '\u2014') }
+   const upkeep = r => (r.levy ? h('b', { class: 'red' }, coin(r.on.coin)) : sends(r) ? h('span', { class: 'muted' }, `${coin(u.mobWilling ? full.lines.find(l => l.region === r.region).upkeep.coin : r.on.coin)} if all are called up`) : '\u2014')
+   const rows = table([{ key: 'region', label: 'Region', render: tick }, { key: 'levy', label: 'levies in the field', num: true }, { key: 'potential', label: 'can still send', num: true, sort: sends, render: r => sends(r) || h('span', { class: 'muted' }, why.get(r.region) ?? '0') }, { key: 'state', label: 'upkeep per turn', render: upkeep, sort: r => (r.levy ? r.on.coin : 0) }, { key: 'queued', label: 'ordered this turn', render: queued }], shown, { empty: 'No Region is willing to send men.' })
+-  const filter = h('div', { class: 'row' }, h('label', { title: 'Leave out Regions where a Veto over Military would refuse the call, and people who withhold their Duties' }, h('input', { type: 'checkbox', id: 'mob-willing', checked: !!u.mobWilling, onchange: async e => { u.mobWilling = e.target.checked; await renderAll({ quiet: true }) } }), ' Only willing'),
++  const filter = h('div', { class: 'row' }, willingTick('mob-willing', !!u.mobWilling, async on => { u.mobWilling = on; await renderAll({ quiet: true }) }),
+     u.mobWilling ? h('span', { class: 'muted', id: 'mob-left-out' }, [gone.length ? `Left out: ${gone.map(r => `${r.region} (${why.get(r.region) ?? 'nobody answers'})`).join(', ')}.` : 'Every Region that can send men is willing.', deaf ? ` ${deaf} ${deaf === 1 ? 'group withholds its' : 'groups withhold their'} Duties and ${deaf === 1 ? 'is' : 'are'} not called.` : ''].join('')) : null)
+   draw()
+   // a Country that never laid the Duty on anyone has no levy at all: say so and lead to the reform
+@@ -55,13 +58,18 @@ export async function openDisband(id) {
+     h('p', { class: 'muted' }, 'They return to work when the turn ends, the wounded too. The army is gone, with its orders and its place in a Battle Plan. The levy can be called up again.'), queued ? h('p', { class: 'bf-warn' }, 'This army is already ordered to disband this turn.') : null,
+     h('div', { class: 'row' }, h('span', { class: 'bf-gap' }), h('button', { class: 'no', onclick: close }, 'Cancel'), h('button', { id: 'disband-go', class: 'yes', disabled: queued, onclick: send }, 'Disband')))) }
+ 
+-/** The window. mobilize: a share of the levy per line, with the men it gives; demobilize: who goes home. One order per line, replacing the one queued before. */
+-export async function openMobilize(mode, scopes, { willing = false } = {}) {
+-  const up = mode === 'mobilize', me = app.me(), host = document.getElementById('draft'), orders = await app.q('orders'), order = (scope, params = {}) => ({ actor: { kind: 'government', country: me }, type: mode, params: { scope, ...(willing ? { willing } : {}), ...params } })
++/** The window. mobilize: a share of the levy per line, with the men it gives; demobilize: who goes home. One order per line, replacing the one queued before.
++ *  "Only willing" starts as it is set on the tab, from wherever the window is opened; a change here holds for this window alone. */
++export async function openMobilize(mode, scopes) {
++  const up = mode === 'mobilize'; let willing = up && !!app.ui.mobWilling
++  const me = app.me(), host = document.getElementById('draft'), orders = await app.q('orders'), order = (scope, params = {}) => ({ actor: { kind: 'government', country: me }, type: mode, params: { scope, ...(willing ? { willing } : {}), ...params } })
+   const before = up ? scopes.map(s => queuedFor(orders, s, mode)[0]) : [], d = { all: 1, armor: before.find(Boolean)?.params.armor ?? 0 }
+   const rows = scopes.map((scope, i) => ({ scope, own: before[i] ? shareOf(before[i]) : null })), share = r => r.own ?? d.all
+   // who refuses does not depend on the share, so it is asked once; a refusal keeps only its own Region out
+-  const holders = new Set(), mild = new Set(), who = k => String(k).split('|').join(' \u00b7 '); for (const r of rows) { const pv = await app.q('preview', { order: order(r.scope) }); if (pv.blocked) { r.refused = pv.holders.map(who); pv.holders.forEach(k => holders.add(who(k))); pv.mild.forEach(k => mild.add(who(k))) } }
++  const holders = new Set(), mild = new Set(), who = k => String(k).split('|').join(' \u00b7 ')
++  const askVetoes = async () => { const all = await Promise.all(rows.map(r => app.q('preview', { order: order(r.scope) }))); holders.clear(); mild.clear()
++    rows.forEach((r, i) => { const pv = all[i]; r.refused = pv.blocked ? pv.holders.map(who) : null; if (pv.blocked) { pv.holders.forEach(k => holders.add(who(k))); pv.mild.forEach(k => mild.add(who(k))) } }) }
++  await askVetoes()
+   const close = () => host.replaceChildren(), total = h('div', { id: 'mob-total' }), foot = h('div', { class: 'neg-foot' })
+   /** Slider and box in per cent; every movement counts at once. */
+   const slider = (value, set, label, id) => { const range = h('input', { type: 'range', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label, id }), box = h('input', { type: 'number', class: 'bf-num', min: 0, max: 100, step: 1, value: pct(value), 'aria-label': label })
+@@ -76,10 +84,10 @@ export async function openMobilize(mode, scopes, { willing = false } = {}) {
+   async function refresh() {
+     const turn = ++asked, veto = holders.size > 0, q = await ask(), whole = veto ? await ask(true) : q; if (turn !== asked) return       // a later movement of a slider has overtaken this answer
+     const bad = []
+-    q.lines.forEach((l, i) => { const r = rows[i], c = r.cells, tiny = l.owed > 0 && !l.asked, kept = !!r.refused, wrong = up && !kept && share(r) > 0 && !l.men && !tiny; if (wrong) bad.push(scopeLabel(r.scope)); r.line.className = wrong ? 'mob-bad' : ''
++    q.lines.forEach((l, i) => { const r = rows[i], c = r.cells, tiny = l.owed > 0 && !l.asked, kept = !!r.refused, deaf = willing && !kept && !l.owed && l.deaf > 0, wrong = up && !kept && !deaf && share(r) > 0 && !l.men && !tiny; if (wrong) bad.push(scopeLabel(r.scope)); r.line.className = wrong ? 'mob-bad' : ''
+       c.field.textContent = count(l.field); if (!up) { c.upkeep.textContent = coin(l.fieldUpkeep.coin); return }
+       c.men.replaceChildren(h('b', null, count(l.men)), h('span', { class: 'muted' }, ` of ${count(l.owed)}`)); c.weapons.textContent = `${count(l.weapons.need)} of ${count(l.weapons.stock)}`; c.upkeep.textContent = coin(l.upkeep.coin)
+-      c.note.replaceChildren(kept ? h('span', { class: 'bf-warn' }, `left out: a Veto over Military refuses (${few(r.refused)})`) : wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : l.standIns ? h('span', { class: 'muted' }, `${count(l.standIns)} of them go in the place of holders of a local court`) : ''); r.back.hidden = !many || r.own === null })
++      c.note.replaceChildren(kept ? h('span', { class: 'bf-warn' }, `left out: a Veto over Military refuses (${few(r.refused)})`) : deaf ? h('span', { class: 'bf-warn' }, 'left out: its people withhold their Duties') : wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : l.standIns ? h('span', { class: 'muted' }, `${count(l.standIns)} of them go in the place of holders of a local court`) : ''); r.back.hidden = !many || r.own === null })
+     const t = q.total, stops = [...(bad.length ? [`nobody can be raised in ${few(bad)} (set 0% to leave it out)`] : []), ...(t.over ? [`a treaty limits your army to ${count(t.cap)} men`] : [])], none = up ? !t.men : !t.field, wt = whole.total, barred = bad.length > 0 || wt.over || !wt.men
+     total.replaceChildren(h('p', null, up ? [h('b', { id: 'mob-men' }, `${count(t.men)} men`), ` called up for ${coin(t.coin)} per turn. Your army grows from ${count(t.now)} to ${count(t.after)} men${t.cap === null ? '' : ` (a treaty allows ${count(t.cap)})`}.`] : [h('b', { id: 'mob-men' }, `${count(t.field)} men`), ` go home and ${coin(t.fieldCoin)} per turn is saved. Your army shrinks from ${count(t.now)} to ${count(t.now - t.field)} men.`]),
+       h('p', { class: 'muted' }, up ? `${willing ? 'Only willing people are called. ' : ''}They leave their work until you send them home. Each Region forms one army.` : 'They return to work at once. Standing troops stay under arms.'))
+@@ -95,5 +103,6 @@ export async function openMobilize(mode, scopes, { willing = false } = {}) {
+   const title = `${up ? 'Mobilize' : 'Demobilize'} ${many ? `${rows.length} Regions` : scopeLabel(rows[0].scope)}`
+   await refresh()
+   host.replaceChildren(h('div', { class: 'sheet mob-sheet', id: 'mobSheet' }, h('h3', null, title), general ? h('div', { class: 'row' }, h('b', null, 'All Regions'), general.el, h('span', { class: 'muted' }, 'A Region follows this value until you change its own.')) : null,
++    up ? h('div', { class: 'row' }, willingTick('mob-sheet-willing', willing, async on => { willing = on; await askVetoes(); await refresh() })) : null,
+     h('div', { class: 'mob-lines' }, h('table', { class: 'grid' }, h('thead', null, h('tr', null, head.map(x => h('th', null, x)))), h('tbody', null, rows.map(r => r.line)))),
+     up ? h('div', { class: 'row' }, h('span', null, 'Armour share'), slider(d.armor, x => { d.armor = x }, 'Armour share', 'mob-armor').el, h('span', { class: 'muted' }, 'More armour: fewer losses, slower march.')) : null, total, foot)) }

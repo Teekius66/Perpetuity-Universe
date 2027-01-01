@@ -1,0 +1,612 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 2a88341..97a449a 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -52,11 +52,11 @@ TopBar = { turn/phase, pool meters (Control, Coordination, Observation: produced
+ - **MessageFeed** (2026-11-09; replaces the blocking Turn Report popup) is a dockable, **non-modal** panel; controls are never blocked. **Every event is its own message** with a kind tag: random event / shock, order executed (the player's own orders), order rejected or refused (with holders), Question considered (a lasting multi-turn consideration is one message updated each turn), entitlement loss, war/treaty events (a battle is one **Battle Report** message, below), Decision Log entries visible to the player. Messages follow the fixed pipeline order within a turn (shocks → gating → Economics → War → Internal Politics → Administration → Diplomacy → Region pass) and link to their source (province, cell, order).
+   - **Only the player's own affairs** (designer, 2026-12-28): the feed shows what directly concerns the player's Country and nothing else: its own orders carried out, impossible or refused; battles it fights in or that are fought on its land; its laws; the losses of its people's Vetoes; diplomacy addressed to it. An order refused in another Country is not shown and does not stop a run of turns. After a change of Country the feed is that Country's.
+   - **A law that is debated first** (designer, 2026-12-29) gets a line of its own when the Council or an Assembly takes it up, passes it or lets it lapse: tagged **Council** in blue or **Assembly** in purple. Its button opens that list in Polity, Council.
+-  - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its button counts the unread messages and turns red when one is urgent.
++  - **Opened and closed by the player alone** (designer, 2026-12-28): new messages never open the feed or a Battle Report, and never close them. While it is closed, its tabs count their unread messages and turn red when one is urgent.
+   - **A click opens the map on the source** (designer, 2026-12-28): see Map Focus and Highlight. A button on the row opens the tab the message belongs to. **A message about talks opens the Negotiation screen itself** (designer, 2026-12-29), over the page the player is on: the map stays the main page. Once the talks are over its button opens the Negotiations tab.
+-  - **Three tabs under one bold title, "Messages:"** (designer, 2026-12-29): **Map** (battles, orders about armies, forts, building and land), **Internal politics** (laws, Council and Assemblies, Vetoes, all other orders) and **Diplomacy** (talks, treaties, wars, armed rebellions, acts toward other Countries). Each tab counts its unread messages and turns red when one is urgent. The tab stays the one the player chose.
++  - **Three top-level tabs beside one bold title, "Messages:"** (designer, 2026-12-29): they stand in the bottom bar next to Orders and Commitments; the title is text that names the group, not a button. A click on a tab opens the feed there, a click on the open tab closes it. **Map** (battles, orders about armies, forts, building and land), **Internal politics** (laws, Council and Assemblies, Vetoes, all other orders) and **Diplomacy** (talks, treaties, wars, armed rebellions, acts toward other Countries). Each tab counts its unread messages and turns red when one is urgent. The tab stays the one the player chose.
+   - **War and rebellion** (designer, 2026-12-29): the Diplomacy tab says when a Country declares war on the player's, when another joins a war against it, when an ally draws it into one, and when an armed rebellion starts, with its people and its aim.
+-- **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine.
++- **Attention badges** (2026-11-09): a red badge with a count on each workspace tab (and sub-tab) for **new issues requiring the player's attention** — e.g. a new Question on Polity → `Polity (1)`; unmet upkeep on Apparatus; Ledger shortfall on Economy; an incoming proposal or war declaration on World. A badge counts items not yet opened; opening the item (or its message) clears it. Read markers are UI-local state; the badge count is derived from live readouts and the feed — nothing is stored in the engine. **The Map tab has no badge** (designer, 2026-12-29).
+ - **NextProblem** (designer, 2026-12-29): a button in the top bar, named **"Session (n)"** (designer 2026-12-29; before, Next problem), opens the screen of the most urgent problem waiting for a decision; each further click opens the next, and after the last it starts over. What is new comes first. Problems, in this order: Peace Conferences and talks with something on the table from the other side (an empty table is left out), offers made outside the talks, Questions in debate without a saved draft. One package answers every debate with its deadline: when it is saved or accepted they all leave the queue, and a Question that joins the same deadline later shares the package (designer 2026-12-29). Signed talks, talks answered this turn and Questions with a saved draft no longer count, nor do the player's own laws in debate. It opens over the current page.
+ - **RunTurns** (2026-11-09): the multi-turn button has a **slider 1–100** (default 5). **A run of 1 to 100 turns is never paused by a message** (designer, 2026-12-29): it goes on to its last turn or to Stop, and the messages wait in the feed. Only the ∞ run ends at the first turn with a message requiring attention (war declared on you, refused order, new terms); for a Country named "observer" not even that.
+ - **While turns run** (2026-12-25): the screen shows each turn as it is done, with the turn count. The player can look around and switch views, but cannot give orders. A **Stop** button ends the run at the last turn shown.
+@@ -604,6 +604,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 34. **Economy goods show stock, production and demand; the balance is written in brackets in the stock column, green for a surplus, e.g. 500 (+50), red for a shortage, e.g. 200 (−20) and as its own column after demand (2026-12-27, replaces the brackets in the supply and demand columns). No per-zone prices: one average price for the selected province, Region or Empire. Labour pools show who is working in production, committed to army/administration, or idle (2026-12-24).**
+ 35. **Fortresses are drawn in the Terrain, Owner and Military lenses (and any other) at every zoom (2026-12-24).**
+ 36. **Focus and forts (2026-12-24): one control drops the selection and Scope back to the Empire; a fortress is placed by choosing a border on a six-sided rose; a province card lists its fortresses; "Explore everything" lists every entry (no 4-6 limit).**
++    **Building a fortress, since 2026-12-29 (designer; replaces the rose and the choice of a province)**: the form is about the province it was opened on, with no field for it. A mini-map shows that province and all its neighbours: terrain tinted with the owner's colour, rivers along the borders, standing fortresses. Hovering names the owner and the terrain ("Venz, Wetland"), a river on the border, or why a border can not be picked. A click on a neighbour picks or drops the border toward it. **(proposed)** A line over several provinces goes on through "Continue the line in", which offers the neighbouring provinces of one's own.
+ 37. **Goods are shown as stock, production and demand for the selected province, Region or the Empire (replaces the supply column of Rule 34, 2026-12-24).**
+ 
+ 38. **One left click on a province scopes that province (2026-12-24)** (Scope).
+@@ -632,6 +633,7 @@ ledger · Open the Negotiation Screen, the Peace Conference or the Foreign Actio
+ 60. **Every deciding screen follows the Interaction Principles (2026-12-27)**; where an older rule or section differs, the principles win.
+ 61. **A table keeps the sorting the player chose (2026-12-29)**, and its page, when a row is clicked, the turn changes or the tab is left and opened again; the default holds only until the first click on a heading. The heading sorted by carries an arrow. Tables with the same columns side by side are sorted each on its own. Every column of Diplomacy > Relations sorts by a click.
+ 62. **Every text of the interface can be localized (2026-12-29)**: code writes English and compares ids or English, never what is on the screen; see Localization.
++63. **Every province of the map offers "Colonize this province"** (designer, 2026-12-29) in its right-click menu: its form shows the settlers and the cost to expect next turn; while it runs the menu offers to stop it. Greyed on foreign land and on water. Rules: World Map, Settlement.
+ 
+ ## Cross-references
+ - **World Map** — sole source of terrain/edge/Region/ownership ground truth, administrative Region partition (including each Region's stored capital province) and the grid substrate; both infrastructure stocks are rendered as separate lenses; sea and lake provinces render as water (2026-11-10).
+diff --git a/kb/world_map__kb.md b/kb/world_map__kb.md
+index 043f1d8..ee2aec8 100644
+--- a/kb/world_map__kb.md
++++ b/kb/world_map__kb.md
+@@ -130,6 +130,11 @@ World Map owns the province population stock; nothing here is a stored rate. **R
+ - **Gradual migration** is derived: pull between adjacent provinces along existing edges = the difference in need satisfaction, scaled by movement permissions (Movement autonomy Right and laws). Cross-Country movement is gated by Diplomacy's LaborMigrationBan axis. Migrants join the same Estate cell in the destination Region, carrying pro-rata stocks (as in the Region-split rule), and keep their Nation identity. **(2026-11-19)** Need satisfaction is read at **Region level** (the Nation's cells in the Region, population-weighted), since cells are per Region: migration is therefore a Region-to-Region effect, plus a **frontier pull** toward unsettled provinces (which also acts inside one Region); a Movement autonomy Right that is false blocks gradual migration (forcing is the resettlement Event); a province receives people only up to its density ceiling, and only if it belongs to a Region (unowned land has no cell to hold them).
+ - **Smallest cell (designer, 2026-12-29)**: a cell without people is cleared out. A cell stands for at least one person: fewer than one do not found a cell in a new Region and stay at home; a cell that falls below one is folded, with its Wealth, goods, labour, debts and men under arms, into another. **(proposed)** That is the largest cell of its Nation in the Region; with none, the largest cell of the Region, with whose Nation the last few are counted from then on; with nobody left in the Region, the largest cell of a neighbouring Region of the same Country. The last cell of a running revolt stays until the revolt is over. A Region may be without cells.
+ - **Settlement** (Wasteland → Frontier → Settled) has three routes: (1) **gradual migration** into the province; (2) **cell action** — cells are actors, so a cell may settle frontier out of necessity or opportunity, paid from its own Wealth and labour, permitted unless a law forbids it ("undecided" means allowed; Rights checklist: Settlement; a forbidding law bites through `involuntary_compliance`); (3) **Government action**, in two forms: (a) a **free-colonization policy** — lifted restrictions plus incentive spend (Wealth) that raises the pull, compelling no one; **a standing commitment (2026-11-19)**, paid per arrival and lifted by an Event; (b) **direct resettlement** (2026-11-09): an Event that moves the population of **cells, Nations or Estates** (any scope filter) into a target province, carrying pro-rata stocks; overriding Movement autonomy is entitlement loss (forced through Control). A province moves Wasteland → Frontier → Settled as its population grows past two thresholds (numbers pass); a cell's own settling is spent from its Wealth, not paid to anyone. Settlement is of **owned** provinces only; unowned land is first claimed (below).
++- **Colonize a province (designer, 2026-12-29: "heavily incentivize certain province for colonization"; the numbers and readings below are proposed)**: a standing commitment of the Government on **one** province, compelling no one and passing no Veto.
++  - **Pull**: its incentive (2 per settler offered, the player may change it; the general one offers 0.5) is added to the pull toward that province, on top of the general policy. With 2, about 4% of the people within reach move there each turn, against 0.2% to unsettled land without any policy. People come from the **whole Region** of the province as well as from the provinces around it; Movement autonomy, migration bans and the density ceiling hold as always. Cells that settle on their own choose this land first.
++  - **Cost**: every settler who arrives is paid the incentive from the Ledger; with an empty Ledger the commitment rests. Settling a province (500 people) costs about 1000 at an incentive of 2.
++  - **Where**: any land of one's own with room, settled or not; unowned land beside one's own is claimed first, at the claim's usual price. Not foreign land, not water.
++  - **End**: when the province becomes Settled; one that was Settled at the start, when it is full. Also when the land is lost or the player stops it. A new order for the same province replaces the old one. The AI does not use it yet.
+ - **Reverse step and the colonization payment (2026-12-19, proposed — awaiting OK; numbers placeholders)**: a **Settled** province whose people fall below `settle.reverseShare` (0.4) of the most it has had since it was Settled (famine, plague, war, flight) becomes **Claimed/Frontier** again, keeping its owner; it is Settled again by the usual threshold. Wasteland is never reached from here. A cell's own `settle` arrival in unsettled land is paid per settler by the owner's standing free-colonization commitment, like a gradual-migration arrival.
+ - **Claiming unowned land (settled 2026-12-17)**: an unowned land province that borders the claimant joins that neighbouring Region as **frontier**, paid in Wealth and Builders labour (the Builders hired receive the money). (a) **Government action**: claims a province bordering its territory, paying from its Ledger. (b) **Cell action**, autonomous: where the Government allows Settlement to the cell (Estate or Nation-Estate scope), the cell may claim a province bordering its own Region, pay from its own Wealth and move a cohort there, when grievance is high enough or the move looks profitable (land scarcity at home; a low standing in the Region adds to either, as colonizing can be better than staying lowest). Numbers are placeholders.
+ - **Expulsion (2026-11-09)**: an Event removing the population of cells / a Nation / an Estate from the Country across a border into a destination Country's province; destination gating by Diplomacy's LaborMigrationBan; the expelled lose a Government-chosen share of their stocks (confiscated to the Government inventory); maximal entitlement loss for the cells, a public Decision Log entry (awareness-driven discontent for others) and a kin-state appeal CB if the Nation has a kin Country. **(settled 2026-11-19)** the destination province must border the expelling Country's territory; the confiscated share of wealth goes to the Government's ledger and of goods to its inventory; a kin Country is any Country whose titular Nations include the expelled Nation; the CB is a Rights-tier CB against the expelling Country. Both resettlement and expulsion are drafts with preview and gating, **applied once at end of turn** (with the Region pass), each re-validated against the state it then finds.
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index f40fa1e..d522f24 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -28,8 +28,9 @@ CommitmentsLedger: readout `commitments(country)` → armies + standing commitme
+ Turn report: modal `sheet` (executed, rejected + reasons, refused by Veto, entitlement-loss count) with Close; shown only if something happened
+ ```
+ - **(code-led)** pool meters, Ledger/net flow, alert counts, Message Feed (non-modal, one message per event), attention badges, and the End Turn Preflight were listed as **not in code** (partly stale: see below); (2026-12-25) the slider is in code; `run(n)` with n > 1 calls `client.runTurns`, repaints after every turn, offers Stop, locks orders and the Country selector, and stops at the first urgent message only when n = Infinity (`newsEndRun(turns, watching)` in `client/messages.js`, 2026-12-29). The report modal is the pre-2026-11-09 Turn Report.
+-- **Message Feed (2026-12-28)**: `client/messages.js` (pure). `turnMessages(state, report, turn, me, actText)` -> `[{turn, country, kind, ws, text, urgent, place, battle?}]`, only what concerns `me`; `ui/extras.js` files them (`collect`, `diploNews`), `feedOf(app)` = those of the Country played now, used by the list, the counts and the badges. `app.ui.feedOpen` is changed only by `#feedtoggle` (class `urgent`), a Battle Report's state is kept on its message (`open`). Tests: `tests/messages.test.js`.
++- **Message Feed (2026-12-28)**: `client/messages.js` (pure). `turnMessages(state, report, turn, me, actText)` -> `[{turn, country, kind, ws, text, urgent, place, battle?}]`, only what concerns `me`; `ui/extras.js` files them (`collect`, `diploNews`), `feedOf(app)` = those of the Country played now, used by the list, the counts and the badges. `app.ui.feedOpen` is changed only by the tabs in `#feedtabs` (`feedTabs(app)` in `ui/extras.js`, class `urgent`, since 2026-12-29 in place of `#feedtoggle`), a Battle Report's state is kept on its message (`open`). Tests: `tests/messages.test.js`.
+   - 2026-12-29, round 16: every message has a `group` (`MESSAGE_GROUPS`; orders by `groupOfOrder`, which lists the types of `ON_MAP` and `ABROAD`: **a new action about armies, land or other Countries goes on one of these lists**), shown by the tab `app.ui.feedTab`. `warNews(state, me)` -> `[{key, kind: 'war' | 'rebellion', other, place, text}]` feeds `diploNews`. A message may have `screen: [name, argument]`; `SCREENS` in `ui/extras.js` opens it over the page (`talks` -> `openTalks`, `debate` -> `openDebateScreen`) and returns false when it no longer can.
++- **Fortress form (2026-12-29)**: `ui/fortMap.js` `fortMap(map, vals, me, nameOf, onChange)` draws the field of type `wall` (`vals.a` = the province, from the preset `province` or the selection; `vals.edges`); `toggleBorder(map, edges, at, to, adjacent)` -> `{edges} | {reason}`. Tests: `tests/fort_map.test.js`. `#ctx-colonize` in `ui/contextmenu.js` opens the form `colonizeProvince`, or `liftFreeColonization` while one runs; the estimate is a hint in `client/formHints.js`. `badgeCount` is 0 for the Map.
+ - **Next problem, shown as "Session" (2026-12-29)**: `client/problems.js` `problemsOf(client, me)` -> `[{key, text, screen}]`, `nextProblem(list, shown)`; the key of a session holds the terms of the other side, so new terms make it new. Button `#next-problem`, set in `renderTray`, off while turns run.
+ - **(code-led, 2026-11-21)** the Commitments ledger reads `state.commitments`, so the Government's `extendDebates`, `freeColonization` and (2026-11-28) `declareEmergencyPowers` commitments appear as rows; only a propaganda commitment has a release button (the debate extension is lifted from the slate card's form `liftExtendDebates`, the free colonization from `liftFreeColonization`, the Emergency Powers from the Apparatus card's Lift button, which opens `liftEmergencyPowers`; `app.js`'s `LIFT` table maps propaganda, freeColonization and extendDebates to their lift forms, re-read 2026-12-08).
+ - **(target, spec decisions)**: `messages(country)` readout built from `TurnReport` plus Decision Log entries visible to the player (kind tag, pipeline order, link to source); `badges(country)` readout (counts of unopened items, read markers UI-local); `preflight(orders)` readout = engine `preview` over queued orders (see `actions__spec.md`); slider with `runTurns` stopping at the first message that requires attention.
+diff --git a/spec/world_map__spec.md b/spec/world_map__spec.md
+index e96f7a0..66d5c07 100644
+--- a/spec/world_map__spec.md
++++ b/spec/world_map__spec.md
+@@ -124,6 +124,7 @@ incentive(c)    = Σ params.incentive of c's Government `freeColonization` commi
+   - `claimProvince {province}` (Government, event, public, no gate): `planClaim` needs a bordering own Region with enough free Builders (under 8 provinces first, then longest shared border, then id) and the Ledger ≥ cost.
+   - `claimLand {province, amount}` (cell, permitted, `minRung` 0): the province borders the cell's Region; `Settlement` not false; Wealth ≥ cost; `amount` = max(population × `settle.cohort`, `settle.frontierMin`), at most half the cell. `motive = max(worst grievance, Region crowding) + claim.statusK × low`, where `low` is 1 for the lowest prestige in the Region and 0 for the highest; proposed when `motive ≥ claim.motiveMin`; `utility = motive − cost / wealth`. Target: the highest density ceiling.
+ - **Free colonization (standing commitment, kb and designer 2026-11-19)**: commitment `freeColonization {incentive > 0}` (Government actor only, class commitment, no gate, public, `costs()` `[]`, `axisLoads` none; `apply` pushes `{id, actor, type: 'freeColonization', claims: [], since, renew: true, params: {incentive}}` into `state.commitments`, like `propaganda`); event `liftFreeColonization {id}` removes one's own. Its effect lives in `stepMigration`: the pull toward an unsettled province of the Country rises by `T('colonize.pullK') × incentive` (the Settlement and Movement autonomy Rights are the lifted restrictions: `reformRightsDuties`), and **each settler who arrived in an unsettled province is paid** `min(ledger, moved × incentive × T('colonize.costPerSettler'))` from the Government's ledger to the arriving Nation's cells in that Region (by population; zero-sum, nothing is created). The policy lapses while the ledger is empty (incentive 0, no payment); it compels no one. Several commitments add up. **(spec decision, pending OK)**: payment per arrival rather than per turn, paid to the arriving cells, applies to gradual migration only (not to `settle`); units: `incentive` is wealth per settler divided by `colonize.costPerSettler`.
++- **Colonize a province (2026-12-29)**: commitment `colonizeProvince {province, incentive > 0}` (Government, no gate). `checkColonize(ctx, country, province, planClaim)` -> `{ok, claim}`; `apply` queues the claim of unowned land, drops an older commitment for the province and stores `params {province, incentive, settled}` (`settled` = it was Settled at the start). `colonizeTargets(ctx)` -> `{province: incentive}` (own land, Ledger > 0) feeds `flowsOf(ctx, targets, only?)`, the one source of flows for `stepMigration` and the forecast: pull + `T('colonize.pullK') × targets[q]`, and flows from every province of `q`'s Region, not only its neighbours. Arrivals (`stepMigration`, `runSettle`) are paid `incentiveAt` = the general incentive (unsettled land) + the target's. `settleProposal` takes a target first. `endColonization(ctx)` runs in step 8 after `movePeople`. `colonizeForecast(ctx, country, q, incentive)` -> `{settlers, cost}`. Lifted by `liftFreeColonization {id}`. With no such commitment every result is the same as before. Tests: `tests/slate_colonize.test.js`.
+ - **Direct resettlement and Expulsion** (event types `directResettlement` and `expel`, class event, public, gate domain `administration` **(confirmed 2026-11-19: the ruleset has no `Veto.movement` domain)**; shapes confirmed 2026-11-14):
+ ```js
+ directResettlement { scope, province, share? = 1 }                   // the target is a province of the actor's Country
+diff --git a/src/client/formHints.js b/src/client/formHints.js
+index 072dd36..9491643 100644
+--- a/src/client/formHints.js
++++ b/src/client/formHints.js
+@@ -5,7 +5,7 @@ import { buyQuote, capacityOf, tradeKey, BUILDERS } from '../modules/economics/t
+ import { treasuryKey, borrowRoom } from '../modules/economics/treasury.js'
+ import { METAL } from '../modules/economics/actions.js'
+ import { reformKey } from '../modules/polity/reforms.js'
+-import { planForcedMove } from '../modules/worldmap/migration.js'
++import { planForcedMove, colonizeForecast } from '../modules/worldmap/migration.js'
+ import { persuasionCost, liveQuestion } from '../modules/administration/actions.js'
+ import { TKp } from '../modules/nations/policy.js'
+ import { goodsFacts } from './measureFacts.js'
+@@ -37,6 +37,11 @@ const moveHints = kind => (ctx, country, v, scope, g) => { if (!v.province || !s
+     bad(`Those forced to go lose up to ${num(ctx.T('force.opinionHit') * +v.share)} Opinion of the Government${kind === 'resettle' ? ', unless they have no right to move freely' : ''}.`)] }
+ 
+ const HINTS = {
++  colonizeProvince: (ctx, country, v, _, g) => { const p = ctx.state.world.provinces[v.province]; if (!p || !(+v.incentive > 0)) return []
++    const room = Math.max(0, p.maxPopulationDensity * p.maxArea - p.population), now = { text: `${v.province}, ${p.terrain}: ${num(p.population)} people, room for ${num(room)} more.` }
++    if (!p.owner) return [now, cost(ctx.T('claim.cost'), g.ledger ?? 0), { text: 'It is claimed this turn; the settlers come from the next turn on.' }]
++    const f = colonizeForecast(ctx, country, v.province, +v.incentive), need = ctx.T('settle.settledMin')
++    return [now, { text: `About ${num(f.settlers)} settlers next turn, for ${num(f.cost)} coin.` }, p.habitability === 'Settled' ? null : { text: `It is Settled from ${num(need)} people on.` }, f.cost > (g.ledger ?? 0) ? bad('The Ledger can not pay all of them.') : null, f.settlers < 1 ? bad('Nobody around it would come.') : null] },
+   governmentBuy: (ctx, country, v, _, g) => { if (!v.province || !v.good) return []
+     const m = market(ctx, country, v), sale = m.last?.stock ?? null
+     return [{ text: `Price there: ${num(m.price)} a unit. ${sale === null ? '' : `${num(sale)} for sale at the last count, ${num(m.last.demand)} wanted. `}You hold ${num(g.inventory?.[v.good] ?? 0)}.` }, cost(+v.qty * m.price, g.ledger ?? 0),
+diff --git a/src/client/messages.js b/src/client/messages.js
+index 149a65b..625a0b2 100644
+--- a/src/client/messages.js
++++ b/src/client/messages.js
+@@ -9,7 +9,7 @@ const FOREIGN = new Set(['war', 'treaty'])
+ export const MESSAGE_GROUPS = ['Map', 'Internal politics', 'Diplomacy']
+ /** Orders about armies, forts, building and land: the Map tab. Acts toward other Countries: Diplomacy. All others: Internal politics. */
+ const ON_MAP = new Set(['mobilize', 'demobilize', 'disbandArmy', 'refitArmor', 'resortArmy', 'reassignContingent', 'mergeArmies', 'splitArmy', 'orderMerge', 'cancelMerge', 'setGarrisonPriority', 'buildFortress', 'sally', 'assault', 'setBattlePlan', 'assignBattlePlan', 'deleteBattlePlan', 'setStance', 'fieldUnits', 'orderMove', 'setTactic',
+-  'buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'reorganizeRegions', 'setRegionCapital', 'settle'])
++  'buildTradeInfra', 'constructTradeInfra', 'buildWarehouse', 'buildWorkshops', 'claimProvince', 'claimLand', 'reorganizeRegions', 'setRegionCapital', 'settle', 'colonizeProvince'])
+ const ABROAD = new Set(['declareWar', 'annexProvince', 'proposePeace', 'transferProvinces', 'improveRelations', 'kinStateAppeal', 'foreignPropaganda', 'covertInfluence', 'counterIntelligence', 'liftCovert', 'openNegotiation', 'openPeaceConference', 'putTerm', 'removeTerm', 'acceptTerms', 'sendTerms', 'withdrawNegotiation', 'imposeTariff',
+   'proposeTradeAgreement', 'proposeTariffExemption', 'vetoJoint', 'proposeTreaty', 'answerProposal', 'imposeSanction', 'denounceTreaty', 'grantFacilitation', 'recognizeBloc', 'ratifyTreaty'])
+ export const groupOfOrder = a => (ON_MAP.has(a.type) ? 'Map' : ABROAD.has(a.type) || FOREIGN.has(a.domain) ? 'Diplomacy' : 'Internal politics')
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index 8262fe0..3dd9298 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -148,7 +148,7 @@ export const readouts = {
+   commitments(client, ctx, { country }) {
+     const out = [], W = ctx.state.war
+     for (const a of Object.values(W.armies).filter(x => x.owner === country)) out.push({ kind: 'army', id: a.id, text: `army ${a.id} @ ${a.position}`, men: Math.round(sum(a.units.map(u => W.units[u].n))) })
+-    for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
++    for (const c of ctx.state.commitments.filter(c => c.actor.country === country || (c.actor.key && owner(ctx, ctx.state.polity.cells[c.actor.key] ?? { region: null }) === country))) out.push({ kind: c.type, id: c.id, text: c.type === 'colonizeProvince' ? `Colonize ${c.params.province}: ${c.params.incentive} coin per settler` : `${c.type} ${JSON.stringify(c.params).slice(0, 80)}`, since: c.since })
+     return out },
+   provinceCard(client, ctx, { id }) {
+     const p = ctx.state.world.provinces[id], reg = ctx.state.world.regionSnapshot.assignment[id], wh = ctx.state.economy.warehouses[id], W = ctx.state.war
+diff --git a/src/client/readoutsAdmin.js b/src/client/readoutsAdmin.js
+index 8395d45..d37ce54 100644
+--- a/src/client/readoutsAdmin.js
++++ b/src/client/readoutsAdmin.js
+@@ -11,6 +11,6 @@ export const adminReadouts = {
+     const s = ctx.derive.administration.slate(country)
+     return { ...s, turn: ctx.state.meta.turn, heldShare: r2(extensionShare(ctx, country)), controlSupply: r2(ctx.derive.administration.controlSupply(country)), coordinationSupply: r2(ctx.derive.administration.coordinationSupply(country)), observationSupply: r2(ctx.derive.administration.observationSupply(country)),
+       extensions: extensions(ctx, country).map(c => ({ id: c.id, questionKey: c.params.questionKey, turns: extensionTurns(ctx, c.params.questionKey) })),
+-      colonization: ctx.state.commitments.filter(c => c.type === 'freeColonization' && c.actor.kind === 'government' && c.actor.country === country).map(c => ({ id: c.id, incentive: c.params.incentive })),
++      colonization: ctx.state.commitments.filter(c => ['freeColonization', 'colonizeProvince'].includes(c.type) && c.actor.kind === 'government' && c.actor.country === country).map(c => ({ id: c.id, incentive: c.params.incentive, ...(c.params.province ? { province: c.params.province } : {}) })),
+       emergency: ctx.derive.administration.emergency?.(country) ?? { active: false } } },
+ }
+diff --git a/src/modules/worldmap/actions.js b/src/modules/worldmap/actions.js
+index 2d6dd0d..b4ffbff 100644
+--- a/src/modules/worldmap/actions.js
++++ b/src/modules/worldmap/actions.js
+@@ -2,8 +2,8 @@
+ // kb World Map: Region, Population dynamics; spec: world_map__spec.md.
+ import { covers } from '../../kernel/scope.js'
+ import { planTransfer, applyReorg } from './reorg.js'
+-import { planForcedMove, scopeFor, queueMove, settleProposal, settleUtility, checkSettle } from './migration.js'
+-import { registerClaimActions } from './claim.js'
++import { planForcedMove, scopeFor, queueMove, settleProposal, settleUtility, checkSettle, checkColonize } from './migration.js'
++import { registerClaimActions, planClaim } from './claim.js'
+ 
+ // Forced moves (direct resettlement = 'resettle', Expulsion = 'expel'): Event Drafts with a dry-run preview (`validate` = planForcedMove), gated by the Veto holders of domain administration (the ruleset has no movement
+ // domain), queued and applied once at step 8 (module.js). `impact` = the covered cells' entitlement loss (Expulsion: maximal; resettlement: the share moved, where the Movement autonomy Right is held).
+@@ -46,8 +46,16 @@ export function registerWorldmapActions(reg) {
+     validate: (ctx, a) => (a.actor.kind === 'government' && a.params?.incentive > 0 ? { ok: true } : { ok: false, reasons: ['a Government order with incentive > 0 is required'] }),
+     apply: (ctx, a) => { ctx.state.commitments.push({ id: a.id, actor: a.actor, type: 'freeColonization', claims: [], since: ctx.state.meta.turn, renew: true, params: { incentive: a.params.incentive } }) },
+     affectedCells: () => [] })
++  // One province (designer 2026-12-29): the same pull and payment for a province the Government names, much stronger, from its whole Region; unowned land is claimed first. A second order for the same province replaces the first. It ends by itself (`endColonization`).
++  reg.register({ id: 'colonizeProvince', module: 'worldmap', class: 'commitment', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
++    validate: (ctx, a) => (a.actor.kind === 'government' && a.params?.incentive > 0 ? checkColonize(ctx, a.actor.country, a.params.province, planClaim) : { ok: false, reasons: ['a Government order with incentive > 0 is required'] }),
++    apply: (ctx, a) => { const { province, incentive } = a.params, p = ctx.state.world.provinces[province]
++      if (!p.owner) queueMove(ctx, { kind: 'claim', country: a.actor.country, province })
++      ctx.state.commitments = ctx.state.commitments.filter(c => !(c.type === 'colonizeProvince' && c.actor.country === a.actor.country && c.params.province === province))
++      ctx.state.commitments.push({ id: a.id, actor: a.actor, type: 'colonizeProvince', claims: [], since: ctx.state.meta.turn, renew: true, params: { province, incentive, settled: !!p.owner && p.habitability === 'Settled' } }) },
++    affectedCells: () => [] })
+   reg.register({ id: 'liftFreeColonization', module: 'worldmap', class: 'event', gateDomain: () => null, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+-    validate: (ctx, a) => (ctx.state.commitments.some(c => c.id === a.params?.id && c.type === 'freeColonization' && c.actor.country === a.actor.country) ? { ok: true } : { ok: false, reasons: ['no such commitment of yours'] }),
++    validate: (ctx, a) => (ctx.state.commitments.some(c => c.id === a.params?.id && ['freeColonization', 'colonizeProvince'].includes(c.type) && c.actor.country === a.actor.country) ? { ok: true } : { ok: false, reasons: ['no such commitment of yours'] }),
+     apply: (ctx, a) => { ctx.state.commitments = ctx.state.commitments.filter(c => c.id !== a.params.id) } })
+   // Cell action (settlement route 2, kb): a crowded cell sends a cohort to an unsettled province of its own Country, paying from its Wealth; permitted unless the Settlement Right is false.
+   reg.register({ id: 'settle', module: 'worldmap', class: 'event', cellAvailability: 'permitted', minRung: 1, defaultVisibility: 'public', costs: () => [], axisLoads: {},
+diff --git a/src/modules/worldmap/migration.js b/src/modules/worldmap/migration.js
+index f538d79..debb4bb 100644
+--- a/src/modules/worldmap/migration.js
++++ b/src/modules/worldmap/migration.js
+@@ -75,6 +75,26 @@ export function moveCohort(ctx, cell, amount, q, { take = null, confiscate = 0,
+ export function colonizeIncentive(ctx, country) {
+   const g = ctx.state.admin?.governments?.[country]; if (!g || !(g.ledger > 0)) return 0
+   return ctx.state.commitments.filter(c => c.type === 'freeColonization' && c.actor.kind === 'government' && c.actor.country === country).reduce((s, c) => s + (c.params.incentive ?? 0), 0) }
++/** The provinces a Government wants colonized (commitment `colonizeProvince`, designer 2026-12-29): {province: incentive}, added to the general incentive. Only land the Government owns, and only while its ledger is not empty. */
++export function colonizeTargets(ctx) {
++  const out = {}, P = ctx.state.world.provinces
++  for (const c of ctx.state.commitments ?? []) { if (c.type !== 'colonizeProvince' || c.actor.kind !== 'government') continue
++    const q = c.params.province, me = c.actor.country; if (P[q]?.owner === me && ctx.state.admin?.governments?.[me]?.ledger > 0) out[q] = (out[q] ?? 0) + c.params.incentive }
++  return out }
++/** What a settler arriving in `q` is paid: the general incentive in unsettled land, and the one set on the province itself. */
++const incentiveAt = (ctx, q, unsettled, targets) => (unsettled ? colonizeIncentive(ctx, ctx.state.world.provinces[q].owner) : 0) + (targets[q] ?? 0)
++/** Whether `country` can have `province` colonized: its own land with room for people, or unowned land it can claim (`claim` true: the order claims it first). */
++export function checkColonize(ctx, country, province, planClaim) {
++  const p = ctx.state.world.provinces[province], no = r => ({ ok: false, reasons: [r] })
++  if (!p || !canSettle(ctx, province)) return no('people can not settle there')
++  if (!p.owner) { const r = planClaim(ctx, country, province); return r.ok ? { ok: true, claim: true } : no(r.reasons[0]) }
++  if (p.owner !== country) return no('the province belongs to another Country')
++  if (!(ceilingOf(p) - p.population > 1)) return no('no room in the province')
++  return { ok: true, claim: false } }
++/** step 8, last: a colonization is over when its province has become Settled (one that was Settled when it began: when it is full), or belongs to someone else. */
++export function endColonization(ctx) {
++  const P = ctx.state.world.provinces, over = c => { const p = P[c.params.province]; return !p || p.owner !== c.actor.country || (c.params.settled ? !(ceilingOf(p) - p.population > 1) : p.habitability === 'Settled') }
++  if ((ctx.state.commitments ?? []).some(c => c.type === 'colonizeProvince')) ctx.state.commitments = ctx.state.commitments.filter(c => c.type !== 'colonizeProvince' || !over(c)) }
+ /** Pay `amount` from the Government's ledger to the Nation's cells in the arrival Region, by population; false (nothing taken) when no cell can receive it. */
+ function payArrivals(ctx, g, region, nation, amount) {
+   const cs = Object.values(ctx.state.polity.cells).filter(c => c.region === region && c.nation === nation), tot = sum(cs.map(c => c.population)); if (!(tot > 0)) return false
+@@ -86,7 +106,8 @@ function payArrivals(ctx, g, region, nation, amount) {
+  *  A LaborMigrationBan between different owners blocks the pair. Computed from the state at the start of the pass, applied in sorted order; arrivals in unsettled provinces are paid the incentive
+  *  from the Government's ledger (to the arriving Nation's cells there). Returns the flows that happened. */
+ export const stepMigration = ctx => withDebtIndex(ctx, () => migrate(ctx))
+-function migrate(ctx) {
++/** The flows of a pass as they would be before the caps: [{nation, from, to, amount, frontier}]. `targets` = `colonizeTargets`; people come to such a province from its whole Region, not only from the provinces beside it. `only` = flows into that province alone. */
++function flowsOf(ctx, targets, only = null) {
+   const rate = ctx.T('mig.rate'); if (!(rate > 0)) return []
+   const st = ctx.state, P = st.world.provinces, asg = st.world.regionSnapshot.assignment, pres = st.nations.presence ?? {}
+   const byRegion = {}; for (const c of Object.values(st.polity.cells)) (byRegion[c.region] ??= []).push(c)
+@@ -95,15 +116,27 @@ function migrate(ctx) {
+     return tot > 0 ? sum(use.map(c => growthFactor(c) * c.population)) / tot : 0 })())
+   const free = (r, n) => (memo[`a|${r}|${n}`] ??= (() => { const cs = cellsOf(r, n), tot = sum(cs.map(c => c.population))
+     return tot > 0 ? sum(cs.filter(c => ctx.derive.polity?.right?.(c.key, 'MovementAutonomy') !== false).map(c => c.population)) / tot : 1 })())
+-  const inc = o => (memo[`i|${o}`] ??= colonizeIncentive(ctx, o))
++  const inc = o => (memo[`i|${o}`] ??= colonizeIncentive(ctx, o)), wanted = Object.keys(targets).sort()
+   const flows = []
+   for (const p of Object.keys(pres).sort()) { const rp = asg[p]; if (!rp || !P[p]) continue
+     for (const nation of Object.keys(pres[p]).sort()) { const here = pres[p][nation]; if (!(here > 0)) continue
+-      for (const q of nbrs(ctx, p)) { const rq = asg[q]; if (!rq || !canSettle(ctx, q)) continue
++      const near = nbrs(ctx, p), far = wanted.length ? wanted.filter(q => q !== p && asg[q] === rp && !near.includes(q)) : []
++      for (const q of far.length ? [...near, ...far] : near) { const rq = asg[q]; if (!rq || (only && q !== only) || !canSettle(ctx, q)) continue
+         if (P[p].owner !== P[q].owner && ctx.derive.diplomacy?.laborMigrationBanned?.(P[p].owner, P[q].owner)) continue
+         const frontier = P[q].habitability !== 'Settled'
+-        const pull = sat(rq, nation) + (frontier ? ctx.T('mig.frontierPull') + ctx.T('colonize.pullK') * inc(P[q].owner) : 0) - sat(rp, nation), amount = here * rate * pull * free(rp, nation)
++        const pull = sat(rq, nation) + (frontier ? ctx.T('mig.frontierPull') + ctx.T('colonize.pullK') * inc(P[q].owner) : 0) + (targets[q] ? ctx.T('colonize.pullK') * targets[q] : 0) - sat(rp, nation), amount = here * rate * pull * free(rp, nation)
+         if (amount > 1e-9) flows.push({ nation, from: p, to: q, amount, frontier }) } } }
++  return flows }
++/** How many settlers `q` would draw next turn with `incentive` set on it, and what they are paid: {settlers, cost}. An estimate: growth and other moves of the turn are not in it. */
++export function colonizeForecast(ctx, country, q, incentive) {
++  const p = ctx.state.world.provinces[q]; if (p?.owner !== country || !(ctx.T('mig.rate') > 0)) return { settlers: 0, cost: 0 }
++  const targets = { ...colonizeTargets(ctx), [q]: incentive }, settlers = Math.max(0, Math.min(ceilingOf(p) - p.population, sum(flowsOf(ctx, targets, q).map(f => f.amount))))
++  return { settlers, cost: settlers * incentiveAt(ctx, q, p.habitability !== 'Settled', targets) * ctx.T('colonize.costPerSettler') } }
++function migrate(ctx) {
++  if (!(ctx.T('mig.rate') > 0)) return []
++  const st = ctx.state, P = st.world.provinces, asg = st.world.regionSnapshot.assignment, pres = st.nations.presence ?? {}, targets = colonizeTargets(ctx), flows = flowsOf(ctx, targets)
++  const byRegion = {}; for (const c of Object.values(st.polity.cells)) (byRegion[c.region] ??= []).push(c)
++  const cellsOf = (r, n) => (byRegion[r] ?? []).filter(c => c.nation === n)
+   const byOrigin = {}; for (const f of flows) (byOrigin[`${f.from}|${f.nation}`] ??= []).push(f)
+   for (const fs of Object.values(byOrigin)) { const tot = sum(fs.map(f => f.amount)), have = pres[fs[0].from][fs[0].nation]; if (tot > have) for (const f of fs) f.amount *= have / tot }      // a province never gives more than it has
+   const done = []
+@@ -113,8 +146,8 @@ function migrate(ctx) {
+     const cs = cellsOf(rp, f.nation).filter(c => c.population > 0).sort((a, b) => (a.key < b.key ? -1 : 1)), tot = sum(cs.map(c => c.population)); let moved = 0
+     for (const c of cs) moved += moveCohort(ctx, c, a0 * c.population / tot, f.to, { take: { [f.from]: 1 }, quiet: true }).moved
+     if (moved > 0) done.push({ ...f, amount: moved }) }
+-  for (const f of done) { if (!f.frontier) continue                                                                                    // the standing commitment pays each settler who arrived in unsettled land
+-    const owner = P[f.to].owner, g = st.admin?.governments?.[owner], incentive = colonizeIncentive(ctx, owner); if (!g || !(incentive > 0)) continue
++  for (const f of done) { if (!f.frontier && !targets[f.to]) continue                                                                                    // the standing commitment pays each settler who arrived in unsettled land
++    const owner = P[f.to].owner, g = st.admin?.governments?.[owner], incentive = incentiveAt(ctx, f.to, f.frontier, targets); if (!g || !(incentive > 0)) continue
+     const pay = Math.min(g.ledger, f.amount * incentive * ctx.T('colonize.costPerSettler')); if (pay > 0) payArrivals(ctx, g, asg[f.to], f.nation, pay) }
+   if (done.length) ctx.bump?.()
+   return done }
+@@ -124,7 +157,8 @@ export function settleProposal(ctx, key) {
+   const c = ctx.state.polity.cells[key]; if (!c || !(c.population > 0) || ctx.derive.polity.right(key, 'Settlement') === false) return null
+   const country = cellCountry(ctx, key), P = ctx.state.world.provinces, cand = new Set(), ok = q => P[q]?.owner === country && openForSettling(ctx, q)
+   for (const p of regionProvinces(ctx, c.region)) { if (ok(p)) cand.add(p); for (const q of nbrs(ctx, p)) if (ok(q)) cand.add(q) }
+-  const pick = [...cand].sort((a, b) => ((P[a].habitability === 'Wasteland') - (P[b].habitability === 'Wasteland')) || (a < b ? -1 : 1))[0]      // Frontier before Wasteland
++  const wanted = cand.size > 1 ? colonizeTargets(ctx) : {}
++  const pick = [...cand].sort((a, b) => (!wanted[a] - !wanted[b]) || ((P[a].habitability === 'Wasteland') - (P[b].habitability === 'Wasteland')) || (a < b ? -1 : 1))[0]      // land the Government wants colonized first, then Frontier before Wasteland
+   return pick ? { province: pick, amount: c.population * ctx.T('settle.cohort') } : null }
+ export function settleUtility(ctx, key, p) {
+   const c = ctx.state.polity.cells[key], P = ctx.state.world.provinces, ps = regionProvinces(ctx, c.region).filter(x => P[x].habitability !== 'Wasteland')
+@@ -167,9 +201,9 @@ function runSettle(ctx, m) {
+   const c = ctx.state.polity.cells[m.cell]; if (!c || !checkSettle(ctx, m.cell, m).ok) return null
+   const amount = Math.min(m.amount, c.population), cost = Math.min(c.wealth, ctx.T('settle.costPerCap') * amount); c.wealth -= cost
+   const unsettled = ctx.state.world.provinces[m.province].habitability !== 'Settled'      // read before the move: the arrival may settle it
+-  const r = moveCohort(ctx, c, amount, m.province); if (!(r.moved > 0)) { c.wealth += cost; return null }
++  const targets = colonizeTargets(ctx), r = moveCohort(ctx, c, amount, m.province); if (!(r.moved > 0)) { c.wealth += cost; return null }
+   // a standing free-colonization commitment of the owner pays each settler who arrives in unsettled land, also by a cell's own `settle` (kb World Map rev 8, proposed 2026-12-19)
+-  const owner = ctx.state.world.provinces[m.province].owner, g = ctx.state.admin?.governments?.[owner], incentive = unsettled ? colonizeIncentive(ctx, owner) : 0; let paid = 0
++  const owner = ctx.state.world.provinces[m.province].owner, g = ctx.state.admin?.governments?.[owner], incentive = incentiveAt(ctx, m.province, unsettled, targets); let paid = 0
+   if (g && incentive > 0) { paid = Math.min(g.ledger, r.moved * incentive * ctx.T('colonize.costPerSettler')); if (!(paid > 0) || !payArrivals(ctx, g, ctx.state.world.regionSnapshot.assignment[m.province], c.nation, paid)) paid = 0 }
+   return { kind: 'settle', cell: m.cell, province: m.province, moved: r.moved, cost, paid } }
+ 
+diff --git a/src/modules/worldmap/module.js b/src/modules/worldmap/module.js
+index e5fa02b..bfb81d3 100644
+--- a/src/modules/worldmap/module.js
++++ b/src/modules/worldmap/module.js
+@@ -5,7 +5,7 @@ import { deriveRegions, splitCell, mergeCells, provincesOfRegion } from './regio
+ import { applyReorg, retargetLaws, retargetPlans, regionCapitalOf } from './reorg.js'
+ import { stepPopulation } from './population.js'
+ import { stepEpidemics } from './epidemic.js'
+-import { stepMigration, applyPendingMoves, demoteSettled } from './migration.js'
++import { stepMigration, applyPendingMoves, demoteSettled, endColonization } from './migration.js'
+ import { clearCells } from './clearing.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ /** Re-key every polity cell when the province -> Region assignment changes (World Map Rule 7): per-cell stocks split/sum by the Nation's presence share over the old Region's provinces. */
+@@ -27,7 +27,7 @@ function rekeyCells(ctx, oldAssignment, newAssignment) {
+ }
+ /** step 8: ONE end-of-turn pass — natural growth, gradual migration, queued settle / resettle / expel orders, then queued Reorganization Events, then re-derivation of Regions after ownership change;
+  *  per-cell stocks split/sum by Nations' population share (World Map Rule 7). Population moves run BEFORE the Region pass so it splits the current stocks. */
+-export function step8(ctx) { movePeople(ctx); clearCells(ctx) }      // the clearing comes last: a Region that was split may leave cells with nobody
++export function step8(ctx) { movePeople(ctx); endColonization(ctx); clearCells(ctx) }      // the clearing comes last: a Region that was split may leave cells with nobody
+ function movePeople(ctx) {
+   stepPopulation(ctx)                                        // natural growth/decrease first, so the Region pass splits the current stocks
+   stepMigration(ctx)                                         // derived pull between Regions and toward unsettled land (World Map: Population dynamics)
+diff --git a/src/ui/app.js b/src/ui/app.js
+index 3de4914..3f37e94 100644
+--- a/src/ui/app.js
++++ b/src/ui/app.js
+@@ -1,7 +1,7 @@
+ // ui/app.js — the game shell: TopBar, ScopePicker, workspace tabs, DockedDetailPanel, Orders tray, Commitments ledger, Event Draft sheet, turn report.
+ // Reads ONLY through EngineClient queries; holds UI-local state only (UI Rule 4). Plain ES modules, no bundler.
+ import { openBattleReport } from './battleReport.js'
+-import { bordersTouch } from '../modules/war/forts.js'
++import { fortMap } from './fortMap.js'
+ import { readPackage } from '../data/loaders/readPackage.js'
+ import { EngineClient } from '../client/engineClient.js'
+ import { loadPackage } from '../editor/bundle.js'
+@@ -36,7 +36,7 @@ import { countryAsked } from '../client/startCountry.js'
+ const params = new URLSearchParams(location.search), scn = params.get('scenario') ?? 'demo'
+ const readJson = async url => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json() }
+ export const WORKSPACES = { Map: mapView, Polity: polityView, Economy: economyView, Military: militaryView, Diplomacy: worldView }
+-const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates' }      // standing commitments the ledger can release, and the form that does it
++const LIFT = { propaganda: 'liftPropaganda', freeColonization: 'liftFreeColonization', extendDebates: 'liftExtendDebates', colonizeProvince: 'liftFreeColonization' }      // standing commitments the ledger can release, and the form that does it
+ export const app = { client: new EngineClient(), ui: { workspace: 'Map', tab: {}, filter: {}, paint: null, lens: 'owner', lensParam: null, mapMode: 'Map', selected: null, mapView: null, mapHeight: null, debug: false, country: null, report: null, trayOpen: false, ledgerOpen: false, feed: [], feedOpen: false, armed: null, back: [], fwd: [], runN: 5 }, rules: null }
+ app.q = (name, args = {}) => app.client.query(name, args)
+ app.me = () => app.ui.country
+@@ -141,8 +141,8 @@ export async function renderTray() {
+   const orders = await app.q('orders'), t = $('tray'), n = orders.length, todo = app.client.resolving ? [] : X.problems(app), np = $('next-problem')
+   np.textContent = todo.length ? `Session (${todo.length})` : 'Session'; np.disabled = !todo.length; np.title = todo.map(p => p.text).join('\n') || 'Nothing waits for your decision'
+   $('traytoggle').textContent = `Orders (${n})`; $('ledgertoggle').textContent = 'Commitments'
+-  let fb = $('feedtoggle'); if (!fb) { fb = h('button', { id: 'feedtoggle', onclick: async () => { app.ui.feedOpen = !app.ui.feedOpen; await renderTray() } }); $('ledgertoggle').after(fb) }
+-  fb.textContent = `Messages (${X.feedOf(app).filter(m => m.unread).length})`; fb.classList.toggle('urgent', !app.ui.feedOpen && X.feedOf(app).some(m => m.unread && m.urgent))
++  let ft = $('feedtabs'); if (!ft) { ft = h('span', { id: 'feedtabs', class: 'row' }); $('ledgertoggle').after(ft) }
++  ft.replaceChildren(...X.feedTabs(app))
+   const body = h('div', { class: 'trayBody' })
+   if (app.ui.trayOpen) {
+     if (!orders.length) body.append(h('p', { class: 'muted' }, 'No orders queued. Orders resolve together when you end the turn; right-click the map for actions. Dials apply at once and are not queued.'))
+@@ -156,30 +156,12 @@ export async function renderTray() {
+   t.querySelector('#trayBody')?.replaceChildren(body, led, app.ui.feedOpen ? X.feedList(app, battleCard) : '') }
+ 
+ // ---- Event Draft sheet: choose fields -> Preview (validate + gating verdict) -> Queue
+-/** Borders of one continuous fortress: the rose toggles a border of the chosen province; change the province to carry on along the line. */
+-function wall(vals, o, on) {
+-  const hexAdjacent = (a, b) => { const [x, y] = a.slice(2).split(',').map(Number), odd = y & 1; return [[odd - 1, -1], [odd, -1], [-1, 0], [1, 0], [odd - 1, 1], [odd, 1]].some(([dx, dy]) => b === `p:${x + dx},${y + dy}`) }
+-  const same = (e, a, b) => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a), box = h('div')
+-  const draw = () => { const edges = vals.edges ?? [], a = String(vals.a), taken = to => edges.some(e => same(e, a, to))
+-    box.replaceChildren(rose(vals, o, to => { vals.edges = taken(to) ? edges.filter(e => !same(e, a, to)) : [...edges, [a, to]]; draw() },
+-      to => taken(to), to => !taken(to) && edges.length > 0 && !edges.some(e => bordersTouch(e, [a, to], hexAdjacent))),
+-    h('div', { class: 'row' }, edges.length ? edges.map(e => h('span', { class: 'chip' }, `${e[0]} / ${e[1]}`)) : h('span', { class: 'muted' }, 'No border picked.'),
+-      edges.length ? h('button', { onclick: ev => { ev.preventDefault(); vals.edges = []; draw() } }, 'Clear') : null)) }
+-  draw(); return box }
+ /** A share: a slider and an exact field in per cent; the value kept is the fraction. */
+ function share(fd, vals, on) {
+   const top = (fd.max ?? 1) * 100, low = (fd.min ?? 0) * 100, now = () => +((vals[fd.name] ?? 0) * 100).toFixed(2)
+   const range = h('input', { type: 'range', min: low, max: top, step: 1, value: now(), oninput: e => { exact.value = e.target.value; on(String(e.target.value / 100)) } })
+   const exact = h('input', { type: 'number', name: fd.name, min: low, max: top, step: 1, value: now(), onchange: e => { range.value = e.target.value; on(e.target.value === '' ? '' : String(e.target.value / 100)) } })
+   return h('span', { class: 'fld-slide' }, range, exact, ' %') }
+-// The six borders of a province as a compass rose (odd-r hexes); the pick is the neighbouring province.
+-function rose(vals, o, on, chosen = to => vals.b === to, blocked = () => false) {
+-  const [x, y] = String(vals.a).slice(2).split(',').map(Number), odd = y & 1
+-  const sides = [['NW', odd - 1, -1], ['NE', odd, -1], ['W', -1, 0], ['E', 1, 0], ['SW', odd - 1, 1], ['SE', odd, 1]], land = new Set(o.provinces.map(p => p.v))
+-  const box = h('div', { class: 'rose' }), draw = () => box.replaceChildren(...sides.map(([name, dx, dy]) => { const to = `p:${x + dx},${y + dy}`
+-    return h('button', { class: chosen(to) ? 'primary' : '', disabled: !land.has(to) || blocked(to), title: land.has(to) ? `Fortify the ${name} border (toward ${to})` : 'No land border on this side', onclick: e => { e.preventDefault(); on(to); draw() } }, name) }))
+-  if (!land.has(vals.b) || !sides.some(([, dx, dy]) => vals.b === `p:${x + dx},${y + dy}`)) { vals.b = '' }
+-  draw(); return box }
+ async function draftOptions() {
+   const me = app.me(), [est, gov, mil, rules, world, laws, slate] = await Promise.all([app.q('estates', { country: me }), app.q('govCard', { country: me }), app.q('military', { country: me }), app.q('rules'), app.q('world', { country: me }), app.q('laws', { country: me }), app.q('slate', { country: me })])
+   const sc = app.scope(), sel = app.ui.selected?.kind === 'province' ? app.ui.selected.id : null
+@@ -191,9 +173,9 @@ async function draftOptions() {
+     countries: world.others.map(o => ({ v: o.id, l: o.name })), atWarWith: app.client.state.war.wars.filter(w => !w.ended && [w.a, w.b].includes(app.me())).map(w => (w.a === app.me() ? w.b : w.a)),
+     propaganda: gov.propaganda.map(p => ({ v: p.id, l: `${p.id} (${p.amount})` })),
+     govDebts: (gov.debts ?? []).map(d => ({ v: d.creditor, l: `${d.creditor} · owed ${d.principal}${d.arrears ? ` (arrears ${d.arrears})` : ''}${d.foreign ? ' · foreign: gives its Country a Restitution CB' : ''}` })),
+-    colonization: slate.colonization.map(c => ({ v: c.id, l: `${c.id} (incentive ${c.incentive})` })), extensions: slate.extensions.map(e => ({ v: e.id, l: `${e.id} → ${slate.questions.find(q => q.key === e.questionKey)?.name ?? e.questionKey} (+${e.turns} turns)` })),
++    colonization: slate.colonization.map(c => ({ v: c.id, l: c.province ? `${c.province} (incentive ${c.incentive})` : `${c.id} (incentive ${c.incentive})` })), extensions: slate.extensions.map(e => ({ v: e.id, l: `${e.id} → ${slate.questions.find(q => q.key === e.questionKey)?.name ?? e.questionKey} (+${e.turns} turns)` })),
+     debates: slate.questions.filter(q => q.status === 'slate' || q.status === 'debate' || q.status === 'standing').map(q => ({ v: q.key, l: `${q.tier === 'request' ? 'petition' : q.tier} · ${q.name} (${q.status})` })), regions: [...new Set(est.map(e => e.region))].sort(),
+-    selectedProvince: sel } }
++    selectedProvince: sel, map: world2 } }
+ 
+ /** Orders of the Apparatus aimed with the Target groups card (ui__kb, Allocation Dial): the current Scope, or the people of the entry that is edited, are ticked at the start. */
+ const AIMED = new Set(['setControlAllocation', 'setObservationAllocation', 'propaganda'])
+@@ -206,7 +188,7 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
+   if (!take && type === 'disbandArmy' && preset.armyId) return openDisband(preset.armyId)
+   if (!take && (type === 'mobilize' || type === 'demobilize')) return mobilizeFrom(type, preset.region ? { kind: 'region', region: preset.region } : app.scope().scope ?? { kind: 'empire' })      // a window of its own
+   if (!take && type in LAW_WINDOW) { const id = preset.only ?? LAW_WINDOW[type]; return id ? openLaw(id) : openLaws() }      // every law has a window of its own
+-  const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
++  const f = FORMS[type], o = await draftOptions(), sheet = $('draft'), vals = { ...defaults(type, o), ...(type === 'buildFortress' ? { a: preset.province ?? o.selectedProvince } : {}), ...preset }, result = h('div', { class: 'verdict', id: 'verdict' })
+   const who = AIMED.has(type) && !scope && !take ? await aim(preset.target, () => { advise(); preview() }) : null; if (who) { scope = who.scope; top = who.el }
+   if (scope) { Object.defineProperty(o, 'scope', { get: typeof scope === 'function' ? scope : () => scope }); o.scopeError = null }
+   if (who) Object.defineProperty(o, 'scopeError', { get: () => (who.keys().length ? null : 'these filters choose nobody') })
+@@ -214,8 +196,8 @@ export async function openDraft(type, preset = {}, { scope, take, top, answerOf,
+   const fields = h('div', { class: 'fields' }), redraw = () => fields.replaceChildren(...f.fields(o, vals).map(x => pick(x, o, vals)).filter(Boolean).map(field))
+   const field = fd => { if (fd.type === 'multi' && typeof vals[fd.name] === 'string') vals[fd.name] = vals[fd.name].split(',').filter(Boolean)
+     if (fd.type === 'select' && !fd.options.some(x => String(x.v) === String(vals[fd.name]))) vals[fd.name] = fd.options[0]?.v
+-    const on = (k, v) => { vals[k] = v; if (k === 'a') redraw(); if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
+-    const input = fd.type === 'wall' ? wall(vals, o) : fd.type === 'rose' ? rose(vals, o, v => on(fd.name, v)) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
++    const on = (k, v) => { vals[k] = v; if (k === 'entry') { vals.value = 'true'; redraw() } advise(); preview() }
++    const input = fd.type === 'wall' ? fortMap(o.map, vals, o.me, namer(app.client.state), () => { advise(); preview() }) : fd.type === 'select' ? h('select', { name: fd.name, onchange: e => on(fd.name, e.target.value) }, fd.options.map(x => h('option', { value: x.v, selected: String(x.v) === String(vals[fd.name]) }, x.l)))
+       : fd.type === 'check' ? h('input', { type: 'checkbox', name: fd.name, checked: !!vals[fd.name], onchange: e => on(fd.name, e.target.checked) })
+       : fd.type === 'multi' ? h('span', { class: 'multi' }, fd.options.map(x => h('label', null, h('input', { type: 'checkbox', value: x.v, checked: (vals[fd.name] ?? []).includes(x.v), onchange: e => { const s = new Set(vals[fd.name] ?? []); e.target.checked ? s.add(x.v) : s.delete(x.v); on(fd.name, [...s]) } }), x.l)))
+       : fd.type === 'json' ? h('textarea', { name: fd.name, rows: 2, onchange: e => on(fd.name, e.target.value) }, vals[fd.name] ?? '')
+diff --git a/src/ui/contextmenu.js b/src/ui/contextmenu.js
+index 074a4dc..f77725b 100644
+--- a/src/ui/contextmenu.js
++++ b/src/ui/contextmenu.js
+@@ -32,7 +32,10 @@ export function openContextMenu({ id, province, region, x, y }) {
+     const { plans } = await app.q('plans', { country: me }); let n = 1; while (plans.some(p => p.id === `bp.${me}.${n}`)) n++
+     await app.client.submit({ actor: { kind: 'government', country: me }, type: 'setBattlePlan', params: { planId: `bp.${me}.${n}`, objective, target, setting: 'balanced' } })
+     app.ui.workspace = 'Military'; app.ui.tab.Military = 'Plans'; await renderAll() }) }, label)
+-  const quick = [h('button', { id: 'ctx-merge', onclick: run(() => openMerge(id)) }, 'Merge armies here…'),
++  const held = own && app.client.state.commitments.find(c => c.type === 'colonizeProvince' && c.actor.country === me && c.params.province === id)
++  const settlers = held ? h('button', { id: 'ctx-colonize', onclick: run(() => openDraft('liftFreeColonization', { id: held.id })) }, 'Stop colonizing this province…')
++    : h('button', { id: 'ctx-colonize', disabled: foreign || province.terrain === 'Sea', title: foreign ? 'It belongs to another country' : province.terrain === 'Sea' ? 'People can not settle on water' : null, onclick: run(() => openDraft('colonizeProvince', { province: id })) }, 'Colonize this province…')
++  const quick = [settlers, h('button', { id: 'ctx-merge', onclick: run(() => openMerge(id)) }, 'Merge armies here…'),
+     own && region ? h('button', { id: 'ctx-transfer', onclick: run(() => startPaint(region)) }, `Transfer provinces into ${region}…`) : null,
+     own && region ? plan(`Battle plan: defend ${region}`, 'defend', { regions: [region] }) : null,
+     own ? plan('Battle plan: defend the whole country', 'defend_country', null) : null,
+diff --git a/src/ui/extras.js b/src/ui/extras.js
+index ca9e7e3..f2572a0 100644
+--- a/src/ui/extras.js
++++ b/src/ui/extras.js
+@@ -43,7 +43,8 @@ export async function diploNews(app, turn) {
+   if (first) return false
+   post(app, [...new Map(fresh.map(f => [f[2], f])).values()].map(([, ws, text, other, tab, more]) => ({ turn, country: me, kind: 'diplomacy', group: 'Diplomacy', ws, tab, text, urgent: true, place: `country:${other}`, ...more })))
+   return fresh.length > 0 }
+-export const badgeCount = (app, ws) => feedOf(app).filter(m => m.unread && m.ws === ws).length
++/** The badge of a workspace tab. The Map has none: its messages are counted in the log alone (designer 2026-12-29). */
++export const badgeCount = (app, ws) => (ws === 'Map' ? [] : feedOf(app)).filter(m => m.unread && m.ws === ws).length
+ export const read = (app, ws) => feedOf(app).forEach(m => { if (m.ws === ws) m.unread = false })
+ const openTab = async (app, m) => { app.ui.workspace = m.ws; if (m.tab) app.ui.tab[m.ws] = m.tab; if (m.sub) app.ui.tab[m.tab] = m.sub; read(app, m.ws); await renderAll() }
+ /** Screens that open over the page one is on, the map included: `screen` of a message or a problem = [name, argument]. Each says whether it could open. */
+@@ -64,15 +65,18 @@ const openMessage = async (app, m) => { m.unread = false; if (!m.place || !await
+ const placeName = (N, place) => { const [kind, id] = splitPlace(place), rs = id?.split(',') ?? []; return kind === 'country' ? N(id) : kind === 'regions' ? `${rs.slice(0, 3).join(', ')}${rs.length > 3 ? ` and ${rs.length - 3} more` : ''}` : id ?? '' }
+ /** Laws taken up by the Council are blue lines, by an Assembly purple ones (designer 2026-12-29). */
+ const BODY_TONE = { Council: 'council', Assembly: 'assembly' }
++/** The log in the bottom bar: a bold title that is no button, and a button per tab. A click opens the log on that tab; a click on the open one closes it. */
++export function feedTabs(app) {
++  const all = feedOf(app), at = app.ui.feedOpen ? app.ui.feedTab : null
++  return [h('b', { class: 'feed-title' }, 'Messages:'), ...MESSAGE_GROUPS.map(g => { const fresh = all.filter(m => m.group === g && m.unread)
++    return h('button', { class: `tab${g === at ? ' on' : ''}${fresh.some(m => m.urgent) ? ' urgent' : ''}`, 'data-feed': g, 'aria-expanded': String(g === at), onclick: () => { app.ui.feedOpen = g !== at; app.ui.feedTab = g; return renderTray() } }, fresh.length ? `${g} (${fresh.length})` : g) })] }
+ export function feedList(app, battleCard) {
+-  const all = feedOf(app), N = namer(app.client.state), at = app.ui.feedTab ??= MESSAGE_GROUPS[0], list = all.filter(m => m.group === at)
+-  const head = h('div', { class: 'row feed-head' }, h('b', null, 'Messages:'), h('div', { class: 'tabs' }, MESSAGE_GROUPS.map(g => { const fresh = all.filter(m => m.group === g && m.unread)
+-    return h('button', { class: `tab${g === at ? ' on' : ''}${fresh.some(m => m.urgent) ? ' urgent' : ''}`, onclick: () => { app.ui.feedTab = g; return renderTray() } }, fresh.length ? `${g} (${fresh.length})` : g) })))
+-  if (!list.length) return h('div', null, head, h('p', { class: 'muted' }, 'No messages yet.'))
++  const at = app.ui.feedTab, N = namer(app.client.state), list = feedOf(app).filter(m => m.group === at)
++  if (!list.length) return h('p', { class: 'muted' }, 'No messages yet.')
+   const report = m => h('details', { open: m.open, ontoggle: e => { m.open = e.target.open } }, h('summary', null, 'Battle report'), battleCard(m.battle))
+-  return h('div', null, head, table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
++  return table([{ key: 'turn', label: 'turn' }, { key: 'kind', label: 'kind', render: m => badge(m.kind, BODY_TONE[m.kind] ?? (m.urgent ? 'warn' : 'muted')) },
+     { key: 'text', label: 'message', render: m => h('div', { 'data-place': m.place }, h('a', { class: `link ${BODY_TONE[m.kind] ?? ''}`, title: m.place ? 'Show it on the map' : `Open ${m.ws}`, onclick: () => openMessage(app, m) }, m.unread ? h('b', null, m.text) : m.text), m.battle ? report(m) : null) },
+-    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => openSource(app, m) }, `Open ${m.tab ?? m.ws}`)) }], list, { id: `feed:${at}` })) }
++    { key: 'place', label: 'place', render: m => placeName(N, m.place) }, { key: 'ws', label: '', render: m => (m.ws === 'Map' ? '' : h('button', { onclick: () => openSource(app, m) }, `Open ${m.tab ?? m.ws}`)) }], list, { id: `feed:${at}` }) }
+ 
+ // ---- End Turn Preflight: advisory, never blocks
+ export async function preflightSheet(app, go) {
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index a5d6f00..45c1180 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -36,6 +36,8 @@ export const FORMS = {
+     build: (v, o) => (v.province ? { params: { scope: o.scope, province: v.province, share: +v.share, confiscate: +v.confiscate } } : { error: 'a target province is required' }) },
+   freeColonization: { group: 'Government', title: 'Free colonization (standing)', help: 'A standing commitment: raises the pull toward unsettled provinces of your Country and pays each arriving settler from the Ledger; lapses while the Ledger is empty. It compels no one.',
+     fields: () => [num('incentive', 'Incentive per settler', 0.5, { min: 0.01, step: 0.05 })], build: v => (+v.incentive > 0 ? { params: { incentive: +v.incentive } } : { error: 'the incentive must be above 0' }) },
++  colonizeProvince: { group: 'Government', title: 'Colonize this province', help: 'A strong incentive for one province: people from the whole Region and the provinces around it move there, and each settler is paid from the Ledger. It compels no one and ends by itself once the province is Settled (a province that is Settled already: once it is full). Unclaimed land beside yours is claimed first.',
++    fields: () => [num('incentive', 'Incentive per settler', 2, { min: 0.1, step: 0.1 })], build: (v, o) => { const province = v.province ?? o.selectedProvince; return !province ? { error: 'a target province is required' } : +v.incentive > 0 ? { params: { province, incentive: +v.incentive } } : { error: 'the incentive must be above 0' } } },
+   liftFreeColonization: { group: 'Government', title: 'Lift free colonization', fields: o => [sel('id', 'Commitment', o.colonization)], build: v => (v.id ? { params: { id: v.id } } : { error: 'no free-colonization commitment' }) },
+   setRegionCapital: { group: 'Government', title: 'Region capital', help: 'The capital is an administrative setting of a Region of your Country; it must be a province of that Region.',
+     fields: o => [sel('region', 'Region', o.regions), { name: 'province', label: 'Capital province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.region && v.province ? { params: { region: v.region, province: v.province } } : { error: 'a Region and a province are required' }) },
+@@ -127,7 +129,7 @@ form('resortArmy', 'War', 'Re-sort army by template', o => [ARMY(o), txt('templa
+ form('reassignContingent', 'War', 'Move a Contingent', o => [ARMY(o), sel('unitId', 'Contingent', o.units), sel('to', 'To', ['vanguard', 'center', 'rearguard'])], v => ({ armyId: v.armyId, unitId: v.unitId, to: v.to }))
+ form('mergeArmies', 'War', 'Merge armies', o => [sel('from', 'From', o.armies), sel('into', 'Into', o.armies, o.armies?.[1])], v => ({ from: v.from, into: v.into }))
+ form('splitArmy', 'War', 'Split an army', o => [ARMY(o), { name: 'unitIds', label: 'Contingents that leave', type: 'multi', options: opts(o.units) }], v => ({ armyId: v.armyId, unitIds: v.unitIds ?? [] }))
+-form('buildFortress', 'Government', 'Build a fortress', o => [txt('a', 'Your province', o.selectedProvince ?? ''), { name: 'edges', label: 'Borders (one continuous line)', type: 'wall', default: [] }], v => ({ edges: v.edges ?? [] }))
++form('buildFortress', 'Government', 'Build a fortress', () => [{ name: 'edges', label: 'Borders (one continuous line)', type: 'wall', default: [] }], v => ({ edges: v.edges ?? [] }))
+ form('counterIntelligence', 'Diplomacy', 'Counter-intelligence', o => [sel('region', 'Your Region', o.regions), num('labour', 'Espionage labour', 10)], v => ({ region: v.region, labour: +v.labour }))
+ form('liftCovert', 'Diplomacy', 'Lift a covert operation', o => [sel('id', 'Operation', o.covert)], v => ({ id: v.id }))
+ form('setObservationAllocation', 'Apparatus', 'Observation allocation', () => [num('floor', 'Floor', 0), num('priority', 'Priority', 1), num('surplusWeight', 'Surplus weight', 1)],
+@@ -154,7 +156,7 @@ export function buildOrder(type, values, o) {
+ export const defaults = (type, o) => Object.fromEntries((FORMS[type]?.fields(o) ?? []).map(f => [f.name, f.default ?? (f.type === 'multi' ? [] : f.type === 'check' ? false : '')]))
+ const brief = v => (v && typeof v === 'object' ? (Array.isArray(v) ? v.map(brief).join(', ') : v.kind === 'empire' ? 'the whole country' : Object.values(v).map(brief).filter(Boolean).join(' \u00b7 ')) : v === true ? 'yes' : v === false ? 'no' : v ?? '')
+ const levyOrder = ({ type, params: p }) => { const where = p.scope?.kind === 'empire' ? 'the whole country' : brief({ ...p.scope, kind: '' }); return type === 'demobilize' ? `Send the levy of ${where} home` : `Mobilize ${where}: ${Math.round((p.share ?? 1) * 100)}% of the levy${p.armor ? `, armour ${Math.round(p.armor * 100)}%` : ''}` }
+-export const describeOrder = order => { if (order.type === 'overruleDecision') return 'Overrule the decision of the vote'; if (order.type === 'mobilize' || order.type === 'demobilize') return levyOrder(order); if (order.type === 'buildWorkshops') { const { good, number, regions } = order.params; return `Build workshops: ${number} for ${good} in ${regions.length > 1 ? 'each of ' : ''}${regions.join(', ')}` } const what = Object.values(order.params ?? {}).map(brief).filter(x => x !== '').join(', '); return `${FORMS[order.type]?.title ?? order.type}${what ? `: ${what.length > 90 ? `${what.slice(0, 90)}\u2026` : what}` : ''}` }
++export const describeOrder = order => { if (order.type === 'colonizeProvince') return `Colonize ${order.params.province}: ${order.params.incentive} coin per settler`; if (order.type === 'overruleDecision') return 'Overrule the decision of the vote'; if (order.type === 'mobilize' || order.type === 'demobilize') return levyOrder(order); if (order.type === 'buildWorkshops') { const { good, number, regions } = order.params; return `Build workshops: ${number} for ${good} in ${regions.length > 1 ? 'each of ' : ''}${regions.join(', ')}` } const what = Object.values(order.params ?? {}).map(brief).filter(x => x !== '').join(', '); return `${FORMS[order.type]?.title ?? order.type}${what ? `: ${what.length > 90 ? `${what.slice(0, 90)}\u2026` : what}` : ''}` }
+ // Nothing is typed (Rule 31): the answer to a debated Question is one of the orders already queued.
+ FORMS.buildFortress.help = 'Each border needs 3000 coin in the Ledger and 150 free Builders in its Region; the borders must join end to end. An order that lacks any of this is rejected at End Turn.'
+ FORMS.proposeAnswer = { group: 'Apparatus', title: 'Propose an answer to a debate', help: 'Queue the act first, then choose it here as the answer that is voted on.',
+diff --git a/src/ui/fortMap.js b/src/ui/fortMap.js
+new file mode 100644
+index 0000000..7b66e20
+--- /dev/null
++++ b/src/ui/fortMap.js
+@@ -0,0 +1,45 @@
++// ui/fortMap.js — the borders of one province for building a fortress (ui__kb, Building a fortress): the province in the middle, its neighbours around it, terrain tinted with the owner's colour, rivers and standing fortresses. A click on a neighbour picks or drops the border toward it.
++import { h } from './dom.js'
++import { TERRAIN, SURFACE, geometry, hexPath } from './hexmap.js'
++import { bordersTouch, fortsOf, fortHome, fortController } from '../modules/war/forts.js'
++import { neighborIds } from '../modules/worldmap/hex.js'
++const same = ([a, b], [c, d]) => (a === c && b === d) || (a === d && b === c)
++
++/** What a click on the neighbour `to` of `at` does to the picked `edges`: {edges} after it, or {reason} why the border can not be picked. `adjacent(a, b)`: do two provinces touch. */
++export function toggleBorder(map, edges, at, to, adjacent) {
++  const e = [at, to]; if (edges.some(x => same(x, e))) return { edges: edges.filter(x => !same(x, e)) }
++  if (!map.provinces[to] || map.provinces[to].terrain === 'Sea') return { reason: 'No land border on this side' }
++  if (edges.length && !edges.some(x => bordersTouch(x, e, adjacent))) return { reason: 'The borders must join end to end' }
++  return { edges: [...edges, e] } }
++
++/** `vals.a` = the province, `vals.edges` = the picked borders, changed in place; `me` = the Country that builds; `nameOf(country)`; `onChange()` after every pick. */
++export function fortMap(map, vals, me, nameOf, onChange) {
++  const box = h('div', { class: 'fort-map' }), { grid } = map, near = id => neighborIds(id, grid.w, grid.h).filter(p => map.provinces[p]), adjacent = (a, b) => near(a).includes(b)
++  const draw = () => { const at = vals.a, edges = (vals.edges ??= [])
++    if (!map.provinces[at]) return box.replaceChildren(h('p', { class: 'muted' }, 'Right-click a province of yours on the map to build a fortress there.'))
++    const ids = [at, ...near(at)], g = geometry(grid, 46), spot = id => g.ctr(...id.slice(2).split(',').map(Number)), [cx, cy] = spot(at), W = g.w * 3 + 12, H = g.s * 5 + 12, dpr = globalThis.devicePixelRatio || 1
++    const canvas = h('canvas', { 'aria-label': `Borders of ${at}` }), c = canvas.getContext('2d'), tip = h('div', { class: 'fort-tip', hidden: true })
++    canvas.width = Math.ceil(W * dpr); canvas.height = Math.ceil(H * dpr); Object.assign(canvas.style, { width: `${W}px`, height: `${H}px`, cursor: 'pointer' }); c.setTransform(dpr, 0, 0, dpr, (W / 2 - cx) * dpr, (H / 2 - cy) * dpr)
++    for (const id of ids) { const p = map.provinces[id], [x, y] = spot(id), water = p.terrain === 'Sea'
++      hexPath(c, x, y, g.s); c.fillStyle = water ? SURFACE[p.waterBody === 'lake' ? 'lake' : 'sea'] : TERRAIN[p.terrain]; c.fill()
++      if (!water && p.owner) { c.save(); c.globalAlpha = .4; c.fillStyle = map.countries[p.owner]?.color ?? '#999'; c.fill(); c.restore() }
++      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.stroke() }
++    /** A line along the border of two provinces, moved `off` pixels toward the second. */
++    const side = (a, b, color, width, { dash = [], off = 0 } = {}) => { const [ax, ay] = spot(a), [bx, by] = spot(b), len = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / len, uy = (by - ay) / len, mx = (ax + bx) / 2 + ux * off, my = (ay + by) / 2 + uy * off, r = g.s / 2
++      c.beginPath(); c.moveTo(mx + uy * r, my - ux * r); c.lineTo(mx - uy * r, my + ux * r); c.strokeStyle = color; c.lineWidth = width; c.setLineDash(dash); c.lineCap = dash.length ? 'butt' : 'round'; c.stroke(); c.setLineDash([]) }
++    const shown = Object.values(map.edges).filter(e => ids.includes(e.a) && ids.includes(e.b))
++    for (const e of shown) if (e.type === 'river') side(e.a, e.b, '#1d5fa8', 7)
++    for (const e of shown) for (const f of fortsOf(e)) { const home = fortHome(f, map.provinces), other = home === e.a ? e.b : e.a; side(home, other, map.countries[fortController(f, map.provinces, map.occupations)]?.color ?? '#000', 5, { off: -6, dash: f.reduced ? [6, 5] : [] }) }
++    for (const [a, b] of edges) if (ids.includes(a) && ids.includes(b)) { side(a, b, '#111', 11); side(a, b, '#ffd000', 7) }
++    const hexAt = e => { const r = canvas.getBoundingClientRect(), x = e.clientX - r.left + cx - W / 2, y = e.clientY - r.top + cy - H / 2, d = id => Math.hypot(spot(id)[0] - x, spot(id)[1] - y), best = ids.reduce((a, b) => (d(b) < d(a) ? b : a)); return d(best) <= g.s ? best : null }
++    canvas.onmousemove = e => { const id = hexAt(e), p = id && map.provinces[id]; tip.hidden = !p; if (!p) return
++      const place = p.terrain === 'Sea' ? (p.waterBody === 'lake' ? 'Lake' : 'Sea') : p.owner ? `${nameOf(p.owner)}, ${p.terrain}` : `Unclaimed land, ${p.terrain}`, river = id !== at && shown.some(x => x.type === 'river' && same([x.a, x.b], [at, id])), no = id === at ? null : toggleBorder(map, edges, at, id, adjacent).reason
++      tip.replaceChildren(h('div', null, h('b', null, place)), river ? h('div', null, 'River on this border') : '', no ? h('div', { class: 'muted' }, no) : ''); const r = box.getBoundingClientRect(); Object.assign(tip.style, { left: `${e.clientX - r.left + 14}px`, top: `${e.clientY - r.top + 14}px` }) }
++    canvas.onmouseleave = () => { tip.hidden = true }
++    canvas.onclick = e => { const id = hexAt(e); if (!id || id === at) return; const r = toggleBorder(map, edges, at, id, adjacent); if (r.edges) { vals.edges = r.edges; draw(); onChange() } }
++    // a line of borders goes on in the next province of one's own that has a border touching it
++    const onward = edges.length ? near(at).filter(q => map.provinces[q].owner === me && map.provinces[q].terrain !== 'Sea' && near(q).some(t => t !== at && map.provinces[t].terrain !== 'Sea' && !edges.some(x => same(x, [q, t])) && edges.some(x => bordersTouch(x, [q, t], adjacent)))) : []
++    const go = to => ev => { ev.preventDefault(); vals.a = to; draw() }
++    box.replaceChildren(canvas, tip, h('div', { class: 'row' }, edges.length ? [edges.map(e => h('span', { class: 'chip' }, `${e[0]} / ${e[1]}`)), h('button', { onclick: ev => { ev.preventDefault(); vals.edges = []; draw(); onChange() } }, 'Clear')] : h('span', { class: 'muted' }, 'No border picked.')),
++      onward.length ? h('div', { class: 'row' }, h('span', { class: 'muted' }, 'Continue the line in'), onward.map(q => h('button', { onclick: go(q) }, q))) : '') }
++  draw(); return box }
+diff --git a/src/ui/style.css b/src/ui/style.css
+index 8746f10..35f6239 100644
+--- a/src/ui/style.css
++++ b/src/ui/style.css
+@@ -18,7 +18,7 @@ dl.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0} dl.kv d
+ .legend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0} .grad{display:inline-block;width:120px;height:8px;background:linear-gradient(90deg,rgb(70,150,90),rgb(205,70,45));border-radius:4px} #mapwrap{padding:4px} canvas{display:block;max-width:100%}
+ /* Main map: tooltip; Messages: a mark for urgent ones, since the log is opened by the player only */
+ #maptip{position:fixed;z-index:20;max-width:280px;pointer-events:none;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:6px 9px;box-shadow:0 2px 8px rgba(0,0,0,.3)}#maptip[hidden]{display:none}.tip-part+.tip-part{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+-#feedtoggle.urgent,.feed-head .tab.urgent:not(.on){border-color:var(--bad);color:var(--bad);font-weight:600}button.chip{padding:0 8px;border-radius:10px}button.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
++#feedtabs .tab.urgent:not(.on){border-color:var(--bad);color:var(--bad);font-weight:600}button.chip{padding:0 8px;border-radius:10px}button.chip.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+ th[aria-sort=descending]::after{content:' \25BE'} th[aria-sort=ascending]::after{content:' \25B4'}
+ #mapview{height:calc(100vh - 290px);min-height:320px;overflow:hidden;resize:vertical} #mapview canvas{width:100%;height:100%;touch-action:none;cursor:grab} #mapview canvas:active{cursor:grabbing}
+ .tm{display:flex;flex-wrap:wrap;gap:2px;min-height:30px} .tm.d1,.tm.d2{margin-top:2px} .tmnode{border:1px solid var(--line);border-radius:3px;padding:2px;min-width:70px;flex-basis:60px} .tmnode.hot{border-color:var(--bad)} .tmlabel{font-size:11px;display:block}
+@@ -33,7 +33,7 @@ details.card>summary{cursor:pointer} details.card>summary h3{display:inline} det
+ .dot{background:var(--bad);color:#fff;border-radius:8px;padding:0 5px;margin-left:4px;font-size:10px} .dialrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:3px 0} .dialrow input[type=number]{width:70px} .dialrow.under{opacity:.55;border-top:2px dashed var(--bad)} .tree{padding-left:12px} .tmnode{cursor:pointer}
+ .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.flow span{border:1px solid var(--line);border-radius:6px;padding:4px 8px} td.pendOk{outline:3px solid var(--ok)} td.pendNo{outline:3px solid var(--warn)} button.bad{border-color:var(--bad);color:var(--bad)}
+ b.red{color:var(--bad)} b.green{color:var(--ok)}
+-.rose{display:grid;grid-template-columns:repeat(4,44px);gap:4px}.rose button{grid-column:span 2;justify-self:center;width:44px}.rose button:nth-child(3){grid-column:1/span 2;justify-self:start}.rose button:nth-child(4){grid-column:3/span 2;justify-self:end}
++.fort-map{position:relative}.fort-tip{position:absolute;z-index:2;pointer-events:none;background:var(--panel);color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:4px 8px;white-space:nowrap}.fort-tip[hidden]{display:none}#feedtabs{margin:0 0 0 12px;display:inline-flex;gap:4px}.feed-title{margin-right:2px}
+ .dropzone { min-height: 2.5em; padding: .4em; border: 1px dashed currentColor; border-radius: 6px; }
+ /* Map workspace: the map always takes the left 75% of the screen */
+ body.mapws #body{grid-template-columns:75vw minmax(0,1fr)} body.mapws #mapview{height:calc(100vh - 220px)}
+diff --git a/tests/fort_map.test.js b/tests/fort_map.test.js
+new file mode 100644
+index 0000000..fda5320
+--- /dev/null
++++ b/tests/fort_map.test.js
+@@ -0,0 +1,13 @@
++// The mini-map of the fortress form (ui/fortMap.js): which borders a click picks, drops or refuses.
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { toggleBorder } from '../src/ui/fortMap.js'
++import { neighborIds } from '../src/modules/worldmap/hex.js'
++const map = { provinces: {} }; for (let x = 0; x < 6; x++) for (let y = 0; y < 6; y++) map.provinces[`p:${x},${y}`] = { terrain: 'Grassland', owner: 'a' }
++const adjacent = (a, b) => neighborIds(a, 6, 6).includes(b), at = 'p:2,2', [n1] = neighborIds(at, 6, 6), beside = neighborIds(at, 6, 6).find(p => adjacent(p, n1)), across = neighborIds(at, 6, 6).find(p => p !== n1 && !adjacent(p, n1) && !neighborIds(at, 6, 6).some(q => adjacent(q, n1) && adjacent(q, p)))
++
++test('a click picks a border, a second click drops it, also when it is written the other way round', () => {
++  const one = toggleBorder(map, [], at, n1, adjacent).edges; assert.deepEqual(one, [[at, n1]]); assert.deepEqual(toggleBorder(map, one, at, n1, adjacent).edges, []); assert.deepEqual(toggleBorder(map, [[n1, at]], at, n1, adjacent).edges, []) })
++test('the line stays continuous, and no border toward water is offered', () => {
++  const one = [[at, n1]]; assert.equal(toggleBorder(map, one, at, beside, adjacent).edges.length, 2); assert.match(toggleBorder(map, one, at, across, adjacent).reason, /end to end/)
++  assert.match(toggleBorder({ provinces: { ...map.provinces, [n1]: { terrain: 'Sea' } } }, [], at, n1, adjacent).reason, /No land/) })
+diff --git a/tests/slate_colonize.test.js b/tests/slate_colonize.test.js
+index e370fb7..3fa26e5 100644
+--- a/tests/slate_colonize.test.js
++++ b/tests/slate_colonize.test.js
+@@ -2,7 +2,7 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { makeCtx } from '../src/engine/engine.js'
+-import { stepMigration, colonizeIncentive } from '../src/modules/worldmap/migration.js'
++import { stepMigration, colonizeIncentive, colonizeTargets, colonizeForecast, endColonization } from '../src/modules/worldmap/migration.js'
+ import { registerWorldmapActions } from '../src/modules/worldmap/actions.js'
+ import { updateMomentum } from '../src/modules/polity/step.js'
+ import { tuning, ruleset, modules, registry, makeState } from './fixtures.js'
+@@ -79,3 +79,23 @@ test('slate readout: an open debate that the slate no longer lists reads as deba
+   const r = ctx.derive.administration.slate('A'); assert.equal(r.questions.find(x => x.key === fk(q)).status, 'debate'); assert.ok(!r.unaddressed.includes(fk(q)))
+   s.polity.debate = {}; ctx.bump(); assert.ok(ctx.derive.administration.slate('A').unaddressed.includes(fk(q)))
+ })
++
++// ------------------------------------------------------------------ colonize one province (designer 2026-12-29)
++const colonize = (ctx, incentive, id = 'q1', province = 'p:3,0') => registry.get('colonizeProvince').apply(ctx, order(id, 'colonizeProvince', { province, incentive }))
++test('colonize a province: the whole Region sends settlers, each is paid by the Government; the forecast says the same; people and books stay whole', () => {
++  const s = frontier(), ctx = mkCtx(s), people = Object.values(s.world.provinces).reduce((t, p) => t + p.population, 0), money = s.admin.governments.A.ledger + cell(s, 'v').wealth + cell(s, 'k').wealth
++  const f = colonizeForecast(ctx, 'A', 'p:3,0', 2); colonize(ctx, 2); const done = stepMigration(ctx)
++  assert.deepEqual([...new Set(done.map(x => x.from))].sort(), ['p:0,0', 'p:1,0', 'p:2,0']); assert.ok(done.every(x => x.to === 'p:3,0'))
++  close(s.world.provinces['p:3,0'].population, 63); close(f.settlers, 63); close(f.cost, 126)      // three provinces x 500 x 0.02 x (0.1 + 2)
++  close(Object.values(s.world.provinces).reduce((t, p) => t + p.population, 0), people); close(s.admin.governments.A.ledger + cell(s, 'v').wealth + cell(s, 'k').wealth, money); assert.ok(s.admin.governments.A.ledger >= 0) })
++test('colonize a province: only the named one is paid for, a second order replaces the first, the lift ends it, and without money it rests', () => {
++  const s = frontier(), ctx = mkCtx(s); colonize(ctx, 2); colonize(ctx, 3, 'q2'); assert.deepEqual(colonizeTargets(ctx), { 'p:3,0': 3 }); close(colonizeIncentive(ctx, 'A'), 0)
++  s.admin.governments.A.ledger = 0; assert.deepEqual(colonizeTargets(ctx), {}); s.admin.governments.A.ledger = 100
++  const lift = registry.get('liftFreeColonization'), o = order('y', 'liftFreeColonization', { id: 'q2' }); assert.deepEqual(lift.validate(ctx, o), { ok: true }); lift.apply(ctx, o); assert.deepEqual(colonizeTargets(ctx), {}) })
++test('colonize a province: refused on foreign land, where nobody can settle and without room; it ends when the province is Settled, a Settled one when it is full or lost', () => {
++  const s = frontier(), ctx = mkCtx(s), P = s.world.provinces, ask = (province, incentive = 2) => registry.get('colonizeProvince').validate(ctx, order('x', 'colonizeProvince', { province, incentive })), held = () => s.commitments.filter(c => c.type === 'colonizeProvince').map(c => c.params.province)
++  assert.equal(ask('p:3,0').ok, true); assert.equal(ask('p:3,0', 0).ok, false); assert.equal(ask('nowhere').ok, false)
++  P['p:3,0'].owner = 'B'; assert.match(ask('p:3,0').reasons[0], /another Country/); P['p:3,0'].owner = null; s.admin.governments.A.ledger = 0; assert.match(ask('p:3,0').reasons[0], /Ledger|border/); s.admin.governments.A.ledger = 100; P['p:3,0'].owner = 'A'
++  Object.assign(P['p:0,0'], { maxPopulationDensity: 1, maxArea: 600 }); assert.equal(ask('p:0,0').ok, true); P['p:0,0'].maxArea = 500; assert.match(ask('p:0,0').reasons[0], /no room/); P['p:0,0'].maxArea = 600
++  colonize(ctx, 2); colonize(ctx, 2, 'q2', 'p:0,0'); endColonization(ctx); assert.deepEqual(held(), ['p:3,0', 'p:0,0'])
++  P['p:3,0'].habitability = 'Settled'; endColonization(ctx); assert.deepEqual(held(), ['p:0,0']); P['p:0,0'].population = 600; endColonization(ctx); assert.deepEqual(held(), []) })

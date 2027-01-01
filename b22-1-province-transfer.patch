@@ -1,0 +1,343 @@
+diff --git a/kb/world_map__kb.md b/kb/world_map__kb.md
+index 73a76c7..768b9ff 100644
+--- a/kb/world_map__kb.md
++++ b/kb/world_map__kb.md
+@@ -141,17 +141,17 @@ World Map owns the province population stock; nothing here is a stored rate. **R
+ 
+ ### Region (administrative region, 2026-11-09)
+ ```
+-Region = { provinces (contiguous, same owner), capital_province ∈ provinces }   // capital_province: stored administrative setting (2026-11-10)
++Region = { provinces (same owner; contiguous when seeded, afterwards as the Government draws it), capital_province ∈ provinces }   // capital_province: stored administrative setting (2026-11-10)
+ ```
+ A stored, per-Country partition of its provinces into contiguous same-owner groups (default size 6-8, guidance not a hard cap). Worldgen seeds the initial partition and each Region's initial capital. Primary
+ player-attention unit, the level at which laws are set, and the resolution level at which Internal Politics'
+ `(Nation, Estate, Region)` actor stocks are held. Ownership change still forces split/merge (cell stocks by population share). The former automatic "sustained development" re-derivation becomes an **advisory readout**; applying it is a reorganization. **(proposed)**
+ 
+-**Transfer of provinces (2026-12-24)**: a form of the move Reorganization made by painting provinces into a Region. It is gated by the administration Vetoes of the cells **living in the Regions that lose or gain land** (not Country-wide).
++**Transfer of provinces (2026-12-24; designer 2026-12-29)**: a form of the move Reorganization made by painting provinces into a Region. **Any province of the Country may go to any of its Regions**: it does not have to border that Region, and neither Region has to stay in one piece. Only a Veto over administration held by the cells **living in the province itself** can stop it (a cell lives where at least one person of its Nation does); the people of the receiving Region and of the rest of the donor Region have no say. Where one order names several provinces, each is judged by its own people: a refused province stays, the others go. A transfer is still a law on administration, so a Council whose seats speak on that matter debates it first (**proposed: unchanged from other laws**). A donor that loses its capital takes the first of its remaining provinces as the capital until another is named.
+ 
+ **Region capital (2026-11-10)**: each Region has a `capital_province`, a **stored administrative setting** chosen by the **player or the AI** when the Region is defined or redefined (not derived). It is set in the Region's administrative settings and re-set whenever a Reorganization or an ownership split/merge leaves a Region without a valid capital (the new or merged Region needs one chosen; until the choice is made the previous capital stands if it is still in the Region, otherwise the most populous province is the placeholder — **proposed fallback**). The UI draws it as a bold circle (`ui__kb.md`). It carries **no gameplay effect yet**; effects (administrative seat, Control or Coordination, a siege target) are open. The AI's selection rule belongs to AI — Economics / Internal Politics.
+ 
+-**Reorganization Event** (Event Draft): split a Region, merge adjacent Regions, or move provinces between adjacent Regions (contiguity and ownership preserved). **(2026-12-25)** A move may take the donor's last province: the donor Region then ceases to exist, its cells and laws pass to the receiver(s) as in a merge, and Battle Plans naming it follow its land. Cells' stocks split/sum by population share; effective laws re-resolve; worsening = entitlement loss; gating per Internal Politics (Country-wide Veto/Council consultation). The draft also **names the capital province of every resulting Region**, inside the operation that creates it (confirmed 2026-11-18). Applied once at end of turn with the Region pass.
++**Reorganization Event** (Event Draft): split a Region, merge adjacent Regions, or move provinces between Regions (ownership preserved). **(designer 2026-12-29)** A moved province need not border its new Region and no Region has to stay contiguous, so the parts of a split may be scattered too; a merge still takes adjacent Regions. **(2026-12-25)** A move may take the donor's last province: the donor Region then ceases to exist, its cells and laws pass to the receiver(s) as in a merge, and Battle Plans naming it follow its land. Cells' stocks split/sum by population share; effective laws re-resolve; worsening = entitlement loss; gating per Internal Politics (Country-wide Veto/Council consultation). The draft also **names the capital province of every resulting Region**, inside the operation that creates it (confirmed 2026-11-18). Applied once at end of turn with the Region pass.
+ 
+ **Region pass timing (settled 2026-11-02, adapted)**: one pass at the **end of each
+ turn, after Diplomacy (step 7)**, applying all splits, sums and queued reorganizations, so mid-turn
+@@ -180,7 +180,7 @@ Water provinces (sea and lake) carry population, owner and warehouse fields like
+ 3. Rivers/passes/sea-lanes are edges, never hex attributes.
+ 4. Fortresses attach to chokepoint edges only; they gate passage, never generate value by existing.
+ 5. Habitability gates all production/culture — Wasteland yields nothing regardless of terrain.
+-6. Region membership requires contiguity + common ownership over the Country's owned provinces of any terrain; the partition is stored and changes by ownership change (split/merge) or a player Reorganization Event, applied once per turn (Rule 11), never continuously.
++6. Region membership requires common ownership over the Country's owned provinces of any terrain. Contiguity is only how Regions are seeded and re-derived, not a condition (designer 2026-12-29): a Region drawn from scattered provinces stands until it loses land to another Country, and then its remains are grouped anew by contiguity; the partition is stored and changes by ownership change (split/merge) or a player Reorganization Event, applied once per turn (Rule 11), never continuously.
+ 7. On partial Region conquest, actor stocks (Internal Politics) split proportionally by population share (Nations' data) across the fractured provinces, then both fragments are placed in the Region partition. Merger reverses (stocks sum). Reorganization uses the same split/sum rule.
+ 8. Megaregion instantiation is scale-conditional, not hardcoded.
+ 9. `infrastructure_level` is a per-province 0-100% scalar (Builders + Wealth), reduces Supply decay (War) along routes through the province. **It is a distinct stock from Economics' `trade_infrastructure_level`** (roads/logistics vs. commercial institutions/markets/banks) — not an alias, no duplicate tracking implied.
+diff --git a/spec/world_map__spec.md b/spec/world_map__spec.md
+index da70f86..e0bfa19 100644
+--- a/spec/world_map__spec.md
++++ b/spec/world_map__spec.md
+@@ -150,7 +150,7 @@ apply: queueMove → state.world.pendingMoves;  step 8: planForcedMove again on
+ Code: `worldmap/regions.js` (`deriveRegions`, `splitShares`, `splitCell`, `mergeCells`, `RECORDS`, `EXTENSIVE`), `worldmap/reorg.js` (`applyReorg`, `retargetLaws`, `regionCapitalOf`), `worldmap/actions.js` (`reorganizeRegions`, `setRegionCapital`), `worldmap/module.js` (`step8`, `rekeyCells`, derive `regionCapital`)
+ ```js
+ deriveRegions(world:{w,h}, owners: Record<provId, country|null>, prev, {target: 7, minSize: 6, maxSize: 8}) -> {assignment, regions: Record<rid, {owner, provinces}>, next}
+-  1 keep previous Regions that are still whole, same-owner and contiguous (snapshot-and-drift: ids stay stable)
++  1 keep previous Regions that are still whole and same-owner, contiguous or not (snapshot-and-drift: ids stay stable)
+   2 leftover components smaller than minSize join an adjacent kept Region of the same owner if it stays ≤ maxSize
+   3 other components: k = n < 2·minSize ? 1 : min(⌊n/minSize⌋, max(⌈n/maxSize⌉, round(n/target))); farthest-point seeds, round-robin flood fill, then rebalance to 6–8 while keeping parts contiguous
+   unowned provinces (all water provinces: `owner` null) get no Region; ids r<n>; deterministic (sorted iteration)
+@@ -167,9 +167,9 @@ setRegionCapital {region, province}  (class dial, no gate, public): valid iff th
+   Nothing writes capitals for a Region created by the automatic ownership re-derivation (the fallback stands until the player or AI sets one: kb "re-set whenever a split or merge leaves a Region without a valid capital", AI selection rule open).
+ - **Reorganization Event (kb, in code 2026-11-17)**: event `reorganizeRegions {ops}` (class event, gate domain `administration` = every Veto holder of the Country, public); `validate` dry-runs `applyReorg` on the state (a bad order is rejected with its reasons, never thrown); `apply` queues `{country, ops}` in `world.pendingReorg`; **step 8 applies each queued event once** (re-validated against the then-current state; one that no longer holds is dropped whole).
+ ```js
+-ops: [ {kind:'split', region, parts: [{provinces: provId[], capital}, ...≥2]}              // the parts partition the Region exactly, each contiguous, capital ∈ its part; every part gets a new id
++ops: [ {kind:'split', region, parts: [{provinces: provId[], capital}, ...≥2]}              // the parts partition the Region exactly, capital ∈ its part; every part gets a new id
+      | {kind:'merge', regions: [a, b], capital}                                           // adjacent (some province of a borders some province of b), same owner; one new id
+-     | {kind:'move',  province, to, fromCapital?, toCapital?} ]                            // province leaves its Region for the adjacent Region `to`; the donor stays contiguous or is emptied (then it is deleted); ids unchanged
++     | {kind:'move',  province, to, fromCapital?, toCapital?} ]                            // province leaves its Region for any other Region `to` of the Country; no border or contiguity asked (2026-12-29); an emptied donor is deleted; ids unchanged
+ // every Region touched must belong to the actor's Country; ops apply in order on a copy of the snapshot, later ops may use ids created by earlier ones
+ // a move of the province that is the donor's STORED capital must name `fromCapital` (∈ the donor's remaining provinces); capitals of split/merge results are required, in the op
+ applyReorg(w, country, ops) -> {ok, reasons, assignment, next, owners, capitals, gone, targets}      // pure; targets(oldRegion) = the live Regions that took its place ([self] if it still exists)
+@@ -199,7 +199,7 @@ Code: per-rule notes
+ 3. Rivers, passes and sea lanes live in `state.world.edges` only.
+ 4. Fortress is an edge flag consumed by War (no value generation in Economics).
+ 5. `habitability === 'Wasteland'` yields nothing and grows nothing (extraction, `stepPopulation`).
+-6. Region membership: contiguous, same owner, derived over owned provinces; stored `regionSnapshot` changed by automatic re-derivation after an ownership change **or by a queued Reorganization Event (`applyReorg`)**, both once per turn at step 8.
++6. Region membership: same owner (contiguous only when derived), derived over owned provinces; stored `regionSnapshot` changed by automatic re-derivation after an ownership change **or by a queued Reorganization Event (`applyReorg`)**, both once per turn at step 8.
+ 7. Cell stocks split/sum by presence share (`splitCell`/`mergeCells`/`rekeyCells`, tested); a move of people between Regions uses the same pro-rata rule through `transferCohort`.
+ 8. Megaregion: none.
+ 9. `infrastructureLevel` and `tradeInfrastructureLevel` are separate fields/stocks (`state.economy.tradeInfra` for the latter).
+@@ -216,7 +216,7 @@ Code: per-rule notes
+ 
+ Names (kb Rule 22, post-alpha): not built. Planned shape: an optional `name` on a province and on a Region record; the UI falls back to the id.
+ 
+-- `transferProvinces {provinces, to}`: `reorg.planTransfer` orders `move` ops so each step stays legal (a donor may give away its last province and is deleted). `ActionType.gateFilter(ctx, a, cell)` narrows the gate holders (`engine.gate`).
++- `transferProvinces {provinces, to}`: `reorg.planTransfer` makes one `move` op per province, a donor's capital last, naming `fromCapital` where the capital leaves and land stays (a donor may give away its last province and is deleted). `ActionType.gateFilter(ctx, a, cell)` narrows the gate holders (`engine.gate`) to cells whose Nation has at least `cell.minPeople` in a named province; `gateParts` = the provinces, so a refused one goes to `params.except` and the rest are moved (report `leftOut.regions` then holds province ids). `landOf` (administration/assembly.js) stays the whole Country for a transfer. Tests: `worldmap_reorg.test.js`.
+ 
+ ## Status
+ - **Implemented and tested**: odd-r grid and distance, Mountain-edge rule, Region derivation (contiguity, size, determinism, id stability), split/merge by presence share, natural population growth with density ceiling and presence mirroring (test files: `worldmap.test.js`, `population.test.js`; names of the population tests not re-verified).
+diff --git a/src/client/messages.js b/src/client/messages.js
+index 625a0b2..9a6663d 100644
+--- a/src/client/messages.js
++++ b/src/client/messages.js
+@@ -42,7 +42,8 @@ export function turnMessages(state, report, turn, me, actText) {
+   for (const r of report.orders ?? []) if (mine(r)) add('order', 'Map', `Done: ${actText(r)}`, placeOfOrder(state, r, me, { domain: r.domain }), false, { group: groupOfOrder(r) })
+   for (const r of report.rejected) if (mine(r)) add('rejected', 'Map', `Not possible: ${actText(r)} (${(r.reasons ?? []).join(', ')})`, placeOfOrder(state, r, me, { domain: r.domain }), true, { group: groupOfOrder(r) })
+   for (const r of report.refused) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)}: ${actText(r)}`, placeOfOrder(state, r, me, r), true, { group: groupOfOrder(r) })
+-  for (const r of report.leftOut ?? []) if (mine(r)) add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other Regions: ${actText(r)}`, regionsPlace(r.regions), true, { group: groupOfOrder(r) })
++  for (const r of report.leftOut ?? []) if (mine(r)) isProvince(r.regions[0]) ? add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other provinces: ${actText(r)}`, `province:${r.regions[0]}`, true, { group: groupOfOrder(r) })
++    : add('refused', 'Polity', `Refused by ${who(r.holders, N)} in ${r.regions.join(', ')}, carried out in the other Regions: ${actText(r)}`, regionsPlace(r.regions), true, { group: groupOfOrder(r) })
+   for (const b of report.battles ?? []) { const { province, sides } = b.battle, fights = Object.values(sides).includes(me)
+     if (fights || here(province)) add('battle', 'Military', `Battle at ${province}: ${N(sides[b.winner])} won against ${N(sides[b.winner === 'A' ? 'B' : 'A'])}`, `province:${province}`, fights, { battle: b }) }
+   for (const d of report.disengagements ?? []) if (d.owner === me || here(d.province)) add('battle', 'Military', `${d.owner === me ? '' : `${N(d.owner)}: `}${d.outcome} at ${d.province}`, `province:${d.province}`)
+diff --git a/src/engine/engine.js b/src/engine/engine.js
+index 8359f05..1fef59d 100644
+--- a/src/engine/engine.js
++++ b/src/engine/engine.js
+@@ -51,7 +51,7 @@ export const freeDomainsOf = (ctx, a) => ctx.registry.get(a.type).freeDomains?.(
+ /** The Vetoes on an act. A bundle is judged on every domain it touches: it goes through only when no domain stops it, and one strong refusal makes the whole refusal strong. */
+ export function gate(ctx, a) {
+   const g = gateWhole(ctx, a); if (!g.blocked || g.foreign?.length) return g
+-  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
++  const parts = ctx.registry.get(a.type).gateParts?.(ctx, a) ?? []; if (parts.length < 2) return g      // `gateParts` = the Regions (of a transfer: the provinces) of an act that can be carried out in one and not in another: a Veto stops it only where it is enforced (designer 2026-12-29)
+   const by = parts.map(region => [region, gateWhole(ctx, {...a, within: region})]), left = by.filter(([, p]) => p.blocked); if (left.length === parts.length) return g
+   return {blocked: false, verdicts: g.verdicts, weak: [], strong: [], leftOut: left.map(([region]) => region), leftHolders: [...new Set(left.flatMap(([, p]) => p.holders))]}
+ }
+diff --git a/src/modules/administration/assembly.js b/src/modules/administration/assembly.js
+index df94ecf..ef3ebdf 100644
+--- a/src/modules/administration/assembly.js
++++ b/src/modules/administration/assembly.js
+@@ -22,7 +22,7 @@ const cellsOf = (ctx, country) => Object.keys(ctx.state.polity.cells).filter(k =
+ const regionsOf = (ctx, country) => [...new Set(Object.values(ctx.state.world.regionSnapshot.assignment))].filter(r => ctx.derive.worldmap.regionOwner(r) === country)
+ /** The Regions a law is made for; null = the whole Country. */
+ function landOf(a) {
+-  if (a.within) return new Set([a.within])                    // one Region of an act judged Region by Region (engine, `gateParts`)
++  if (a.within && a.type !== 'transferProvinces') return new Set([a.within])                    // one Region of an act judged Region by Region (engine, `gateParts`)
+   const p = a.params ?? {}, scopes = Array.isArray(p.entries) ? p.entries.map(e => e.scope) : a.type === 'setAssembly' ? (p.level === 'region' ? p.regions.map(region => ({ region })) : [null]) : [p.scope]
+   const out = new Set(); for (const s of scopes) { if (s?.region) out.add(s.region); else if (s?.kind === 'group') for (const k of s.cells) out.add(parseCellKey(k).region); else return null }
+   return out }
+diff --git a/src/modules/worldmap/actions.js b/src/modules/worldmap/actions.js
+index b4ffbff..79cc32b 100644
+--- a/src/modules/worldmap/actions.js
++++ b/src/modules/worldmap/actions.js
+@@ -1,6 +1,7 @@
+ // worldmap/actions.js — Region administration (the Reorganization Event and the Region capital setting) and population moves (the `settle` cell action, direct resettlement, Expulsion, free colonization).
+ // kb World Map: Region, Population dynamics; spec: world_map__spec.md.
+ import { covers } from '../../kernel/scope.js'
++import { leastPeople } from './clearing.js'
+ import { planTransfer, applyReorg } from './reorg.js'
+ import { planForcedMove, scopeFor, queueMove, settleProposal, settleUtility, checkSettle, checkColonize } from './migration.js'
+ import { registerClaimActions, planClaim } from './claim.js'
+@@ -16,6 +17,9 @@ const forced = kind => ({ module: 'worldmap', class: 'event', gateDomain: () =>
+     return { cost: held ? Math.min(1, Math.max(0, kind === 'expel' ? 1 : (a.params.share ?? 1))) : 0, relief: 0 } },
+   apply: (ctx, a) => queueMove(ctx, { kind, country: a.actor.country, params: a.params }) })
+ 
++/** The provinces a transfer still covers: `except` = those whose people stopped it by a Veto (engine, `spared`). */
++const transferred = a => (a.params?.provinces ?? []).filter(p => !a.params.except?.includes(p))
++
+ export function registerWorldmapActions(reg) {
+   registerClaimActions(reg)                                    // claiming unowned land: `claimProvince` (Government), `claimLand` (cell)
+   // Event Draft: split / merge / move provinces between Regions. Gated by every Veto holder of the Country (domain administration); queued, applied once at step 8 (module.js).
+@@ -24,12 +28,14 @@ export function registerWorldmapActions(reg) {
+     validate: (ctx, a) => { const r = applyReorg(ctx.state.world, a.actor.country, a.params?.ops); return r.ok ? { ok: true } : { ok: false, reasons: r.reasons } },
+     costs: () => [], impact: () => ({ cost: 0, relief: 0 }),
+     apply: (ctx, a) => { (ctx.state.world.pendingReorg ??= []).push({ country: a.actor.country, ops: structuredClone(a.params.ops) }) } })
+-  // Transfer provinces (map paint): the same Reorganization Event, built from `move` ops; only the cells living in the Regions that lose or gain land hold the gate.
++  // Transfer provinces (map paint): the same Reorganization Event, built from `move` ops; only the cells living in a province may stop its transfer, and then only that province stays (designer 2026-12-29).
+   reg.register({ id: 'transferProvinces', module: 'worldmap', class: 'event', gateDomain: () => 'administration', defaultVisibility: 'public',
+-    gateFilter: (ctx, a, key) => { const assignment = ctx.state.world.regionSnapshot.assignment, region = key.split('|')[2]; return region === a.params.to || a.params.provinces.some(p => assignment[p] === region) },
++    gateParts: (ctx, a) => transferred(a),
++    gateFilter: (ctx, a, key) => { const [nation, , region] = key.split('|'), asg = ctx.state.world.regionSnapshot.assignment, least = leastPeople(ctx)
++      return (a.within ? [a.within] : transferred(a)).some(p => asg[p] === region && ctx.derive.worldmap.presence(p, nation) >= least) },
+     validate: (ctx, a) => { const r = planTransfer(ctx.state.world, a.actor.country, a.params?.provinces, a.params?.to); return r.ok ? { ok: true } : { ok: false, reasons: r.reasons } },
+     costs: () => [], impact: () => ({ cost: 0, relief: 0 }),
+-    apply: (ctx, a) => { const r = planTransfer(ctx.state.world, a.actor.country, a.params.provinces, a.params.to); if (r.ok) (ctx.state.world.pendingReorg ??= []).push({ country: a.actor.country, ops: r.ops }) } })
++    apply: (ctx, a) => { const r = planTransfer(ctx.state.world, a.actor.country, transferred(a), a.params.to); if (r.ok) (ctx.state.world.pendingReorg ??= []).push({ country: a.actor.country, ops: r.ops }) } })
+   // The capital is a stored administrative setting of a Region of the actor's Country (a dial: free to change, no gate, kb Lifecycle classes 2026-11-17); it must be a province of that Region.
+   reg.register({ id: 'setRegionCapital', module: 'worldmap', class: 'dial', gateDomain: () => null, defaultVisibility: 'public',
+     validate: (ctx, a) => { const { region, province } = a.params ?? {}, w = ctx.state.world, ps = Object.entries(w.regionSnapshot.assignment).filter(([, r]) => r === region).map(([p]) => p)
+diff --git a/src/modules/worldmap/regions.js b/src/modules/worldmap/regions.js
+index 1806225..2e17148 100644
+--- a/src/modules/worldmap/regions.js
++++ b/src/modules/worldmap/regions.js
+@@ -1,4 +1,4 @@
+-// worldmap/regions.js — Region = 6-8 contiguous same-owner land provinces; snapshot-and-drift; one end-of-turn pass.
++// worldmap/regions.js — Region = 6-8 same-owner land provinces, contiguous when derived here; snapshot-and-drift; one end-of-turn pass.
+ import { parseId, neighbors } from './hex.js'
+ 
+ /** world: {w,h}; owners: Record<provId, countryId|null>  (land provinces only; unowned provinces get no Region)
+@@ -59,8 +59,8 @@ export function deriveRegions(world, owners, prev = null, {target = 7, minSize =
+   const regionsOld = {}
+   for (const [p, r] of Object.entries(prev?.assignment ?? {})) (regionsOld[r] ??= []).push(p)
+   const kept = new Set()
+-  for (const [rid, ps] of Object.entries(regionsOld).sort()) {           // 1. keep Regions that are still whole, same-owner and contiguous
+-    if (ps.every(p => owners[p] && owners[p] === owners[ps[0]]) && connected(ps, adj)) { ps.forEach(p => assignment[p] = rid); kept.add(rid) }
++  for (const [rid, ps] of Object.entries(regionsOld).sort()) {           // 1. keep Regions that are still whole and same-owner; a Government may have made them of scattered provinces
++    if (ps.every(p => owners[p] && owners[p] === owners[ps[0]])) { ps.forEach(p => assignment[p] = rid); kept.add(rid) }
+   }
+   const free = new Set(provs.filter(p => !(p in assignment)))
+   for (const comp of components([...free].sort(), q => adj(q).filter(z => free.has(z)))) {
+@@ -81,7 +81,6 @@ export function deriveRegions(world, owners, prev = null, {target = 7, minSize =
+   return { assignment, regions, next }
+ }
+ const sizeOf = (assignment, rid) => Object.values(assignment).filter(r => r === rid).length
+-function connected(ps, adj) { const set = new Set(ps); return components(ps, q => adj(q).filter(z => set.has(z))).length === 1 }
+ function components(nodes, nbrs) {
+   const seen = new Set(), out = []
+   for (const n of nodes) { if (seen.has(n)) continue; const comp = [], st = [n]; seen.add(n)
+diff --git a/src/modules/worldmap/reorg.js b/src/modules/worldmap/reorg.js
+index d9c31dc..97b79b5 100644
+--- a/src/modules/worldmap/reorg.js
++++ b/src/modules/worldmap/reorg.js
+@@ -3,8 +3,6 @@ import { neighbors, parseId } from './hex.js'
+ 
+ const adjOf = grid => p => { const { x, y } = parseId(p); return neighbors(x, y, grid.w, grid.h).map(n => `p:${n.x},${n.y}`) }
+ const groupBy = a => { const o = {}; for (const [p, r] of Object.entries(a)) (o[r] ??= []).push(p); for (const v of Object.values(o)) v.sort(); return o }
+-const contiguous = (ps, adj) => { if (!ps.length) return false; const set = new Set(ps), seen = new Set([ps[0]]), st = [ps[0]]
+-  while (st.length) { const c = st.pop(); for (const m of adj(c)) if (set.has(m) && !seen.has(m)) { seen.add(m); st.push(m) } } return seen.size === set.size }
+ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i])
+ 
+ /** The Region's capital: the stored administrative setting while it is still a province of the Region, else the most populous province (ties by id) — the kb's proposed fallback. */
+@@ -14,9 +12,9 @@ export function regionCapitalOf(w, region) {
+   return ps.slice().sort((a, b) => (w.provinces[b]?.population ?? 0) - (w.provinces[a]?.population ?? 0) || (a < b ? -1 : 1))[0] ?? null }
+ 
+ /** Dry-run (and the application step) of a Reorganization Event on a copy of `w.regionSnapshot`. ops, in order (later ops may use ids made by earlier ones):
+- *  {kind:'split', region, parts:[{provinces, capital}, ...>=2]}   the parts partition the Region exactly, each contiguous, capital inside its part; every part gets a new id
++ *  {kind:'split', region, parts:[{provinces, capital}, ...>=2]}   the parts partition the Region exactly, capital inside its part; every part gets a new id
+  *  {kind:'merge', regions:[a, b], capital}                         adjacent, same owner; one new id
+- *  {kind:'move', province, to, fromCapital?, toCapital?}           the province leaves its Region for the adjacent Region `to`; the donor stays contiguous, or is emptied and ceases to exist; ids unchanged
++ *  {kind:'move', province, to, fromCapital?, toCapital?}           the province leaves its Region for any other Region `to` of the Country (no border needed, neither has to stay contiguous: designer 2026-12-29); an emptied donor ceases to exist; ids unchanged
+  *  Every Region touched must belong to `country`. Returns {ok, reasons} or {ok, assignment, next, owners, capitals, gone, targets}; targets(oldRegion) = the live Regions that took its place (each once). */
+ export function applyReorg(w, country, ops) {
+   if (!Array.isArray(ops) || !ops.length) return { ok: false, reasons: ['ops required'] }
+@@ -31,7 +29,7 @@ export function applyReorg(w, country, ops) {
+       const ps = by[op.region], parts = op.parts
+       if (!Array.isArray(parts) || parts.length < 2 || parts.some(x => !Array.isArray(x?.provinces))) { no('a split needs at least two parts, each with provinces'); continue }
+       if (!same(parts.flatMap(x => x.provinces).sort(), ps)) { no('the parts must partition the Region exactly'); continue }
+-      for (const [j, part] of parts.entries()) { if (!contiguous(part.provinces, adj)) no(`part ${j + 1} is not contiguous`); if (!part.provinces.includes(part.capital)) no(`part ${j + 1} needs a capital inside it`) }
++      for (const [j, part] of parts.entries()) { if (!part.provinces.includes(part.capital)) no(`part ${j + 1} needs a capital inside it`) }
+       if (reasons.length > n0) continue
+       const ids = parts.map(() => `r${next++}`)
+       parts.forEach((part, j) => { for (const p of part.provinces) assignment[p] = ids[j]; owners[ids[j]] = country; capitals[ids[j]] = part.capital })
+@@ -51,9 +49,7 @@ export function applyReorg(w, country, ops) {
+       if (!from) { no(`${p} is in no Region`); continue }
+       const okF = mine(from), okT = mine(to); if (!okF || !okT) continue
+       if (from === to) { no('the province is already in that Region'); continue }
+-      if (!adj(p).some(q => assignment[q] === to)) { no('the province does not border the target Region'); continue }
+       const rest = by[from].filter(q => q !== p)
+-      if (rest.length && !contiguous(rest, adj)) { no('the donor Region must stay contiguous'); continue }
+       if ((capitals[from] ?? w.regions?.[from]?.capital) === p && rest.length && !op.fromCapital) { no('the capital leaves with this province: name fromCapital'); continue }
+       if (op.fromCapital && !rest.includes(op.fromCapital)) { no('fromCapital must stay in the donor Region'); continue }
+       if (op.toCapital && ![...by[to], p].includes(op.toCapital)) { no('toCapital must be in the target Region'); continue }
+@@ -88,18 +84,13 @@ export function retargetPlans(plans, res) {
+     if (t?.regions?.length) t.regions = [...new Set(t.regions.flatMap(map))]
+     else if ((plan.objective === 'defend' || plan.objective === 'capture_region') && typeof t === 'string' && res.gone[t]) plan.target = { regions: map(t) } } }
+ 
+-/** "Transfer provinces" as `move` ops, taken in any order in which each step keeps the Regions legal. {ok, ops, donors} or {ok:false, reasons}. */
++/** "Transfer provinces" as `move` ops: any provinces of the Country into any of its Regions. A donor that loses its capital gets another. {ok, ops, donors} or {ok:false, reasons}. */
+ export function planTransfer(w, country, provinces, to) {
+-  const assignment = w.regionSnapshot.assignment, left = new Set(provinces ?? []), ops = []
+-  if (!left.size) return { ok: false, reasons: ['name at least one province'] }
+-  const donors = [...new Set([...left].map(p => assignment[p]))]
+-  while (left.size) { let done = false, why = []
+-    for (const p of [...left].sort()) { const from = assignment[p]
+-      const moved = new Set(ops.filter(o => assignment[o.province] === from).map(o => o.province)), rest = Object.keys(assignment).filter(q => assignment[q] === from && q !== p && !moved.has(q)).sort()
+-      const capital = regionCapitalOf(w, from), prior = ops.findLast(o => o.fromCapital && assignment[o.province] === from)?.fromCapital ?? capital
+-      const op = { kind: 'move', province: p, to, ...(prior === p && rest.length ? { fromCapital: rest.find(q => !left.has(q)) ?? rest[0] } : {}) }
+-      const r = applyReorg(w, country, [...ops, op])
+-      if (r.ok) { ops.push(op); left.delete(p); done = true; break }
+-      why = r.reasons }
+-    if (!done) return { ok: false, reasons: why } }
+-  return { ok: true, ops, donors } }
++  const assignment = w.regionSnapshot.assignment, named = [...new Set(provinces ?? [])].sort(), going = new Set(named), ops = []
++  if (!named.length) return { ok: false, reasons: ['name at least one province'] }
++  const donors = [...new Set(named.map(p => assignment[p]))]
++  for (const from of donors) { const mine = named.filter(p => assignment[p] === from), stay = Object.keys(assignment).filter(q => assignment[q] === from && !going.has(q)).sort(), capital = regionCapitalOf(w, from)
++    for (const province of mine) ops.push({ kind: 'move', province, to, ...(province === capital && stay.length ? { fromCapital: stay[0] } : {}) }) }
++  // the capital of a Region given away whole goes last: until then it is still a province of it
++  const last = o => (o.province === regionCapitalOf(w, assignment[o.province]) ? 1 : 0); ops.sort((a, b) => last(a) - last(b))
++  const r = applyReorg(w, country, ops); return r.ok ? { ok: true, ops, donors } : { ok: false, reasons: r.reasons } }
+diff --git a/src/ui/forms.js b/src/ui/forms.js
+index 45c1180..78de098 100644
+--- a/src/ui/forms.js
++++ b/src/ui/forms.js
+@@ -43,7 +43,7 @@ export const FORMS = {
+     fields: o => [sel('region', 'Region', o.regions), { name: 'province', label: 'Capital province', type: 'text', default: o.selectedProvince ?? '' }], build: v => (v.region && v.province ? { params: { region: v.region, province: v.province } } : { error: 'a Region and a province are required' }) },
+   reorganizeRegions: { group: 'Government', title: 'Reorganize Regions', help: 'JSON list of operations: {"kind":"split","region":"r1","parts":[{"provinces":[...],"capital":"p:.."},...]}, {"kind":"merge","regions":["r1","r2"],"capital":"p:.."}, {"kind":"move","province":"p:..","to":"r2"}. Gated by the administration Veto holders; applied at the end of the turn.',
+     fields: () => [{ name: 'ops', label: 'Operations (JSON)', type: 'json', default: '' }], build: v => { const j = parseJson(v.ops, []); if (j.error) return j; return Array.isArray(j.value) && j.value.length ? { params: { ops: j.value } } : { error: 'at least one operation is required' } } },
+-  transferProvinces: { group: 'Government', title: 'Transfer provinces to a Region', help: 'Moves provinces of your Country into one of your Regions (paint them on the map). Gated by the administration Vetoes of the cells living in the Regions that lose or gain land; applied at the end of the turn.',
++  transferProvinces: { group: 'Government', title: 'Transfer provinces to a Region', help: 'Moves provinces of your Country into one of your Regions (paint them on the map). The Regions need not touch or stay in one piece. Only the people living in a province can stop its transfer, with a Veto over administration; applied at the end of the turn.',
+     fields: o => [sel('to', 'Into Region', o.regions), { name: 'provinces', label: 'Provinces (comma list)', type: 'text', default: o.selectedProvince ?? '' }],
+     build: v => { const provinces = String(v.provinces ?? '').match(/p:-?\d+,-?\d+/g); return v.to && provinces?.length ? { params: { to: v.to, provinces } } : { error: 'a target Region and at least one province' } } },
+   orderMerge: { group: 'War', title: 'Order armies to merge', help: 'The armies march to the meeting province and join as soon as any two of them meet.',
+diff --git a/tests/assemblies.test.js b/tests/assemblies.test.js
+index f462434..94887bf 100644
+--- a/tests/assemblies.test.js
++++ b/tests/assemblies.test.js
+@@ -250,3 +250,14 @@ test('a tax on peasants alone does not touch nobles, also where peasants owe the
+   const c = await noVeto(); delete law(c).assemblies; law(c).rights['Veto.taxLaw'] = entry(NOBLES, 'strong'); law(c).duties.Corvee = entry({ kind: 'estate', estate: 'peasants' }, 1); law(c).rights.LocalJurisdiction = entry(NOBLES, true); fresh(c)
+   const pv = await c.query('preview', { order: { actor: gov, ...tax(0.95, { kind: 'estate', estate: 'peasants' }) } }); assert.ok(pv.verdicts.length); assert.equal(pv.blocked, false)
+ })
++
++test('a transfer of provinces is stopped only by a Veto of the people living in a province, and only for that province', async () => {
++  const c = await noVeto(), w = c.state.world, asg = w.regionSnapshot.assignment, rs = [...new Set(own(c).map(x => x.region))].sort(); delete law(c).assemblies; delete law(c).rights.CouncilNational
++  const lives = p => own(c).filter(x => x.region === asg[p] && (c.state.nations.presence[p]?.[x.nation] ?? 0) >= 1).map(x => x.key), spot = r => Object.keys(asg).filter(p => asg[p] === r).sort().find(p => lives(p).length)
++  const [r1, r2, to] = rs, p1 = spot(r1), p2 = spot(r2), order = provinces => ({ actor: gov, type: 'transferProvinces', params: { provinces, to } }), ask = x => c.query('preview', { order: x }), veto = region => { law(c).rights['Veto.administration'] = entry({ kind: 'region', region }, 'strong'); fresh(c) }
++  assert.ok(p1 && p2 && to, `${rs}`); c.ruleset.tuning['stance.approve'] = { value: 10 }      // every holder refuses
++  veto(to); assert.equal((await ask(order([p1, p2]))).blocked, false, 'the receiving Region has no say')
++  veto(r1); assert.equal((await ask(order([p1]))).blocked, true); const pv = await ask(order([p1, p2])); assert.equal(pv.blocked, false); assert.deepEqual(pv.leftOut, [p1]); assert.ok(pv.holders.length && pv.holders.every(k => lives(p1).includes(k)))
++  await c.submit(order([p1, p2])); const { report } = await c.endTurn(), now = c.state.world.regionSnapshot.assignment
++  assert.equal(now[p2], to); assert.equal(now[p1], r1); assert.deepEqual(report.leftOut.filter(x => x.type === 'transferProvinces').map(x => x.regions), [[p1]])
++})
+diff --git a/tests/worldmap_reorg.test.js b/tests/worldmap_reorg.test.js
+index 1ca956c..d75d03f 100644
+--- a/tests/worldmap_reorg.test.js
++++ b/tests/worldmap_reorg.test.js
+@@ -2,7 +2,8 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import { resolveTurn } from '../src/engine/engine.js'
+-import { applyReorg, retargetLaws, regionCapitalOf } from '../src/modules/worldmap/reorg.js'
++import { applyReorg, planTransfer, retargetLaws, regionCapitalOf } from '../src/modules/worldmap/reorg.js'
++import { deriveRegions } from '../src/modules/worldmap/regions.js'
+ import { registerWorldmapActions } from '../src/modules/worldmap/actions.js'
+ import { tuning, ruleset, modules, registry, makeState } from './fixtures.js'
+ registerWorldmapActions(registry)
+@@ -27,9 +28,9 @@ test('split: new ids for every part, capitals recorded, the old id replaced, the
+   assert.equal(w.regionSnapshot.assignment[A[0]], 'rA'); assert.equal(w.regionSnapshot.next, 10)          // pure
+ })
+ 
+-test('split: rejected unless the parts partition the Region, are contiguous, have a capital inside, and the Region is the actor\'s', () => {
++test('split: rejected unless the parts partition the Region, have a capital inside, and the Region is the actor\'s', () => {
+   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[1]], capital: A[0] }, { provinces: [A[2]], capital: A[2] }] }], /partition/)
+-  bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[3]], capital: A[0] }, { provinces: [A[1], A[2]], capital: A[1] }] }], /not contiguous/)
++  assert.equal(applyReorg(world(), 'A', [{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[3]], capital: A[0] }, { provinces: [A[1], A[2]], capital: A[1] }] }]).ok, true, 'scattered parts are allowed')
+   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: [A[0], A[1]], capital: A[3] }, { provinces: [A[2], A[3]], capital: A[3] }] }], /capital inside/)
+   bad([{ kind: 'split', region: 'rA', parts: [{ provinces: A, capital: A[0] }] }], /at least two/)
+   bad([{ kind: 'split', region: 'rX', parts: [{ provinces: [X[0]], capital: X[0] }, { provinces: [X[1]], capital: X[1] }] }], /not yours/)
+@@ -48,11 +49,11 @@ test('merge: adjacent Regions of the actor become one new Region with the named
+   bad([{ kind: 'merge', regions: ['rA', 'rA'], capital: A[0] }], /two different/)
+ })
+ 
+-test('move: a province changes Region while both stay contiguous; the donor\'s stored capital cannot leave unannounced', () => {
++test('move: a province goes to any Region of the Country, bordering or not, and may cut its old Region in two; the donor\'s stored capital cannot leave unannounced', () => {
+   const r = applyReorg(world(), 'A', [{ kind: 'move', province: B[0], to: 'rA' }])
+   assert.equal(r.ok, true); assert.equal(r.assignment[B[0]], 'rA'); assert.equal(r.assignment[B[1]], 'rB'); assert.deepEqual(r.gone, {})
+-  bad([{ kind: 'move', province: C[0], to: 'rA' }], /does not border/)
+-  bad([{ kind: 'move', province: B[1], to: 'rA' }], /contiguous/)                    // B[1] borders rA but removing it cuts rB in two
++  for (const p of [C[0], B[1]]) assert.equal(applyReorg(world(), 'A', [{ kind: 'move', province: p, to: 'rA' }]).assignment[p], 'rA')      // C[0] is far away; without B[1] rB is in two pieces
++  bad([{ kind: 'move', province: X[0], to: 'rA' }], /not yours/)
+   bad([{ kind: 'move', province: A[0], to: 'rA' }], /already/)
+   const w = world({ rB: { capital: B[0] } })
+   bad([{ kind: 'move', province: B[0], to: 'rA' }], /fromCapital/, w)
+@@ -133,3 +134,11 @@ test('move: the last province may leave; the donor Region ceases to exist and it
+   assert.equal(r.ok, true, r.reasons.join()); assert.ok(B.every(p => r.assignment[p] === 'rA'))
+   assert.deepEqual(r.gone.rB, ['rA']); assert.equal(r.owners.rB, undefined); assert.deepEqual(r.targets('rB'), ['rA'])
+ })
++
++test('transfer: scattered provinces at once, the capital replaced, a Region given away whole ends; a scattered Region survives a change of owners elsewhere', () => {
++  const w = world({ rB: { capital: B[0] }, rC: { capital: C[0] } }), r = planTransfer(w, 'A', [B[0], ...C], 'rA'); assert.equal(r.ok, true, JSON.stringify(r.reasons))
++  const res = applyReorg(w, 'A', r.ops); assert.equal(res.ok, true); for (const p of [B[0], ...C]) assert.equal(res.assignment[p], 'rA')
++  assert.equal(res.capitals.rB, B.slice(1).sort()[0]); assert.deepEqual(Object.keys(res.gone), ['rC']); assert.equal(planTransfer(w, 'A', [X[0]], 'rA').ok, false)
++  const owners = Object.fromEntries(Object.entries(w.provinces).map(([p, v]) => [p, v.owner])); owners[X[0]] = 'A'
++  const next = deriveRegions({ w: 25, h: 20 }, owners, { assignment: res.assignment, next: 10 }); for (const p of [B[0], ...C, ...A]) assert.equal(next.assignment[p], 'rA')
++})

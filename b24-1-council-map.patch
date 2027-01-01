@@ -1,0 +1,144 @@
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index caa2f48..368223b 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -441,7 +441,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   Coordination overhead. A debated Question opens the Debate Screen. Opening a Question shows its derived, Question-scoped
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
+-- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**. **The right window shows a mini-map of the Country (designer, 2026-12-30)**: on *Assembly* the Regions that have an Assembly, on *Council* the whole Country when it has a Council; paler where nobody holds a seat (proposed), and the hint tells how many do and who claims an Assembly. **A click on a Region opens the window "Council and Assemblies" with the opposite of what is there already chosen**: found where there is none, close where there is one. The Council is one for the whole Country, so there a click on any Region turns the Council itself.
++- *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**. **The right window shows a mini-map of the Country (designer, 2026-12-30)**: on *Assembly* the Regions that have an Assembly, on *Council* the whole Country when it has a Council; each province is **coloured by the share of its people who hold seats** (designer, 2026-12-30): red = 0%, light blue (Council) or dark purple (Assembly) = 100%; where the body does not exist nobody sits (proposed), and Regions with an Assembly have a thick border (proposed). The hint tells the share, how many people hold seats and who claims an Assembly. **A click on a Region opens the window "Council and Assemblies" with the opposite of what is there already chosen**: found where there is none, close where there is one. The Council is one for the whole Country, so there a click on any Region turns the Council itself.
+ - *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn; in brackets what the law asks and the government did not get, red when above 0, with the reasons on hover: out of reach of Control, refused, no cash; designer, 2026-12-30): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index 4ac6738..efa3f13 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -257,7 +257,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ - **Polity — tax rows (2026-12-28)**: `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+ - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `suzerains`, `serfs` (people), `suzerain` (in force) and `pairs` {estate: {lords, served}} (2026-12-30; the choice is the value `LORD` = 'lord.Corvee', `NOBODY`) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `bind.<seat>` = true for obligatory decisions, `decisionsDue` (client/debateScreen.js; button Overrule in views/polity.js), `assemblyEntry` / `assemblyActs`, the panel `rights:Assembly` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden`, `others` (who else holds a Veto) and `assembly {assemblies, turns, share, need, weak, passes, against, bound}`. The matrix has one Veto row, `#veto-row`, which opens `rights:Veto` (values 'strong' | 'weak' | 'remove').
+-- **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Details: `councilMap(app)` (dock.js shows it above the card of a selection while `councilShown(ui)`); regions from `sayFacts` (`council` = people there with a Council seat); a click calls `openLaw('rights:Assembly', {values: turnedBody(facts, 'Council' | 'Assembly', region)})`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
++- **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Details: `councilMap(app)` (dock.js shows it above the card of a selection while `councilShown(ui)`); regions from `sayFacts` (`council` = people there with a Council seat); colours `fill: seatColour(body, share)` with `seatShares(client, country)` -> `{[province]: {council, assembly}}` (a cell's people spread over its Region by `presence`; 0 where the body does not exist); a click calls `openLaw('rights:Assembly', {values: turnedBody(facts, 'Council' | 'Assembly', region)})`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+ - **Polity — the law windows (2026-12-28; `ui/views/laws.js`, `ui/lawPanel.js`, `client/lawBook.js`, `client/lawWords.js`; tests `tests/laws.test.js`, `tests/law_windows.test.js`)**
+ ```js
+diff --git a/src/client/councilScreen.js b/src/client/councilScreen.js
+index 489015d..9af2fa8 100644
+--- a/src/client/councilScreen.js
++++ b/src/client/councilScreen.js
+@@ -5,6 +5,7 @@ import { voteOn } from '../modules/administration/assembly.js'
+ import { actsOf, debateAct, isPersuasion } from '../modules/administration/decision.js'
+ import { hasAssembly, seatDomains } from '../modules/polity/say.js'
+ import { issueStates } from './debateScreen.js'
++import { ownCells, sayFacts } from './lawBook.js'
+ 
+ const sum = a => a.reduce((s, x) => s + x, 0), pct = x => `${Math.round(x * 100)}%`, turnsText = n => (n <= 1 ? 'ends this turn' : `${n} turns left`)
+ const isLawKey = key => key.split('|')[1] === 'law'
+@@ -37,3 +38,13 @@ export function councilScreen(client, country) {
+ export function turnedBody(facts, body, region) {
+   if (body === 'Council') return { 'asm.empire': facts.empire ? 'off' : 'on' }
+   const r = facts.regions.find(x => x.id === region); return r ? { [`asm.region:${region}`]: r.exists ? 'off' : 'on' } : {} }
++
++/** How much of each province's people hold seats: {[provinceId]: {council, assembly}}, shares from 0 to 1. Nobody sits in a body that does not exist; a province without people is missing. A cell's people are spread over its Region as the Nation is. */
++export function seatShares(client, country) {
++  const ctx = client.viewCtx(), W = ctx.derive.worldmap, F = sayFacts(client, { country }), exists = new Set(F.regions.filter(r => r.exists).map(r => r.id)), out = {}, by = new Map()
++  for (const k of ownCells(ctx, country)) { const r = parseCellKey(k).region; (by.get(r) ?? by.set(r, []).get(r)).push(k) }
++  for (const [region, keys] of by) { const provinces = W.regionProvinces(region), sum = Object.fromEntries(provinces.map(p => [p, { all: 0, council: 0, assembly: 0 }]))
++    for (const k of keys) { const { nation } = parseCellKey(k), n = ctx.state.polity.cells[k].population, here = provinces.map(p => W.presence(p, nation)), total = here.reduce((a, b) => a + b, 0), sits = { council: F.empire && ctx.derive.polity.right(k, 'CouncilNational') === true, assembly: exists.has(region) && ctx.derive.polity.right(k, 'CouncilRegional') === true }
++      provinces.forEach((p, i) => { const x = n * (total ? here[i] / total : 1 / provinces.length); sum[p].all += x; for (const b of ['council', 'assembly']) if (sits[b]) sum[p][b] += x }) }
++    for (const p of provinces) if (sum[p].all > 0) out[p] = { council: sum[p].council / sum[p].all, assembly: sum[p].assembly / sum[p].all } }
++  return out }
+diff --git a/src/ui/minimap.js b/src/ui/minimap.js
+index d5368f7..dccf60b 100644
+--- a/src/ui/minimap.js
++++ b/src/ui/minimap.js
+@@ -1,4 +1,4 @@
+-// ui/minimap.js — a small map of one Country with some of its Regions highlighted, or each Region in a colour of its own (`tint(region)`, named on hover by `label(region)`) (the same hex geometry as the game map). Clicking a hex reports its Region. `fill(provinceId)` colours province by province instead; the Regions in `outlined` get a thick border.
++// ui/minimap.js — a small map of one Country with some of its Regions highlighted, or each Region in a colour of its own (`tint(region)`, named on hover by `label(region, provinceId)`) (the same hex geometry as the game map). Clicking a hex reports its Region. `fill(provinceId)` colours province by province instead; the Regions in `outlined` get a thick border.
+ // `armies` = [{id, position, men}] are drawn over the map as circles in the Country's colour, those outside its land left out; they take no clicks unless `onArmy(id)` is given, so ticking Regions works through them.
+ import { h } from './dom.js'
+ import { geometry, hexPath } from './hexmap.js'
+@@ -27,10 +27,10 @@ export function minimap(map, country, picked, { width = 240, height = 150, onReg
+   const radius = Math.min(g.s * 1.6, Math.max(g.s * .45, 5 / k)); for (const i of spots.keys()) { c.beginPath(); c.arc(...at[i], radius, 0, 7); c.fillStyle = map.countries[country]?.color ?? '#555'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 3.5 / k; c.stroke(); c.strokeStyle = '#111'; c.lineWidth = 1 / k; c.stroke() }
+   const armiesAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0; let best = null, near = (radius + 3 / k) ** 2
+     for (const i of spots.keys()) { const d = (at[i][0] - mx) ** 2 + (at[i][1] - my) ** 2; if (d < near) { near = d; best = i } } return best === null ? null : spots.get(best) }
+-  const regionAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
++  const hexAt = e => { const r = canvas.getBoundingClientRect(), mx = (e.clientX - r.left) / k + x0, my = (e.clientY - r.top) / k + y0
+     let best = -1, near = g.s * g.s; at.forEach(([x, y], i) => { const d = (x - mx) ** 2 + (y - my) ** 2; if (d < near) { near = d; best = i } })
+-    return best < 0 ? null : map.regions[hexes[best].id] }
++    return best < 0 ? null : hexes[best].id }, regionAt = e => map.regions[hexAt(e)]
+   if (onRegion) canvas.onclick = e => { const region = regionAt(e); if (region) onRegion(region) }
+   else if (onArmy) canvas.onclick = e => { const here = armiesAt(e); if (here) onArmy(here[0].id) }
+-  if (label || spots.size) { const plain = canvas.title; canvas.onmousemove = e => { const here = armiesAt(e), region = here || !label ? null : regionAt(e); canvas.title = here ? here.map(a => `Army ${a.id}: ${Math.round(a.men)} men`).join('\n') : label ? (region ? label(region) : '') : plain } }
++  if (label || spots.size) { const plain = canvas.title; canvas.onmousemove = e => { const here = armiesAt(e), p = here || !label ? null : hexAt(e), region = map.regions[p]; canvas.title = here ? here.map(a => `Army ${a.id}: ${Math.round(a.men)} men`).join('\n') : label ? (region ? label(region, p) : '') : plain } }
+   return canvas }
+diff --git a/src/ui/views/council.js b/src/ui/views/council.js
+index 1aa2527..16a751e 100644
+--- a/src/ui/views/council.js
++++ b/src/ui/views/council.js
+@@ -3,7 +3,7 @@ import { h, card, tabs, table, badge, fmt } from '../dom.js'
+ import { renderAll } from '../app.js'
+ import { minimap } from '../minimap.js'
+ import { sayFacts } from '../../client/lawBook.js'
+-import { councilScreen, turnedBody } from '../../client/councilScreen.js'
++import { councilScreen, seatShares, turnedBody } from '../../client/councilScreen.js'
+ import { decisionsDue, topicName } from '../../client/debateScreen.js'
+ import { actText, openDebateScreen } from './debate.js'
+ import { openLaw } from './laws.js'
+@@ -18,17 +18,19 @@ function groupsText(r) {
+ const scopeText = r => (r.scope.kind === 'empire' ? 'Empire' : `Region ${listed(r.scope.regions)}`)
+ 
+ export const councilShown = u => u.workspace === 'Polity' && u.tab.Polity === 'Council'
+-const THERE = { Council: '#2f6fb5', Assembly: '#7d4bb0' }, EMPTY = { Council: '#a9c6e4', Assembly: '#cdb5e6' }, NONE = '#c9c4b8'
+-/** Details in Polity > Council: where the Council, or an Assembly, sits. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
++const NOBODY = [200, 45, 35], ALL = { Council: [120, 200, 245], Assembly: [75, 25, 120] }, EMPTY = '#c9c4b8'
++/** Red where nobody holds a seat, light blue (Council) or dark purple (Assembly) where everybody does. */
++export const seatColour = (at, share) => (share === undefined ? EMPTY : `rgb(${NOBODY.map((v, i) => Math.round(v + (ALL[at][i] - v) * share)).join(', ')})`)
++/** Details in Polity > Council: which part of each province's people holds seats in the Council, or in the Assembly of its Region. A click opens the window that founds or closes it, with the opposite of what is there chosen. */
+ export async function councilMap(app) {
+-  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', has = r => (council ? F.empire : r.exists), seats = r => (council ? r.council : r.seats)
+-  const tint = id => { const r = R[id]; return !r || !has(r) ? NONE : seats(r) > 0 ? THERE[at] : EMPTY[at] }
+-  const label = id => { const r = R[id], n = r ? people(seats(r)) : 0; if (!r) return id
+-    return council ? (F.empire ? `Region ${id}: ${n} people hold Council seats. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
+-      : r.exists ? `Region ${id}: an Assembly, ${n} people hold seats in it. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
++  const at = app.ui.tab.Council === 'Assembly' ? 'Assembly' : 'Council', me = app.me(), F = sayFacts(app.client, { country: me }), R = Object.fromEntries(F.regions.map(r => [r.id, r])), council = at === 'Council', shares = seatShares(app.client, me), share = p => shares[p]?.[council ? 'council' : 'assembly'], pct = p => fmt((share(p) ?? 0) * 100, 0)
++  const label = (id, p) => { const r = R[id], n = r ? people(council ? r.council : r.seats) : 0; if (!r) return id
++    return council ? (F.empire ? `Region ${id}: ${pct(p)}% of the people in this province hold Council seats, ${n} people in the whole region. Click to close the Council.` : `Region ${id}: ${n} people hold Council seats, but there is no Council. Click to found it.`)
++      : r.exists ? `Region ${id}: ${pct(p)}% of the people in this province hold seats in the Assembly, ${n} people in the whole region. Click to close it.` : r.claim ? `Region ${id}: no Assembly, but ${n} people claim one. Click to found it.` : `Region ${id}: no Assembly. Click to found one.` }
+   const chip = (colour, text) => h('span', { class: 'chip', style: { borderColor: colour } }, text)
+-  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, tint, label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
+-    h('div', { class: 'legend' }, chip(THERE[at], council ? 'Council, with seats held here' : 'Assembly, with seats held'), chip(EMPTY[at], council ? 'Council, no seats held here' : 'Assembly, no seats held'), chip(NONE, council ? 'no Council' : 'no Assembly')),
++  return card(council ? 'Where the Council sits' : 'Where Assemblies sit', minimap(await app.q('map'), me, new Set(), { width: 330, height: 260, fill: p => seatColour(at, share(p)), outlined: council ? null : new Set(F.regions.filter(r => r.exists).map(r => r.id)), label, onRegion: id => openLaw('rights:Assembly', { values: turnedBody(F, at, id) }) }),
++    h('div', { class: 'legend' }, h('span', null, '0%'), h('span', { style: { display: 'inline-block', width: '120px', height: '12px', background: `linear-gradient(to right, ${seatColour(at, 0)}, ${seatColour(at, 1)})` } }), h('span', null, '100%'), chip(EMPTY, 'no people'), council ? null : chip('#111', 'thick border: there is an Assembly')),
++    h('p', { class: 'muted' }, 'Colour: how much of the people in each province hold seats.'),
+     h('p', { class: 'muted' }, council ? 'The Council is one for the whole country. Click the map to found or close it.' : 'Click a region to found or close its Assembly.')) }
+ 
+ /** `dueRow(app, x)` draws a decision that takes effect when the turn ends (views/polity.js). */
+diff --git a/tests/council_screen.test.js b/tests/council_screen.test.js
+index 5e30624..ad00e55 100644
+--- a/tests/council_screen.test.js
++++ b/tests/council_screen.test.js
+@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
+ import fs from 'node:fs/promises'
+ import { EngineClient } from '../src/client/engineClient.js'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+-import { councilScreen, turnedBody } from '../src/client/councilScreen.js'
++import { councilScreen, seatShares, turnedBody } from '../src/client/councilScreen.js'
+ import { sayFacts } from '../src/client/lawBook.js'
+ import { editOf } from '../src/client/measureEdit.js'
+ import { turnMessages } from '../src/client/messages.js'
+@@ -47,3 +47,12 @@ test('the map of the Council and the Assemblies: a click chooses the opposite of
+   assert.equal((await c.query('preview', { order: act(found) })).valid, true); c.state.polity.law[me].assemblies.regions = { [r]: { since: 0 } }; c.version++; c._view = null
+   assert.deepEqual(turnedBody(sayFacts(c, { country: me }), 'Assembly', r), filled({ ...found, on: false })); assert.deepEqual(turnedBody(F, 'Assembly', 'nowhere'), {})
+ })
++
++test('the map is coloured by the share of each province\'s people who hold seats: 0 without the body, 1 when everybody has one', async () => {
++  const c = await boot(), L = c.state.polity.law[me], again = () => { c.version++; c._view = null; return seatShares(c, me) }, seat = scope => [{ scope, value: true, declaredTurn: 0 }], F = sayFacts(c, { country: me }), r = F.regions[0].id, W = () => c.viewCtx().derive.worldmap
++  let s = again(); const some = Object.values(s).map(x => x.council); assert.ok(some.some(x => x > 0) && some.every(x => x >= 0 && x < 1)); assert.ok(Object.values(s).every(x => x.assembly === 0))
++  for (const { id, council } of F.regions) { const keys = Object.keys(c.state.polity.cells).filter(k => k.endsWith(`|${id}`)), all = keys.reduce((a, k) => a + c.state.polity.cells[k].population, 0); const list = W().regionProvinces(id).map(p => s[p]?.council ?? 0); if (all) assert.ok(Math.min(...list) <= council / all + 1e-9 && Math.max(...list) >= council / all - 1e-9) }
++  L.rights.CouncilNational = seat({ kind: 'empire' }); L.rights.CouncilRegional = seat({ kind: 'empire' }); L.assemblies.regions = { [r]: { since: 0 } }; s = again()
++  for (const [p, x] of Object.entries(s)) { assert.ok(Math.abs(x.council - 1) < 1e-9); assert.ok(Math.abs(x.assembly - (W().regionProvinces(r).includes(p) ? 1 : 0)) < 1e-9) }
++  L.assemblies.empire = null; assert.ok(Object.values(again()).every(x => x.council === 0))
++})

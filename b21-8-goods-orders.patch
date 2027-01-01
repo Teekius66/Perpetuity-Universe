@@ -1,0 +1,582 @@
+diff --git a/kb/actions__kb.md b/kb/actions__kb.md
+index cb6f92f..ff82cd4 100644
+--- a/kb/actions__kb.md
++++ b/kb/actions__kb.md
+@@ -161,6 +161,7 @@ Attribution reads `visibility` and recency (IP, Awareness). Deniability is not a
+   - **(proposed)** The cheapest trade zone sells first, within a zone every Region in proportion to its stock, at the market price. The people of a Region share the money by number. A cell chosen by name sells at most what it made this turn and gets the money itself.
+ - **Grants over several turns (designer, 2026-12-27)**: a grant of goods in kind may run for a number of turns; 0 = only once. The same amount is given every turn, the first when the grant is decided. What the stock lacks on the day becomes a promise. A running grant can be stopped at once; what is owed already stays owed. It ends when nobody is left in its scope.
+   - **With an order (designer, 2026-12-27)**: a grant may place an order for its good when it is decided (never when a Veto stopped the measure). Either a set number, or as much as will be needed: all turns of the grant and every other running grant, those of the same package included, less the stock that is not owed already and less what is on order. It is spread evenly over the turns chosen. What the first turn lacks is a promise and buys itself, so the order leaves it out. Nothing needed, no order.
++  - **By itself (designer, 2026-12-29)**: goods the Government obliges itself to give, in a debate or for a law, are ordered without being asked: as much as is missing, over the turns of the obligation. Nothing is ordered when the stock and its **projected balance** over those turns cover it all. Details **(proposed)**: the projected balance is what requisitions and skilled work brought into the stock last turn less what armies and upkeep took out of it, times the turns; the order is fitted anew every turn to what is still missing, one per good, from the whole Empire, and ends when nothing is; the Government's own orders count first; a promise due now buys on the market of the capital as before, and the order adds what that market does not hold. The Government may choose no order or its own amount; cancelling the order holds for everything owed of that good that day. AI Governments follow the same rule.
+ - **The books (2026-12-27)**: every movement of the Ledger is recorded by cause for the last turn, taxes also by tax, Estate and Region. A record only: no rule reads it.
+ 
+ ### Determinism and preview
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 97a449a..99b8991 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -402,7 +402,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - **Rights and Duties**: separate measures; an entry that is only granted or forbidden offers Add / Don't change / Remove.
+   - **Grant goods** shows, for the chosen people and per consumption item, how much is missing each turn, and what the Government holds. **Grant wealth** shows the wealth they need to buy what they could not afford to survive. Both can promise more than the Government holds; the screen names the part that is owed. Nothing missing: a green 0 and "This scope doesn't need help".
+     - What was bought last turn counts as covered; what was granted does not, because the grant ends.
+-    - **How long, and an order** (designer 2026-12-27; `actions__kb.md`, Government spending): the number of turns, 0 = only once; a box **Place government order**, empty by default, with "as much as is needed" or a set number, over a number of turns. Per good the screen shows the total, the stock, what is promised and on order, and what must still be bought at what cost. Running grants are listed in Polity > Government, each with Stop.
++    - **How long, and an order** (designer 2026-12-27; `actions__kb.md`, Government spending): the number of turns, 0 = only once; a box **Place government order**, ticked by default (designer 2026-12-29: goods the Government obliges itself to give are ordered by themselves), with "as much as is needed" or a set number, over a number of turns. Per good the screen shows the total, the stock, what is promised and on order, and what must still be bought at what cost. Running grants are listed in Polity > Government, each with Stop.
+     - A grant is split by population, so the amount that reaches everyone in need is shown too when it is larger.
+     - Goods missing because the market sold out, or because the people may not use it, are listed under Grant wealth as shortages money does not mend.
+     - Before the first turn the amounts are unknown, and the screen says so.
+@@ -465,7 +465,7 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - **Pending-law lighting**: a Laws cell whose entry has a queued reform lights up for the scope it was drafted against — **green** if the preview says it will apply next turn, **orange** if the preview says a Veto holder would refuse it (it only passes if forced through Control). **(proposed reading of green/orange)**
+   - **Predefined value choices**: the Value control is generated from the entry's declared value type in the ruleset — boolean Rights → Granted / Forbidden / Inherit; enumerations → dropdown of the declared options; scalars → slider over the declared range; **Veto** → per domain Strong / Weak / None. No free text; raw JSON only under Debug Mode. The offered choices and the scopes offered are exactly those the entry declares for its scope group. **(proposed reading of "same as the right/duty scope group has")**
+   - **Narrative description**: the reform popup shows, for the selected Right/Duty, **one narrative paragraph, without mechanics**, saying what the entry changes in the world. Authored as `narrative` text on each `ruleset.rights[id]` / `ruleset.duties[id]` entry (content still to be written).
+-- *Orders for goods* (designer, 2026-12-27; on the Government tab): the good, the amount a turn, the number of turns or until cancelled, and where to buy: the Empire, Regions (ticked, or clicked on a mini-map coloured by what each has to sell) or cells. Beside it what is in stock and on order, for sale there, the price, what one turn would buy and cost, the total and the Ledger. Below it the running orders with what they bought last turn and so far, each with Cancel.
++- *Orders for goods* (designer, 2026-12-27; on the Government tab): the good, the amount a turn, the number of turns or until cancelled, and where to buy: the Empire, Regions (ticked, or clicked on a mini-map coloured by what each has to sell) or cells. With goods of that kind promised, the amount a turn goes up to **150% of all that is promised** (designer 2026-12-29). Beside it what is in stock and on order, what is promised, for sale there, the price, what one turn would buy and cost, the total and the Ledger. Below it the running orders with what they bought last turn and so far, each with Cancel.
+ - *Government ledger* (designer, 2026-12-27; on the Government tab): last turn's **income and spending** by cause, each with its share, and, in a card of its own, the **taxes received**: how much of what the law asks was collected and why the rest was not (out of the Government's reach, refused, no cash), by tax, and by Estate, Nation and Region with the share of their income it took. Before a turn is on record (a new game, an old save) both cards show an **estimate for the coming turn**, marked as such, never an empty card. Below them the **obligations**: every line the Government pays (`actions__kb.md`, Government spending), in the order it is paid. The order changes by drag and drop or arrows, the guaranteed amount is a number (empty = all that is due), the share of the rest a slider; when the shares pass 100% the other lines give way in proportion. Moving the slider of a line paid in full turns it into one paid by share. **Every change applies at once; there is no Apply button.** Each line shows what it would get now and what it got last turn; a promise shows what is still owed and since when. This replaces the Spending Dial in Apparatus.
+ - *Government*: Ledger summary, observed Portrait (action record), amalgam
+   readout (whose wishes the record serves), Emergency Powers status.
+@@ -487,7 +487,7 @@ Money: `price_level`, fineness per issuer, Mint draft.
+   - The **good filter** picks a group of goods first, by tier (Raw, Semi-processed, Light, Heavy, Transport) or by need (Subsistence, Comfort, Luxury), then a good of it or all of them (designer 2026-12-28); it is the same in all three subtabs. It and what the details are listed by (cell, Nation, Estate, Region) stay fixed at the top of the page.
+   - The **right window** holds, in place of Details, the Regions (any number; none = the whole Empire) and a **minimap** of the Country. Provinces are coloured by output of the selected good, or of all goods by worth: green where more is made than spent, red where less; the deeper, the larger. Ticked Regions are outlined; clicking a Region ticks it. Workshops and spending are recorded by Region and shared over its provinces by population.
+   - **Breakdown table**, one row per good: stock (second column), total, produced, spent, internal trade, external trade, wealth generated, wealth taxed. Total = produced − spent + trade. Trade is a plain number here; its routes are in the Trade tab. Wealth generated = what the makers sold it for. Wealth taxed = the market tax on those sales + tariffs paid on the good; the tax on Wealth itself belongs to no good.
+-  - **How goods are made** (designer 2026-12-28): every good made from others with what it was made from, what it was used to make, what held it back (an input that ran out, too few workers) and its workshops. With one good selected: the inputs for one unit, used and in stock; the goods made from it; and what its output depends on: need met, workers and what else they make, yield of the land, workshops, Government planning, subsidy, price.
++  - **How goods are made** (designer 2026-12-28): every good made from others with what it was made from, what it was used to make, what held it back (an input that ran out, too few workers) and its workshops. With one good selected: the inputs for one unit, used, in stock, their balance and how much of the good was made of each; the goods made from it with what each used, how much was made, stock and balance (designer 2026-12-29); and what its output depends on: need met, workers and what else they make, yield of the land, workshops, Government planning, subsidy, price.
+   - **Shortcuts** (designer 2026-12-28), beside the filter here and in Balance: Requisition, Subsidies, Grant goods in kind and Build workshops, each opened with the selected good and, where it has a Scope, the ticked Regions.
+   - **Production** and **Spending** by cell, Nation, Estate or Region, always shown: for one good by amount, for all goods by worth with the goods listed; spending is split into the people, workshops and armies.
+   - With one good selected, also the people's need for it, what is missing, its cause and a state.
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index bb2e0b2..8179e7d 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -193,6 +193,13 @@ payPromises -> closePromises (promises.js): hands over what was set aside, drops
+ governments[c].orders = [{id, good, qty /*per turn*/, turns /*left, null = until cancelled*/, from: {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}, since, bought, spent, last?: {qty, bought, spent}, source?}]
+ placePurchaseOrder {good, qty, turns?, from?} · cancelPurchaseOrder {id}          // budget line order:<id>, due = quote(...).cost; closeOrders after closePromises counts the turn
+ orderNeed(ctx, country, good, extra) = {stock, promised, grants, incoming, need}   // need = extra + running grants (governments[c].grants, qty × turns) − max(0, stock − promised) − incoming
++obligedOf(g, good) = Σ open promises + Σ running grants (qty × turns)                                  // 150% of it is the top of the UI's amount
++autoOrders(ctx)      // end of stepGrants (step 3); orders with `auto: true`, source 'obligations'
++  counts grants and promises whose `order` is absent or {turns}; not `false`, not {qty}
++  turns = max(turns of the good's grants, 1);  trend = stockFlow.last[good]
++  need = max(0, min(due, open promises − stock) − stock of the capital's zone) + max(0, later grants − max(0, stock − open promises) − turns × trend − incoming of the other orders);  qty = need / turns; need 0 → the order goes
++  cancelPurchaseOrder on an auto order sets order = false on everything owed of the good
++governments[c].stockFlow = {now, last: Record<good, signed units>}   // kernel/books.js noteStock: + requisition, stateWork; − upkeepInKind, war acquire; turned by turnStock at the start of step 3
+ ```
+ - **Spending list, promises and books (2026-12-27; `budget.js`, `promises.js`, `kernel/books.js`; test `tests/ledger.test.js`)**
+ ```js
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index d522f24..7ad6829 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -246,7 +246,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+                           lines: [{id, target, entry, floor /*null = all due*/, share /*0-100*/, need, grant, owed, last: null | {due, paid}}], kept, promises: [{id, type, params, unit, total, paid, owed, since}]}
+ ```
+   `estimate` = no record in `admin.books` (or one without `tax.due`): the figures come from `EngineClient.booksAhead` (`previewBooks`, a dry run kept until the state or the orders change). `ledgerCard` and `taxCard` draw `last`, `obligationsCard` the lines. Every change submits `setSpendingDial` (class dial) with all lines, `priority` = place in the list, `surplusWeight` = share; a share left over goes to the item `keep`.
+-- **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
++- **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, obliged, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
+ - **Polity — lists of sized Duties (2026-12-28; `ui/lawPanel.js` `LISTS`; not Requisition, see the law windows)**: `field` = where the list goes (`goods` | `pools`), values `state.<good>` / `pool.<pool>` = false for what is left out; all ticked = no list, none ticked = value 0. `lawFacts` gives `stateGoods [{id, worth, on}]`, `labourPools [{id, workers, worth, on}]`, `sales`; `rules` gives `labourPools`, `skilledGoods`. `editOf` takes both to reopen a law.
+ - **Polity — tax rows (2026-12-28)**: `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+ - **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+@@ -280,7 +280,7 @@ slate(country) = derive.administration.slate(country) + {heldShare, controlSuppl
+   Every number comes from the `slate` readout (Rule 4); the card computes nothing. **Not in code**: a Threshold Meter or above/below line drawn for the slate, the agenda holders' shares per assembly as bars, the answer a debate votes on and its vote tally (the `proposeAnswer` form exists, the display does not), a cost preview for Persuade.
+ - **Apparatus — Emergency Powers card (2026-11-29, `src/ui/views/apparatus.js`)**: reads `slate.emergency` (`derive.administration.emergency(country)`: `{active: false, …factors}` or `{active: true, magnitude, control, coordination, observation, addresses, severity, acceptance, costPerTurn}`). Active: rows Relative Control boost, Control ×, Coordination ×, Observation ×, Needs answered (or `—`), Crisis severity, Mean acceptance, Legitimacy cost per turn (a number prints `—` if the readout is not numeric); inactive: "Not declared". Buttons: Declare Emergency Powers (or Replace the declaration) opens `declareEmergencyPowers`; Lift (shown only while active) opens `liftEmergencyPowers`. Not in code: a preview of the legitimacy cost before declaring.
+ - **Economy**: `economy` readout (pools total/committed/free, goods × zones with stock/demand/price, zones, zone edges with cap and `cross`, price level, coinage, obligations, Ledger) rendered by `views/economy.js` (**not read**; the Flow diagram is not verified; the readout's `zones` and `edges` are shown nowhere since the Trade Zones tab was removed, 2026-12-28). **The readout's `obligations` list only obligations that involve one of the Country's cells (re-read 2026-12-08), so the Government's own `gov:<country>` debts are not in it**; the coinage has an `issuers` record since 2026-11-29: whether the view copes was not checked. The Government's sell / grant / Mint / Borrow / Default drafts are in the Draft menu (since 2026-12-01; Default since 2026-12-07), not on this view (the kb's Ledger & Credit tab would hold the Borrow/Default drafts and the obligation records).
+-- **Economy — Goods & Prices and Trade (2026-12-27, `ui/views/goods.js`, `ui/views/trade.js`, `ui/minimap.js`, `ui/trademap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: subtabs Balance, Supply & Demand and Trade (2026-12-28) from `app.ui.goods = {view, good: null|good, group: null|'tier:raw'|'need:comfort'…, regions: Set, by, mapViews: Record<CountryId, view>}`; Trade reads the same `good` and `group`. `amongGoods(app)` turns the group into the `among` argument of `goodsBreakdown`, `goodsUsers`, `goodsMap` and `tradeRoutes` (tiers from `rules.goodTiers`, needs from `rules.needTiers`). `balance` rows are `{stock, production, arrived, sent, supply, demand, diff, price}`: `arrived`/`sent` = the positive/negative part of `tradedByRegion` summed over the Regions, supply = production + arrived, diff = supply − sent − demand. `goodsMaking` and `workshopPlan` live in `client/workshopPlan.js`; the window is `ui/views/workshops.js` `openWorkshops({good, regions})`, `screen:workshops` in the menus. `measures()` opens the laws with `laws.openLaw`. `tradeMap` draws in a fixed viewport with the maths of `ui/mapview.js`; the land is kept on a second canvas, so a highlight redraws only the arrows. `goodFilter(app, ...more)` is a sticky card at the top of `#main`. The right window belongs to the tab while `economyView.filtersInDock(app.ui)` (any selection waits behind it): `dockContent` returns `goodsFilters(app)` (Regions, minimap; Balance and Supply & Demand) or `tradeMapCard(app)` (Trade, `tradeShown(app.ui)`). For Trade `renderDock` sets `#body` to two equal columns (window wider than 1000 px) and clears that on the next draw elsewhere. Ticking a Region keeps the scroll position.
++- **Economy — Goods & Prices and Trade (2026-12-27, `ui/views/goods.js`, `ui/views/trade.js`, `ui/minimap.js`, `ui/trademap.js`; queries in `client/readoutsGoods.js`, spread into `readouts`)**: subtabs Balance, Supply & Demand and Trade (2026-12-28) from `app.ui.goods = {view, good: null|good, group: null|'tier:raw'|'need:comfort'…, regions: Set, by, mapViews: Record<CountryId, view>}`; Trade reads the same `good` and `group`. `amongGoods(app)` turns the group into the `among` argument of `goodsBreakdown`, `goodsUsers`, `goodsMap` and `tradeRoutes` (tiers from `rules.goodTiers`, needs from `rules.needTiers`). `balance` rows are `{stock, production, arrived, sent, supply, demand, diff, price}`: `arrived`/`sent` = the positive/negative part of `tradedByRegion` summed over the Regions, supply = production + arrived, diff = supply − sent − demand. `goodsMaking` and `workshopPlan` live in `client/workshopPlan.js`; the window is `ui/views/workshops.js` `openWorkshops({good, regions})`, `screen:workshops` in the menus. `measures()` opens the laws with `laws.openLaw`. `tradeMap` draws in a fixed viewport with the maths of `ui/mapview.js`; the land is kept on a second canvas, so a highlight redraws only the arrows. `goodFilter(app, ...more)` is a sticky card at the top of `#main`. The right window belongs to the tab while `economyView.filtersInDock(app.ui)` (any selection waits behind it): `dockContent` returns `goodsFilters(app)` (Regions, minimap; Balance and Supply & Demand) or `tradeMapCard(app)` (Trade, `tradeShown(app.ui)`). For Trade `renderDock` sets `#body` to two equal columns (window wider than 1000 px) and clears that on the next draw elsewhere. Ticking a Region keeps the scroll position. `recipeTables(row, balance)` (`client/workshopPlan.js`, 2026-12-29) joins a `goodsMaking` row with the `balance` rows for the two recipe tables.
+ ```js
+ balance({country, province?, region?, regions?}) -> [{id, tier, stock, production, demand, diff, price}]      // demand = demandByRegion(ctx) (a lack is booked on the good `spreadDemand` books it on); prices over the zones of lastTrade
+ goodsBreakdown({country, regions?, good?}) -> {recorded, regions /*all own*/, picked, rows: [{id, tier, stock, total, produced, spent, internal, internalMoved, external, externalMoved, generated, taxed}]}
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index a9e9d9f..7222348 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -49,7 +49,7 @@ const VALUES = {
+   setTariff: p => (p.good ? { id: 'tariffs', values: { [`${p.border === 'internal' ? 'inner' : 'tariff'}:${p.good}`]: pc(p.rate) } } : null),
+   setSubsidy: p => ({ id: 'subsidies', values: { [`subsidy:${p.good}`]: text(p.perUnit) } }),
+   setPriceBand: p => ({ id: 'priceBands', values: { [`floor:${p.good}`]: text(p.floor), [`ceiling:${p.good}`]: text(p.ceiling) } }),
+-  governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
++  governmentGrant: p => ({ id: 'grantGoods', values: { [`grant:${p.good}`]: text(p.qty), turns: text(p.turns ?? 0), ...(p.order === false ? { order: false } : p.order ? { order: true, orderBy: p.order.qty == null ? 'need' : 'number', orderTurns: text(p.order.turns), ...(p.order.qty == null ? {} : { orderQty: text(p.order.qty) }) } : {}) } }),
+   grantWealth: p => ({ id: 'grantWealth', values: { wealth: text(p.amount) } }),
+   forgiveDebts: () => ({ id: 'forgiveDebts', values: {} }),
+   setAssembly: p => ({ id: 'rights:Assembly', values: p.level === 'empire' ? { 'asm.empire': p.on ? 'on' : 'off' } : Object.fromEntries(p.regions.map(r => [`asm.region:${r}`, p.on ? 'on' : 'off'])) }),
+diff --git a/src/client/measureFacts.js b/src/client/measureFacts.js
+index 09cc44f..6049cc7 100644
+--- a/src/client/measureFacts.js
++++ b/src/client/measureFacts.js
+@@ -4,6 +4,7 @@ import { leverKey } from '../modules/economics/levers.js'
+ import { fieldablePools } from '../modules/war/pools.js'
+ import { balanceOf, scarcity, internalRate } from '../modules/economics/derive.js'
+ import { orderNeed } from '../modules/economics/orders.js'
++import { stockTrend } from '../kernel/books.js'
+ import { openGrants } from '../modules/economics/grants.js'
+ import { tradeZones, regionTrade } from './readoutsGoods.js'
+ 
+@@ -115,7 +116,7 @@ export function measureFacts(client, { country, id, keys }) {
+   if (id === 'subsidies') return { now: perGood(x => g.subsidies?.[x] ?? 0), goods: goodsFacts(ctx, all()), makers: makersFacts(ctx, all()), ledger, cap: leverKey(ctx, 'subsidy.budgetShare') * ledger, capShare: leverKey(ctx, 'subsidy.budgetShare'), pass: leverKey(ctx, 'subsidy.passThrough'), least: leverKey(ctx, 'subsidy.minPrice'), cover: coverFacts(ctx, country) }
+   if (id === 'priceBands') { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return { now: perGood(x => g.priceBands?.[x] ?? null), price: perGood(x => (zone ? zonePrice(ctx, zone, x) : null)), goods: goodsFacts(ctx, all()), market: perGood(x => { const m = zone && e.lastMarket?.[zone]?.[x]; return m ? { ...m, ...balanceOf(m), demand: m.demand } : null }), stock: perGood(x => g.inventory?.[x] ?? 0),
+     step: leverKey(ctx, 'band.step'), cap: leverKey(ctx, 'band.budgetShare') * ledger } }
+-  if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => orderNeed(ctx, country, x)), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }
++  if (id === 'grantGoods') return { stock: perGood(x => g.inventory?.[x] ?? 0), order: perGood(x => ({ ...orderNeed(ctx, country, x), trend: stockTrend(g, x) })), price: perGood(x => { const p = ctx.derive.countries.capital(country), zone = p && ctx.derive.economics.zoneOf(p); return zone ? zonePrice(ctx, zone, x) : null }), ledger, running: openGrants(g).map(x => ({ ...x })), needs: shortages(ctx, keys).map(({ short, ...r }) => ({ ...r, groups: short.length })) }
+   if (id === 'grantWealth') return { ledger: g.ledger ?? 0, ...wealthNeed(ctx, keys) }
+   if (id === 'forgiveDebts') return debtsOf(ctx, keys)
+   return id === 'rights' || id === 'duties' ? { now: lawNow(ctx, id, keys), people: sum(keys.map(k => ctx.state.polity.cells[k].population)), men: id === 'duties' ? leviable(ctx, keys) : null } : {} }
+diff --git a/src/client/readoutsLedger.js b/src/client/readoutsLedger.js
+index 737b8fb..bc033dd 100644
+--- a/src/client/readoutsLedger.js
++++ b/src/client/readoutsLedger.js
+@@ -1,6 +1,6 @@
+ // client/readoutsLedger.js — the Government ledger (ui__kb): what came in and went out last turn, and the spending priorities. Also the figures of the debug grievance slider. Merged into the query table by EngineClient.
+ import { forecastBudget } from '../modules/economics/budget.js'
+-import { openOrders, quote, sellersOf, incoming } from '../modules/economics/orders.js'
++import { openOrders, quote, sellersOf, incoming, obligedOf } from '../modules/economics/orders.js'
+ import { openPromises, owedOn } from '../modules/economics/promises.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ 
+@@ -29,7 +29,7 @@ export const ledgerReadouts = {
+     const inventory = ctx.state.admin.governments[country].inventory ?? {}, regions = {}, cells = Object.fromEntries(cellsOfScope(ctx, { country }).map(c => [c.key, 0]))
+     for (const s of sellersOf(ctx, country, good, { kind: 'empire' })) { const r = (regions[s.region] ??= { available: 0, worth: 0 }); r.available += s.available; r.worth += s.available * s.price }
+     for (const s of sellersOf(ctx, country, good, { kind: 'group', cells: Object.keys(cells) })) cells[s.payees[0]] += s.available
+-    return { stock: inventory[good] ?? 0, incoming: incoming(ctx, country, good), ledger: ctx.state.admin.governments[country].ledger ?? 0, quote: quote(ctx, country, { good, qty, from }), recorded: !!ctx.state.economy.lastTrade,
++    return { stock: inventory[good] ?? 0, obliged: obligedOf(ctx.state.admin.governments[country], good), incoming: incoming(ctx, country, good), ledger: ctx.state.admin.governments[country].ledger ?? 0, quote: quote(ctx, country, { good, qty, from }), recorded: !!ctx.state.economy.lastTrade,
+       regions: [...new Set(Object.keys(cells).map(k => k.split('|')[2]))].sort().map(id => ({ id, available: regions[id]?.available ?? 0, price: regions[id] ? regions[id].worth / regions[id].available : null })),
+       cells: Object.entries(cells).map(([key, available]) => ({ key, available })).sort((a, b) => b.available - a.available || (a.key < b.key ? -1 : 1)) } },
+   /** For the debug slider: how the scope stands on one need. */
+diff --git a/src/client/workshopPlan.js b/src/client/workshopPlan.js
+index a98d4ed..c0f8158 100644
+--- a/src/client/workshopPlan.js
++++ b/src/client/workshopPlan.js
+@@ -15,6 +15,11 @@ function outcome(m, def, room, more, eff) {
+   const per = def.recipe.outQty, wanted = m.need / per, start = m.held === null ? runsFor(wanted, room, more) : Math.min(m.runs, runsFor(wanted, room, more))
+   return { runs: start, made: (start + more * Math.min(start, room)) * per * eff } }
+ 
++/** The two tables of a good's recipe, with stock and balance of every good in them (`balance` = the rows of the query of that name for the same Regions). `made` = how much of the good came from each input; alternatives share the output by what was used of each. */
++export function recipeTables(r, balance) {
++  const at = Object.fromEntries(balance.map(b => [b.id, b])), both = g => ({ stock: at[g]?.stock ?? 0, balance: at[g]?.diff ?? 0 })
++  return { inputs: r.inputs.flatMap(i => { const all = sum(i.goods.map(g => g.used)); return i.goods.map(g => ({ good: g.good, each: i.each, used: g.used, made: all > 0 ? r.made * g.used / all : 0, ...both(g.good) })) }), makes: r.makes.map(m => ({ ...m, ...both(m.good) })) } }
++
+ export const makingReadouts = {
+   /** For each good that is made from others (or `good` alone): what was made here, from what, into what, and what held its trade zones back; for a raw good its workers and land. */
+   goodsMaking(client, ctx, { country, regions, good = null }) {
+diff --git a/src/kernel/books.js b/src/kernel/books.js
+index 9a3fb4c..1a44d33 100644
+--- a/src/kernel/books.js
++++ b/src/kernel/books.js
+@@ -1,4 +1,4 @@
+-// kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back.
++// kernel/books.js — the record of what moved every Government's Ledger during one turn. For the UI and the turn report: no rule reads it back, except the trend of the Government's stock (`stockFlow`), which the automatic orders for goods go by.
+ // state.admin.books = { turn, by: { [country]: { start, end, flows: {label: signed amount}, tax: {market, wealth, due, uncollected: {control, refused, cash}, estate|region|nation: {id: {paid, due, income}}}, lines: {id: {due, paid}} } } }, replaced every turn.
+ // A label is an action type (`grantWealth`), a spending line (`buy:Grain`, `debt`) or a source (`tax`, `tariffs`, `loans`); `other` is what no code booked by name.
+ const EPS = 1e-9
+@@ -20,3 +20,9 @@ export function watchLedgers(ctx, label, fn) {
+   const before = Object.entries(govs(ctx)).map(([c, g]) => [c, g.ledger ?? 0, by[c] ? booked(by[c]) : 0]), out = fn()
+   for (const [c, was, had] of before) { const g = govs(ctx)[c]; if (g) bookFlow(ctx, c, label, (g.ledger ?? 0) - was - ((by[c] ? booked(by[c]) : 0) - had)) }
+   return out }
++
++/** What the Government's stock gains and loses by itself: requisitions and skilled work bring goods in, armies and upkeep take them out. `stockFlow.now` = this turn's, `last` = the turn before. */
++export const noteStock = (g, good, q) => { if (g && Math.abs(q) > EPS) { const now = ((g.stockFlow ??= {}).now ??= {}); now[good] = (now[good] ?? 0) + q } }
++export function turnStock(ctx) { for (const g of Object.values(ctx.state.admin.governments)) if (g.stockFlow) { if (g.stockFlow.now) g.stockFlow = { last: g.stockFlow.now }; else delete g.stockFlow } }
++/** The same per turn, as it is expected to go on. */
++export const stockTrend = (g, good, inTurn = false) => (inTurn ? g?.stockFlow?.last : g?.stockFlow?.now)?.[good] ?? 0
+diff --git a/src/modules/economics/grants.js b/src/modules/economics/grants.js
+index 15ba796..18043e2 100644
+--- a/src/modules/economics/grants.js
++++ b/src/modules/economics/grants.js
+@@ -2,21 +2,21 @@
+ // governments[c].grants = [{ id, good, qty (per turn), scope, turns (still to come), since, question }]. The first turn is given when the act runs (step 2, actions.js); each later one at the start of step 3,
+ // from the inventory; what is missing becomes an ordinary promise (promises.js). A grant with no populated cell left in its scope ends.
+ import { payOrPromise, openPromises, deliverFromStock } from './promises.js'
+-import { placeOrder, orderNeed } from './orders.js'
++import { placeOrder, orderNeed, autoOrders } from './orders.js'
+ const gov = (ctx, c) => ctx.state.admin.governments[c], isTurns = n => Number.isInteger(n) && n >= 0
+ export const openGrants = g => g?.grants ?? []
+ 
+-/** Why the `turns` and `order` of a grant are not valid, or null. `turns`: 0 = only once, N = N turns in all. `order` = {qty: units in all, null = as much as will be needed; turns: over how many turns}. */
++/** Why the `turns` and `order` of a grant are not valid, or null. `turns`: 0 = only once, N = N turns in all. `order` = {qty: units in all, null = as much as will be needed; turns: over how many turns}; absent = the game orders what is missing by itself (orders.js, autoOrders); false = no order. */
+ export function grantTermsError({ turns = 0, order = null }) {
+   if (!isTurns(turns)) return 'the turns must be a whole number, 0 for only once'
+-  if (order === null) return null
++  if (order === null || order === false) return null
+   if (!(order.qty == null || order.qty > 0)) return 'the amount to order must be above 0'
+   return isTurns(order.turns) && order.turns >= 1 ? null : 'the order must run for at least one turn' }
+ 
+ /** After the first turn of a grant: keeps the later ones, and notes the order until every measure of the turn has run. */
+ export function holdGrant(ctx, act) {
+   const { good, qty, scope, turns = 0, order = null } = act.params, country = act.actor.country, g = gov(ctx, country)
+-  if (turns > 1) (g.grants ??= []).push({ id: ctx.nextId('gr'), good, qty, scope, turns: turns - 1, since: ctx.state.meta.turn, question: act.answerOf ?? null })
++  if (turns > 1) (g.grants ??= []).push({ id: ctx.nextId('gr'), good, qty, scope, turns: turns - 1, since: ctx.state.meta.turn, question: act.answerOf ?? null, ...(order !== null ? { order } : {}) })
+   if (order) (ctx.grantOrders ??= []).push({ country, good, ...order, source: act.answerOf ?? 'grant' }) }
+ 
+ /** Start of the Economy step, before the budget: this turn's part of every running grant, then the orders of the grants decided this turn. These come last so that they see everything promised by then, whichever measure came first. */
+@@ -26,11 +26,12 @@ export function stepGrants(ctx, GRANT) {
+     deliverFromStock(ctx, country, openPromises(g))                                                       // what is owed already comes first
+     for (const x of g.grants) { if (x.since === turn) continue
+       if (!GRANT.targets(ctx, country, x).length) { x.turns = 0; continue }
+-      payOrPromise(ctx, { type: 'governmentGrant', actor: { kind: 'government', country }, params: { good: x.good, qty: x.qty, scope: x.scope }, answerOf: x.question ?? 'grant' }, GRANT); x.turns-- }
++      payOrPromise(ctx, { type: 'governmentGrant', actor: { kind: 'government', country }, params: { good: x.good, qty: x.qty, scope: x.scope, ...(x.order !== undefined ? { order: x.order } : {}) }, answerOf: x.question ?? 'grant' }, GRANT); x.turns-- }
+     g.grants = g.grants.filter(x => x.turns > 0) }
+   for (const { country, good, qty, turns, source } of ctx.grantOrders ?? []) { const all = qty ?? orderNeed(ctx, country, good).need
+     if (all > 1e-6) placeOrder(ctx, country, { good, qty: all / turns, turns, source }) }
+-  ctx.grantOrders = [] }
++  ctx.grantOrders = []
++  autoOrders(ctx) }
+ 
+ export function registerGrantActions(reg) {
+   const no = r => ({ ok: false, reasons: [r] }), of = (ctx, a) => (a.actor?.kind === 'government' ? gov(ctx, a.actor.country) : null)
+diff --git a/src/modules/economics/laws.js b/src/modules/economics/laws.js
+index 7b540e7..2204e14 100644
+--- a/src/modules/economics/laws.js
++++ b/src/modules/economics/laws.js
+@@ -2,6 +2,7 @@
+ // `ctx.scratch.law` (Map cell key -> {barred, shut, load, lords, state}) holds only cells such a law touches; without them every hook here leaves the step as it is.
+ import { parseCellKey } from '../../kernel/ids.js'
+ import * as D from './derive.js'
++import { noteStock } from '../../kernel/books.js'
+ import { fortsOf } from '../war/forts.js'
+ import { bonds, passAmounts, regionLoads, taken } from '../polity/standIn.js'
+ import { closedPools, dutyDelivered, dutyList, poolOfGood, skilledGoods, workPools, workersOf, lawKey } from '../polity/lawEffects.js'
+@@ -30,7 +31,7 @@ export function stateWork(ctx) {
+     const z = S.zi.get(D.cellZone(ctx, k)), asked = dutyList(ctx, k, 'SkilledLabourDuty'); let worth = 0
+     for (const good of skilled) { if (!(made[good] > 0) || (asked && !asked.has(good))) continue
+       const got = S.take(z, S.gi.get(good), made[good] * share); if (!(got > 0)) continue
+-      made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; worth += got * goods[good].baseValue }
++      made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; noteStock(g, good, got); worth += got * goods[good].baseValue }
+     const rec = ctx.scratch.income?.[k]; if (rec) rec.requisition += worth
+     note(ctx, k, 'state', worth) } }
+ /** The shares after the holders of local courts have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */
+diff --git a/src/modules/economics/orders.js b/src/modules/economics/orders.js
+index 5ffd1f9..662bb95 100644
+--- a/src/modules/economics/orders.js
++++ b/src/modules/economics/orders.js
+@@ -1,10 +1,11 @@
+ // economics/orders.js — the Government's standing orders for goods (actions__kb, Government spending): so many units of a good every turn, for a number of turns or until cancelled, from the whole Country, some Regions or some cells.
+-// governments[c].orders = [{ id, good, qty (per turn), turns (left; null = until cancelled), from, since, bought, spent, last?: {qty, bought, spent}, source? }]
++// governments[c].orders = [{ id, good, qty (per turn), turns (left; null = until cancelled), from, since, bought, spent, last?: {qty, bought, spent}, source?, auto? }]
+ //   from = {kind: 'empire'} | {kind: 'regions', regions} | {kind: 'group', cells}. An order needs no money when it is placed: every turn it is a line of the spending priorities (budget.js, `order:<id>`).
+ import { parseCellKey } from '../../kernel/ids.js'
+ import * as D from './derive.js'
+ import { stockOf, setStock } from './stocks.js'
+ import { owedOn, openPromises } from './promises.js'
++import { stockTrend } from '../../kernel/books.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), EPS = 1e-6
+ const gov = (ctx, c) => ctx.state.admin.governments[c], cells = ctx => ctx.state.polity.cells, stockIn = stockOf
+ const ownCells = (ctx, country) => Object.keys(cells(ctx)).filter(k => cells(ctx)[k].population > 0 && ctx.derive.worldmap.regionOwner(parseCellKey(k).region) === country).sort()
+@@ -39,6 +40,8 @@ export function quote(ctx, country, { good, qty, from }) {
+   return { available: sum(sellers.map(s => s.available)), price: bought > 0 ? cost / bought : sellers[0]?.price ?? null, bought, cost } }
+ 
+ export const openOrders = g => g?.orders ?? []
++/** Everything the Government still has to give of a good: open promises and the later turns of running grants. */
++export const obligedOf = (g, good) => sum(openPromises(g).filter(p => p.unit === good).map(owedOn)) + sum((g?.grants ?? []).filter(x => x.good === good).map(x => x.qty * x.turns))
+ /** Buys one turn of an order into the inventory with at most `budget`, which the budget takes off the Ledger. Returns the cost. */
+ export function buyForOrder(ctx, country, order, budget) {
+   const g = gov(ctx, country), { good } = order, { bought, cost, parts } = plan(sellersOf(ctx, country, good, order.from), order.qty, budget)
+@@ -63,13 +66,29 @@ export function placeOrder(ctx, country, { good, qty, turns, from = { kind: 'emp
+   const g = gov(ctx, country), order = { id: ctx.nextId('po'), good, qty, turns: turns ?? null, from, since: ctx.state.meta.turn, bought: 0, spent: 0, ...(source ? { source } : {}) }
+   ;(g.orders ??= []).push(order); return order }
+ 
+-/** Units the open orders have still to buy; an order without an end counts for one turn. */
+-export const incoming = (ctx, country, good) => sum(openOrders(gov(ctx, country)).filter(o => o.good === good).map(o => o.qty * (o.turns ?? 1)))
++/** Units the open orders have still to buy; an order without an end counts for one turn. Without the automatic order when `own`. */
++export const incoming = (ctx, country, good, own = false) => sum(openOrders(gov(ctx, country)).filter(o => o.good === good && !(own && o.auto)).map(o => o.qty * (o.turns ?? 1)))
+ /** How much of a good to order so that `extra` units can be given on top of what is given away already: { stock, promised, grants, incoming, need }. Open promises take from the stock first but buy what they lack themselves (budget.js). */
+ export function orderNeed(ctx, country, good, extra = 0) {
+   const g = gov(ctx, country), stock = g.inventory?.[good] ?? 0, promised = sum(openPromises(g).filter(p => p.unit === good).map(owedOn)), grants = sum((g.grants ?? []).filter(x => x.good === good).map(x => x.qty * x.turns)), coming = incoming(ctx, country, good)
+   return { stock, promised, grants, incoming: coming, need: Math.max(0, extra + grants - Math.max(0, stock - promised) - coming) } }
+ 
++/** May the game order goods for this grant or promise by itself? Not when the Government chose no order, or its own amount. */
++const wantsOrder = order => order !== false && !(order?.qty > 0)
++/** The automatic orders (designer 2026-12-29): whoever owes goods over the coming turns buys what the stock, its trend and the Government's own orders will not cover. One order per good, fitted anew every turn to what is still to be given, gone when nothing is missing.
++ *  An open promise buys for itself on the market of the capital (budget.js); the order adds only what that market does not hold. */
++export function autoOrders(ctx) {
++  for (const [country, g] of Object.entries(ctx.state.admin.governments)) {
++    const grants = (g.grants ?? []).filter(x => wantsOrder(x.order)), owed = openPromises(g).filter(p => p.unit !== 'wealth' && wantsOrder(p.params?.order)), old = openOrders(g).filter(o => o.auto), done = new Set()
++    if (!grants.length && !owed.length && !old.length) continue
++    for (const good of new Set([...grants.map(x => x.good), ...owed.map(p => p.unit)])) { const later = grants.filter(x => x.good === good), turns = Math.max(1, ...later.map(x => x.turns)), due = sum(owed.filter(p => p.unit === good).map(owedOn))
++      const stock = g.inventory?.[good] ?? 0, open = sum(openPromises(g).filter(p => p.unit === good).map(owedOn)), capital = ctx.derive.countries?.capital?.(country), near = due > 0 && capital ? sum((D.zones(ctx)[D.zoneOf(ctx, capital)] ?? [capital]).map(p => stockIn(ctx, p, good))) : 0
++      const need = Math.max(0, Math.min(due, open - stock) - near) + Math.max(0, sum(later.map(x => x.qty * x.turns)) - Math.max(0, stock - open) - turns * stockTrend(g, good, true) - incoming(ctx, country, good, true)); if (!(need > EPS)) continue
++      done.add(good); const o = old.find(x => x.good === good); if (o) Object.assign(o, { qty: need / turns, turns }); else placeOrder(ctx, country, { good, qty: need / turns, turns, source: 'obligations' }).auto = true }
++    dropOrders(ctx, country, o => o.auto && !done.has(o.good)) } }
++/** Cancelling an automatic order holds for everything owed of that good today. */
++function noOrderFor(g, good) { for (const x of g.grants ?? []) if (x.good === good) x.order = false; for (const p of openPromises(g)) if (p.unit === good) p.params = { ...p.params, order: false } }
++
+ export function registerOrderActions(reg) {
+   const no = r => ({ ok: false, reasons: [r] }), govOf = (ctx, a) => (a.actor?.kind === 'government' ? gov(ctx, a.actor.country) ?? null : null)
+   reg.register({ id: 'placePurchaseOrder', module: 'economics', class: 'dial', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+@@ -83,4 +102,4 @@ export function registerOrderActions(reg) {
+     apply: (ctx, a) => { const { good, qty, turns, from } = a.params; placeOrder(ctx, a.actor.country, { good, qty, turns, from }) } })
+   reg.register({ id: 'cancelPurchaseOrder', module: 'economics', class: 'dial', gateDomain: () => null, defaultVisibility: 'public', costs: () => [],
+     validate: (ctx, a) => (openOrders(govOf(ctx, a)).some(o => o.id === a.params?.id) ? { ok: true } : no('no such order')),
+-    apply: (ctx, a) => dropOrders(ctx, a.actor.country, o => o.id === a.params.id) }) }
++    apply: (ctx, a) => { const g = gov(ctx, a.actor.country), o = openOrders(g).find(x => x.id === a.params.id); if (o?.auto) noOrderFor(g, o.good); dropOrders(ctx, a.actor.country, x => x.id === a.params.id) } }) }
+diff --git a/src/modules/economics/step.js b/src/modules/economics/step.js
+index 7aa07f0..970577a 100644
+--- a/src/modules/economics/step.js
++++ b/src/modules/economics/step.js
+@@ -14,7 +14,7 @@ import { closePromises } from './promises.js'
+ import { closeOrders } from './orders.js'
+ import { stepGrants } from './grants.js'
+ import { GRANT } from './actions.js'
+-import { bookTax } from '../../kernel/books.js'
++import { bookTax, noteStock, turnStock } from '../../kernel/books.js'
+ import { refocus } from './adapt.js'
+ import { minRecord } from '../polity/transfer.js'
+ import { applyPriceBands, paySubsidies, keptSubsidy, priceCut } from './levers.js'
+@@ -179,7 +179,7 @@ function requisition(ctx) {
+         const have = made(k, good), asked = passed.get(k) ?? owes(k), claimed = passed.has(k) ? asked : shares.of(good) * have, delivered = S.take(S.zi.get(D.cellZone(ctx, k)), S.gi.get(good), asked)      // out of the zone's store: what the Government takes is not on the market
+         ctx.scratch.prod[k][good] = have - delivered
+         if (ctx.scratch.income?.[k]) ctx.scratch.income[k].requisition += delivered * base
+-        if (delivered > 0) (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered
++        if (delivered > 0) { (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + delivered; noteStock(g, good, delivered) }
+         ctx.polityQueue.requisitionHits.push({ cell: k, country, target: good, claimed, delivered, value: delivered * base, essential, shortfall: claimed - delivered })   // read by polity step 5 (readPolityQueue)
+       } } } }
+ 
+@@ -359,7 +359,7 @@ export function step3(ctx) {
+   ctx.scratch = {}; ctx._grav = null
+   D.openSteady(ctx)                                   // lookups that cannot change within this step; dropped at its end
+   const L0 = Object.fromEntries(Object.entries(ctx.state.admin.governments).map(([c, g]) => [c, g.ledger]))
+-  openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
++  turnStock(ctx); openLaws(ctx); openIncome(ctx); const flow = (name, fn) => stage(ctx, name, fn)                  // what each stage pays to or takes from the cells (income.js)
+   production(ctx); landSplit(ctx); forcedWork(ctx); stateWork(ctx); stepGrants(ctx, GRANT); planBudget(ctx, L0); flow('subsidies', () => paySubsidies(ctx, L0)); requisition(ctx); fedFromStock(ctx); pricePass(ctx); flow('governmentPurchases', () => applyPriceBands(ctx, { add: (z, g, q) => { const S = ctx._stocks; S.add(S.zi.get(z), S.gi.get(g), q) } }, L0)); cascade(ctx); recordSales(ctx); taxation(ctx); ctx.scratch.taxOnly = { ...ctx.scratch.tax }
+   flow('tariffs', () => collectTariffs(ctx)); flow('estateTariffs', () => collectEstateTariffs(ctx)); flow('rituals', () => resolveRituals(ctx)); flow('debtService', () => debtService(ctx)); flow('loans', () => creditClearing(ctx)); stepTeaching(ctx); stepNonMaterial(ctx); flow('governmentPurchases', () => ledgerUpdate(ctx, L0)); flow('governmentGrants', () => payPromises(ctx)); closePromises(ctx); closeOrders(ctx); publicWorks(ctx); closeIncome(ctx); recordTaxes(ctx); stepDefection(ctx); warehouseUpkeep(ctx); spoilage(ctx); closeStocks(ctx)
+   ctx.state.economy.lastOutput = ctx.scratch.lastOutput; ctx.state.economy.lastProduced = ctx.scratch.made; ctx._grav = null; ctx._eco = null
+diff --git a/src/modules/economics/treasury.js b/src/modules/economics/treasury.js
+index 56348f4..3ce1a82 100644
+--- a/src/modules/economics/treasury.js
++++ b/src/modules/economics/treasury.js
+@@ -2,6 +2,7 @@
+ // trade-infrastructure construction and the borrowing ceiling. All numbers are placeholders.
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { buyQuote, purchase, tradeKey, BUILDERS } from './trade.js'
++import { noteStock } from '../../kernel/books.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ export const TREASURY_DEFAULTS = { 'infra.govCostPerLevel': 10, 'infra.builderPerLevel': 1, 'credit.ceilingMultiple': 5, 'credit.ceilingFloor': 500 }
+ export const treasuryKey = (ctx, k) => ctx.ruleset?.tuning?.[k]?.value ?? TREASURY_DEFAULTS[k]
+@@ -18,7 +19,7 @@ export function upkeepInKind(ctx, country, dial) {
+   const capital = capitalOf(ctx, country); if (!capital) return 0
+   const can = eaten(ctx), keep = armyNeed(ctx, country); let got = 0
+   for (const g of Object.keys(inv).filter(x => can.has(x) && inv[x] > 0).sort()) { const { price } = buyQuote(ctx, capital, g); if (!(price > 0)) continue
+-    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; got += q * price; if (got >= due - 1e-9) break }
++    const q = Math.min(Math.max(0, inv[g] - (keep[g] ?? 0)), (due - got) / price); if (!(q > 0)) continue; inv[g] -= q; noteStock(ctx.state.admin.governments[country], g, -q); got += q * price; if (got >= due - 1e-9) break }
+   return got }
+ export const capitalOf = (ctx, country) => ctx.derive.countries?.capital?.(country) ?? firstOwned(ctx.state.world.provinces, country)
+ const firstOwned = (P, country) => { let best; for (const id in P) if (P[id].owner === country && (best === undefined || id < best)) best = id; return best }
+diff --git a/src/modules/war/logistics.js b/src/modules/war/logistics.js
+index 5bda5d4..c5f65a6 100644
+--- a/src/modules/war/logistics.js
++++ b/src/modules/war/logistics.js
+@@ -1,6 +1,7 @@
+ // war/logistics.js — how an army's upkeep is acquired (kb: Fielding/Supply, Supply): the Government's stock first, then the market; Vanguard foraging, ammunition.
+ import { regionStock, takeRegionStock } from './stock.js'
+ import { upkeepMult } from './kinds.js'
++import { noteStock } from '../../kernel/books.js'
+ import { detachmentOf } from './positions.js'
+ import { estateMod, tk, tierOf, GUNPOWDER_POOLS } from './modifiers.js'
+ import { addOpinionMod } from '../polity/cellstate.js'
+@@ -18,7 +19,7 @@ function opinionHit(ctx, key, burden, id, source) { const c = ctx.state.polity.c
+   addOpinionMod(c, { id: `${id}.${ctx.state.meta.turn}`, value: -ctx.T('req.opinionHit') * clamp01(burden), decay: { kind: 'exp', rateKey: 'opinion.modDecay' }, turn: ctx.state.meta.turn, source }) }
+ /** Takes `q` of a good for an army: what its Government holds in stock first (requisitions, skilled work, purchases), the rest by market draw. Returns the amount got. */
+ function acquire(ctx, army, good, q) {
+-  const held = ctx.state.admin?.governments?.[army.owner]?.inventory, own = Math.min(q, Math.max(0, held?.[good] ?? 0)); if (own > 0) held[good] -= own
++  const g = ctx.state.admin?.governments?.[army.owner], held = g?.inventory, own = Math.min(q, Math.max(0, held?.[good] ?? 0)); if (own > 0) { held[good] -= own; noteStock(g, good, -own) }
+   return own + (q - own > 0 ? ctx.services.economics.draw(army.src, good, q - own) : 0) }
+ /** Housing officials and troops: the hosts of the Region where an army of their own Country stands feed it with up to `law.hosting.share` of its needs, out of the Region's stores, and pay for it from their Wealth.
+  *  Returns the share of the needs they covered. */
+diff --git a/src/ui/views/goods.js b/src/ui/views/goods.js
+index 3c80f4f..43c833f 100644
+--- a/src/ui/views/goods.js
++++ b/src/ui/views/goods.js
+@@ -1,6 +1,7 @@
+ // ui/views/goods.js — Economy › Goods & Prices (ui__kb, Workspace Specs): Balance | Supply & Demand | Trade (views/trade.js). Every number is a query's (`balance`, `goodsBreakdown`, `goodsUsers`, `goodDemand`, `goodsMap`).
+ import { h, card, tabs, table, badge, bar, fmt } from '../dom.js'
+ import { minimap } from '../minimap.js'
++import { recipeTables } from '../../client/workshopPlan.js'
+ import { renderAll, openDraft } from '../app.js'
+ import * as laws from './laws.js'
+ import { openWorkshops } from './workshops.js'
+@@ -61,10 +62,10 @@ export async function render(app) {
+   const scope = h('span', { class: 'muted' }, d.picked.length < d.regions.length ? `${d.picked.length} of ${d.regions.length} Regions` : 'The whole Empire')
+   const acts = measures(app, good, d.picked.length < d.regions.length ? d.picked : [])
+   if (G.view !== VIEWS[1]) return h('div', null, head, goodFilter(app, scope, acts), await balance(app, good, show))
+-  const [users, need, making] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args)])
++  const [users, need, making, balance] = await Promise.all([app.q('goodsUsers', args), good ? app.q('goodDemand', args) : null, app.q('goodsMaking', args), good ? app.q('balance', { country: args.country, regions: args.regions }) : null])
+   const by = h('label', null, 'Details by ', h('select', { id: 'goods-by', onchange: e => show({ by: e.target.value }, { keepScroll: true }) }, Object.entries(BY).map(([v, l]) => h('option', { value: v, selected: v === G.by }, l)))), filter = goodFilter(app, by, scope, acts)
+   if (!d.recorded) return h('div', null, head, filter, card(null, h('p', { class: 'muted' }, 'Nothing recorded yet: end a turn first.')))
+-  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
++  return h('div', null, head, filter, breakdown(d, good, show), good ? recipe(making, good, show, balance) : recipes(making, args.among, show), who(users, good, G.by), good ? needs(need, good, G.by) : null) }
+ 
+ const PALE = [233, 228, 216], GREEN = [46, 139, 87], RED = [192, 57, 43]
+ /** Green for more made than spent, red for less; the deeper, the larger. */
+@@ -109,12 +110,13 @@ function recipes(d, among, show) {
+   return card('How goods are made', table([{ key: 'id', label: 'good' }, { key: 'made', label: 'made', num: true, render: r => qty(r.made) }, { key: 'from', label: 'made from', render: eaten, sort: r => r.made }, { key: 'makes', label: 'used to make', render: r => r.makes.filter(m => m.used > 0).map(m => `${qty(m.used)} for ${m.good}`).join(', '), sort: r => r.makes.reduce((s, m) => s + m.used, 0) }, { key: 'held', label: 'held back by', render: heldBy, sort: r => r.held.reduce((s, x) => s + x.qty, 0) }, { key: 'workshops', label: 'workshops', num: true }], rows, { sortKey: 'made', onRow: r => show({ good: r.id }), empty: 'No good was made from others here last turn.' }),
+     h('p', { class: 'muted' }, 'What held a good back is known for whole trade zones: those the Regions shown belong to. Click a good for the details.')) }
+ /** One good: what goes into it, what it goes into, and what its output depends on. */
+-function recipe(d, good, show) {
++function recipe(d, good, show, balance) {
+   const r = d.rows[0]; if (!d.recorded || !r) return null
++  const tables = recipeTables(r, balance), balanceCol = { key: 'balance', label: 'balance', num: true, render: x => colour(x.balance) }
+   const line = (label, value, title) => h('tr', { title: title ?? null }, h('td', null, label), h('td', null, value)), full = r.needed > 0 ? Math.min(1, r.madeInZones / r.needed) : 1
+   return h('div', null,
+-    r.inputs.length ? card(`Goods used to make ${good}`, table([{ key: 'good', label: 'good' }, { key: 'each', label: `for one ${good}`, num: true, render: x => fmt(x.each, 2) }, { key: 'used', label: 'used last turn', num: true, render: x => qty(x.used) }, { key: 'stock', label: 'stock', num: true, render: x => qty(Math.max(0, x.stock)) }], r.inputs.flatMap(i => i.goods.map(g => ({ ...g, each: i.each }))), { sortKey: 'used', onRow: x => show({ good: x.good }) }), r.inputs.some(i => i.any.length > 1) ? h('p', { class: 'muted' }, r.inputs.filter(i => i.any.length > 1).map(i => `Either ${i.any.join(' or ')} will do.`).join(' ')) : null) : null,
+-    r.makes.length ? card(`Goods made from ${good}`, table([{ key: 'good', label: 'good' }, { key: 'used', label: `${good} used`, num: true, render: x => qty(x.used) }, { key: 'made', label: 'made of it', num: true, render: x => qty(x.made) }], r.makes, { sortKey: 'used', onRow: x => show({ good: x.good }) })) : null,
++    r.inputs.length ? card(`Goods used to make ${good}`, table([{ key: 'good', label: 'good' }, { key: 'each', label: `for one ${good}`, num: true, render: x => fmt(x.each, 2) }, { key: 'used', label: 'used last turn', num: true, render: x => qty(x.used) }, { key: 'stock', label: 'stock', num: true, render: x => qty(Math.max(0, x.stock)) }, balanceCol, { key: 'made', label: `${good} made of it`, num: true, render: x => qty(x.made) }], tables.inputs, { sortKey: 'used', onRow: x => show({ good: x.good }) }), r.inputs.some(i => i.any.length > 1) ? h('p', { class: 'muted' }, r.inputs.filter(i => i.any.length > 1).map(i => `Either ${i.any.join(' or ')} will do.`).join(' ')) : null) : null,
++    r.makes.length ? card(`Goods made from ${good}`, table([{ key: 'good', label: 'good' }, { key: 'used', label: `${good} used`, num: true, render: x => qty(x.used) }, { key: 'made', label: 'made of it', num: true, render: x => qty(x.made) }, { key: 'stock', label: 'stock', num: true, render: x => qty(x.stock) }, balanceCol], tables.makes, { sortKey: 'used', onRow: x => show({ good: x.good }) })) : null,
+     card(`What the output of ${good} depends on`, h('table', { class: 'grid mini' }, h('tbody', null,
+       r.land ? null : line('Held back by', heldBy(r)), r.land ? null : line('Need met', `${qty(r.madeInZones)} of ${qty(r.needed)} (${share(full)})`, 'In the trade zones of the Regions shown'),
+       line('Workers', `${n0(r.workers)} in ${r.pool}`, r.sharedWith.length ? `The same people also make: ${r.sharedWith.join(', ')}` : null),
+diff --git a/src/ui/views/measures.js b/src/ui/views/measures.js
+index 6daf3d0..4684d87 100644
+--- a/src/ui/views/measures.js
++++ b/src/ui/views/measures.js
+@@ -112,7 +112,8 @@ const bandNote = (F, g) => { const N = F.goods[g], m = F.market[g]
+ const grantTurns = V => Math.max(0, Math.round(Number(V.turns) || 0))
+ /** The order that goes with a grant, as the action takes it; null when the box is not ticked. By default it runs as long as the grant does. */
+ function grantOrder(V) {
+-  if (!V.order) return null
++  if (V.order === false) return false                                     // no order at all; without any choice the game orders what is missing by itself
++  if (V.orderBy !== 'number' && !given(V, 'orderTurns')) return null
+   const turns = given(V, 'orderTurns') ? Math.max(1, Math.round(Number(V.orderTurns))) : Math.max(1, grantTurns(V) - 1); if (V.orderBy !== 'number') return { turns }
+   if (!(Number(V.orderQty) > 0)) throw new Error('Set how much to order, or let the game work it out.')
+   return { qty: Number(V.orderQty), turns } }
+@@ -121,17 +122,18 @@ function grantTerms(P, V) {
+   const set = (k, v) => { V[k] = v; P.refresh() }, whole = (key, min, def) => h('input', { type: 'number', name: key, class: 'deb-num', min, step: 1, value: V[key] ?? def, onchange: e => set(key, String(Math.max(min, Math.round(Number(e.target.value) || 0)))) })
+   const n = grantTurns(V), by = V.orderBy ?? 'need', way = (v, ...label) => h('label', null, h('input', { type: 'radio', name: 'orderBy', value: v, checked: by === v, onchange: () => set('orderBy', v) }), ' ', label)
+   return h('div', { class: 'deb-need', id: 'grant-terms' }, h('label', { class: 'fld' }, h('span', null, 'Give it for how many turns'), whole('turns', 0, 0), h('span', { class: 'muted' }, n > 1 ? ` the amounts below every turn, ${n} turns in all` : ' only once (0 = only once)')),
+-    check('Place government order', !!V.order, on => set('order', on)), h('p', { class: 'muted' }, 'When the debate is accepted, the Government starts to buy these goods for its stock.'),
+-    V.order ? h('div', { class: 'fields' }, way('need', 'as much as is needed: what you give, less your stock, plus what you owe and have promised already'), way('number', 'this much of each good: ', field(V, 'orderQty', { disabled: by !== 'number', onchange: () => P.refresh() })),
++    check('Place government order', V.order !== false, on => set('order', on)), h('p', { class: 'muted' }, 'When the debate is accepted, the Government starts to buy these goods for its stock.'),
++    V.order !== false ? h('div', { class: 'fields' }, way('need', 'as much as is needed: what you give, less your stock, plus what you owe and have promised already'), way('number', 'this much of each good: ', field(V, 'orderQty', { disabled: by !== 'number', onchange: () => P.refresh() })),
+       h('label', { class: 'fld' }, h('span', null, 'Buy over how many turns'), whole('orderTurns', 1, Math.max(1, n - 1)))) : null) }
+ /** What a grant of `v` a turn needs in all, against the stock, everything promised, and the other grants of this package. */
+ function grantNote(P, V, g, v) {
+   if (!(v > 0)) return []
+-  const n = Math.max(1, grantTurns(V)), o = P.facts.order[g], draft = P.drafted[g] ?? 0, all = v * n, lack = Math.max(0, all + draft + o.grants - Math.max(0, o.stock - o.promised) - o.incoming), p = P.facts.price[g], also = [o.promised > 0 && `${num(o.promised)} owed`, o.grants > 0 && `${num(o.grants)} for running grants`, draft > 0 && `${num(draft)} for other grants in this package`].filter(Boolean)
+-  const first = Math.max(0, v - o.stock), order = V.order && V.orderBy === 'number' ? Number(V.orderQty) || 0 : null
++  const n = Math.max(1, grantTurns(V)), o = P.facts.order[g], draft = P.drafted[g] ?? 0, all = v * n, lack = Math.max(0, all + draft - (n - 1) * o.trend + o.grants - Math.max(0, o.stock - o.promised) - o.incoming), p = P.facts.price[g], also = [o.promised > 0 && `${num(o.promised)} owed`, o.grants > 0 && `${num(o.grants)} for running grants`, draft > 0 && `${num(draft)} for other grants in this package`].filter(Boolean)
++  const first = Math.max(0, v - o.stock), order = V.order !== false && V.orderBy === 'number' ? Number(V.orderQty) || 0 : null
+   return [`${n > 1 ? `${num(all)} over ${n} turns` : `${num(all)} once`}. In stock ${num(o.stock)}${o.incoming > 0 ? `, on order ${num(o.incoming)}` : ''}${also.length ? `; already promised: ${also.join(', ')}` : ''}.`,
++    n > 1 && Math.abs(o.trend) >= 0.5 ? (o.trend > 0 ? `Requisitions and skilled work bring in ${num(o.trend)} a turn.` : `Armies and upkeep take ${num(-o.trend)} a turn out of your stock.`) : null,
+     lack > 0 ? h('span', { class: 'deb-lack' }, `${num(lack)} must still be bought${p > 0 ? `, about ${num(lack * p)} money at today’s price (treasury: ${num(P.facts.ledger)})` : ''}.`) : h('span', { class: 'deb-ok' }, 'Your stock covers it: nothing has to be bought.'),
+-    order !== null ? (order > 0 ? `You order ${num(order)}.${order + first < lack ? ' That is less than needed.' : ''}` : null) : V.order ? (lack - first > 0 ? `The order buys ${num(lack - first)}${first > 0 ? `; the ${num(first)} missing in the first turn are bought at once` : ''}.` : first > 0 ? `The ${num(first)} missing are bought at once, without an order.` : null) : lack > 0 && n > 1 ? 'Without an order, each turn buys what is missing only when it is due.' : null] }
++    order !== null ? (order > 0 ? `You order ${num(order)}.${order + first < lack ? ' That is less than needed.' : ''}` : null) : V.order !== false ? (lack - first > 0 ? `The order buys ${num(lack - first)}${first > 0 ? `; the ${num(first)} missing in the first turn are bought at once` : ''}.` : first > 0 ? `The ${num(first)} missing are bought at once, without an order.` : null) : lack > 0 && n > 1 ? 'Without an order, each turn buys what is missing only when it is due.' : null] }
+ const runningGrants = P => (P.facts.running.length ? h('div', { class: 'deb-need' }, h('h4', null, 'Grants that still run'), P.facts.running.map(x => h('div', { class: 'deb-row' }, h('span', null, `${num(x.qty)} ${x.good} a turn, ${x.turns} more ${x.turns === 1 ? 'turn' : 'turns'}`), h('span', { class: 'muted' }, 'stop it in Polity, Government')))) : null)
+ 
+ /** The measures with a panel of their own. `body(P, V)` draws it from the facts, `acts(P, V)` builds the measures; `scoped` ones follow the choice of who. */
+@@ -156,7 +158,7 @@ export const PANELS = {
+   grantGoods: { title: 'Grant goods in kind', scoped: true, help: 'Goods from the Government’s stock, shared among the chosen people by population and used before anything they buy. You may promise more than you hold: the rest is bought for them as soon as there is money and goods, and the people resent it until it is paid.',
+     body: (P, V) => [grantTerms(P, V), ...[...P.facts.needs].sort((a, b) => (b.missing > 0) - (a.missing > 0)).map(r => h('div', { class: 'deb-need', 'data-need': r.goods.join('|') }, h('h4', null, r.goods.join(' or ')), h('p', null, lackText(r)),
+       r.goods.map(g => { const have = P.facts.stock[g]; return h('div', { class: 'deb-row' }, h('span', null, g, h('span', { class: 'muted' }, ` (in stock: ${num(have)})`)), slider(V, `grant:${g}`, { max: Math.max(have, Math.ceil(r.toAll ?? 0), 100), step: 'any', unit: '', box: true, held: have, note: v => grantNote(P, V, g, v ?? 0) })) }))), runningGrants(P)],
+-    acts: (P, V) => P.goods.filter(g => Number(V[`grant:${g}`]) > 0).map(good => { const turns = grantTurns(V), order = grantOrder(V); return { type: 'governmentGrant', params: { good, qty: Number(V[`grant:${good}`]), scope: P.scope, ...(turns > 0 ? { turns } : {}), ...(order ? { order } : {}) } } }) },
++    acts: (P, V) => P.goods.filter(g => Number(V[`grant:${g}`]) > 0).map(good => { const turns = grantTurns(V), order = grantOrder(V); return { type: 'governmentGrant', params: { good, qty: Number(V[`grant:${good}`]), scope: P.scope, ...(turns > 0 ? { turns } : {}), ...(order !== null ? { order } : {}) } } }) },
+   grantWealth: { title: 'Grant wealth', scoped: true, help: 'Money from the treasury, shared among the chosen people by population. You may promise more than you hold: the rest is owed, and the people resent it until it is paid.',
+     body: (P, V) => { const f = P.facts, held = f.blocked.map(b => h('p', { class: 'deb-lack' }, b.why === 'barred' ? `${b.groups} groups lack ${num(b.missing)} ${b.goods} because they may not use the market. Money does not help them.` : `${b.groups} groups lack ${num(b.missing)} ${b.goods} because the market has sold out. Money does not help them.`))
+       return h('div', null, h('p', { id: 'wealth-need' }, !f.known ? h('span', { class: 'muted' }, 'What they can afford is known after the first turn.')
+diff --git a/src/ui/views/orders.js b/src/ui/views/orders.js
+index 4c4aeee..4ecdd96 100644
+--- a/src/ui/views/orders.js
++++ b/src/ui/views/orders.js
+@@ -14,25 +14,26 @@ export async function ordersCard(app, book) {
+   const set = x => { Object.assign(D, x); return draw() }, flip = (key, x) => set({ [key]: D[key].includes(x) ? D[key].filter(y => y !== x) : [...D[key], x] })
+   async function draw() {
+     const s = await app.q('orderSheet', { country: app.me(), good: D.good, qty: D.qty, from: fromOf() }), most = Math.max(0, ...s.regions.map(r => r.available)), by = Object.fromEntries(s.regions.map(r => [r.id, r]))
++    const top = s.obliged > 0 ? Math.ceil(1.5 * s.obliged) : Math.max(100, Math.ceil(s.quote.available), D.qty); if (D.qty > top) { D.qty = top; return draw() }      // with goods owed: at most 150% of all that is owed (designer 2026-12-29)
+     D.regions = D.regions.filter(r => by[r]); D.cells = D.cells.filter(k => s.cells.some(c => c.key === k))
+     const tick = (key, id, label) => h('label', { class: 'deb-check' }, h('input', { type: 'checkbox', checked: D[key].includes(id), onchange: () => flip(key, id) }), label), line = (label, ...kids) => h('div', { class: 'bf-field' }, h('div', { class: 'bf-label' }, label), h('div', null, kids))
+     const why = !(D.qty > 0) ? 'Set an amount above 0.' : D.kind === 'regions' && !D.regions.length ? 'Choose at least one Region.' : D.kind === 'group' && !D.cells.length ? 'Choose at least one cell.' : null, q = s.quote, turns = D.endless ? null : D.turns
+     const makers = s.cells.filter(c => c.available > 0 || D.cells.includes(c.key))
+     host.replaceChildren(h('div', { class: 'ord-cols' }, h('div', null,
+       line('Good', h('select', { id: 'order-good', 'aria-label': 'Good', onchange: e => set({ good: e.target.value }) }, app.rules.goods.map(g => h('option', { value: g, selected: g === D.good }, g)))),
+-      line('Amount a turn', slider({ min: 0, max: Math.max(100, Math.ceil(q.available), D.qty), label: 'Amount a turn' }, D.qty, qty => set({ qty }), 'order-qty')),
++      line('Amount a turn', slider({ min: 0, max: top, label: 'Amount a turn' }, D.qty, qty => set({ qty }), 'order-qty')),
+       line('For how long', D.endless ? null : slider({ min: 1, max: Math.max(20, D.turns), unit: 'turns', label: 'Turns' }, D.turns, t => set({ turns: Math.round(t) }), 'order-turns'), h('label', null, h('input', { type: 'checkbox', checked: D.endless, onchange: e => set({ endless: e.target.checked }) }), ' until cancelled')),
+       line('Buy from', h('div', { class: 'bf-options bf-inline' }, [['empire', 'The whole Empire'], ['regions', 'Chosen Regions'], ['group', 'Chosen cells']].map(([kind, l]) => h('label', null, h('input', { type: 'radio', name: 'order-from', checked: D.kind === kind, onchange: () => set({ kind }) }), ` ${l}`))),
+         D.kind === 'regions' ? h('div', { class: 'deb-checks' }, s.regions.map(r => tick('regions', r.id, `${r.id} (${num(r.available)})`))) : null,
+         D.kind === 'group' ? (makers.length ? h('div', { class: 'deb-checks' }, makers.map(c => tick('cells', c.key, `${cellName(c.key)} (${num(c.available)})`))) : muted(s.recorded ? `No cell of yours has ${D.good} to sell now.` : 'What each cell can sell is known after the first turn.')) : null)),
+     h('div', null, minimap(map, app.me(), new Set(D.regions), { width: 300, height: 200, tint: r => (D.kind === 'regions' && D.regions.includes(r) ? undefined : most > 0 && by[r]?.available > 0 ? ramp(1 - by[r].available / most) : null), label: r => `${r}: ${num(by[r]?.available ?? 0)} ${D.good} for sale`, onRegion: r => { if (by[r]) { D.kind = 'regions'; flip('regions', r) } } }),
+       muted('Green Regions have the most to sell, red ones little, grey ones nothing. Orange: chosen. Click a Region to choose it.')),
+-    h('div', { class: 'ord-sum' }, h('table', { class: 'grid mini' }, h('tbody', null, [['In your stock now', `${num(s.stock)}${s.incoming > 0 ? `, and ${num(s.incoming)} more on order` : ''}`], ['For sale there now', num(q.available)], ['Price', q.price === null ? (why ? '\u2014' : 'nobody sells it') : `${num(q.price)} each`],
+-        ['One turn would buy', `${num(q.bought)} of ${num(D.qty)} for ${num(q.cost)}`], ['In all', turns === null ? 'every turn until cancelled' : `up to ${num(D.qty * turns)} in ${turnsText(turns)}, ${q.bought > 0 ? `about ${num(q.cost * turns)} at this price` : 'nothing to buy now'}`], ['In the Ledger', num(s.ledger)]].map(([a, b]) => h('tr', null, h('td', null, a), h('td', null, b))))),
++    h('div', { class: 'ord-sum' }, h('table', { class: 'grid mini' }, h('tbody', null, [['In your stock now', `${num(s.stock)}${s.incoming > 0 ? `, and ${num(s.incoming)} more on order` : ''}`], s.obliged > 0 ? ['You have promised', num(s.obliged)] : null, ['For sale there now', num(q.available)], ['Price', q.price === null ? (why ? '\u2014' : 'nobody sells it') : `${num(q.price)} each`],
++        ['One turn would buy', `${num(q.bought)} of ${num(D.qty)} for ${num(q.cost)}`], ['In all', turns === null ? 'every turn until cancelled' : `up to ${num(D.qty * turns)} in ${turnsText(turns)}, ${q.bought > 0 ? `about ${num(q.cost * turns)} at this price` : 'nothing to buy now'}`], ['In the Ledger', num(s.ledger)]].filter(Boolean).map(([a, b]) => h('tr', null, h('td', null, a), h('td', null, b))))),
+       q.bought < D.qty - 0.5 && !why ? h('p', { class: 'bd-bad' }, 'The sellers do not have that much now. The order buys what there is every turn; a turn that bought less is not made up for.') : null, q.cost > s.ledger ? h('p', { class: 'bd-bad' }, 'The Ledger can not pay all of it now. The order buys what its place in the spending priorities leaves for it.') : null,
+       why ? h('p', { class: 'bf-why' }, why) : null, h('button', { id: 'order-place', class: 'yes', disabled: !!why, onclick: () => act(app, 'placePurchaseOrder', { good: D.good, qty: D.qty, turns, from: fromOf() }) }, 'Place the order')))) }
+   await draw()
+   return card('Orders for goods', muted('Goods bought here go to the Government\u2019s stock. The money goes to the sellers.'), host,
+-    book.orders.length ? table([{ key: 'good', label: 'Order' }, { key: 'qty', label: 'a turn', num: true, render: o => num(o.qty) }, { key: 'turns', label: 'still runs', sort: o => o.turns ?? Infinity, render: o => turnsText(o.turns) }, { key: 'from', label: 'from', sort: o => sources(o.from), render: o => sources(o.from) },
++    book.orders.length ? table([{ key: 'good', label: 'Order', render: o => (o.auto ? h('span', { title: 'Placed by itself for goods you have promised. It follows what is still missing. Cancel it to buy nothing for them.' }, `${o.good} (for your promises)`) : o.good) }, { key: 'qty', label: 'a turn', num: true, render: o => num(o.qty) }, { key: 'turns', label: 'still runs', sort: o => o.turns ?? Infinity, render: o => turnsText(o.turns) }, { key: 'from', label: 'from', sort: o => sources(o.from), render: o => sources(o.from) },
+       { key: 'last', label: 'last turn', sort: o => o.last?.bought ?? 0, render: o => (o.last ? h('span', { class: o.last.bought < o.last.qty - 0.5 ? 'bd-bad' : 'bd-ok' }, `${num(o.last.bought)} of ${num(o.last.qty)} for ${num(o.last.spent)}`) : 'starts this turn') }, { key: 'bought', label: 'so far', num: true, render: o => `${num(o.bought)} for ${num(o.spent)}` },
+       { key: 'id', label: '', render: o => h('button', { class: 'no', title: 'Stop buying; what was bought stays yours', onclick: () => act(app, 'cancelPurchaseOrder', { id: o.id }) }, 'Cancel') }], book.orders) : muted('No orders are running.')) }
+diff --git a/tests/debate_screen.test.js b/tests/debate_screen.test.js
+index 053652f..98873e8 100644
+--- a/tests/debate_screen.test.js
++++ b/tests/debate_screen.test.js
+@@ -220,7 +220,7 @@ test('a measure opens with the values it was made with, and unchanged values mak
+   const again = act => { const e = editOf(act, { cells, raisers, forms: FORMS, goods }); if (e.form) return { type: e.form, params: FORMS[e.form].build(e.values, { scope: act.params.scope }).params }
+     const P = { goods, facts, rules, scope: targetScope(cells, e.pick, e.raisers ? raisers : null, e.fixed).scope }, [made] = PANELS[e.panel].acts(P, e.values); return made }
+   const scopes = [{ kind: 'empire' }, { kind: 'estateRegion', estate: 'peasants', region: 'r2' }, { kind: 'group', cells: ['A|peasants|r1', 'B|peasants|r1', 'A|peasants|r2', 'B|peasants|r2'].filter(k => !k.startsWith('A|peasants|r1')) }, { kind: 'group', cells: [...raisers] }]
+-  for (const scope of scopes) for (const act of [{ type: 'governmentGrant', params: { good: 'Bread', qty: 120, scope, turns: 4, order: { qty: 50, turns: 2 } } }, { type: 'governmentGrant', params: { good: 'Salt', qty: 1.5, scope, order: { turns: 3 } } }, { type: 'setTaxLaw', params: { scope, market: 0.07, wealth: 0.005 } },
++  for (const scope of scopes) for (const act of [{ type: 'governmentGrant', params: { good: 'Bread', qty: 120, scope, turns: 4, order: { qty: 50, turns: 2 } } }, { type: 'governmentGrant', params: { good: 'Salt', qty: 1.5, scope, order: { turns: 3 } } }, { type: 'governmentGrant', params: { good: 'Salt', qty: 2, scope, turns: 3, order: false } }, { type: 'setTaxLaw', params: { scope, market: 0.07, wealth: 0.005 } },
+     { type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope, value: 0.15, goods: ['Salt'] }] } }, { type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Requisition', scope, value: 0.15, goods: ['Salt'] }, { kind: 'duties', id: 'Requisition', scope, value: 0.4, goods: ['Bread'] }] } }, { type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'LoyaltyOath', scope, value: true }] } }, { type: 'grantWealth', params: { scope, amount: 33 } }, { type: 'forgiveDebts', params: { scope } }, { type: 'reformRightsDuties', params: { entries: [{ kind: 'rights', id: 'MovementAutonomy', scope, value: false }] } }]) assert.deepEqual(again(act), act)
+   for (const act of [{ type: 'setTariff', params: { good: 'Bread', rate: 0.29 } }, { type: 'setSubsidy', params: { good: 'Salt', perUnit: 0.013 } }, { type: 'mint', params: { metal: 5, fineness: 0.8 } }, { type: 'setTitularNations', params: { nations: ['A', 'B'] } }]) assert.deepEqual(again(act), act)
+   assert.equal(editOf({ type: 'proposeTreaty', params: { to: 'x' } }, { cells, raisers, forms: FORMS }), null)
+diff --git a/tests/grants.test.js b/tests/grants.test.js
+index 4cfc29d..041d3eb 100644
+--- a/tests/grants.test.js
++++ b/tests/grants.test.js
+@@ -31,6 +31,26 @@ test('Place government order: sized by stock and by everything given in the same
+   await two.c.endTurn(); assert.deepEqual(two.g().orders.map(x => [x.good, x.qty, x.turns]), [['Salt', 20, 2]], 'the stock covers the second grant: no order')
+ })
+ 
++test('goods owed over several turns are ordered without being asked, fitted every turn, and the order ends with the obligation', async () => {
++  const { c, g } = await demo({ Bread: 100 }); await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); let [o] = g().orders             // 60 left, 40 x 5 to come: 140 missing over 5 turns
++  assert.deepEqual([o.good, o.auto, o.turns, Math.round(o.qty)], ['Bread', true, 4, 28]); assert.ok(o.bought > 0); const id = o.id
++  for (let i = 0; i < 5; i++) { await c.endTurn(); if (i < 3) assert.equal(g().orders[0].id, id, 'the same order goes on') }
++  assert.equal((g().orders ?? []).length, 0); assert.equal(g().grants.length, 0); assert.equal((g().promises ?? []).length, 0, 'every turn was given')
++})
++test('no order: when the stock covers it, when the Government says so, or when it set its own amount', async () => {
++  const rich = await demo({ Bread: 1000 }); await grant(rich.c, { qty: 40, turns: 6 }); await rich.c.endTurn(); assert.equal((rich.g().orders ?? []).length, 0)
++  const none = await demo({ Bread: 100 }); await grant(none.c, { qty: 40, turns: 6, order: false }); await none.c.endTurn(); assert.equal((none.g().orders ?? []).length, 0)
++  const own = await demo({ Bread: 100 }); await grant(own.c, { qty: 40, turns: 6, order: { qty: 10, turns: 2 } }); await own.c.endTurn(); assert.deepEqual(own.g().orders.map(o => [o.qty, !!o.auto]), [[5, false]])
++})
++test('what comes into the stock by itself counts for the turns to come; what leaves it is ordered too', async () => {
++  const run = async now => { const { c, g } = await demo({ Bread: 100 }); g().stockFlow = { now: { Bread: now } }; await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); return (g().orders ?? []).map(o => Math.round(o.qty)) }
++  assert.deepEqual(await run(28), []); assert.deepEqual(await run(8), [20]); assert.deepEqual(await run(-10), [38])
++})
++test('cancelling the automatic order holds for what is owed now', async () => {
++  const { c, g } = await demo({ Bread: 100 }); await grant(c, { qty: 40, turns: 6 }); await c.endTurn(); await c.submit({ actor: gov, type: 'cancelPurchaseOrder', params: { id: g().orders[0].id } }); await c.endTurn(); assert.equal(g().orders.length, 0)
++  g().inventory.Bread = 100; await grant(c, { qty: 90, turns: 3, scope: { kind: 'estate', estate: 'peasants' } }); await c.endTurn(); assert.equal(g().orders[0]?.auto, true, 'a new obligation orders again')
++})
++
+ test('a grant refuses broken terms', async () => {
+   const { c } = await demo({ Bread: 100 }), ctx = c.viewCtx(), v = p => c.registry.get('governmentGrant').validate(ctx, { actor: gov, type: 'governmentGrant', params: { good: 'Bread', qty: 1, scope, ...p } }).ok
+   assert.deepEqual([{}, { turns: 0 }, { turns: 3, order: { turns: 2 } }, { turns: -1 }, { turns: 1.5 }, { order: { turns: 0 } }, { order: { qty: 0, turns: 1 } }].map(v), [true, true, true, false, false, false, false])
+diff --git a/tests/orders.test.js b/tests/orders.test.js
+index af3fe4d..02cd9f2 100644
+--- a/tests/orders.test.js
++++ b/tests/orders.test.js
+@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
+ import { readFileSync } from 'node:fs'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { EngineClient } from '../src/client/engineClient.js'
+-import { orderNeed, incoming, sellersOf } from '../src/modules/economics/orders.js'
++import { obligedOf, orderNeed, incoming, sellersOf } from '../src/modules/economics/orders.js'
+ 
+ const readJson = async path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+ const pkg = await readPackage(readJson, 'scenarios/demo'), ruleset = await readJson('data/ruleset.json')
+@@ -42,3 +42,9 @@ test('the need for a grant counts stock, promises, running grants and orders onc
+   const w = await game(), g = w.g(); g.inventory = { [w.good]: 50 }; g.promises = [{ id: 'a', type: 'governmentGrant', params: {}, unit: w.good, total: 30, paid: 10, since: 0 }]; g.grants = [{ id: 'b', good: w.good, qty: 10, turns: 3 }]; g.orders = [{ id: 'c', good: w.good, qty: 5, turns: 4 }]
+   assert.deepEqual(orderNeed({ state: w.c.state }, w.me, w.good, 100), { stock: 50, promised: 20, grants: 30, incoming: 20, need: 80 })
+ })
++
++test('goods owed: promises and later turns of grants; the order form knows them', async () => {
++  const w = await game(), g = w.g(); assert.equal((await w.sheet({ qty: 1 })).obliged, 0)
++  g.promises = [{ id: 'a', type: 'governmentGrant', params: { good: w.good, scope: { kind: 'empire' } }, unit: w.good, total: 30, paid: 10, since: 0 }]; g.grants = [{ id: 'b', good: w.good, qty: 10, turns: 3, scope: { kind: 'empire' } }]
++  assert.equal(obligedOf(g, w.good), 50); w.c._view = null; assert.equal((await w.sheet({ qty: 1 })).obliged, 50)
++})
+diff --git a/tests/workshops.test.js b/tests/workshops.test.js
+index 67a3353..c3c1422 100644
+--- a/tests/workshops.test.js
++++ b/tests/workshops.test.js
+@@ -48,3 +48,9 @@ test('the trade map opens on the Country, not on the whole world', () => {
+   const g = geometry({ w: 60, h: 40 }), v = { w: 600, h: 400 }, own = [g.ctr(10, 10), g.ctr(14, 13)], at = empireView(g, v, own), all = empireView(g, v, [])
+   assert.ok(at.scale > all.scale); for (const [x, y] of own) assert.ok(Math.abs(x - at.cx) * at.scale <= v.w / 2 && Math.abs(y - at.cy) * at.scale <= v.h / 2)
+ })
++
++test('recipeTables: stock and balance of every good, and how much was made of each input', async () => {
++  const { recipeTables } = await import('../src/client/workshopPlan.js'), r = { made: 90, inputs: [{ any: ['Wool', 'Fiber'], each: 2, goods: [{ good: 'Wool', used: 120 }, { good: 'Fiber', used: 60 }] }], makes: [{ good: 'Garments', used: 50, made: 50 }] }
++  const t = recipeTables(r, [{ id: 'Wool', stock: 7, diff: -3 }, { id: 'Garments', stock: 1, diff: 4 }])
++  assert.deepEqual(t.inputs.map(x => [x.good, x.used, x.made, x.stock, x.balance]), [['Wool', 120, 60, 7, -3], ['Fiber', 60, 30, 0, 0]]); assert.deepEqual(t.makes, [{ good: 'Garments', used: 50, made: 50, stock: 1, balance: 4 }])
++})

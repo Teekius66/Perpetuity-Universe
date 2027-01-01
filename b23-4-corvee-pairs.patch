@@ -1,0 +1,850 @@
+diff --git a/kb/economics__kb.md b/kb/economics__kb.md
+index 9a558bb..6d85f33 100644
+--- a/kb/economics__kb.md
++++ b/kb/economics__kb.md
+@@ -275,7 +275,7 @@ A Country may ask a neighbour for lower tariffs when cells of a **border Region*
+ Four laws act inside the economy step; their meaning is owned by `internal_politics__kb.md` (Effects of Rights and Duties).
+ - *Closed trades* give no labour and draw no market re-focus; Teaching and natural re-skilling move their people to the open ones.
+ - *Forced labour and skilled work for the state* come off before anything is sold. What forced hands make stays on the market, but its makers are not paid for it: under a local court the holders are, otherwise the worth goes into roads and depots, which wear out by themselves and cost the Ledger nothing. Forced labour thus never makes a good scarce; it makes people poor, and they buy their own food (designer, 2026-12-28).
+-- *Road building* works like forced labour without a court: the goods are sold, the makers earn nothing, and only roads grow. Holders of a local court pass skilled work, forced labour, road building and requisitions on to others in their Region (`internal_politics__kb.md`, Duties passed on).
++- *Road building* works like forced labour without a suzerain: the goods are sold, the makers earn nothing, and only roads grow. Suzerains pass skilled work, forced labour, road building and requisitions on to their serfs (`internal_politics__kb.md`, Duties passed on).
+ - *Requisitioned goods* and skilled work for the state leave the zone's stores when they enter the Government's stock: a unit is in one place only. What the stock covers of an army's need is no demand on the markets.
+ - *Foreign trade*: goods of barred cells do not cross a border between trade zones. The barred part is taken Country-wide, so goods do not slip out through a zone that only passes them on. Barred cells sell at the price the good would have without the exports. **Limit**: a trade zone is one market, so trade inside a zone that reaches across a border is not stopped.
+ 
+diff --git a/kb/internal_politics__kb.md b/kb/internal_politics__kb.md
+index 109c1ab..454936a 100644
+--- a/kb/internal_politics__kb.md
++++ b/kb/internal_politics__kb.md
+@@ -375,8 +375,8 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
+ | Legal immunity | Taxes and Duties reach 30% less of them, however much Control is spent; they feel more autonomous and safer | the others in the Region feel less safe, in proportion to the immune share of its people; unfairness follows the existing Fairness formula only |
+ | Skilled Labor permissions | names the trades they may work in. A closed trade gets no work from them; its people learn another trade at the ordinary speed | less output; the others in the trade earn more through the price |
+ | Skilled-labour duty (0-100%, of the goods the law names) | that share of the named goods their skilled trades make goes into the Government's stock, unpaid, before anything is sold | they lose the income |
+-| Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where other cells hold Local Jurisdiction, they earn the money instead | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
+-| Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not somebody holds a local court there. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
++| Corvée ("Corvee" on the screens; 0-100%, of the labour pools the law names) | that share of their labour in the named pools works unpaid: it pays for roads, depots and restored fortresses of the Region; where the law names a suzerain estate, that estate earns the money instead (Corvée pairs) | they earn nothing for that share, and Fairness grievance rises. No good is missing from the market because of it: they still pay for their own food, so they go hungry only when they run out of money (designer, 2026-12-28) |
++| Road building (0-100%, 2026-12-28) | that share of their work, except soldiers', builds roads in their Region, unpaid, whether or not they have a suzerain. Forced labour comes first: both never take more than all their work | they earn nothing for that share, and Fairness grievance rises as with the Corvée |
+ | Hospitality (0-100%) | they feed an army of their own Country that stands in their Region: up to 30% of its needs, on the spot | they pay for it from their Wealth and resent it like a requisition |
+ | Loyalty oath (on or off; designer, 2026-12-28) | 15 points more voluntary compliance | every new grievance is 5% larger |
+ 
+@@ -384,19 +384,29 @@ What nine entries do besides Prestige. Silence keeps the ordinary state. All num
+ - Every Duty is delivered by `involuntary_compliance` and what is withheld in defiance (Duty compliance). Farming can not be closed, and soldiers belong to the Levy.
+ - Law entries may carry a list: `goods` on a Tariff exemption (absent = all goods), the open trades as the value of Skilled Labor permissions, `goods` on a Skilled-labour duty (absent = all that skilled trades make) and `pools` on a Corvée (absent = every pool but the army's). A longer or shorter list is a gain or a loss in proportion. The Prestige a Duty costs follows its size alone, not its list. A Corvée angers people by the part of their labour it names.
+ 
++### Corvée pairs: suzerain and serfs (designer, 2026-12-30)
++A Corvée law names the **suzerain**: the estate these people owe it to (peasants to the nobility, slaves to the overlords). It replaces the older rule by which every holder of a local court in the Region shared the gain.
++- Suzerains of a cell = the cells of that estate in the same Region; if some are of the cell's own Nation, only those. They share by population. No local court is needed, and a court alone brings nothing from Corvée; courts keep their other effects (tolls).
++- Only the suzerains earn from this work and can pass Duties on to these people. A cell of the suzerain's own estate is nobody's serf.
++- No suzerain named, or none of that estate in the Region: they work for the Country (roads, depots, ruined fortresses).
++- A law that does not name a suzerain keeps the one in force (**proposed**).
++- Suzerains resent a law by the worth of the work it takes from them and welcome one that gives them more, on the scale of a tax (**proposed**).
++- Cells of the same Nation and Region that owe Corvée to different suzerains do not converge.
++- Older laws: the estate that held the local courts. A law for the whole Country looks at courts held in all of it first; where several estates hold courts, slaves go to the overlords, others to the nobility, then the clergy (**proposed**). Without courts nobody.
++
+ ### Duties passed on (designer, 2026-12-28)
+-Holders of Local Jurisdiction ("nobles with Corvée") make others fulfil their own Duties for them.
++Suzerains ("nobles with Corvée") make their serfs fulfil their own Duties for them.
+ ```
+-who:    a holder, and the cells of the same Region that hold no such court and owe Corvée
++who:    a suzerain, and those of its serfs that have no serfs of their own (Corvée pairs, 2026-12-30)
+ which:  Skilled-labour duty, Corvée, Levy, Requisition, Road building; only if the other cells carry the same Duty
+ limit:  Corvée × the other cells' size of that Duty, of what they have
+         (Corvée 50%, roads 60% for peasants, 100% for nobles: up to 30% of the peasants' labour builds the nobles' roads)
+ ```
+-- The holder always uses it as far as it goes and does the rest himself. The Government gets the same amount; only who gives it changes. Several holders and several other cells share in proportion.
+-- **Work** (Corvée, Road building) comes out of the forced labour these people owe the court anyway: they work no more, and the court earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
++- The suzerain always uses it as far as it goes and does the rest himself. The Government gets the same amount; only who gives it changes. Several suzerains and several serf cells share in proportion.
++- **Work** (Corvée, Road building) comes out of the forced labour these people owe the suzerain anyway: they work no more, and the suzerain earns nothing for that part. With 50% Corvée and 60% roads all their labour is already taken, so it could not come on top (**proposed**). Corvée passed on serves the public works.
+ - **Goods** (Skilled-labour duty, by worth; Requisition, the same good) come on top of the others' own share, never above all they have (**proposed**). They feel the requisition of what they really gave.
+-- **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the holder's levy while they serve, die as their own people, and go home when either is sent home.
+-- Without a court, a Corvée or a common Duty nothing is passed on.
++- **Levy**: one man for one man, on top of the others' own levy, from their own trained men (Army pools), so a Region never sends more than its levy (**proposed**). They fight as the troops they are, usually infantry in place of cavalry. They count toward the suzerain's levy while they serve, die as their own people, and go home when either is sent home.
++- Without a suzerain or a common Duty nothing is passed on.
+ 
+ ### Estate Mobility (bottom-up, gradual, individual/family-scale)
+ ```
+@@ -507,7 +517,7 @@ loss_share = principal ÷ (creditor Wealth + principal)           // share of wh
+ Actor A holds Local Jurisdiction over B:
+ ```
+ A provides Control to enforce B's Duty-compliance — free, no Opinion cost
+-A receives proportional share of B's Corvée/labour-duty output
++A receives proportional share of B's labour-duty output (Corvée goes to the suzerain the law names: Corvée pairs, 2026-12-30)
+ ```
+ A also collects estate-tariffs on trade-zone edges transiting its territory.
+ 
+diff --git a/kb/ui__kb.md b/kb/ui__kb.md
+index 042ce20..f996846 100644
+--- a/kb/ui__kb.md
++++ b/kb/ui__kb.md
+@@ -442,12 +442,12 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   groupings (blocs) with stance, momentum, rung and available actions — never
+   presented as persistent entities.
+ - *Council* (designer, 2026-12-29): two subtabs, **Council** and **Assembly**, each with a list of the matters before it: Questions, petitions and the player's laws. A row shows its **state** (in debate with the turns left and how the vote would fall now, passed, decided, lapsed, waiting), the **interested groups** (who raised it; for a law who votes on it, for, against or divided) and the **scope**, the Empire or the Region. Open debates come first and open from the row; decisions about to take effect stand above with **Overrule**. **The right window shows a mini-map of the Country (designer, 2026-12-30)**: on *Assembly* the Regions that have an Assembly, on *Council* the whole Country when it has a Council; paler where nobody holds a seat (proposed), and the hint tells how many do and who claims an Assembly. **A click on a Region opens the window "Council and Assemblies" with the opposite of what is there already chosen**: found where there is none, close where there is one. The Council is one for the whole Country, so there a click on any Region turns the Council itself.
+-- *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
++- *Estates* (designer, 2026-12-29: each row also shows the **tax income** from that cell, sales and wealth taxes together, as collected last turn; "—" before the first turn; in brackets what the law asks and the government did not get, red when above 0, with the reasons on hover: out of reach of Control, refused, no cash; designer, 2026-12-30): Nation × Estate × Region matrix (Scope-sliceable) of bullet bars
+   and a Why? drill; Opinion-toward-Government, Prestige/Weight, awareness,
+   Foreign Standing, Preference radar, Rights/Duties, Control Allocation
+   affecting the cell.
+ - *Nations*: see the Workspace block (derived readouts only).
+-- *Laws* (designer, 2026-12-28: every law window follows the Interaction Principles): the matrix below, and **one window for each law** (designer, 2026-12-28; it replaces the one window for all laws). A cell of the matrix opens its law with these people chosen; the name of a row, every law in the menus and a debate open the same law. "Change laws" lists all laws by group, each opening its own window.
++- *Laws* (designer, 2026-12-28: every law window follows the Interaction Principles): the matrix below, and **one window for each law** (designer, 2026-12-28; it replaces the one window for all laws). A cell of the matrix opens its law with these people chosen; the name of a row, every law in the menus and a debate open the same law. "Change laws", below the table (designer, 2026-12-30), lists all laws by group, each opening its own window.
+   - *Opened from Polity > Laws* (designer, 2026-12-29): a law that is there or not starts with the **opposite** of what the target groups have now, so that only Enact is left: Take away where all of them have it, else Grant (On / Off for a Duty). It follows the target groups until the player sets something; "Don't change" takes it back. Sizes, rates and prices start unchanged. The Veto window holds all kinds, so nothing is chosen at the start: a click on the name of a kind chooses its opposite (None where somebody has a strong or weak Veto, Weak where nobody has one). The windows with several separate choices (Council and Assemblies, nations, merging) also start unchanged.
+   - *Laws with a window*: every Right and every Duty; Veto (all kinds together); the Council and the Assemblies; taxes (both rates, one law); tariffs; subsidies; price limits; open border; central planning; ruling nations; the policy toward each nation; demands for autonomy; limits on moving between estates; merging equal estates.
+   - *Left*: the target groups (filters and map; not for a law of the whole Country), then the law. In a debate the Rights and Duties are listed by group under Measures, and each opens the same panel.
+@@ -455,10 +455,10 @@ A modal screen like Negotiation, opened from Polity > Questions, with a shortcut
+   - *Right*: every chosen law with its check. An impossible or vetoed law is red and blocks the button; a veto of one's own cells has the button **Force through veto**, which says how many people will resent it and how much; a foreign one may not be forced. A law that a weak Veto objects to and a body debates is not blocked: the line names the Veto and the two thirds it takes. "Keep these and choose for other people" sets the same law for another group in the same bunch.
+   - *Lists* (designer, 2026-12-28): Skilled work for the state names its goods and Corvee its labour pools, each by ticks under the slider with one (Un)select all, as Freedom from tariffs and Access to skilled trades do.
+   - *Requisition* (designer, 2026-12-28) has **a slider for each good**, and one for all goods that sets every one of them. Each line shows what other laws take already, what this law takes, both together (requisitions add up), what that brings a turn and what is in stock. The sliders are the law for exactly the chosen people; a good that is not touched stays as it is. A shortcut from Economy opens it with its good on top.
+-  - *Labour pools*: Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
++  - *Labour pools*: The Corvee window has a **Suzerain** choice (designer, 2026-12-30): an estate that lives beside these people, or nobody, starting with the one in force; beneath stand how many people of that estate would earn and how many of these people would have no suzerain. Each pool shows the workers you can reach; beneath stand the income these people lose and the reminder that they buy their own food.
+   - *Names* (designer, 2026-12-28): the Duty is called **Corvee** on every screen, not "Forced labour", and **Requisition** keeps that name (not "Feeding the army"): goods taken by force for the Government's own purposes, of which feeding the army is one. There is one Requisition: the Duty, with its share for each good. The two tax rates stand in the matrix as two rows, **Tax (Market)** and **Tax (Wealth)**; they are still one law, made in one place.
+   - "Lay a Levy Duty" on the Levy tab opens the window of the levy. The map of the target groups takes clicks wherever it stands: a click chooses the Region.
+-  - *Duties passed on* (designer, 2026-12-28): under each Duty that holders of a local court can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of holders of a court.
++  - *Duties passed on* (designer, 2026-12-28): under each Duty that suzerains can pass on stands how much of it others may have to do in their place, with the sum behind it. The mobilization window says how many men go in the place of their suzerains.
+   - *Say in government* (designer, 2026-12-28): the Council seat stands first, the Assembly seat below it, each with ticks for its domains and the choice whether its decisions are consultative or obligatory. "Council and Assemblies" founds and closes the Council and, by Region, the Assemblies (Regions with a claim are marked). **Veto** opens every kind of Veto in one window, one entry per domain with Strong / Weak / None (designer, 2026-12-28; it does not unfold). The matrix has one Veto row, whose button and cells open that window.
+   - *Decisions* (2026-12-28): what a vote decided and takes effect when the turn ends stands under Polity, Questions, Debates and in Polity, Council, with the button **Overrule** and what that costs.
+   - All of this is listed under **Rights** (designer, 2026-12-28), in the matrix, the list and debates. Founding holds for the Country, whatever the target groups.
+diff --git a/kb/war__kb.md b/kb/war__kb.md
+index b94e944..7615bc1 100644
+--- a/kb/war__kb.md
++++ b/kb/war__kb.md
+@@ -120,7 +120,7 @@ Mobilize(scope ∈ cell | Region | Empire,     // standing commitment on Army la
+ ```
+ - **Share of the levy (2026-12-27, designer)**: the player picks any number of Regions and sets for each what part of its levy is called up. The part is taken evenly from the covered cells, to the man over the whole Region, of what the cell can still send at that moment. Cold Weapons limit the men after the share: half of a levy may be armed in full where the whole could not. Each Region is an order of its own.
+ - **Never more than the levy (2026-12-27, designer)**: a cell's men already under arms count toward its obligation, so all orders together call up at most 100% of the levy. The obligation is measured on the cell's trained men, those at work and those serving. If it falls below the number serving, nobody is sent home by that alone; no more are called.
+-- **In a lord's place (2026-12-28, designer)**: holders of a local court send others of their Region instead of their own men, one for one, up to the others' Corvée × Levy Duty of their trained men (`internal_politics__kb.md`, Duties passed on). They serve in their own pools, and count toward the levy of the one they stand for.
++- **In a lord's place (2026-12-28, designer)**: suzerains send their serfs (Corvée pairs, 2026-12-30) instead of their own men, one for one, up to the others' Corvée × Levy Duty of their trained men (`internal_politics__kb.md`, Duties passed on). They serve in their own pools, and count toward the levy of the one they stand for.
+ - **Forced labour comes off the levy (2026-12-29, designer)**: where a cell owes Corvée, its trained men are counted for the levy without that share: at a Corvée of 20% the levy is taken from 80% of them. The law's share counts, whatever pools of work it names. The limit of men sent in a lord's place is measured on the same reduced number.
+ - **Only willing (2026-12-29, designer)**: a mobilization may be limited to those who go along with it. Left out are Regions where holders of a Veto over Military would refuse the call, and in the other Regions the cells that withhold their Duties or are in revolt. The holders keep their Veto: if they change their mind before the turn ends, their Region is left out.
+ - **A refusal keeps only its own Region out (2026-12-29, designer)**: whatever the scope of a mobilization, every Region it covers is called up except those where a Veto over Military, strong or weak, is enforced (`internal_politics__kb.md`, Council seats, Vetoes and assemblies). The Government is told which were left out and by whom.
+diff --git a/spec/economics__spec.md b/spec/economics__spec.md
+index d5929d6..9087165 100644
+--- a/spec/economics__spec.md
++++ b/spec/economics__spec.md
+@@ -318,8 +318,8 @@ estateTariff(p) = rate set by the cell holding Local Jurisdiction over p (polity
+ - **State tariffs are pair rates (code 2026-12-20)**: `trade.js` `rateOn(country, other, good, role)` asks `derive.diplomacy.tariffRate` (the dial plus live Impose Tariff acts on imports, less Tariff Exemptions) and falls back to the dial; the throughput cap in `step.js`, `collectTariffs` and `borderOpenness` use it, `borderFlows` carry `good`, and a Trade Agreement's access lowers the border flow friction (`tradeAccess`).
+ - **Laws in step 3 (code 2026-12-28)**: `economics/laws.js`. `openLaws` sets `scratch.law: Map<cell, {barred, shut, load, lords, state}>` (null when no Country has such a law, and then every hook is a no-op). Order: `production` (`poolLabour` = 0 in a closed pool) → `landSplit` → `forcedWork` → `stateWork` → … → `publicWorks` at the end, after the warehouses are closed.
+   - Foreign trade: `exportable(country, good)` = 1 − the barred cells' part of the Country's output; scales the surplus of flows between zones of two owners. `homePrices` / `sellPrice`: barred cells sell at min(price, price with the exports still at home). `splitImports`: barred buyers share stock − foreign goods; unmet reason `foreign`.
+-  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod` with `share` = the sum of `taken(load, pool)` (`polity/standIn.js`), so the cell is not paid for them; the zone's stock keeps them. With `lords` the holders get the `corvee` part in their `prod`, by population; `works`, `lent` and `road` are paid to nobody. `stateWork`: only the named goods, at the share left after `passedState`, `stock.take` from the cell's zone.
+-  - `publicWorks` (workers = `works`, and `corvee` where there is no court; `road` and `lent` count for roads only): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
++  - `forcedWork`: for the goods made in the named pools, `prod[k][good] −= share × prod` with `share` = the sum of `taken(load, pool)` (`polity/standIn.js`), so the cell is not paid for them; the zone's stock keeps them. With `lords` (`suzerainsOf`) the suzerains get the `corvee` part in their `prod`, by population; `works`, `lent` and `road` are paid to nobody. `stateWork`: only the named goods, at the share left after `passedState`, `stock.take` from the cell's zone.
++  - `publicWorks` (workers = `works`, and `corvee` where there is no suzerain; `road` and `lent` count for roads only): `tradeInfra` += `law.corvee.road` × workers / people of the Region; `warehouse.private` += `law.corvee.depot` × workers / provinces; a third of the workers go to a ruined fortress (`edge.repair`, restored at `law.corvee.fort`).
+   - `collectTariffs`: a cell with the good in `freedGoods` pays no import part; the part is not collected from the others.
+   - `lastTrade.duty: Record<cell, {state?, court?, works? (workers), unpaid? (worth they were not paid for), host?}>` = what each Duty took last turn (UI only).
+ - Applied to the flow in `pricePass` when implemented (the gap test `pre(hi) > pre(lo) × (1 + friction)` becomes `(1 + friction + tariffs)`); revenue to the holder cell / the Ledger (State tariffs are a Ledger inflow). `derive.economics.tariffAsymmetry` (readout for Diplomacy) depends on it. State tariffs will also lower `borderOpenness` (Trade-Zone Network).
+diff --git a/spec/internal_politics__spec.md b/spec/internal_politics__spec.md
+index 0506d57..4b88f14 100644
+--- a/spec/internal_politics__spec.md
++++ b/spec/internal_politics__spec.md
+@@ -176,19 +176,28 @@ stepMobility: total × law.marriage.mobility without MarriageAutonomy
+ ```
+ - `courtReach` multiplies the result because involuntary compliance is close to 1 wherever Control is ample: a weaker grant would change nothing there. The same holds for `controlReach`: a marriage ban shows only where Control is thin.
+ - `LoyaltyOath` is `valueType: 'bool'` (2026-12-28), `dutySize` 1 or 0. `upgradeLaw`, `upgradeAct` and `upgradeRules` (polity/say.js) turn an older number above 0 into true, 0 into false. `checklistDistance` counts absent and false as equal.
+-- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`; Requisition, of all goods) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
++- Lists: `entry.goods` (TariffExemption; `freedGoods` = null | 'all' | Set), `entry.value` = array of open pools (SkilledLabourPermissions; `closedPools` = null | Set), `entry.goods` (SkilledLabourDuty, of `skilledGoods`; Requisition, of all goods) and `entry.pools` (Corvee, of `workPools` = Agriculture + `skilledPools`), both read by `dutyList(ctx, key, id)` = null (all) | Set. `entry.suzerain`: Corvée pairs. `listFault` checks them in `reformRightsDuties`, `rightSize` measures them in `lawImpact`, `checklistDistance` compares them. `skilledPools` = every pool but Agriculture and the army pools.
+ - Veto domains (proposed): TariffExemption `taxLaw`; MarriageAutonomy, LegalImmunity, Corvee, RoadWork, Hospitality, LoyaltyOath `administration`.
+ 
++### Corvée pairs (designer, 2026-12-30)
++Code: `src/modules/polity/standIn.js`, `pairSerfs` in `say.js` (older laws, through `upgradeLaw`), `corveeGain` in `remaining.js`. Tests: `tests/stand_in.test.js`.
++```js
++law.duties.Corvee[i].suzerain: estate id | null      // written by applyLawEntries; an act without it keeps standingSuzerain(ctx, country, scope)
++lordsOf(ctx, key, suzerain): living cells of that estate in key's Region, own Nation only if any; [] for a cell of that estate
++suzerainsOf(ctx, serfKey) / serfsOf(ctx, suzerainKey): [cell key]      // the lookup for other modules
++bonds(region) = {lords: Set, pairs: [{lords: [key], serfs: Map<key, size of Corvee>, hands: serfs without serfs of their own}]} | null
++lawImpact: felt = (requisitionChange × salesValue − corveeGain) / (salesValue + wealth)      // corveeGain = change in the worth of the suzerain's share of the serfs' sales
++```
++
+ ### Duties passed on (designer, 2026-12-28)
+ Code: `src/modules/polity/standIn.js`; used by `economics/laws.js`, `economics/step.js` (`requisition`), `war/mobilization.js`. Tests: `tests/stand_in.test.js`.
+ ```js
+-bonds(region) = {lords: holders of LocalJurisdiction, serfs: Map<non-holder, size of Corvee>} | null
+ passOn(owed, room): moved = min(Σ owed, Σ room) -> {kept = 1 − moved/Σ owed, used = moved/Σ room, moved}
+ passAmounts(region, keys, owes, has): room(serf) = min(Corvee × owes, has − owes) -> Map<cell, new amount> | null      // requisition (goods), skilled work (worth)
+ regionLoads(region): Map<cell, {corvee, works, lent, pools, road}>      // works / lent = part of the serf's forced labour used for the lord's Corvee / RoadWork; limit min(Corvee size × delivered Duty, corvee left)
+ taken(load, pool) -> {corvee, works, lent, road}      // sum ≤ 1; road takes what forced labour leaves
+ ```
+-- `once` keeps both per Region within a `still` pass. `workTaken` needs the loads only for a holder.
++- `once` keeps both per Region within a `still` pass. `workTaken` needs the loads only for a suzerain. A suzerain of several pairs passes on pair by pair, what is left goes to the next.
+ 
+ ### Estate Mobility (bottom-up, gradual, individual/family-scale)
+ Code: `mobility.js`; Government action `setMobilityGap`
+diff --git a/spec/ui__spec.md b/spec/ui__spec.md
+index fb04522..97973de 100644
+--- a/spec/ui__spec.md
++++ b/spec/ui__spec.md
+@@ -255,7 +255,7 @@ ledgerBook({country}) -> {ledger, reserve, sink, last: {estimate, start, end, in
+ - **Polity — Orders for goods (2026-12-27, `ui/views/orders.js`; query `orderSheet({country, good, qty, from})` in `client/readoutsLedger.js`)** -> {stock, obliged, incoming, ledger, recorded, quote: {available, price, bought, cost}, regions: [{id, available, price}], cells: [{key, available}]}; the running ones are `ledgerBook.orders`. The form lives in `app.ui.goodsOrder`; it submits `placePurchaseOrder` and `cancelPurchaseOrder` (class dial).
+ - **Polity — lists of sized Duties (2026-12-28; `ui/lawPanel.js` `LISTS`; not Requisition, see the law windows)**: `field` = where the list goes (`goods` | `pools`), values `state.<good>` / `pool.<pool>` = false for what is left out; all ticked = no list, none ticked = value 0. `lawFacts` gives `stateGoods [{id, worth, on}]`, `labourPools [{id, workers, worth, on}]`, `sales`; `rules` gives `labourPools`, `skilledGoods`. `editOf` takes both to reopen a law.
+ - **Polity — tax rows (2026-12-28)**: `whoCard`: a click on the map toggles the tick of the Region. The `laws` query gives `parts {market, wealth}` (`{value, mixed, overridden, cells}` each) on the columns of Taxation; the matrix draws a row per part.
+-- **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `courtHolders`, `underCourts` (people) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
++- **Polity — duties passed on (2026-12-28; `ui/lawPanel.js` `passedOn`)**: from `lawFacts` `suzerains`, `serfs` (people), `suzerain` (in force) and `pairs` {estate: {lords, served}} (2026-12-30; the choice is the value `LORD` = 'lord.Corvee', `NOBODY`) and the size of forced labour now or in the draft. `mobilization` lines give `standIns`.
+ - **Polity — a say in government (2026-12-28; `ui/sayPanel.js`, `client/lawBook.js` `sayFacts`)**: `seatTicks` (values `dom.<seat>.<domain>` = false), `bind.<seat>` = true for obligatory decisions, `decisionsDue` (client/debateScreen.js; button Overrule in views/polity.js), `assemblyEntry` / `assemblyActs`, the panel `rights:Assembly` (`asm.empire`, `asm.region:<id>` = 'on' | 'off'). `checkLaws` returns also `overridden`, `others` (who else holds a Veto) and `assembly {assemblies, turns, share, need, weak, passes, against, bound}`. The matrix has one Veto row, `#veto-row`, which opens `rights:Veto` (values 'strong' | 'weak' | 'remove').
+ - **Polity — Council (2026-12-29; `ui/views/council.js`, `client/councilScreen.js`; test `tests/council_screen.test.js`)**: `councilScreen(client, country)` -> `{empire: {exists, seats, rows}, region: {exists: [Region], seats, rows}}`; row `{key, need, law, petition, state: 'debate' | 'passed' | 'decided' | 'lapsed' | 'waiting', why, share, needed, vote, scope: {kind, regions}, groups: [{nation, estate, population, regions, yes, no}]}`. Subtab in `ui.tab.Council`. Details: `councilMap(app)` (dock.js shows it above the card of a selection while `councilShown(ui)`); regions from `sayFacts` (`council` = people there with a Council seat); a click calls `openLaw('rights:Assembly', {values: turnedBody(facts, 'Council' | 'Assembly', region)})`. Messages of kind `Council` | `Assembly` carry `tab: 'Council'`, `sub`.
+ - **Law debates**: `debateScreen` returns `law`, `open`; each law forms a group of its own in `debateGroups`.
+@@ -274,7 +274,7 @@ lawEffect(base.cells, end.cells) -> {rows: per Estate, total: {people, burden, o
+ - **Polity — Estates, Debug Mode**: `ui/views/debugGrievance.js`, query `grievanceLevel({country, nation?, estate?, region?, need})`, `EngineClient.debugSetGrievance(scope, need, value)` (`client/debugGrievance.js`).
+ - **Apparatus**: C/C/O stacked bars (effective supply from `slate`, with the produced value of `govCard.cco` beside it) with Control bonus, martial-law cost and propaganda draw; Control and Observation dial tables; propaganda table with start/lift drafts; **the Question slate and debates card (2026-11-21, handling/scope/concession 2026-11-22; not re-read in `src/ui/views/apparatus.js`)**, below; **the Emergency Powers card (2026-11-29, read in code)**, below. Audits and border policy absent.
+ - **Target groups in Apparatus (2026-12-29)**: `openDraft` puts `whoCard` (`ui/views/measures.js`) on top of `setControlAllocation`, `setObservationAllocation` and `propaganda` (`AIMED` in `ui/app.js`) unless the caller gives a scope; ticks start from the Scope filter, or from `preset.target`. `preset.edit` = index of the dial entry to replace (`forms.js`). Names: `targetLabel(target, cells)` in `client/measureEdit.js`. `whoCard` has a fourth list, **Cells** (`pick.cell`), showing the cells the other ticks leave; `targetScope` makes a `cell` scope of one, else a `group`. For these three orders `standing()` adds `by: {nation?, estate?, region?}` to a group of ticks, and `covers` / `cellsCovered` (`kernel/scope.js`) then match by the filter instead of the list.
+-- **Estates, tax income (2026-12-29)**: `estates` rows carry `tax: {paid, market, wealth} | null` from `economy.lastIncome` (collected, the two parts pro rata to what the law asks).
++- **Estates, tax income (2026-12-29)**: `estates` rows carry `tax: {paid, market, wealth, lost, weak, refused, cash} | null` (`lost` = due − paid, split by reason; 2026-12-30) from `economy.lastIncome` (collected, the two parts pro rata to what the law asks).
+ - **Apparatus — Question slate and debates card** (kb `administration__kb.md` Question Active Slate, Assembly Queue; query `slate(country)` from `client/readoutsAdmin.js`):
+ ```js
+ slate(country) = derive.administration.slate(country) + {heldShare, controlSupply, coordinationSupply, observationSupply, extensions: [{id, questionKey, turns}], colonization: [{id, incentive}], emergency}
+diff --git a/src/client/lawBook.js b/src/client/lawBook.js
+index 32d2719..a32ea10 100644
+--- a/src/client/lawBook.js
++++ b/src/client/lawBook.js
+@@ -1,10 +1,11 @@
+ // client/lawBook.js — what the law window reads (ui__kb, Laws): the numbers beside each Right and Duty, the facts of the laws on borders, estates and nations, the check of a bunch of laws, and their consequences next turn.
+ // Derived only: the consequences come from the real turn engine, played once with the laws and once without them.
+ import { parseCellKey } from '../kernel/ids.js'
+-import { resolveEntry } from '../kernel/scope.js'
++import { estateParts, resolveEntry } from '../kernel/scope.js'
+ import { scopeCtx } from '../modules/administration/module.js'
+ import { lawSubject } from '../modules/administration/assembly.js'
+ import { SEAT, claimsAssembly, hasAssembly, lawSize, seatBinding, seatDomains } from '../modules/polity/say.js'
++import { lordsOf, serfsOf, standingSuzerain, suzerainsOf } from '../modules/polity/standIn.js'
+ import { netPosition } from '../modules/polity/demotion.js'
+ import { convergenceCandidates } from '../modules/polity/convergence.js'
+ import { retinueScalar } from '../modules/war/internal.js'
+@@ -37,8 +38,9 @@ function lawFacts(ctx, country, keys, all, scope) {
+     takenGoods: ((own, rest) => goods.map(id => ({ id, share: rest.size ? mean(ctx, keys, k => rest.get(k)?.of(id) ?? 0) : 0, other: E.lastTrade ? sum(keys.map(k => (rest.get(k)?.of(id) ?? 0) * (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, made: E.lastTrade ? sum(keys.map(k => (E.lastTrade.cells?.[k]?.[id] ?? 0) * reach(k))) : null, left: E.lastTrade ? unused(id) : null, price: ctx.ruleset.goods[id].baseValue ?? 1, held: ctx.state.admin.governments[country]?.inventory?.[id] ?? 0, mine: shareOf(own, id) })))(...requisitionsOf(ctx, country, keys, scope)),
+     labourPools: (on => workPools(ctx.ruleset).map(id => ({ id, workers: sum(keys.map(k => freeWorkers(ctx, k, new Set([id])) * reach(k))), worth: E.lastTrade ? sum(keys.map(k => outOf(k, (g, pool) => pool === id) * reach(k))) : null, on: on(id) })))(listed('Corvee')),
+     lawKeys: Object.fromEntries(['law.immunity.control', 'law.marriage.control', 'law.marriage.mobility', 'law.oath.voluntary', 'law.oath.grievance', 'law.hosting.share'].map(k => [k, lawKey(ctx, k)])),
+-    ...(held => ({ courtHolders: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') === true)), underCourts: people(ctx, keys.filter(k => P.right(k, 'LocalJurisdiction') !== true && held.has(parseCellKey(k).region))) }))(new Set(Object.keys(C).filter(k => C[k].population > 0 && P.right(k, 'LocalJurisdiction') === true).map(k => parseCellKey(k).region))),
+-    neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))), courts: Object.keys(C).some(k => regions.has(parseCellKey(k).region) && P.right(k, 'LocalJurisdiction') === true),
++    suzerain: standingSuzerain(ctx, country, scope), pairs: Object.fromEntries([...new Set(ownCells(ctx, country).flatMap(k => estateParts(parseCellKey(k).estate)))].sort().map(e => { const lords = keys.map(k => lordsOf(ctx, k, e)); return [e, { lords: people(ctx, [...new Set(lords.flat())]), served: people(ctx, keys.filter((k, i) => lords[i].length)) }] })),
++    suzerains: people(ctx, keys.filter(k => serfsOf(ctx, k).length)), serfs: people(ctx, keys.filter(k => suzerainsOf(ctx, k).length && !serfsOf(ctx, k).length)),
++    neighbours: people(ctx, Object.keys(C).filter(k => !mine.has(k) && regions.has(parseCellKey(k).region))),
+     trades: pools.map(id => ({ id, workers: sum(keys.map(k => C[k].labour?.[id] ?? 0)), open: keys.length > 0 && shut.every(s => !s?.has(id)) })), tariffGoods: goods.map(id => ({ id, free: free.length > 0 && free.every(f => isFreed(f, id)) })) } }
+ 
+ /** The requisitions that stand for exactly `scope`, and what all the others add up to for each of the cells (Map cell -> shares): a new law for `scope` replaces the first and adds to the second. */
+diff --git a/src/client/lawWords.js b/src/client/lawWords.js
+index be80d2c..6070b5a 100644
+--- a/src/client/lawWords.js
++++ b/src/client/lawWords.js
+@@ -34,8 +34,8 @@ export const DUTY = {
+   Requisition: { name: 'Requisition', doc: 'The Government takes this share of the goods you choose by force, in war and in peace. They go into your stock, and you use them as you like: for your armies, for grants or for sale. Requisitions of several laws add up.' },
+   Demotion: { name: 'Demotion for debt', doc: 'Those who owe more than they own sink to a lower estate. You gain some Control, they resent it for long.' },
+   SkilledLabourDuty: { name: 'Skilled work for the state', doc: 'This share of the goods you choose goes from their workshops into your stock, unpaid, before anything is sold.' },
+-  Corvee: { name: 'Corvee', doc: 'This share of the labour pools you choose works unpaid: on roads, depots and ruined fortresses, or for whoever holds the local court there.' },
+-  RoadWork: { name: 'Road building', doc: 'This share of all their work, except soldiers, builds roads in their region, unpaid. A local court does not change that.' },
++  Corvee: { name: 'Corvee', doc: 'This share of the labour pools you choose works unpaid: for the suzerain you name, or for the country, on roads, depots and ruined fortresses.' },
++  RoadWork: { name: 'Road building', doc: 'This share of all their work, except soldiers, builds roads in their region, unpaid. A suzerain does not change that.' },
+   Hospitality: { name: 'Housing officials and troops', doc: 'They feed your troops who stand in their region: up to 30% of what an army needs, at their own cost.' },
+   LoyaltyOath: { name: 'Oath of loyalty', doc: 'They obey more of their own will, but every disappointment grows larger.' },
+   Taxation: { name: 'Taxes', doc: 'Set under Taxes.' },
+@@ -54,3 +54,5 @@ export const POLICY = [
+   { v: 'language_policy', l: 'One official language', doc: 'They become like you faster, and their identity suffers a little.' },
+   { v: 'suppress', l: 'Suppress', doc: 'They become like you fastest, and their identity suffers much.' },
+ ]
++/** The value of the law window that holds the suzerain of a Corvee, and its choice for none. */
++export const LORD = 'lord.Corvee', NOBODY = 'none'
+diff --git a/src/client/measureEdit.js b/src/client/measureEdit.js
+index a120d86..1e65842 100644
+--- a/src/client/measureEdit.js
++++ b/src/client/measureEdit.js
+@@ -1,4 +1,5 @@
+ // client/measureEdit.js — from a choice of people to a scope, and from a measure in the debate package back to the panel or form it was made with, so that it can be changed there (ui__kb, Debate Screen). No DOM.
++import { LORD, NOBODY } from './lawWords.js'
+ import { estateParts } from '../kernel/scope.js'
+ import { DOMAINS } from '../modules/polity/say.js'
+ export const DIMS = ['nation', 'estate', 'region']
+@@ -62,6 +63,7 @@ const VALUES = {
+       if (e.goods && e.id === 'SkilledLabourDuty') for (const g of skilledGoods) values[`state.${g}`] = e.goods.includes(g)
+       else if (e.goods) for (const g of goods) values[`free.${g}`] = e.goods.includes(g)
+       if (e.pools) for (const x of labourPools) values[`pool.${x}`] = e.pools.includes(x)
++      if (e.id === 'Corvee' && e.suzerain !== undefined) values[LORD] = e.suzerain ?? NOBODY
+       if (e.binding) values[`bind.${e.id}`] = true
+       if (e.domains) for (const x of DOMAINS) if (!e.domains.includes(x)) values[`dom.${e.id}.${x}`] = false }
+     return { id, values } },
+diff --git a/src/client/readouts.js b/src/client/readouts.js
+index ef4069f..c20515f 100644
+--- a/src/client/readouts.js
++++ b/src/client/readouts.js
+@@ -82,7 +82,8 @@ function countryRows(ctx) {
+ export const readouts = {
+   /** Nation x Estate x Region matrix rows (the Estates tab and the Docked cell card read these). */
+   estates(client, ctx, { country }) {
+-    const taxOf = k => { const t = ctx.state.economy.lastIncome?.[k]?.tax, part = x => (t.due > 0 ? t[x] * t.paid / t.due : 0); return t ? { paid: t.paid, market: part('market'), wealth: part('wealth') } : null }      // collected last turn
++    const lost = t => { const weak = t.weak ?? 0, refused = t.refused ?? 0, all = Math.max(0, t.due - t.paid); return { lost: all, weak, refused, cash: Math.max(0, all - weak - refused) } }      // what the law asks and does not reach the Government, and why
++    const taxOf = k => { const t = ctx.state.economy.lastIncome?.[k]?.tax, part = x => (t.due > 0 ? t[x] * t.paid / t.due : 0); return t ? { paid: t.paid, market: part('market'), wealth: part('wealth'), ...lost(t) } : null }      // collected last turn
+     return cellsOf(ctx, country).map(c => ({ key: c.key, nation: c.nation, estate: c.estate, region: c.region, population: Math.round(c.population), wealth: Math.round(c.wealth), tax: taxOf(c.key), opinion: r2(ctx.derive.polity.opinionGov(c.key)),
+       prestige: r2(ctx.derive.polity.prestige(c.key)), weight: Math.round(ctx.derive.polity.weight(c.key)), awareness: r2(ctx.derive.polity.awareness(c.key)), satisfaction: c.satisfaction ?? {}, grievance: c.grievance ?? {},
+       compliance: ctx.derive.polity.compliance(c.key), rung: ctx.derive.polity.cellRung(c.key), pref: Object.fromEntries(PORTRAIT_AXES.map(a => [a, r2(effectivePref(c, a))])), flags: c.flags ?? {} })) },
+diff --git a/src/client/readoutsMobilization.js b/src/client/readoutsMobilization.js
+index b5906d5..a87d4fb 100644
+--- a/src/client/readoutsMobilization.js
++++ b/src/client/readoutsMobilization.js
+@@ -8,7 +8,7 @@ import { unitKind } from '../modules/war/kinds.js'
+ const sum = a => a.reduce((s, x) => s + x, 0), r2 = x => Math.round(x * 100) / 100
+ 
+ export const mobilizationReadouts = {
+-  /** `levies` = [{scope, share}]. Per line: `owed` men still to come from the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `standIns` of them sent in the place of holders of local courts, `why` when none is; then the total against a treaty limit.
++  /** `levies` = [{scope, share}]. Per line: `owed` men still to come from the full levy, `asked` at the share, `men` really raised (Cold Weapons limit them), `standIns` of them sent in the place of their suzerains, `why` when none is; then the total against a treaty limit.
+    *  `willing` = count only the cells that answer the call; each line then also has `refusedBy` (cells whose Veto over Military stops it) and `deaf` (cells left out). */
+   mobilization(client, ctx, { country, levies, willing = false }) {
+     const W = ctx.state.war, level = ctx.derive.economics.priceLevel(), price = g => (ctx.ruleset.goods[g]?.baseValue ?? 1) * level, perMan = ctx.T('war.field.goodsPerMan'), serving = underArms(ctx), subs = standIns(ctx)
+diff --git a/src/modules/economics/laws.js b/src/modules/economics/laws.js
+index 2204e14..2f4fc36 100644
+--- a/src/modules/economics/laws.js
++++ b/src/modules/economics/laws.js
+@@ -4,7 +4,7 @@ import { parseCellKey } from '../../kernel/ids.js'
+ import * as D from './derive.js'
+ import { noteStock } from '../../kernel/books.js'
+ import { fortsOf } from '../war/forts.js'
+-import { bonds, passAmounts, regionLoads, taken } from '../polity/standIn.js'
++import { bonds, passAmounts, regionLoads, suzerainsOf, taken } from '../polity/standIn.js'
+ import { closedPools, dutyDelivered, dutyList, poolOfGood, skilledGoods, workPools, workersOf, lawKey } from '../polity/lawEffects.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ const cells = ctx => ctx.state.polity.cells, ownerOf = (ctx, k) => ctx.derive.worldmap.regionOwner(parseCellKey(k).region)
+@@ -17,7 +17,7 @@ export function openLaws(ctx) {
+   const law = new Map(), P = ctx.derive.polity, loads = new Map(), loadOf = k => { const { region } = parseCellKey(k); let m = loads.get(region); if (!m) loads.set(region, m = regionLoads(ctx, region)); return m.get(k) ?? null }
+   for (const k of Object.keys(cells(ctx))) { if (!some.has(ownerOf(ctx, k))) continue
+     const x = { barred: P.right(k, 'ForeignTradeAccess') === false, shut: closedPools(ctx, k), load: loadOf(k), lords: [], state: dutyDelivered(ctx, k, 'SkilledLabourDuty') }
+-    if (x.load?.corvee > 0) x.lords = D.regionCells(ctx, parseCellKey(k).region).filter(o => o !== k && cells(ctx)[o].population > 0 && P.right(o, 'LocalJurisdiction') === true)
++    if (x.load?.corvee > 0) x.lords = suzerainsOf(ctx, k)
+     if (x.barred || x.shut || x.load || x.state) law.set(k, x) }
+   if (law.size) ctx.scratch.law = law
+   if ([...law.values()].some(x => x.barred)) ctx.scratch.abroad = { out: {}, in: {}, share: {}, home: null } }
+@@ -34,13 +34,13 @@ export function stateWork(ctx) {
+       made[good] -= got; (g.inventory ??= {})[good] = (g.inventory[good] ?? 0) + got; noteStock(g, good, got); worth += got * goods[good].baseValue }
+     const rec = ctx.scratch.income?.[k]; if (rec) rec.requisition += worth
+     note(ctx, k, 'state', worth) } }
+-/** The shares after the holders of local courts have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */
++/** The shares after the suzerains have passed their skilled work on (by worth at base value): Map(cell key -> share) of the cells that change. */
+ function passedState(ctx, skilled) {
+   const out = new Map(), by = new Map(); for (const [k, x] of ctx.scratch.law ?? []) if (x.state > 0) { const { region } = parseCellKey(k); if (bonds(ctx, region)) by.set(region, [...(by.get(region) ?? []), k]) }
+   for (const [region, keys] of by) { const worth = Object.fromEntries(keys.map(k => { const asked = dutyList(ctx, k, 'SkilledLabourDuty'), made = ctx.scratch.prod[k] ?? {}; return [k, sum(skilled.filter(g => !asked || asked.has(g)).map(g => (made[g] ?? 0) * ctx.ruleset.goods[g].baseValue))] }))
+     for (const [k, q] of passAmounts(ctx, region, keys, k => worth[k] * ctx.scratch.law.get(k).state, k => worth[k]) ?? []) out.set(k, q / worth[k]) }
+   return out }
+-/** What forced hands made is sold like the rest, so no good runs short because of them, but its makers earn nothing: it is the court holders' (by population); without a court, and for work done in a lord's place or on the roads, it only pays for the public works. */
++/** What forced hands made is sold like the rest, so no good runs short because of them, but its makers earn nothing: it is their suzerains' (by population); without a suzerain, and for work done in a lord's place or on the roads, it only pays for the public works. */
+ export function forcedWork(ctx) {
+   for (const [k, x] of ctx.scratch.law ?? []) { const made = ctx.scratch.prod[k]; if (!x.load || !made) continue
+     const { lords } = x, people = sum(lords.map(l => cells(ctx)[l].population)); let court = 0, unpaid = 0
+@@ -48,7 +48,7 @@ export function forcedWork(ctx) {
+       made[good] = Math.max(0, q - own - rest); court += own * ctx.ruleset.goods[good].baseValue; unpaid += rest * ctx.ruleset.goods[good].baseValue
+       if (own > 0) for (const l of lords) { const theirs = (ctx.scratch.prod[l] ??= {}); theirs[good] = (theirs[good] ?? 0) + own * cells(ctx)[l].population / people } }
+     note(ctx, k, 'court', court); note(ctx, k, 'unpaid', unpaid) } }
+-/** End of step 3: forced labour that serves no court restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots; road building builds only roads. */
++/** End of step 3: forced labour that serves no suzerain restores ruined fortresses of the Region (a third, while there are any) and builds roads and depots; road building builds only roads. */
+ export function publicWorks(ctx) {
+   const by = new Map(), roads = new Map(), W = ctx.derive.worldmap, E = ctx.state.economy, pools = workPools(ctx.ruleset)
+   for (const [k, x] of ctx.scratch.law ?? []) { if (!x.load) continue
+diff --git a/src/modules/polity/convergence.js b/src/modules/polity/convergence.js
+index 1a64ce9..dc112ed 100644
+--- a/src/modules/polity/convergence.js
++++ b/src/modules/polity/convergence.js
+@@ -7,6 +7,7 @@ import { mergedEstateLabel, estateParts } from '../../kernel/scope.js'
+ import { cellKey, parseCellKey } from '../../kernel/ids.js'
+ import { once } from '../../kernel/still.js'
+ import { dutyList, freedGoods } from './lawEffects.js'
++import { suzerainsOf } from './standIn.js'
+ import { cellsOf, cellsOfNationRegion, RECORDS, EXTENSIVE } from './cellstate.js'
+ 
+ const diffValue = (a, b) => {                                                       // per-entry distance in [0,1]
+@@ -25,6 +26,7 @@ export function checklistDistance(ctx, keyA, keyB, enough = Infinity) {      //
+   if (ctx.ruleset.rights?.TariffExemption && freed(keyA) !== freed(keyB)) d += 1
+   const named = (k, id) => { const l = dutyList(ctx, k, id); return l && [...l].sort().join() }
+   for (const id of ['SkilledLabourDuty', 'Corvee']) if (ctx.ruleset.duties?.[id] && named(keyA, id) !== named(keyB, id)) d += 1
++  const lord = k => suzerainsOf(ctx, k).join(); if (ctx.ruleset.duties?.Corvee && lord(keyA) !== lord(keyB)) d += 1      // serfs of different suzerains stay apart
+   return d }
+ /** Derived candidate pairs (never stored): same Nation + Region, distinct cells, distance <= eps. */
+ export const convergenceCandidates = ctx => once(ctx, 'polity.converging', () => candidates(ctx))      // while the cells choose their acts: once for all of them
+diff --git a/src/modules/polity/lawEffects.js b/src/modules/polity/lawEffects.js
+index f5ad338..bfb266c 100644
+--- a/src/modules/polity/lawEffects.js
++++ b/src/modules/polity/lawEffects.js
+@@ -86,6 +86,7 @@ export function listFault(ruleset, e) {
+   const names = (l, all) => Array.isArray(l) && l.length > 0 && l.every(x => all.includes(x))
+   if (e.goods !== undefined && !(((e.kind === 'rights' && e.id === 'TariffExemption') || (e.kind === 'duties' && e.id === 'Requisition')) && names(e.goods, Object.keys(ruleset.goods ?? {}))) && !(e.kind === 'duties' && e.id === 'SkilledLabourDuty' && names(e.goods, skilledGoods(ruleset)))) return 'goods belong to the freedom from tariffs, to requisition or to skilled work for the state, and must be known goods, at least one'
+   if (e.pools !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && names(e.pools, workPools(ruleset)))) return 'pools belong to forced labour and must be known pools of work, at least one'
++  if (e.suzerain !== undefined && !(e.kind === 'duties' && e.id === 'Corvee' && (e.suzerain === null || typeof e.suzerain === 'string'))) return 'a suzerain belongs to forced labour and is an estate or nobody'
+   if (e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && !e.value.every(p => skilledPools(ruleset).includes(p))) return 'unknown skilled trade'
+   return null }
+ 
+diff --git a/src/modules/polity/remaining.js b/src/modules/polity/remaining.js
+index 502213f..05bf0f4 100644
+--- a/src/modules/polity/remaining.js
++++ b/src/modules/polity/remaining.js
+@@ -9,6 +9,8 @@ import { cellsCovered, covers, resolveState, resolveEntry } from '../../kernel/s
+ import { SEATS, SEAT, DOMAINS, lawSize, seatDomains, seatBinding, sayKey } from './say.js'
+ import { cellsOf, countryOfKey, effectivePref, prefMods } from './cellstate.js'
+ import { rightSize, listFault, requisitionWorth } from './lawEffects.js'
++import { lordsOf, standingSuzerain } from './standIn.js'
++import { regionCells } from '../economics/derive.js'
+ const clamp01 = x => Math.min(1, Math.max(0, x)), sum = a => a.reduce((s, x) => s + x, 0)
+ 
+ /** Start of polity step 5, before updateGrievance, so grievance/opinion see the new populations and preferences. */
+@@ -44,9 +46,11 @@ const loss = (before, after) => { const n = v => (Array.isArray(v) ? Object.valu
+ /** Set scoped Rights/Duties entries (most specific scope wins at read, but see `capVetoes`); value === null removes the entry for that scope. Shared by the reform action and rebel-peace concessions. */
+ export function applyLawEntries(ctx, country, entries) {
+   const law = (ctx.state.polity.law[country] ??= { rights: {}, duties: {} })
++  const standing = new Map(entries.filter(e => e.id === 'Corvee' && e.suzerain === undefined).map(e => [e, standingSuzerain(ctx, country, e.scope ?? { kind: 'empire' })]))      // read before anything changes
+   const set = new Set()                                                         // requisitions of one bundle for one scope stand side by side: one share per list of goods
+   for (const e of entries) { const scope = e.scope ?? { kind: 'empire' }, k = JSON.stringify(scope), beside = e.id === 'Requisition' && set.has(k), list = ((law[e.kind] ??= {})[e.id] ??= []).filter(x => beside || JSON.stringify(x.scope) !== k); if (e.id === 'Requisition') set.add(k)
+-    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
++    const suzerain = e.id === 'Corvee' ? e.suzerain === undefined ? standing.get(e) : e.suzerain : null
++    if (e.value !== null) list.push({ scope, value: e.value, declaredTurn: ctx.state.meta.turn, seq: ctx.state.meta.seq, ...(e.precedence ? { precedence: e.precedence } : {}), ...(e.domains ? { domains: [...e.domains] } : {}), ...(e.binding ? { binding: true } : {}), ...(e.goods ? { goods: [...e.goods] } : {}), ...(e.pools ? { pools: [...e.pools] } : {}), ...(e.id === 'Corvee' ? { suzerain } : {}) }); law[e.kind][e.id] = e.id.startsWith('Veto.') && e.value !== null ? capVetoes(list, scopeCtx(ctx, country)) : list } }
+ 
+ /** What a bundle of Rights/Duties entries does to one cell, as a Veto impact. Shared by the reform action and rebel-peace concessions. */
+ export function lawImpact(ctx, country, entries, key) {
+@@ -63,8 +67,16 @@ export function lawImpact(ctx, country, entries, key) {
+     if (e.kind === 'rights' && SEATS.includes(e.id)) {          // what a seat may speak on is part of it: all domains together weigh as much as the seat
+       const kind = e.id === SEAT.region ? 'region' : 'empire', had = cur === true ? seatDomains(ctx, key, kind) ?? [] : [], bound = cur === true && seatBinding(ctx, key, kind), binds = next === true && e.binding === true, has = next === true ? e.domains ?? DOMAINS : []
+       l += (had.filter(d => !has.includes(d)).length - has.filter(d => !had.includes(d)).length) / DOMAINS.length + (Number(bound) - Number(binds)) * sayKey(ctx, 'assembly.bindingWorth') } }
+-  const take = requisitionChange(ctx, country, entries, key), c = cellsOf(ctx)[key], felt = take * (c.salesValue ?? 0) / Math.max(1, (c.salesValue ?? 0) + (c.wealth ?? 0))      // a requisition weighs what it takes, like a tax
++  const take = requisitionChange(ctx, country, entries, key), c = cellsOf(ctx)[key], felt = (take * (c.salesValue ?? 0) - corveeGain(ctx, country, entries, key)) / Math.max(1, (c.salesValue ?? 0) + (c.wealth ?? 0))      // a requisition weighs what it takes, like a tax; serfs weigh what they bring their suzerain
+   return { cost: clamp01(Math.max(0, 0.3 * l) + Math.max(0, felt)), relief: clamp01(Math.max(0, -0.3 * l) + Math.max(0, -felt)) } }
++/** What the entries add to (or take from) the worth of the goods the serfs of a cell make for it in a turn. */
++function corveeGain(ctx, country, entries, key) {
++  const mine = entries.filter(e => e.kind === 'duties' && e.id === 'Corvee' && !e.whole); if (!mine.length) return 0
++  const at = e => JSON.stringify(e.scope ?? { kind: 'empire' }), list = ctx.state.polity.law[country]?.duties?.Corvee ?? [], set = new Set(mine.map(at)), sc = scopeCtx(ctx, country), C = cellsOf(ctx)
++  const next = [...list.filter(e => !set.has(at(e))), ...mine.filter(e => e.value !== null).map(e => ({ ...e, scope: e.scope ?? { kind: 'empire' }, suzerain: e.suzerain === undefined ? standingSuzerain(ctx, country, e.scope ?? { kind: 'empire' }) : e.suzerain, declaredTurn: ctx.state.meta.turn, seq: Infinity }))]
++  const worth = laws => sum(regionCells(ctx, parseCellKey(key).region).map(k => { const e = C[k].population > 0 && k !== key ? resolveEntry(laws, k, sc) : null; if (!e?.suzerain || !(e.value > 0)) return 0
++    const lords = lordsOf(ctx, k, e.suzerain); return lords.includes(key) ? e.value * rightSize(ctx.ruleset, 'Corvee', 1, e.pools) * (C[k].salesValue ?? 0) * ctx.derive.polity.compliance(k).involuntary * C[key].population / sum(lords.map(l => C[l].population)) : 0 }))
++  return worth(next) - worth(list) }
+ /** By how much the entries change the part of its goods (by worth, 0..1) a cell must hand over under the Requisition Duty. An entry marked `whole` carries the `worth` of all that will hold for the cell. */
+ export function requisitionChange(ctx, country, entries, key) {
+   const mine = entries.filter(e => e.kind === 'duties' && e.id === 'Requisition'); if (!mine.length) return 0
+@@ -77,7 +89,7 @@ export function lawChangeCost(ctx, key, from, to) {
+   for (const kind of ['rights', 'duties']) for (const id of new Set([...Object.keys(P[from]?.[kind] ?? {}), ...Object.keys(P[to]?.[kind] ?? {})]))
+     { if (id === 'Requisition') { entries.push({ kind, id, whole: true, value: 0, worth: requisitionWorth(ctx, key, P[to]?.[kind]?.[id], sc) }); continue }
+       const won = resolveEntry(P[to]?.[kind]?.[id] ?? [], key, sc)
+-      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}) }) }
++      entries.push({ kind, id, value: won?.value ?? (kind === 'rights' ? ctx.ruleset.rights?.[id]?.silentDefault : 0), ...(won?.domains ? { domains: won.domains } : {}), ...(won?.binding ? { binding: true } : {}), ...(won?.goods ? { goods: won.goods } : {}), ...(won?.pools ? { pools: won.pools } : {}), ...(id === 'Corvee' ? { whole: true } : {}) }) }
+   return lawImpact(ctx, from, entries, key).cost }
+ 
+ export function registerRemainingActions(reg) {
+diff --git a/src/modules/polity/say.js b/src/modules/polity/say.js
+index 4837bb0..990ac81 100644
+--- a/src/modules/polity/say.js
++++ b/src/modules/polity/say.js
+@@ -73,12 +73,19 @@ export function seatWishes(ctx) {
+ const sworn = v => (typeof v === 'number' ? v > 0 : v)
+ /** The Right `Council` of older data becomes the national seat, with an imperial assembly to sit in. Changes the law in place. */
+ export function upgradeLaw(law, armyGoods = null) {
+-  mergeRequisitions(law, armyGoods)
++  mergeRequisitions(law, armyGoods); pairSerfs(law)
+   for (const e of law?.duties?.LoyaltyOath ?? []) e.value = sworn(e.value)
+   const old = law?.rights?.Council; if (!old) return law
+   law.rights[SEAT.empire] ??= old; delete law.rights.Council
+   if (old.some(e => e.value === true)) (law.assemblies ??= {}).empire ??= { since: 0 }
+   return law }
++/** Corvee pairs (designer 2026-12-30): an older law on forced labour, without the field `suzerain`, gets the estate that earned from it: the holders of local courts. A law for the whole Country looks at the courts held in all of it first; where several estates hold courts, slaves
++ *  belong to the overlords and others to the nobility, then the clergy, then the rest. Without courts nobody: they go on working for the country. */
++function pairSerfs(law) {
++  const courts = (law?.rights?.LocalJurisdiction ?? []).filter(e => e.value === true).flatMap(e => (e.scope?.kind === 'group' ? [...new Set(e.scope.cells.map(k => { const c = parseCellKey(k); return `${c.estate}|${c.region}` }))].map(x => { const [estate, region] = x.split('|'); return { estate, region } }) : e.scope?.estate ? [{ estate: e.scope.estate, region: e.scope.region ?? null }] : []))
++  for (const e of law?.duties?.Corvee ?? []) { if (e.suzerain !== undefined) continue
++    const { estate, region } = e.scope ?? {}, rank = estate === 'slaves' ? ['overlords', 'nobility', 'clergy'] : ['nobility', 'clergy', 'overlords'], place = x => (rank.indexOf(x) + 1 || 9), fit = courts.filter(c => c.estate !== estate && (!c.region || !region || c.region === region)), wide = region ? [] : fit.filter(c => !c.region)
++    e.suzerain = (wide.length ? wide : fit).sort((a, b) => place(a.estate) - place(b.estate))[0]?.estate ?? null } }
+ /** One Requisition instead of two (designer 2026-12-28): the old list `requisitions` ({scope, target: {good}, amount}) becomes the Duty: for each scope one entry per share, with the goods it is asked of, so every good keeps its share.
+  *  A Duty without goods next to such a list is from a save in which it only fed armies at war: it keeps to the goods armies use (`armyGoods`). */
+ function mergeRequisitions(law, armyGoods) {
+diff --git a/src/modules/polity/standIn.js b/src/modules/polity/standIn.js
+index 1634222..5ec23d9 100644
+--- a/src/modules/polity/standIn.js
++++ b/src/modules/polity/standIn.js
+@@ -1,51 +1,76 @@
+-// polity/standIn.js — holders of a local court make others in their Region fulfil their Duties (internal_politics__kb, Duties passed on; designer, 2026-12-28).
+-// A holder passes a Duty on to cells of its Region that hold no court, owe forced labour (Corvee) and carry the same Duty, up to Corvee x that Duty of what they have.
+-// Goods and men come on top of the others' own Duty, never above all they have; work comes out of the forced labour they owe the court anyway.
+-// The Government gets the same amount; only who gives it changes. Without a court, forced labour or a common Duty nothing here does anything.
++// polity/standIn.js — Corvee pairs, a suzerain estate and its serfs (internal_politics__kb, Corvée pairs; designer, 2026-12-30), and the Duties suzerains make their serfs fulfil (Duties passed on; designer, 2026-12-28).
++// The law on forced labour names the estate it is owed to (`suzerain` on the entry; null = nobody, they work for the country). Lookup: `suzerainsOf(ctx, serf)`, `serfsOf(ctx, suzerain)`.
++// A suzerain passes a Duty on to those of its serfs that carry the same Duty, up to Corvee x that Duty of what they have.
++// Goods and men come on top of the others' own Duty, never above all they have; work comes out of the forced labour they owe the suzerain anyway.
++// The Government gets the same amount; only who gives it changes. Without a pair or a common Duty nothing here does anything.
+ import { parseCellKey } from '../../kernel/ids.js'
+ import { once } from '../../kernel/still.js'
++import { cellsCovered, estateParts, resolveEntry } from '../../kernel/scope.js'
++import { scopeCtx } from '../administration/module.js'
+ import { regionCells } from '../economics/derive.js'
+ import { dutyDelivered, dutySize, dutyList, workPools, workersOf } from './lawEffects.js'
+ const sum = a => a.reduce((s, x) => s + x, 0)
+ 
+-/** Who can pass Duties on in a Region, and to whom: {lords: [cell key], serfs: Map(cell key -> size of its forced labour)}, or null. */
++/** The living cells of the Region of `key` whom it owes forced labour under a law that names `suzerain`: that estate, those of its own Nation if there are any. A cell of that estate is nobody's serf. */
++export function lordsOf(ctx, key, suzerain) {
++  const me = parseCellKey(key), is = k => estateParts(parseCellKey(k).estate).includes(suzerain); if (!suzerain || is(key)) return []
++  const all = regionCells(ctx, me.region).filter(k => ctx.state.polity.cells[k].population > 0 && is(k)), kin = all.filter(k => parseCellKey(k).nation === me.nation); return kin.length ? kin : all }
++/** The pairs of a Region, or null: {pairs: [{lords: [cell key], serfs: Map(cell key -> size of its forced labour), hands: the serfs who can be made to fulfil a Duty}], lords: Set of all suzerains}. A serf stands in one pair, a lord may stand in several.
++ *  Who has serfs of his own is not made to fulfil the Duties of others: what is passed on goes one step only. */
+ export function bonds(ctx, region) {
+-  const country = ctx.derive.worldmap?.regionOwner?.(region); if (!ctx.state.polity?.law?.[country]?.duties?.Corvee?.length || !ctx.derive.polity?.right) return null
+-  return once(ctx, `bonds:${region}`, () => { const keys = regionCells(ctx, region).filter(k => ctx.state.polity.cells[k].population > 0), lords = keys.filter(k => ctx.derive.polity.right(k, 'LocalJurisdiction') === true)
+-    const serfs = new Map(keys.filter(k => !lords.includes(k)).map(k => [k, dutySize(ctx, k, 'Corvee')]).filter(([, c]) => c > 0)); return lords.length && serfs.size ? { lords, serfs } : false }) || null }
++  const country = ctx.derive.worldmap?.regionOwner?.(region), law = ctx.state.polity?.law?.[country]?.duties?.Corvee; if (!law?.some(e => e.suzerain) || !ctx.derive.polity?.duty) return null
++  return once(ctx, `bonds:${region}`, () => { const sc = scopeCtx(ctx, country), by = new Map()
++    for (const k of regionCells(ctx, region)) { if (!(ctx.state.polity.cells[k].population > 0)) continue
++      const size = dutySize(ctx, k, 'Corvee'), own = size > 0 ? lordsOf(ctx, k, resolveEntry(law, k, sc)?.suzerain) : []; if (!own.length) continue
++      const id = own.join(); if (!by.has(id)) by.set(id, { lords: own, serfs: new Map() }); by.get(id).serfs.set(k, size) }
++    if (!by.size) return false
++    const lords = new Set([...by.values()].flatMap(p => p.lords)); return { lords, pairs: [...by.values()].map(p => ({ ...p, hands: new Map([...p.serfs].filter(([k]) => !lords.has(k))) })) } }) || null }
++/** The cells a serf owes its forced labour to ([] = nobody, or the country). */
++export const suzerainsOf = (ctx, key) => bonds(ctx, parseCellKey(key).region)?.pairs.find(p => p.serfs.has(key))?.lords ?? []
++/** The cells that owe forced labour to `key`, all in its Region. */
++export const serfsOf = (ctx, key) => (bonds(ctx, parseCellKey(key).region)?.pairs ?? []).filter(p => p.lords.includes(key)).flatMap(p => [...p.serfs.keys()])
++/** The suzerain a new law for `scope` keeps when it does not name one: that of the law it replaces, else the one most of the people it covers have now. */
++export function standingSuzerain(ctx, country, scope) {
++  const law = ctx.state.polity.law[country]?.duties?.Corvee ?? [], at = JSON.stringify(scope), own = law.find(e => JSON.stringify(e.scope) === at); if (own) return own.suzerain ?? null
++  const sc = scopeCtx(ctx, country), n = {}; for (const k of cellsCovered(scope, sc)) { const s = resolveEntry(law, k, sc)?.suzerain; if (s) n[s] = (n[s] ?? 0) + ctx.state.polity.cells[k].population }
++  return Object.keys(n).sort((a, b) => n[b] - n[a] || (a < b ? -1 : 1))[0] ?? null }
+ /** Moves what the lords owe to the serfs, as far as these have room; everybody in proportion. `owed`, `room` = Map(cell key -> amount). Returns {kept: the part (0..1) the lords still give themselves, used: the part of the room that is taken, moved}. */
+ export function passOn(owed, room) {
+   const due = sum([...owed.values()]), free = sum([...room.values()]), moved = Math.min(due, free); return moved > 0 ? { kept: 1 - moved / due, used: moved / free, moved } : { kept: 1, used: 0, moved: 0 } }
+ /** The same for a Duty taken as amounts per cell (goods, worth, blame). `owes(key)` = what a cell owes itself, `has(key)` = all it could give. Returns Map(cell key -> new amount) of the cells that change, or null. */
+ export function passAmounts(ctx, region, keys, owes, has) {
+   const B = bonds(ctx, region); if (!B) return null
+-  const at = new Set(keys), owed = new Map(B.lords.filter(k => at.has(k)).map(k => [k, owes(k)]).filter(([, q]) => q > 0)); if (!owed.size) return null
+-  const room = new Map([...B.serfs].filter(([k]) => at.has(k)).map(([k, c]) => [k, Math.max(0, Math.min(c * owes(k), has(k) - owes(k)))]).filter(([, q]) => q > 0)), { kept, used, moved } = passOn(owed, room); if (!(moved > 0)) return null
+-  return new Map([...[...owed].map(([k, q]) => [k, q * kept]), ...[...room].map(([k, q]) => [k, owes(k) + q * used])]) }
++  const at = new Set(keys), left = new Map([...B.lords].filter(k => at.has(k)).map(k => [k, owes(k)]).filter(([, q]) => q > 0)), out = new Map()
++  for (const { lords, hands } of B.pairs) {
++    const owed = new Map(lords.filter(k => left.get(k) > 0).map(k => [k, left.get(k)])); if (!owed.size) continue
++    const room = new Map([...hands].filter(([k]) => at.has(k)).map(([k, c]) => [k, Math.max(0, Math.min(c * owes(k), has(k) - owes(k)))]).filter(([, q]) => q > 0)), { kept, used, moved } = passOn(owed, room); if (!(moved > 0)) continue
++    for (const [k, q] of owed) { left.set(k, q * kept); out.set(k, q * kept) }
++    for (const [k, q] of room) out.set(k, owes(k) + q * used) }
++  return out.size ? out : null }
+ 
+ // ---- Work: forced labour and road building
+-/** What is taken of a cell's work: {corvee: forced labour for itself or its court, works / lent: the part of its forced labour a lord uses for his own forced labour / his road building, pools: the pools forced labour names (null = all), road: its own road building}. */
++/** What is taken of a cell's work: {corvee: forced labour for its suzerain or the country, works / lent: the part of its forced labour a lord uses for his own forced labour / his road building, pools: the pools forced labour names (null = all), road: its own road building}. */
+ const ownLoad = (ctx, k) => ({ corvee: dutyDelivered(ctx, k, 'Corvee'), works: 0, lent: 0, pools: dutyList(ctx, k, 'Corvee'), road: dutyDelivered(ctx, k, 'RoadWork') })
+ /** The shares of one pool's work: never more than all of it, forced labour first. */
+ export function taken(L, pool) {
+   const named = !L.pools || L.pools.has(pool), corvee = named ? L.corvee : 0, works = named ? L.works : 0, lent = named ? L.lent : 0; return { corvee, works, lent, road: Math.min(L.road, Math.max(0, 1 - corvee - works - lent)) } }
+-/** The loads of all cells of a Region that owe forced labour or road building: Map(cell key -> load), after the lords have passed on theirs. The work a lord uses comes out of the forced labour his court would have, so nobody works more:
++/** The loads of all cells of a Region that owe forced labour or road building: Map(cell key -> load), after the lords have passed on theirs. The work a lord uses comes out of the forced labour he would have, so nobody works more:
+  *  the limit is forced labour x the Duty, and what the lord uses earns him nothing. */
+ export function regionLoads(ctx, region) {
+   return once(ctx, `loads:${region}`, () => {
+     const L = new Map(regionCells(ctx, region).map(k => [k, ownLoad(ctx, k)]).filter(([, l]) => l.corvee > 0 || l.road > 0)), B = L.size ? bonds(ctx, region) : null; if (!B) return L
+     const pools = workPools(ctx.ruleset), men = (k, f) => sum(pools.map(p => workersOf(ctx, k, p) * f(taken(L.get(k), p)))), named = new Map([...L].map(([k, l]) => [k, sum(pools.filter(p => !l.pools || l.pools.has(p)).map(p => workersOf(ctx, k, p)))]))
+-    const lords = B.lords.filter(k => L.has(k)), serfs = [...B.serfs].filter(([k]) => L.has(k)), size = new Map(serfs.map(([k]) => [k, { Corvee: L.get(k).corvee, RoadWork: L.get(k).road }]))
+-    for (const [id, own, used] of [['Corvee', 'corvee', 'works'], ['RoadWork', 'road', 'lent']]) {
+-      const part = ([k, c]) => Math.min(c * size.get(k)[id], L.get(k).corvee), most = new Map(serfs.map(x => [x[0], part(x)]))
+-      const pass = passOn(new Map(lords.map(k => [k, men(k, t => t[own])])), new Map(serfs.map(([k]) => [k, named.get(k) * most.get(k)]))); if (!(pass.moved > 0)) continue
+-      for (const k of lords) L.get(k)[own] *= pass.kept
+-      for (const [k] of serfs) { const q = most.get(k) * pass.used; L.get(k)[used] = q; L.get(k).corvee -= q } }
++    for (const pair of B.pairs) { const lords = pair.lords.filter(k => L.has(k)), serfs = [...pair.hands].filter(([k]) => L.has(k)), size = new Map(serfs.map(([k]) => [k, { Corvee: L.get(k).corvee, RoadWork: L.get(k).road }])); if (!lords.length || !serfs.length) continue
++      for (const [id, own, used] of [['Corvee', 'corvee', 'works'], ['RoadWork', 'road', 'lent']]) {
++        const part = ([k, c]) => Math.min(c * size.get(k)[id], L.get(k).corvee), most = new Map(serfs.map(x => [x[0], part(x)]))
++        const pass = passOn(new Map(lords.map(k => [k, men(k, t => t[own])])), new Map(serfs.map(([k]) => [k, named.get(k) * most.get(k)]))); if (!(pass.moved > 0)) continue
++        for (const k of lords) L.get(k)[own] *= pass.kept
++        for (const [k] of serfs) { const q = most.get(k) * pass.used; L.get(k)[used] = q; L.get(k).corvee -= q } } }
+     return L }) }
+ /** The part of a cell's work that forced labour and road building take, by Duty (0..1 of all its free workers). */
+ export function workTaken(ctx, key) {
+   const none = { Corvee: 0, RoadWork: 0 }; if (!(dutySize(ctx, key, 'Corvee') > 0) && !(dutySize(ctx, key, 'RoadWork') > 0)) return none
+-  // only holders of a court work less than they owe: what the others do in their place is part of their own forced labour
+-  const l = ctx.derive.polity.right(key, 'LocalJurisdiction') === true ? regionLoads(ctx, parseCellKey(key).region).get(key) : ownLoad(ctx, key); if (l && !l.pools && !(l.road > 0)) return { ...none, Corvee: l.corvee + l.works + l.lent }
++  // only suzerains work less than they owe: what the others do in their place is part of their own forced labour
++  const l = bonds(ctx, parseCellKey(key).region)?.lords.has(key) ? regionLoads(ctx, parseCellKey(key).region).get(key) : ownLoad(ctx, key); if (l && !l.pools && !(l.road > 0)) return { ...none, Corvee: l.corvee + l.works + l.lent }
+   const pools = workPools(ctx.ruleset), all = sum(pools.map(p => workersOf(ctx, key, p))); if (!l || !(all > 0)) return none
+   const part = f => sum(pools.map(p => workersOf(ctx, key, p) * f(taken(l, p)))) / all; return { Corvee: part(t => t.corvee + t.works + t.lent), RoadWork: part(t => t.road) } }
+diff --git a/src/modules/war/mobilization.js b/src/modules/war/mobilization.js
+index 037f0f8..a14106c 100644
+--- a/src/modules/war/mobilization.js
++++ b/src/modules/war/mobilization.js
+@@ -64,20 +64,20 @@ export const levyOwed = generation
+ /** `n` men (a whole number) over parts of a whole, to the largest remainders. */
+ function split(n, parts) { const all = sum(parts), out = parts.map(x => (all > 0 ? Math.floor(n * x / all) : 0)); let left = n - sum(out)
+   for (const i of parts.map((x, i) => i).filter(i => parts[i] > out[i]).sort((a, b) => (n * parts[b] / all - out[b]) - (n * parts[a] / all - out[a]))) { if (left <= 0) break; out[i]++; left-- } return out }
+-/** What the cells `keys` owe, [{key, pools, for?}]: holders of a local court send men of others in their Region in their place (`for` = the lord), as many as those have room for (polity/standIn.js): forced labour x Levy Duty of their
++/** What the cells `keys` owe, [{key, pools, for?}]: suzerains send men of their serfs in their place (`for` = the lord), as many as those have room for (polity/standIn.js): forced labour x Levy Duty of their
+  *  trained men, on top of their own levy. One man for one man, so the Region sends as many as before; the men come from the others' own Army pools, and are asked for even when the order names only the lord. */
+ export function levyCall(ctx, keys, serving = underArms(ctx), subs = standIns(ctx), willing = false) {
+   const out = keys.map(key => ({ key, pools: generation(ctx, key, serving, subs) })), at = new Map(out.map(o => [o.key, o])), menOf = o => sum(Object.values(o?.pools ?? {})), extra = []
+-  for (const region of new Set(keys.map(k => cells(ctx)[k].region))) { const B = bonds(ctx, region); if (!B) continue
++  for (const region of new Set(keys.map(k => cells(ctx)[k].region))) { for (const B of bonds(ctx, region)?.pairs ?? []) {
+     const lords = B.lords.filter(k => menOf(at.get(k)) > 0), due = sum(lords.map(k => menOf(at.get(k)))); if (!due) continue
+-    const serfs = [...B.serfs].filter(([k]) => !willing || answersCall(ctx, k)).map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
++    const serfs = [...B.hands].filter(([k]) => !willing || answersCall(ctx, k)).map(([key, corvee]) => { const c = cells(ctx)[key], own = at.get(key)?.pools ?? generation(ctx, key, serving, subs), pools = armyPools(ctx).filter(p => c.labour[p] > 0), free = pools.map(p => Math.max(0, Math.floor((c.labour[p] ?? 0) - (c.labourCommitted?.[p] ?? 0)) - (own[p] ?? 0)))
+       const duty = clamp01(Number(ctx.derive.polity.duty(key, 'Levy', TK(ctx, 'war.levy.default'))) || 0) * ctx.derive.polity.compliance(key).involuntary * (1 - (c.defiance?.duty ?? 0)), base = (sum(pools.map(p => Math.max(0, c.labour[p] - (c.labourCommitted?.[p] ?? 0)))) + (serving[key] ?? 0)) * levyPool(ctx, key)
+       return { key, pools, free, room: Math.max(0, Math.min(sum(free), Math.floor(base * corvee * duty) - (subs.by[key] ?? 0))) } }).filter(s => s.room > 0), moved = Math.min(due, sum(serfs.map(s => s.room))); if (!(moved > 0)) continue
+     const from = split(moved, serfs.map(s => s.room)), given = split(moved, lords.map(k => menOf(at.get(k)))), queue = serfs.flatMap((s, i) => { const men = split(from[i], s.free); return s.pools.map((pool, j) => ({ key: s.key, pool, n: men[j] })) }).filter(x => x.n > 0)
+     lords.forEach((lord, i) => { let need = given[i]; const o = at.get(lord), names = Object.keys(o.pools), left = split(menOf(o) - need, names.map(p => o.pools[p]))
+       o.pools = Object.fromEntries(names.map((p, j) => [p, left[j]]).filter(([, n]) => n > 0))
+       while (need > 0 && queue.length) { const q = queue[0], n = Math.min(need, q.n); let e = extra.find(x => x.key === q.key && x.for === lord); if (!e) extra.push(e = { key: q.key, pools: {}, for: lord })
+-        e.pools[q.pool] = (e.pools[q.pool] ?? 0) + n; need -= n; q.n -= n; if (!q.n) queue.shift() } }) }
++        e.pools[q.pool] = (e.pools[q.pool] ?? 0) + n; need -= n; q.n -= n; if (!q.n) queue.shift() } }) } }
+   return [...out, ...extra] }
+ /** Calls up `share` of what the cells owe, [{key, pools: {pool: men}}]: round(share x all men), spread evenly; the odd men go to the largest remainders, so many small cells do not each round down to nobody. */
+ export function calledUp(owed, share = 1) {
+diff --git a/src/ui/lawPanel.js b/src/ui/lawPanel.js
+index cd22f9b..2a78d3c 100644
+--- a/src/ui/lawPanel.js
++++ b/src/ui/lawPanel.js
+@@ -4,7 +4,7 @@ import { h } from './dom.js'
+ import { app } from './app.js'
+ import { slider } from './bundleForm.js'
+ import { entryFacts, ownRequisition } from '../client/lawBook.js'
+-import { lawWord } from '../client/lawWords.js'
++import { LORD, NOBODY, lawWord } from '../client/lawWords.js'
+ import { SEAT_IDS, seatTicks, seatDomainsOf, seatNow, VETO_HELP, assemblyEntry, assemblyActs } from './sayPanel.js'
+ 
+ const sum = a => a.reduce((s, x) => s + x, 0), num = x => (Math.abs(x) < 10 ? +x.toFixed(2) : Math.round(x)).toLocaleString('en'), pct = x => `${+(x * 100).toFixed(1)}%`
+@@ -26,19 +26,21 @@ const MEANS = {
+   SkilledLabourPermissions: F => `${num(F.trades.reduce((s, t) => s + t.workers, 0))} of them have a skilled trade.`,
+   SkilledLabourDuty: (F, v, has) => `${F.stateGoods.every(g => g.worth === null) ? 'What they make is known after the first turn.' : `At this size you get goods worth about ${num(sum(F.stateGoods.filter(has).map(g => g.worth)) * v)} a turn, and they lose that income.`}${F.took.state > 0 ? ` Last turn it was ${num(F.took.state)}.` : ''}`,
+   Corvee: (F, v, has) => { const on = F.labourPools.filter(has), lost = on.some(p => p.worth === null) ? null : sum(on.map(p => p.worth)) * v, part = F.sales > 0 && lost !== null ? lost / F.sales : null
+-    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${F.courts ? 'Where there is a local court, the court gets what they earn.' : 'Nobody there holds a local court, so they work on roads and depots.'}` },
++    return `You can reach about ${num(sum(on.map(p => p.workers)))} workers in these pools: about ${num(sum(on.map(p => p.workers)) * v)} of them would work unpaid, and they resent it. ${lost === null ? '' : `They lose about ${num(lost)} of income a turn${part === null ? '' : ` (${pct(Math.min(1, part))} of what they sell)`}. `}They still buy their own food, so those who run out of money go hungry. ${!F.lord ? 'They have no suzerain, so they work for the country: on roads, depots and ruined fortresses.' : `What they earn goes to the ${F.lord} of their own region, ${num(F.pairs[F.lord]?.lords ?? 0)} people, those of their own nation first.${F.pairs[F.lord]?.served < F.people ? ` ${num(F.people - (F.pairs[F.lord]?.served ?? 0))} of them have no ${F.lord} in their region and work for the country.` : ''}`}` },
+   RoadWork: (F, v) => { const men = sum(F.labourPools.map(p => p.workers)), known = F.labourPools.every(p => p.worth !== null), lost = known ? sum(F.labourPools.map(p => p.worth)) * v : null
+     return `You can reach about ${num(men)} workers: about ${num(men * v)} of them would build roads unpaid, and they resent it.${known ? ` They lose about ${num(lost)} of income a turn.` : ''} Corvee comes first: both together never take more than all their work.` },
+   Hospitality: (F, v) => `They carry up to ${pct(F.lawKeys['law.hosting.share'] * v * F.firm)} of the needs of an army in their region, if all people there owe the same.${F.took.host > 0 ? ` Last turn it cost them ${num(F.took.host)}.` : ' No army of yours was fed by them last turn.'}`,
+   LoyaltyOath: (F, v) => `${pct(F.willing)} of them obey willingly now. The oath ${v ? 'adds' : 'would add'} ${pct(F.lawKeys['law.oath.voluntary'])}, and ${v ? 'makes' : 'would make'} each new grievance ${pct(F.lawKeys['law.oath.grievance'])} larger.`,
+   TradeInfraConstruction: F => `${F.rich} of these ${F.groups} groups are rich enough to build.`,
+ }
+-/** Duties that holders of a local court pass on to others in their Region (polity/standIn.js), and what that means for the chosen people at forced labour `corvee` and size `v`. */
++/** Duties that suzerains pass on to their serfs (polity/standIn.js), and what that means for the chosen people at forced labour `corvee` and size `v`. */
+ const PASSED = { Levy: 'their trained men', SkilledLabourDuty: 'these goods', Requisition: 'what is asked of them', Corvee: 'their work in these pools', RoadWork: 'their work' }
+ function passedOn(id, F, v, corvee) {
+   if (!PASSED[id] || !(v > 0)) return []
+-  return [F.underCourts > 0 && corvee > 0 ? `Holders of a local court in their region who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
+-    F.courtHolders > 0 ? `Those with a local court pass this on to people of their region ${id === 'Corvee' ? 'who owe it too' : 'who owe both this and Corvee'}. You get as much as before, but from others.` : null] }
++  return [(id === 'Corvee' ? F.lord && F.pairs[F.lord]?.served > 0 : F.serfs > 0) && corvee > 0 ? `Their suzerains who owe the same can make them do it in their place, up to about ${pct(id === 'Corvee' || id === 'RoadWork' ? corvee * v : Math.min(corvee * v, 1 - v))} of ${PASSED[id]} (Corvee ${pct(corvee)} × ${pct(v)}). ${id === 'Corvee' || id === 'RoadWork' ? 'It is taken from the Corvee they do anyway.' : 'It comes on top of their own share.'}` : null,
++    F.suzerains > 0 ? `Those who are suzerains pass this on to their serfs ${id === 'Corvee' ? 'as far as their Corvee allows' : 'who owe it too'}. You get as much as before, but from others.` : null] }
++/** The suzerain in the window: the one the player chose, else the one in force; null = nobody. */
++const suzerainOf = (V, F) => (V[LORD] === undefined ? F.suzerain : V[LORD] === NOBODY ? null : V[LORD])
+ /** What a change of `up` does to their Prestige. */
+ const standing = (F, up) => (Math.abs(up) >= 0.005 ? h('span', { class: up > 0 ? 'deb-ok' : 'deb-lack' }, `Their Prestige ${up > 0 ? 'rises' : 'falls'} from ${num(F.prestige)} to ${num(F.prestige + up)}. ${up > 0 ? 'They welcome it, and count for more against the others.' : 'They lose standing, and resent it if it is forced on them.'}`) : 'It does not change their Prestige.')
+ /** Lines under one entry. `v` = the chosen size, null = no change. */
+@@ -117,8 +119,10 @@ export function lawPanel(kind, only) {
+       if (picks) picks.replaceChildren(...((sized ? v > 0 : V[key] === 'add') ? [ticks(list, F, V, sized ? tell : undefined)] : []))
+       if (seat) seat.style.display = V[key] === 'add' ? '' : 'none'
+       tell() }
+-    const tell = () => { told.replaceChildren(...hints(kind, id, F, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
+-    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
++    const lord = id === 'Corvee' ? h('div', { class: 'law-ticks' }, h('label', { title: 'The estate these serfs belong to. It gets what they earn, and can make them do its own duties.' }, 'Suzerain ', h('select', { 'data-key': LORD, onchange: ev => { V[LORD] = ev.target.value; if (!given(V, key) || V[key] === 'inherit') set(String(+(e.now * 100).toFixed(1))); else { draw(); row.dispatchEvent(new Event('change', { bubbles: true })) } } },
++      h('option', { value: NOBODY, selected: !suzerainOf(V, F) }, 'Nobody: they work for the country'), ...Object.keys(F.pairs).filter(x => F.pairs[x].served > 0 || x === suzerainOf(V, F)).map(x => h('option', { value: x, selected: x === suzerainOf(V, F) }, x))))) : null
++    const tell = () => { told.replaceChildren(...hints(kind, id, { ...F, lord: suzerainOf(V, F) }, sizeNow(), has).map(x => h('div', null, x)), ...(V[key] === 'inherit' ? [h('div', null, 'Their own law is lifted; the law for the wider group holds for them again.')] : [])) }
++    row.append(h('div', { class: 'law-line' }, h('div', null, h('b', veto ? { class: 'law-name', title: 'Chooses the opposite of what they have now', onclick: () => set(oppositeOf(F, id)) } : null, w.name), h('span', { class: 'muted' }, ` now: ${now}`), h('div', { class: 'muted' }, w.doc)), control), told, ...(lord ? [lord] : []), ...(picks ? [picks] : []), ...(seat ? [seat] : [])); draw(); return row }
+   if (only === 'Assembly') return { help: 'Only what you change becomes law.', body: (P, V) => assemblyEntry(P, V), acts: (P, V) => assemblyActs(V) }
+   const facts = P => entryFacts(app.client, { country: app.me(), kind, keys: P.keys, scope: P.scope })
+   if (only === 'Requisition') return { scoped: true, help: 'Only what you change becomes law.', body: (P, V) => requisitionBody(P, V, facts(P)),
+@@ -133,4 +137,4 @@ export function lawPanel(kind, only) {
+       const list = kind === 'rights' && v === 'add' ? LISTS[id] : null, all = list ? (id === 'TariffExemption' ? P.rules.goods : P.rules.trades) : [], made = list ? list.entry(all.filter(x => V[`${list.mark}.${x}`] !== false), all) : null
+       const duty = kind === 'duties' && v !== 'inherit' && Number(v) > 0 ? LISTS[id] : null, every = duty ? (id === 'Corvee' ? P.rules.labourPools : P.rules.skilledGoods) : [], asked = every.filter(x => V[`${duty.mark}.${x}`] !== false)
+       const value = duty && !asked.length ? 0 : v === 'inherit' ? null : veto ? v : made ? made.value : word ? (id === 'SkilledLabourPermissions' ? [] : v === 'add') : Number(v) / 100
+-      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id), ...(V[`bind.${id}`] ? { binding: true } : {}) } : {}) }] } } }) } }
++      return { type: 'reformRightsDuties', params: { entries: [{ kind, id, scope: P.scope, value, ...(made?.goods ? { goods: made.goods } : {}), ...(asked.length && asked.length < every.length ? { [duty.field]: asked } : {}), ...(id === 'Corvee' && value !== null ? { suzerain: suzerainOf(V, facts(P)) } : {}), ...(SEAT_IDS.includes(id) && v === 'add' ? { domains: seatDomainsOf(P, V, id), ...(V[`bind.${id}`] ? { binding: true } : {}) } : {}) }] } } }) } }
+diff --git a/src/ui/views/debate.js b/src/ui/views/debate.js
+index 1e433c4..02e725d 100644
+--- a/src/ui/views/debate.js
++++ b/src/ui/views/debate.js
+@@ -45,7 +45,7 @@ export const MEASURES = {
+ const scopeText = s => (!s || s.kind === 'empire' ? 'the whole country' : s.kind === 'group' && ui.raisers.has([...s.cells].sort().join()) ? 'those who raised the issue' : s.kind === 'group' ? `${s.cells.length} chosen groups` : [s.nation, s.estate, s.region].filter(Boolean).join(' · '))
+ /** What a sized Duty names: the few it asks for, or the few it leaves out. */
+ const dutyListText = e => { const l = e.goods ?? e.pools; if (!l) return ''; const out = (e.pools ? app.rules.labourPools : e.id === 'Requisition' ? app.rules.goods : app.rules.skilledGoods).filter(x => !l.includes(x)); return out.length < l.length ? ` of everything but ${out.join(', ')},` : ` of ${l.join(', ')},` }
+-const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return e.id === 'Requisition' && e.value === null ? `${name}: lifted for ${who}` : typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : e.kind === 'duties' && typeof e.value === 'boolean' ? `${name}: ${e.value ? 'on' : 'off'} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
++const entryText = e => { const name = lawWord(e.kind, e.id).name, who = scopeText(e.scope); return e.id === 'Requisition' && e.value === null ? `${name}: lifted for ${who}` : typeof e.value === 'number' ? `${name}: ${pct(e.value)}${dutyListText(e)} for ${who}${e.suzerain ? `, owed to the ${e.suzerain}` : ''}` : e.id === 'SkilledLabourPermissions' && Array.isArray(e.value) && e.value.length ? `${name}: closed ${app.rules.trades.filter(t => !e.value.includes(t)).join(', ')}, for ${who}` : e.kind === 'duties' && typeof e.value === 'boolean' ? `${name}: ${e.value ? 'on' : 'off'} for ${who}` : `${e.value === null ? 'Follow the wider law on' : e.value && !(Array.isArray(e.value) && !e.value.length) ? 'Grant' : 'Take away'}: ${name}${e.id.startsWith('Veto.') && e.value ? ` (${VETO_LEVEL[e.value]})` : ''}${e.goods ? ` on ${e.goods.join(', ')}` : ''}${e.domains && e.domains.length < 8 && e.value ? ` (may speak on ${e.domains.map(d => DOMAIN[d] ?? d).join(', ') || 'nothing'})` : ''}${e.binding && e.value ? ', with obligatory decisions' : ''}, for ${who}` }
+ /** Laws in words. The shares of one Requisition for the same people make one sentence. */
+ const entriesText = list => { const said = new Set(), out = []
+   for (const e of list) { const alike = e.id === 'Requisition' && e.value !== null ? list.filter(x => x.id === e.id && x.value !== null && same(x.scope, e.scope)) : [e]; if (said.has(e)) continue; for (const x of alike) said.add(x)
+diff --git a/src/ui/views/mobilize.js b/src/ui/views/mobilize.js
+index 806c79c..beda0f7 100644
+--- a/src/ui/views/mobilize.js
++++ b/src/ui/views/mobilize.js
+@@ -87,7 +87,7 @@ export async function openMobilize(mode, scopes) {
+     q.lines.forEach((l, i) => { const r = rows[i], c = r.cells, tiny = l.owed > 0 && !l.asked, kept = !!r.refused, deaf = willing && !kept && !l.owed && l.deaf > 0, wrong = up && !kept && !deaf && share(r) > 0 && !l.men && !tiny; if (wrong) bad.push(scopeLabel(r.scope)); r.line.className = wrong ? 'mob-bad' : ''
+       c.field.textContent = count(l.field); if (!up) { c.upkeep.textContent = coin(l.fieldUpkeep.coin); return }
+       c.men.replaceChildren(h('b', null, count(l.men)), h('span', { class: 'muted' }, ` of ${count(l.owed)}`)); c.weapons.textContent = `${count(l.weapons.need)} of ${count(l.weapons.stock)}`; c.upkeep.textContent = coin(l.upkeep.coin)
+-      c.note.replaceChildren(kept ? h('span', { class: 'bf-warn' }, `left out: a Veto over Military refuses (${few(r.refused)})`) : deaf ? h('span', { class: 'bf-warn' }, 'left out: its people withhold their Duties') : wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : l.standIns ? h('span', { class: 'muted' }, `${count(l.standIns)} of them go in the place of holders of a local court`) : ''); r.back.hidden = !many || r.own === null })
++      c.note.replaceChildren(kept ? h('span', { class: 'bf-warn' }, `left out: a Veto over Military refuses (${few(r.refused)})`) : deaf ? h('span', { class: 'bf-warn' }, 'left out: its people withhold their Duties') : wrong ? h('span', { class: 'bf-why' }, l.why) : tiny ? h('span', { class: 'muted' }, share(r) ? 'not one man at this share: left out' : 'left out') : l.men < l.asked && l.weapons.need > l.weapons.stock ? h('span', { class: 'bf-warn' }, `Cold Weapons for only ${count(l.men)} of ${count(l.asked)} men`) : l.standIns ? h('span', { class: 'muted' }, `${count(l.standIns)} of them go in the place of their suzerains`) : ''); r.back.hidden = !many || r.own === null })
+     const t = q.total, stops = [...(bad.length ? [`nobody can be raised in ${few(bad)} (set 0% to leave it out)`] : []), ...(t.over ? [`a treaty limits your army to ${count(t.cap)} men`] : [])], none = up ? !t.men : !t.field, wt = whole.total, barred = bad.length > 0 || wt.over || !wt.men
+     total.replaceChildren(h('p', null, up ? [h('b', { id: 'mob-men' }, `${count(t.men)} men`), ` called up for ${coin(t.coin)} per turn. Your army grows from ${count(t.now)} to ${count(t.after)} men${t.cap === null ? '' : ` (a treaty allows ${count(t.cap)})`}.`] : [h('b', { id: 'mob-men' }, `${count(t.field)} men`), ` go home and ${coin(t.fieldCoin)} per turn is saved. Your army shrinks from ${count(t.now)} to ${count(t.now - t.field)} men.`]),
+       h('p', { class: 'muted' }, up ? `${willing ? 'Only willing people are called. ' : ''}They leave their work until you send them home. Each Region forms one army.` : 'They return to work at once. Standing troops stay under arms.'))
+diff --git a/src/ui/views/polity.js b/src/ui/views/polity.js
+index a3d20d2..f224f0d 100644
+--- a/src/ui/views/polity.js
++++ b/src/ui/views/polity.js
+@@ -33,7 +33,7 @@ export async function render(app, { ests }) {
+     const n = (key, label) => ({ key, label, num: true })
+     return card(`${k[0].toUpperCase() + k.slice(1)} ledger (${data.length})`, table([{ key: 'name', label: k }, ...(k === 'region' ? [{ key: 'dominant', label: 'dominant nations', render: r => dominantNations(ests.filter(e => e.region === r.name)).map(([n, sh]) => `${n} ${Math.round(sh * 100)}%`).join(', ') }] : []), n('population', 'population'), n('grievance', 'grievance'), n('compliance', 'compliance'), n('opinion', 'opinion'), n('wealth', 'wealth'), n('cells', 'cells')], data, { id: `ledger-of:${k}`, sortKey: 'population', onRow: async r => { u.filter = { [k]: r.name }; if (k === 'region') await select('region', r.name); await renderAll() } })) })) }
+   if (tab === 'Estates') return h('div', null, head, u.debug ? await grievanceDebug(app) : null, card(`Estates · ${scopeLabel(app.scope().scope ?? { kind: 'empire' })} (${rows.length} cells)`, table([{ key: 'nation', label: 'Nation' }, { key: 'estate', label: 'Estate' }, { key: 'region', label: 'Region' }, { key: 'population', label: 'pop', num: true }, { key: 'weight', label: 'Weight', num: true }, { key: 'prestige', label: 'Prestige', num: true },
+-    { key: 'tax', label: 'Tax income', num: true, sort: r => r.tax?.paid ?? -1, render: r => (r.tax ? h('span', { title: `Collected last turn: ${fmt(r.tax.market, 1)} from sales, ${fmt(r.tax.wealth, 1)} from wealth` }, fmt(r.tax.paid, 1)) : h('span', { title: 'Known after the first turn' }, '—')) },
++    { key: 'tax', label: 'Tax income', num: true, sort: r => r.tax?.paid ?? -1, render: r => (r.tax ? h('span', { title: `Collected last turn: ${fmt(r.tax.market, 1)} from sales, ${fmt(r.tax.wealth, 1)} from wealth` }, fmt(r.tax.paid, 1), r.tax.lost >= 0.05 ? h('span', { class: 'deb-lack', title: `Did not reach the government: ${fmt(r.tax.weak, 1)} out of reach of your Control, ${fmt(r.tax.refused, 1)} refused, ${fmt(r.tax.cash, 1)} they had no cash for` }, ` (${fmt(r.tax.lost, 1)})`) : ' (0)') : h('span', { title: 'Known after the first turn' }, '—')) },
+     { key: 'opinion', label: 'Opinion', render: r => bar(r.opinion, { min: -1, max: 1, signed: true, tone: r.opinion < 0 ? 'bad' : 'ok' }), sort: r => r.opinion }, { key: 'sub', label: 'Subsistence', render: r => bar(r.satisfaction.subsistence ?? 0, { tone: 'ok' }), sort: r => r.satisfaction.subsistence ?? 0 },
+     { key: 'grv', label: 'Grievance', render: r => bar(Math.max(0, ...Object.values(r.grievance)), { tone: 'bad' }), sort: r => Math.max(0, ...Object.values(r.grievance)) }, { key: 'compl', label: 'Compliance', render: r => bar(r.compliance.total), sort: r => r.compliance.total }, { key: 'rung', label: 'rung', num: true }],
+     rows, { sortKey: 'weight', onRow: async r => { await select('cell', r.key); await renderAll() }, selected: r => u.selected?.id === r.key })))
+@@ -45,7 +45,7 @@ export async function render(app, { ests }) {
+     const vetoRow = h('tr', { id: 'veto-row' }, h('td', null, h('button', { title: 'Opens every kind of Veto in a window', onclick: () => openLaw('rights:Veto') }, 'Veto')), cols.map(c => { const n = vetoes.filter(r => { const x = r.cols[c.key]; return x.mixed || x.value }).length
+       return h('td', { class: 'lawcell veto-n', title: `Every kind of Veto for ${c.label}`, onclick: () => openLaw('rights:Veto', { scope: c.scope }) }, n ? `${n} of ${vetoes.length}` : '—') }))
+     const m = h('table', { class: 'grid laws', id: 'lawsMatrix' }, h('thead', null, h('tr', null, h('th', null, 'Entry'), cols.map(c => h('th', null, c.label)))), h('tbody', null, ['rights', 'duties'].flatMap(k => [h('tr', { class: 'sect' }, h('td', { colspan: cols.length + 1 }, k === 'rights' ? 'Rights' : 'Duties')), ...L.rows.filter(r => r.kind === k).flatMap(r => (r.id === 'Taxation' ? Object.keys(TAX_ROWS).map(part => lawRow({ ...r, part })) : !r.id.startsWith('Veto.') ? [lawRow(r)] : r === vetoes[0] ? [vetoRow] : []))])))
+-    return h('div', null, head, card('Laws · click a cell to change that law', h('div', { class: 'row' }, h('button', { class: 'primary', id: 'open-laws', onclick: () => openLaws() }, 'Change laws')), h('div', { class: 'scroll' }, m), h('p', { class: 'muted' }, 'Highlighted cells have a law of their own; the others follow the law of a wider group.')),
++    return h('div', null, head, card('Laws · click a cell to change that law', h('div', { class: 'scroll' }, m), h('div', { class: 'row' }, h('button', { class: 'primary', id: 'open-laws', onclick: () => openLaws() }, 'Change laws')), h('p', { class: 'muted' }, 'Highlighted cells have a law of their own; the others follow the law of a wider group.')),
+       card('Moving between estates and merging them', h('p', null, L.convergence.length ? `${L.convergence.length} pairs of estates have the same Rights and Duties and may merge: ` + L.convergence.map(p => p.join(' ⇄ ')).join('; ') : 'No cell pair has identical Rights and Duties.'),
+         h('p', null, 'Limits on moving: ', Object.keys(L.mobilityGap).length ? Object.entries(L.mobilityGap).map(([k, v]) => `${k} ≤ ${v}`).join(', ') : 'none set'), h('div', { class: 'row' }, h('button', { onclick: () => openLaw('mobility') }, 'Limits on moving'), h('button', { onclick: () => openLaw('merge') }, 'Merge equal estates')))) }
+   if (tab === 'Apparatus') return h('div', null, head, await apparatus(app))
+diff --git a/tests/apparatus_filters.test.js b/tests/apparatus_filters.test.js
+index 9af8958..29c8320 100644
+--- a/tests/apparatus_filters.test.js
++++ b/tests/apparatus_filters.test.js
+@@ -45,6 +45,6 @@ test('Estates list the taxes collected from each cell, sales and wealth together
+   const rows = () => c.query('estates', { country: c.state.player })
+   assert.ok((await rows()).every(r => r.tax === null), 'nothing is known before the first turn')
+   await c.endTurn(); const list = await rows(), book = c.state.economy.lastIncome; let total = 0
+-  for (const r of list) { if (!r.tax) continue; assert.equal(r.tax.paid, book[r.key].tax.paid); assert.ok(Math.abs(r.tax.market + r.tax.wealth - r.tax.paid) < 1e-6); total += r.tax.paid }
++  for (const r of list) { if (!r.tax) continue; assert.equal(r.tax.paid, book[r.key].tax.paid); assert.ok(Math.abs(r.tax.market + r.tax.wealth - r.tax.paid) < 1e-6); assert.ok(Math.abs(r.tax.paid + r.tax.lost - book[r.key].tax.due) < 1e-6 && Math.abs(r.tax.weak + r.tax.refused + r.tax.cash - r.tax.lost) < 1e-6); total += r.tax.paid }
+   assert.ok(total > 0)
+ })
+diff --git a/tests/law_windows.test.js b/tests/law_windows.test.js
+index 8e674f2..b052140 100644
+--- a/tests/law_windows.test.js
++++ b/tests/law_windows.test.js
+@@ -53,3 +53,9 @@ test('a law that is there or not opens with the opposite of what the people have
+   for (const id of ['rights:Veto', 'duties:Levy']) PANELS[id].opposite({ rules: { ...app.rules, defs: { duties: rules.duties, rights: rules.rights } } }, V)
+   assert.deepEqual(V, {}, 'nothing is chosen for a size or for all kinds of Veto at once')
+ })
++
++test('Corvee: the package reads the suzerain back, and says to whom the work is owed', () => {
++  const opts = { cells: [], raisers: null, forms: {}, goods, trades: [], labourPools: ['Agriculture'], skilledGoods: goods }, read = more => editOf(law('Corvee', 0.4, more), opts)
++  assert.equal(read({ suzerain: 'nobility' }).values['lord.Corvee'], 'nobility'); assert.equal(read({ suzerain: null }).values['lord.Corvee'], 'none'); assert.equal(read({}).values['lord.Corvee'], undefined)
++  assert.match(actText(law('Corvee', 0.4, { suzerain: 'nobility' })), /owed to the nobility/); assert.doesNotMatch(actText(law('Corvee', 0.4, { suzerain: null })), /owed/)
++})
+diff --git a/tests/nine_laws.test.js b/tests/nine_laws.test.js
+index 65aae5d..c1c0a40 100644
+--- a/tests/nine_laws.test.js
++++ b/tests/nine_laws.test.js
+@@ -64,9 +64,9 @@ test('requisitioned goods leave the market: nothing is in the stock and in the s
+   assert.ok(inv(b.c) > inv(a.c) + 1); assert.ok(onSale(b.c) < onSale(a.c))
+ })
+ 
+-test('forced labour under a local court works for the court: nothing is lost, the holders earn it', async () => {
+-  const court = ['rights', 'LocalJurisdiction', true, { kind: 'estate', estate: 'nobility' }], work = ['duties', 'Corvee', 1, { kind: 'estate', estate: 'peasants' }], a = await demo(), b = await demo()
+-  decree(a.c, a.me, [court]); decree(b.c, b.me, [court, work]); await a.c.endTurn(); await b.c.endTurn()
++test('forced labour owed to a suzerain works for him: nothing is lost, he earns it', async () => {
++  const work = ['duties', 'Corvee', 1, { kind: 'estate', estate: 'peasants' }], a = await demo(), b = await demo()
++  decree(b.c, b.me, [work]); b.c.state.polity.law[b.me].duties.Corvee[0].suzerain = 'nobility'; await a.c.endTurn(); await b.c.endTurn()
+   const keys = ownCells(a.c.viewCtx(), a.me), sales = (c, e) => sum(keys.filter(k => estate(k) === e).map(k => c.state.polity.cells[k].salesValueBase ?? 0))
+   assert.ok(sales(b.c, 'nobility') > sales(a.c, 'nobility')); assert.ok(sales(b.c, 'peasants') < sales(a.c, 'peasants')); assert.ok(sum(keys.map(k => b.c.state.economy.lastTrade.duty[k]?.court ?? 0)) > 0)
+ })
+diff --git a/tests/stand_in.test.js b/tests/stand_in.test.js
+index ae24bc0..0fb1d57 100644
+--- a/tests/stand_in.test.js
++++ b/tests/stand_in.test.js
+@@ -1,13 +1,15 @@
+-// Duties passed on: holders of a local court make others of their Region, who owe forced labour and the same Duty, fulfil theirs (polity/standIn.js; internal_politics__kb, Duties passed on).
++// Corvee pairs and Duties passed on: a suzerain makes its serfs, who owe it forced labour and the same Duty, fulfil its own (polity/standIn.js; internal_politics__kb, Duties passed on).
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import fs from 'node:fs/promises'
+ import { EngineClient } from '../src/client/engineClient.js'
+ import { readPackage } from '../src/data/loaders/readPackage.js'
+ import { ownCells } from '../src/client/lawBook.js'
++import { upgradeLaw } from '../src/modules/polity/say.js'
++import { lawImpact } from '../src/modules/polity/remaining.js'
+ import { parseCellKey } from '../src/kernel/ids.js'
+ import { dutyDelivered, workPools, workersOf } from '../src/modules/polity/lawEffects.js'
+-import { bonds, passAmounts, passOn, regionLoads, taken, workTaken } from '../src/modules/polity/standIn.js'
++import { bonds, lordsOf, passAmounts, passOn, regionLoads, serfsOf, standingSuzerain, suzerainsOf, taken, workTaken } from '../src/modules/polity/standIn.js'
+ import { demobilizable, mobilizationPlan, standIns, underArms } from '../src/modules/war/mobilization.js'
+ 
+ const readJson = async p => JSON.parse(await fs.readFile(p, 'utf8')), rules = await readJson('data/ruleset.json')
+@@ -16,7 +18,7 @@ const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) <= eps * Math.max(1
+ async function game(laws, turns = 0) { const c = new EngineClient(); await c.init(await readPackage(readJson, 'scenarios/demo'), rules); await c.endTurn(); const me = c.state.player, L = c.state.polity.law[me]
+   for (const [kind, id, ...entries] of laws) (L[kind] ??= {})[id] = entries.map(([scope, value, more = {}], seq) => ({ scope, value, declaredTurn: 0, seq, ...more })); c.version = (c.version ?? 0) + 1; c._view = null
+   for (let i = 0; i < turns; i++) await c.endTurn(); return { c, me, keys: ownCells(c.viewCtx(), me) } }
+-const COURT = ['rights', 'LocalJurisdiction', [LORDS, true]], both = (id, lords, serfs) => ['duties', id, [LORDS, lords], [SERFS, serfs]], corvee = v => ['duties', 'Corvee', [SERFS, v]]
++const both = (id, lords, serfs) => ['duties', id, [LORDS, lords], [SERFS, serfs]], corvee = (v, suzerain = 'nobility') => ['duties', 'Corvee', [SERFS, v, { suzerain }]], free = v => corvee(v, null)
+ const worked = (ctx, k, f) => { const l = regionLoads(ctx, parseCellKey(k).region).get(k); return l ? sum(workPools(ctx.ruleset).map(p => workersOf(ctx, k, p) * f(taken(l, p)))) : 0 }
+ 
+ test('passOn: the smaller of what is owed and what there is room for, everybody in proportion', () => {
+@@ -24,7 +26,7 @@ test('passOn: the smaller of what is owed and what there is room for, everybody
+ })
+ 
+ test('the designer\'s example: forced labour 50% and roads 60% for peasants, roads 100% for nobles: nobles use up to 30% of the peasants\' work', async () => {
+-  const { c, keys } = await game([COURT, corvee(0.5), both('RoadWork', 1, 0.6)]), ctx = c.viewCtx(), serf = keys.find(k => estate(k) === 'peasants' && bonds(ctx, parseCellKey(k).region)), l = regionLoads(ctx, parseCellKey(serf).region).get(serf)
++  const { c, keys } = await game([corvee(0.5), both('RoadWork', 1, 0.6)]), ctx = c.viewCtx(), serf = keys.find(k => estate(k) === 'peasants' && bonds(ctx, parseCellKey(k).region)), l = regionLoads(ctx, parseCellKey(serf).region).get(serf)
+   const most = 0.5 * dutyDelivered(ctx, serf, 'RoadWork'); near(most, 0.3, 1e-3); assert.ok(l.lent > 0 && l.lent <= most + 1e-9); near(l.lent + l.corvee, dutyDelivered(ctx, serf, 'Corvee'))      // out of the forced labour they do anyway
+   for (const r of new Set(keys.map(k => parseCellKey(k).region))) { if (!bonds(ctx, r)) continue; const at = keys.filter(k => parseCellKey(k).region === r)
+     for (const k of at) for (const p of workPools(rules)) { const L = regionLoads(ctx, r).get(k); if (L) { const t = taken(L, p); assert.ok(t.corvee + t.works + t.lent + t.road <= 1 + 1e-9) } }
+@@ -32,30 +34,30 @@ test('the designer\'s example: forced labour 50% and roads 60% for peasants, roa
+ })
+ 
+ test('a lord who owes more than the limit does the rest himself', async () => {
+-  const { c, keys } = await game([COURT, corvee(0.001), both('RoadWork', 1, 0.6)]), ctx = c.viewCtx(); let some = 0
++  const { c, keys } = await game([corvee(0.001), both('RoadWork', 1, 0.6)]), ctx = c.viewCtx(); let some = 0
+   for (const k of keys.filter(k => estate(k) === 'nobility' && bonds(ctx, parseCellKey(k).region))) { const own = worked(ctx, k, t => t.road); if (own > 0) some++ } assert.ok(some > 0)
+   for (const k of keys.filter(k => estate(k) === 'peasants')) assert.ok((regionLoads(ctx, parseCellKey(k).region).get(k)?.lent ?? 0) <= 0.001 * 0.6 + 1e-9)
+ })
+ 
+-test('no passing without a court, without forced labour, or when the peasants do not carry the same duty', async () => {
+-  for (const laws of [[corvee(0.5), both('RoadWork', 1, 0.6)], [COURT, both('RoadWork', 1, 0.6)], [COURT, corvee(0.5), ['duties', 'RoadWork', [LORDS, 1]]]]) { const { c, keys } = await game(laws), ctx = c.viewCtx()
++test('no passing without a suzerain, without forced labour, or when the peasants do not carry the same duty', async () => {
++  for (const laws of [[free(0.5), both('RoadWork', 1, 0.6)], [both('RoadWork', 1, 0.6)], [corvee(0.5), ['duties', 'RoadWork', [LORDS, 1]]]]) { const { c, keys } = await game(laws), ctx = c.viewCtx()
+     for (const k of keys.filter(k => estate(k) === 'nobility')) near(worked(ctx, k, t => t.road), dutyDelivered(ctx, k, 'RoadWork') * sum(workPools(rules).map(p => workersOf(ctx, k, p)))) }
+ })
+ 
+ test('forced labour the lords owe is done by the peasants out of their forced labour; they work no more than before, the lords work less', async () => {
+-  const { c, keys } = await game([COURT, both('Corvee', 0.5, 0.5)]), ctx = c.viewCtx(), lords = keys.filter(k => estate(k) === 'nobility' && bonds(ctx, parseCellKey(k).region)), serfs = keys.filter(k => bonds(ctx, parseCellKey(k).region)?.serfs.has(k))
++  const { c, keys } = await game([['duties', 'Corvee', [LORDS, 0.5, { suzerain: null }], [SERFS, 0.5, { suzerain: 'nobility' }]]]), ctx = c.viewCtx(), lords = keys.filter(k => estate(k) === 'nobility' && bonds(ctx, parseCellKey(k).region)), serfs = keys.filter(k => bonds(ctx, parseCellKey(k).region)?.pairs.some(p => p.serfs.has(k)))
+   assert.ok(lords.length && serfs.length); assert.ok(sum(serfs.map(k => worked(ctx, k, t => t.works))) > 0)
+   for (const k of lords) assert.ok(workTaken(ctx, k).Corvee < dutyDelivered(ctx, k, 'Corvee')); for (const k of serfs) near(workTaken(ctx, k).Corvee, dutyDelivered(ctx, k, 'Corvee'))
+ })
+ 
+-test('road building raises roads, court or not, and its makers are not paid', async () => {
+-  const laws = [COURT, corvee(0.2)], a = await game(laws, 1), b = await game([...laws, both('RoadWork', 0.5, 0.5)], 1), roads = g => sum(Object.entries(g.c.state.world.provinces).filter(([, p]) => p.owner === g.me).map(([p]) => g.c.state.economy.tradeInfra[p]))
++test('road building raises roads, suzerain or not, and its makers are not paid', async () => {
++  const laws = [corvee(0.2)], a = await game(laws, 1), b = await game([...laws, both('RoadWork', 0.5, 0.5)], 1), roads = g => sum(Object.entries(g.c.state.world.provinces).filter(([, p]) => p.owner === g.me).map(([p]) => g.c.state.economy.tradeInfra[p]))
+   assert.ok(roads(b) > roads(a)); const sold = g => sum(g.keys.map(k => g.c.state.polity.cells[k].salesValueBase ?? 0)); assert.ok(sold(b) < sold(a))
+ })
+ 
+ test('levy: peasants go in the nobles\' place, man for man; a second order calls nobody twice; sent home with their lord', async () => {
+   const levy = both('Levy', 0.8, 0.4), plan = g => mobilizationPlan(g.c.viewCtx(), g.me, EMPIRE), men = p => sum(p.map(g => sum(g.parts.map(x => x.n)))), arm = g => { for (const w of Object.values(g.c.state.economy.warehouses)) w.stock['Cold Weapons'] = 1e6; g.c._view = null; return g }
+-  const a = arm(await game([corvee(0.5), levy])), b = arm(await game([COURT, corvee(0.5), levy])), subs = plan(b).flatMap(g => g.parts).filter(x => x.for); assert.ok(subs.length)
++  const a = arm(await game([free(0.5), levy])), b = arm(await game([corvee(0.5), levy])), subs = plan(b).flatMap(g => g.parts).filter(x => x.for); assert.ok(subs.length)
+   for (const x of subs) { assert.equal(estate(x.cell), 'peasants'); assert.equal(estate(x.for), 'nobility') } assert.equal(men(plan(b)), men(plan(a)))
+   const send = async (type, params) => { await b.c.submit({ actor: { kind: 'government', country: b.me }, type, params }); return (await b.c.endTurn()).report }
+   assert.equal((await send('mobilize', { scope: EMPIRE })).rejected.length, 0); const s = standIns(b.c.viewCtx()), all = sum(Object.values(underArms(b.c.viewCtx()))); assert.ok(sum(Object.values(s.of)) > 0)
+@@ -64,13 +66,44 @@ test('levy: peasants go in the nobles\' place, man for man; a second order calls
+ })
+ 
+ test('requisition and skilled work: the same goods reach the Government, more of them from the peasants', async () => {
+-  const good = 'Grain', req = async court => { const g = await game([...(court ? [COURT] : []), corvee(0.5)]); g.c.state.polity.law[g.me].duties.Requisition = [{ scope: EMPIRE, value: 0.3, goods: [good], declaredTurn: 0, seq: 0 }]; g.c._view = null; await g.c.endTurn(); return g }
++  const good = 'Grain', req = async pair => { const g = await game([pair ? corvee(0.5) : free(0.5)]); g.c.state.polity.law[g.me].duties.Requisition = [{ scope: EMPIRE, value: 0.3, goods: [good], declaredTurn: 0, seq: 0 }]; g.c._view = null; await g.c.endTurn(); return g }
+   const took = (g, who) => sum(g.keys.filter(k => estate(k) === who).map(k => g.c.state.economy.lastIncome[k]?.requisition ?? 0)), a = await req(false), b = await req(true)
+-  assert.ok(took(a, 'peasants') > 0); near(took(b, 'nobility') / took(b, 'peasants'), 1 / 3, 1e-3)      // the court has half of the peasants' grain, so each owes 15 of 100; the peasants deliver 0.5 x 15 of the lords' part as well
+-  const skill = async court => game([...(court ? [COURT] : []), corvee(0.5), both('SkilledLabourDuty', 0.5, 0.5)], 1), c = await skill(false), d = await skill(true), paid = g => sum(g.keys.map(k => g.c.state.economy.lastTrade.duty[k]?.state ?? 0)); assert.ok(paid(c) > 0 && paid(d) > 0)
++  assert.ok(took(a, 'peasants') > 0); near(took(b, 'nobility') / took(b, 'peasants'), 1 / 3, 1e-3)      // the suzerain has half of the peasants' grain, so each owes 15 of 100; the peasants deliver 0.5 x 15 of the lords' part as well
++  const skill = async pair => game([pair ? corvee(0.5) : free(0.5), both('SkilledLabourDuty', 0.5, 0.5)], 1), c = await skill(false), d = await skill(true), paid = g => sum(g.keys.map(k => g.c.state.economy.lastTrade.duty[k]?.state ?? 0)); assert.ok(paid(c) > 0 && paid(d) > 0)
+ })
+ 
+ test('passAmounts: the total stays, nobody gives more than he has', async () => {
+-  const { c, keys } = await game([COURT, corvee(0.5)]), ctx = c.viewCtx(), region = parseCellKey(keys.find(k => bonds(ctx, parseCellKey(k).region))).region, at = keys.filter(k => parseCellKey(k).region === region), owes = k => (estate(k) === 'nobility' ? 10 : 6), has = () => 10
++  const { c, keys } = await game([corvee(0.5)]), ctx = c.viewCtx(), region = parseCellKey(keys.find(k => bonds(ctx, parseCellKey(k).region))).region, at = keys.filter(k => parseCellKey(k).region === region), owes = k => (estate(k) === 'nobility' ? 10 : 6), has = () => 10
+   const out = passAmounts(ctx, region, at, owes, has), after = k => out.get(k) ?? owes(k); near(sum(at.map(after)), sum(at.map(owes))); for (const k of at) { assert.ok(after(k) <= 10 + 1e-9); if (estate(k) === 'peasants') assert.ok(after(k) <= 6 + 3 + 1e-9) }
+ })
++
++// ---- Pairs (designer, 2026-12-30)
++test('pairs: only the named estate earns, court or not; the lookup works both ways; those of the serfs\' own nation come first', async () => {
++  const { c, keys } = await game([corvee(0.5), ['rights', 'LocalJurisdiction', [{ kind: 'estate', estate: 'burghers' }, true]]]), ctx = c.viewCtx(), serfs = keys.filter(k => suzerainsOf(ctx, k).length); assert.ok(serfs.length)
++  for (const k of serfs) { const lords = suzerainsOf(ctx, k); assert.equal(estate(k), 'peasants'); assert.deepEqual(lords, lordsOf(ctx, k, 'nobility'))
++    for (const l of lords) { assert.equal(estate(l), 'nobility'); assert.equal(parseCellKey(l).region, parseCellKey(k).region); assert.ok(serfsOf(ctx, l).includes(k)) }
++    if (keys.some(l => estate(l) === 'nobility' && parseCellKey(l).region === parseCellKey(k).region && parseCellKey(l).nation === parseCellKey(k).nation)) assert.ok(lords.every(l => parseCellKey(l).nation === parseCellKey(k).nation)) }
++  for (const k of keys.filter(k => estate(k) !== 'nobility')) assert.deepEqual(serfsOf(ctx, k), [])
++  const none = (await game([free(0.5)])); assert.ok(none.keys.every(k => !suzerainsOf(none.c.viewCtx(), k).length))
++})
++
++test('pairs: the suzerains gain what the serfs lose, by law', async () => {
++  const sales = async laws => { const g = await game(laws, 1); return who => sum(g.keys.filter(k => estate(k) === who).map(k => g.c.state.polity.cells[k].salesValueBase ?? g.c.state.polity.cells[k].salesValue ?? 0)) }
++  const a = await sales([free(0.5)]), b = await sales([corvee(0.5)]); assert.ok(b('nobility') > a('nobility')); near(b('burghers'), a('burghers'), 0.05)
++})
++
++test('pairs: taking the serfs away costs the suzerains, giving them pleases', async () => {
++  const entry = suzerain => ({ kind: 'duties', id: 'Corvee', scope: SERFS, value: 0.5, suzerain }), a = await game([corvee(0.5)]), b = await game([free(0.5)]), ctx = a.c.viewCtx()
++  const lord = suzerainsOf(ctx, a.keys.find(k => suzerainsOf(ctx, k).length && ctx.state.polity.cells[k].salesValue > 0))[0]
++  assert.ok(lawImpact(ctx, a.me, [entry(null)], lord).cost > 0); assert.ok(lawImpact(b.c.viewCtx(), b.me, [entry('nobility')], lord).relief > 0)
++})
++
++test('pairs: the law keeps its suzerain when an act names none, and older laws get the holders of the courts', async () => {
++  const { c, me } = await game([corvee(0.5)]), send = p => c.submit({ actor: { kind: 'government', country: me }, type: 'reformRightsDuties', params: { entries: [{ kind: 'duties', id: 'Corvee', scope: SERFS, value: 0.3, ...p }] } })
++  assert.equal(standingSuzerain(c.viewCtx(), me, SERFS), 'nobility'); delete c.state.polity.law[me].assemblies; await send({}); await c.endTurn()
++  const e = c.state.polity.law[me].duties.Corvee.find(x => x.value === 0.3); if (e) assert.equal(e.suzerain, 'nobility')
++  const on = (scope, value = true) => ({ scope, value }), at = (estate, region) => ({ kind: 'estate', estate, ...(region ? { region } : {}) }), law = upgradeLaw({ rights: { LocalJurisdiction: [on(at('overlords')), on(at('nobility')), on(at('clergy', 'r2'))] }, duties: { Corvee: [on(at('slaves'), 0.6), on(at('peasants'), 0.4), on(at('peasants', 'r2'), 0.5)] } })
++  assert.deepEqual(law.duties.Corvee.map(e => e.suzerain), ['overlords', 'nobility', 'nobility']); assert.equal(upgradeLaw({ duties: { Corvee: [on(SERFS, 0.2)] } }).duties.Corvee[0].suzerain, null)
++  assert.deepEqual(upgradeLaw({ rights: { LocalJurisdiction: [on(at('overlords')), on(at('clergy', 'r2'))] }, duties: { Corvee: [on(at('peasants', 'r1'), 0.2), on(at('peasants', 'r2'), 0.5)] } }).duties.Corvee.map(e => e.suzerain), ['overlords', 'clergy'])
++  law.rights.LocalJurisdiction = []; assert.equal(upgradeLaw(law).duties.Corvee[0].suzerain, 'overlords')      // a law that has its suzerain keeps it
++})
